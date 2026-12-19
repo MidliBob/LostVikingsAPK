@@ -101,13 +101,15 @@ def v2_raw_bodies():
     """Тела ВСЕХ v2_*-функций: имя → список сырых вызовов
     (('hex', sub_key) | ('helper', v2_name) | ('sfx', sub_key))."""
     raw = {}
+    # (an attribute may stand first: `[[maybe_unused]] static void v2_busy_wait_1237f(...)` is a definition —
+    # without it the name read as a call from the body above)
     fn_start = re.compile(
-        r'^(?:extern "C"\s+)?(?:static\s+)?(?:inline\s+)?'
+        r'^(?:\[\[[^\]]*\]\]\s*)?(?:extern "C"\s+)?(?:static\s+)?(?:inline\s+)?'
         r'[a-zA-Z_][\w:<>*&\s]*\b([a-zA-Z_]\w*)\s*\([^;]*$')
     # Top-level forward declarations between definitions are outside either
     # body, but the next-definition boundary would otherwise include them.
     fn_decl = re.compile(
-        r'^(?:extern "C"\s+)?(?:static\s+)?(?:inline\s+)?'
+        r'^(?:\[\[[^\]]*\]\]\s*)?(?:extern "C"\s+)?(?:static\s+)?(?:inline\s+)?'
         r'[a-zA-Z_][\w:<>*&\s]*\b[a-zA-Z_]\w*\s*\([^;{}]*\)\s*;\s*$')
     for path in V2_FILES:
         src = load(path)

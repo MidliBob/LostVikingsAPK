@@ -22,6 +22,37 @@ class CallOrderAuditTest(unittest.TestCase):
             ('hex', 'sub_12346'), ('helper', 'v2_helper')])
         self.assertEqual(raw['v2_next_helper'], [('hex', 'sub_12347')])
 
+    def test_definition_with_an_attribute_ends_the_body_above(self):
+        source = [
+            'static void v2_hud_items_full_1201d(uint8_t* s) {',
+            '    v2_vga_hud_item_1183d(s, 0, 0);',
+            '}',
+            '[[maybe_unused]] static void v2_busy_wait_1237f(uint8_t* /*s*/, uint16_t di) {',
+            '    while (di != 0) di--;',
+            '}',
+            '[[maybe_unused]] static void v2_vga_crtc_batch_172d3(uint8_t* /*s*/);',
+        ]
+        with patch.object(audit, 'V2_FILES', ['fixture']), patch.object(audit, 'load', return_value=source):
+            raw = audit.v2_raw_bodies()
+        self.assertEqual(raw['v2_hud_items_full_1201d'], [('hex', 'sub_1183d')])
+        self.assertEqual(raw['v2_busy_wait_1237f'], [])
+
+    def test_the_tree_pairs_every_mirror_and_has_no_unlisted_difference(self):
+        # the report of the tree itself: every pair the audit knows is still found (a definition the scanner
+        # stops recognising drops its pair silently — 199 pairs since the quit chain's), and none differs
+        # outside the whitelist
+        orig, v2, wl = audit.parse_orig(), audit.v2_bodies(), audit.load_whitelist()
+        pairs = sorted(set(orig) & set(v2))
+        self.assertGreaterEqual(len(pairs), 199)
+        unlisted = []
+        for p in pairs:
+            if not orig[p]:
+                continue
+            for v2name, vseq in v2[p]:
+                if audit.diff_pair(orig[p], vseq) and not audit.whitelist_matches(wl.get((p, v2name)), orig[p], vseq):
+                    unlisted.append((p, v2name))
+        self.assertEqual(unlisted, [])
+
     def test_down_collision_does_not_include_up_collision(self):
         raw = audit.v2_raw_bodies()
         self.assertEqual(audit.flatten('v2_vm_collision_check_1584e', raw), [
