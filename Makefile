@@ -422,7 +422,7 @@ C_OBJS   := $(patsubst %.c,   $(OBJDIR)/%.o, $(C_SRCS))
 ALL_OBJS := $(CXX_OBJS) $(C_OBJS)
 DEPS     := $(ALL_OBJS:.o=.d)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check
 
 all: $(EXE_NAME)
 
@@ -453,6 +453,10 @@ sound-header-check:
 	bash tests/sound_header_check.sh
 quit-chain-check:
 	bash tests/quit_chain_check.sh
+# The presenter's own camera (CAMERA SMOOTH) leads and leashes in interactive play only: in a
+# scene — the attract demo included — it is the exact logical camera (needs the game build).
+camera-scene-check:
+	bash tests/camera_scene_check.sh
 
 # Standalone keymap editor — links ONLY against SDL2 + v2_keymap.cpp. No m2c,
 # no adlmidi, no game logic. Independent of HEADLESS / TEST toggles.

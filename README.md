@@ -552,6 +552,9 @@ bash tests/wide_canon.sh                      # the wide view: the canon replays
 bash tests/quit_chain_check.sh                # the quit to DOS (make quit-chain-check): the title's F10 and the
                                               # prompt's "End game" leave by the original's loc_10e35 chain — the
                                               # archive closed, [92FF] = 0 in the state image saved at the exit
+bash tests/camera_scene_check.sh              # the presenter's camera (make camera-scene-check): it leads and
+                                              # leashes in play only — in the attract demo, as in every scene, it
+                                              # is the exact logical camera
 ```
 
 The canon runs without a language bank and without the audio thread or
