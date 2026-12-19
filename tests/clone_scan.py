@@ -19,7 +19,7 @@ THRESH = float(sys.argv[1]) if len(sys.argv) > 1 else 0.75
 
 FEAT = re.compile(r'\b(DS_[A-Z0-9_]+|OBJ_[A-Z0-9_]+|LUT_[A-Z0-9_]+'
                   r'|v2_[a-z0-9_]*_[0-9a-fA-F]{4,5}(?=\s*\()|fx::[a-z_]+)')
-FN   = re.compile(r'^(?:extern "C"\s+)?(?:static\s+)?(?:inline\s+)?'
+FN   = re.compile(r'^(?:\[\[[^\]]*\]\]\s*)?(?:extern "C"\s+)?(?:static\s+)?(?:inline\s+)?'   # an attribute may stand first
                   r'[a-zA-Z_][\w:<>*&\s]*\b([a-zA-Z_]\w*)\s*\([^;]*$')
 
 def bodies():
