@@ -57,7 +57,7 @@ jobs:
           ulimit -s unlimited
           set -o pipefail
           free -g | sed -n 2p | sed 's/^/::notice::runner memory before the build: /'
-          TEST=1 HEADLESS=1 make CXX=clang++ RELEASE=1 STATIC=1 SDL_STATIC=1 -j$(nproc) 2>&1 | tee build.log || { grep -n -m20 -E "(^| )error:|Error [0-9]+|Killed|internal compiler|virtual memory exhausted|cannot allocate|out of memory|too many|file too big|Segmentation fault" build.log | sed "s/^/::error::/"; exit 1; }
+          TEST=1 HEADLESS=1 make CXX=clang++ RELEASE=1 WERROR=1 STATIC=1 SDL_STATIC=1 -j$(nproc) 2>&1 | tee build.log || { grep -n -m20 -E "(^| )error:|Error [0-9]+|Killed|internal compiler|virtual memory exhausted|cannot allocate|out of memory|too many|file too big|Segmentation fault" build.log | sed "s/^/::error::/"; exit 1; }
 
       # Optional gameplay-test asset fetch.
       # DATA.DAT is the copyrighted 1992 asset file — NOT in the repo. If a
@@ -172,10 +172,10 @@ jobs:
           export PKG_CONFIG_PATH="$HOME/sdl2/lib/pkgconfig"
           pkg-config --cflags --libs --static sdl2
           free -g | sed -n 2p | sed 's/^/::notice::runner memory before the build: /'
-          ${{ matrix.test && 'TEST=1' || '' }} make CXX=clang++-18 RELEASE=1 STATIC=1 SDL_STATIC=1 -j$(nproc) 2>&1 | tee build.log || { grep -n -m20 -E "(^| )error:|Error [0-9]+|Killed|internal compiler|virtual memory exhausted|cannot allocate|out of memory|too many|file too big|Segmentation fault" build.log | sed "s/^/::error::/"; exit 1; }
+          ${{ matrix.test && 'TEST=1' || '' }} make CXX=clang++-18 RELEASE=1 WERROR=1 STATIC=1 SDL_STATIC=1 -j$(nproc) 2>&1 | tee build.log || { grep -n -m20 -E "(^| )error:|Error [0-9]+|Killed|internal compiler|virtual memory exhausted|cannot allocate|out of memory|too many|file too big|Segmentation fault" build.log | sed "s/^/::error::/"; exit 1; }
 
       - name: Build keymap editor
-        run: PKG_CONFIG_PATH="$HOME/sdl2/lib/pkgconfig" make keymap_editor CXX=clang++-18 STATIC=1 SDL_STATIC=1
+        run: PKG_CONFIG_PATH="$HOME/sdl2/lib/pkgconfig" make keymap_editor CXX=clang++-18 STATIC=1 SDL_STATIC=1 WERROR=1
 
       - name: Verify glibc is the only dynamic dependency
         run: |

@@ -9,8 +9,16 @@ RELEASE ?= 0
 ifeq ($(RELEASE),1)
 DBG    := -ggdb3 -O2 -fno-omit-frame-pointer
 else
-DBG    := -ggdb3 -O0 #-fsanitize=address
+DBG    := -ggdb3 -O0
 endif
+
+# The language standards, pinned: what the compilers in use default to today
+# (C++: gnu++17 from gcc 11 and clang 16 on; C: gnu17 up to gcc 14 and with
+# every clang) — gcc 15 moved its C default to gnu23, and the next default of
+# C++ is a matter of time. The same dialect on every machine, whatever the
+# compiler's age.
+STD_CXX := -std=gnu++17
+STD_C   := -std=gnu17
 
 # WIN=1: cross-compile to Windows x86_64 via mingw-w64.
 # Prereqs (Arch / Arch ARM via AUR — yay/paru):
@@ -162,8 +170,28 @@ COV_LDFLAGS := --coverage
 V2_DEFINES += -DFT_COV_BUILD
 endif
 
-CXXFLAGS := $(SDL) $(DBG) $(INCLUDES) $(V2_DEFINES) $(PLATFORM_DEFINES)
-CFLAGS   := $(SDL) $(DBG) $(INCLUDES) $(V2_DEFINES) $(PLATFORM_DEFINES)
+# SAN=1: AddressSanitizer + UndefinedBehaviorSanitizer on the project's own
+# hand-written code (the generated executors and third_party/ stay as they are:
+# instrumenting 1.5 million generated lines costs more memory than a build has).
+# Separate objdir/binary, like the other instrumented variants. The alignment
+# check is off: the engine reads the 8086's unaligned words through pointer
+# casts in some nine hundred places, and each would report.
+#   SAN=1 make -j$(nproc)            -> vikings_san
+#   SAN=1 HEADLESS=1 make -j$(nproc) -> vikings_headless_san
+ifdef SAN
+SAN_FLAGS := -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer
+EXE_NAME := $(EXE_NAME)_san
+OBJDIR := $(OBJDIR)-san
+endif
+
+# $(SDL) is pkg-config's --cflags and --libs in one (the Windows CI passes it
+# whole on the command line): the compile lines take it without the linker's
+# part, which clang reports as unused on every file.
+comma := ,
+SDL_CFLAGS := $(filter-out -l% -L% -Wl$(comma)%,$(SDL))
+
+CXXFLAGS := $(STD_CXX) $(SDL_CFLAGS) $(DBG) $(INCLUDES) $(V2_DEFINES) $(PLATFORM_DEFINES)
+CFLAGS   := $(STD_C) $(SDL_CFLAGS) $(DBG) $(INCLUDES) $(V2_DEFINES) $(PLATFORM_DEFINES)
 
 # (direction IV) v2_hash_hot.cpp is a pure-function -O2 island: the replay-
 # verify hash kernels were ~77% of CPU at the project-wide -O0.
@@ -387,42 +415,58 @@ endif
 endif
 
 ifdef HEADLESS
-C_SRCS := \
-  src/rendering/seg003_implementation.c \
-  src/sdl/third_party/hqx/init.c \
-  src/sdl/third_party/hqx/hq2x.c \
-  src/sdl/third_party/hqx/hq3x.c \
-  src/sdl/third_party/hqx/hq4x.c \
-  src/rendering/seg003_sdl_adapter.c
 # HEADLESS extras: dump helpers + AudioPool stubs + headless main
 CXX_SRCS += \
   src/sdl/headless/headless_main.cpp \
   src/sdl/headless/headless_dump.cpp \
   src/sdl/headless/headless_audio_stub.cpp
-else
-# #79: the adlmidi player library is GONE — only the Nuked OPL3 core stays
-# (the render chip of the native interpreted AIL driver, v2_native_opl.cpp).
+endif
+# The C sources of every build: the presenter's HQ scalers and the Nuked OPL3
+# core — the render chip of the native interpreted AIL driver
+# (v2_native_opl.cpp; #79: the adlmidi player library around it is gone, and a
+# HEADLESS build renders silently for the V2_OPL_TRACE verification channel).
 C_SRCS := \
-  src/rendering/seg003_implementation.c \
   src/sdl/third_party/hqx/init.c \
   src/sdl/third_party/hqx/hq2x.c \
   src/sdl/third_party/hqx/hq3x.c \
   src/sdl/third_party/hqx/hq4x.c \
-  src/rendering/seg003_sdl_adapter.c \
   src/adlmidi/src/chips/nuked/nukedopl3.c
+# Test mode adds the early seg003 scaffolding its m2c side still calls
+# (seg000's hooks into src/rendering/seg003_implementation.c, which also holds
+# the weak v2_fntest_isolated_active). Nothing of the game build refers to it,
+# and nothing at all to seg003_sdl_adapter.c.
+ifdef TEST
+C_SRCS += src/rendering/seg003_implementation.c
 endif
 CXX_OBJS := $(patsubst %.cpp, $(OBJDIR)/%.o, $(CXX_SRCS))
-# (#61) native AIL channel: the Nuked OPL3 core is already in the default
-# C_SRCS; HEADLESS builds (audio stub) need it explicitly for the silent
-# render + V2_OPL_TRACE verification channel.
-ifdef HEADLESS
-C_SRCS += src/adlmidi/src/chips/nuked/nukedopl3.c
-endif
 C_OBJS   := $(patsubst %.c,   $(OBJDIR)/%.o, $(C_SRCS))
 ALL_OBJS := $(CXX_OBJS) $(C_OBJS)
 DEPS     := $(ALL_OBJS:.o=.d)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check
+# Warnings for the project's own code — the hand-written sources and the
+# generated executors; never the m2c translation (asm in C++ syntax, see the
+# -Wno-overflow above) or third_party/. -Wunused-parameter is off: a handler
+# keeps the signature of its table whether it reads the arguments or not.
+# WERROR=1 makes them errors (the CI's Linux builds). Under gcc the truncation
+# check of snprintf is off too: the bounded lines of the menu and the status
+# texts are cut by design.
+WARN := -Wall -Wextra -Wno-unused-parameter
+ifeq ($(CXX_IS_CLANG),)
+WARN += -Wno-format-truncation
+endif
+ifeq ($(WERROR),1)
+WARN += -Werror
+endif
+OWN_CXX_SRCS := $(filter-out src/sdl/third_party/% src/vikings.exe% src/_data.cpp src/runtime/%,$(CXX_SRCS))
+OWN_OBJS     := $(patsubst %.cpp, $(OBJDIR)/%.o, $(OWN_CXX_SRCS))
+GEN_OBJS     := $(filter $(OBJDIR)/src/sdl/gen/%,$(OWN_OBJS))
+$(OWN_OBJS): CXXFLAGS += $(WARN)
+# The generated executors guard a uint16_t address with `< 0x10000`
+# (tools/data/gen_transpile.py; to go with the next regeneration).
+$(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
+$(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
+
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check compdb
 
 all: $(EXE_NAME)
 
@@ -461,6 +505,12 @@ camera-scene-check:
 obj-trace-check:
 	bash tests/obj_trace_check.sh
 
+# compile_commands.json for clangd / clang-tidy: the compile lines of this
+# configuration as make itself would run them (the same variables as the build:
+# `TEST=1 HEADLESS=1 make compdb` describes the canon judge's sources).
+compdb:
+	python3 tools/dev/compdb.py $(if $(TEST),TEST=$(TEST)) $(if $(HEADLESS),HEADLESS=$(HEADLESS)) $(if $(filter 1,$(RELEASE)),RELEASE=1) $(if $(filter 1,$(WIN)),WIN=1) CXX=$(CXX) CC=$(CC)
+
 # Standalone keymap editor — links ONLY against SDL2 + v2_keymap.cpp. No m2c,
 # no adlmidi, no game logic. Independent of HEADLESS / TEST toggles.
 KEYMAP_EDITOR_OBJDIR := .obj-keymap-editor
@@ -481,12 +531,12 @@ $(KEYMAP_EDITOR_EXE): $(KEYMAP_EDITOR_OBJS)
 
 $(KEYMAP_EDITOR_OBJDIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) -c $(SDL) $(DBG) $(PLATFORM_DEFINES) -MMD -MP -o $@ $<
+	$(CXX) -c $(STD_CXX) $(SDL_CFLAGS) $(DBG) $(PLATFORM_DEFINES) $(WARN) -MMD -MP -o $@ $<
 
 -include $(KEYMAP_EDITOR_OBJS:.o=.d)
 
 $(EXE_NAME): $(ALL_OBJS)
-	$(CXX) $(DBG) $(PLATFORM_LDFLAGS) $(COV_LDFLAGS) -o $@ $^ $(SDL) $(PLATFORM_LIBS)
+	$(CXX) $(DBG) $(SAN_FLAGS) $(PLATFORM_LDFLAGS) $(COV_LDFLAGS) -o $@ $^ $(SDL) $(PLATFORM_LIBS)
 
 ifdef COV_SEG000
 $(OBJDIR)/src/vikings.exe_seg000.o: CXXFLAGS += --coverage

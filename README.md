@@ -117,9 +117,13 @@ modes.
 ```sh
 git submodule update --init
 sudo apt-get install build-essential libsdl2-dev pkg-config   # Debian/Ubuntu
-make -j$(nproc)
+RELEASE=1 make -j$(nproc)
 ./vikings
 ```
+
+`RELEASE=1` is the optimised build, the one the release bundles carry. Plain
+`make` builds at `-O0` — the build for a debugger, several times larger and
+slower.
 
 ### Windows (mingw-w64 cross-compile)
 
@@ -157,6 +161,13 @@ All flags compose. `make clean` between mode changes.
 | `WIN=1`        | mingw-w64 cross-compile → `vikings.exe` |
 | `TEST=1`       | test mode: the m2c original and the v2 mirror in lockstep (the verification build); without it `make` builds the game |
 | `HEADLESS=1`   | no-display testing build → `vikings_headless` (`TEST=1 HEADLESS=1` is the judge of the scenario replays) |
+| `WERROR=1`     | the warnings of the project's own code (`-Wall -Wextra`; never the m2c translation or `third_party/`) are errors — the CI's Linux builds |
+| `SAN=1`        | AddressSanitizer + UndefinedBehaviorSanitizer on the hand-written code → `vikings_san` (objects in their own directory; the alignment check is off — the engine reads the 8086's unaligned words through pointer casts) |
+
+The language standards are pinned in the Makefile (`-std=gnu++17`,
+`-std=gnu17`). `make compdb` writes `compile_commands.json` for clangd and
+clang-tidy — the compile lines of the configuration its variables name
+(`TEST=1 HEADLESS=1 make compdb` for the canon judge).
 
 Example: full static, optimised, Windows release:
 
