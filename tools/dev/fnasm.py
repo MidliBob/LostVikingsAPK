@@ -30,7 +30,8 @@ for unwinding where the same call to a body already proven non-throwing is plain
 variable is reached through the GOT where a file's own is addressed directly. The code path that
 runs is the same either way; without the two options the text is, too.
 `--opt=-O2` compares optimised code instead (what the helpers of a header inline to); `--gen` adds
-the generated executors (minutes and gigabytes: they are 1.5 million lines).
+the generated executors (minutes and gigabytes: they are 1.5 million lines — FNASM_JOBS=2 keeps the
+compiles from running six at a time).
 
 `diff` lists the functions and objects that exist on one side only and those whose text differs,
 and exits 1 if there are any. A function that uses __LINE__ (assert) differs when lines move: that
@@ -194,7 +195,7 @@ def snap(path, make_vars, opt, with_gen):
         return argv[-1], normalise(r.stdout)
 
     units = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=int(os.environ.get('FNASM_JOBS', '6'))) as pool:
         for src, syms in pool.map(one, jobs):
             units[src] = syms
     with gzip.open(path, 'wt', encoding='utf-8') as f:
