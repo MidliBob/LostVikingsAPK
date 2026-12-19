@@ -555,6 +555,8 @@ bash tests/quit_chain_check.sh                # the quit to DOS (make quit-chain
 bash tests/camera_scene_check.sh              # the presenter's camera (make camera-scene-check): it leads and
                                               # leashes in play only — in the attract demo, as in every scene, it
                                               # is the exact logical camera
+bash tests/obj_trace_check.sh                 # the script trace of one object (make obj-trace-check): a jump's
+                                              # V2_TRACE_OBJECT line shows the accumulator unchanged
 ```
 
 The canon runs without a language bank and without the audio thread or

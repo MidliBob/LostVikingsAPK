@@ -422,7 +422,7 @@ C_OBJS   := $(patsubst %.c,   $(OBJDIR)/%.o, $(C_SRCS))
 ALL_OBJS := $(CXX_OBJS) $(C_OBJS)
 DEPS     := $(ALL_OBJS:.o=.d)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check
 
 all: $(EXE_NAME)
 
@@ -457,6 +457,9 @@ quit-chain-check:
 # scene — the attract demo included — it is the exact logical camera (needs the game build).
 camera-scene-check:
 	bash tests/camera_scene_check.sh
+# The per-object script trace (V2_TRACE_OBJECT) prints what the VM held (needs the game build).
+obj-trace-check:
+	bash tests/obj_trace_check.sh
 
 # Standalone keymap editor — links ONLY against SDL2 + v2_keymap.cpp. No m2c,
 # no adlmidi, no game logic. Independent of HEADLESS / TEST toggles.
