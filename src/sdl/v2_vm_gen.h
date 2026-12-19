@@ -161,11 +161,10 @@ struct V2VM {
 
     // DS byte write
     void ds_write_b(uint16_t addr, uint8_t val) {
-        if (addr < V2_VM_SHADOW_SIZE) {
-            // stage-4 II.c: byte operand path mirrors evacuated fields too
-            v2_gs_evac_mirror_b(shadow, addr, val);
-            shadow[addr] = val;
-        }
+        // a uint16_t address is always inside the 64K shadow
+        // stage-4 II.c: byte operand path mirrors evacuated fields too
+        v2_gs_evac_mirror_b(shadow, addr, val);
+        shadow[addr] = val;
     }
 
     // Field access for current object

@@ -130,7 +130,7 @@ extern "C" void v2_gs_dump_text(const uint8_t* ds, const char* path) {
 #define V2_GS_PB1(name, off) fprintf(f, "%-22s @%04X = %02X\n", #name, (unsigned)(off), gs.name);
 #define V2_GS_PBN(name, off, n) { \
     fprintf(f, "%-22s @%04X [%u]:", #name, (unsigned)(off), (unsigned)(n)); \
-    for (uint32_t i = 0; i < (n); i++) { \
+    for (uint32_t i = 0, _n = (n); i < _n; i++) { \
         if ((i & 31) == 0) fprintf(f, "\n  %04X:", (unsigned)((off) + i)); \
         fprintf(f, " %02X", gs.name[i]); } \
     fprintf(f, "\n"); }
@@ -274,7 +274,7 @@ static void v2_gs_route_build(uint8_t* ds) {
 #undef V2_GS_RTR
 #define V2_GS_RTB1(name, off) v2_gs_route[(off)] = &g_gs_evac.name;
 #define V2_GS_RTBN(name, off, n) \
-    for (uint32_t i = 0; i < (n); i++) \
+    for (uint32_t i = 0, _n = (n); i < _n; i++) \
         v2_gs_route[(uint16_t)((off) + i)] = &g_gs_evac.name[i];
 #define V2_GS_RTBR(name, off, n, rec, fld) \
     for (uint32_t i = 0; i < (n); i++) { \
@@ -331,7 +331,7 @@ extern "C" void v2_gs_evac_refresh(const uint8_t* ds) {
 #define V2_GS_EVB1(name, off) \
     g_gs_evac.name = ds[(off)];
 #define V2_GS_EVBN(name, off, n) \
-    for (uint32_t i = 0; i < (n); i++) g_gs_evac.name[i] = ds[(off) + i];
+    for (uint32_t i = 0, _n = (n); i < _n; i++) g_gs_evac.name[i] = ds[(off) + i];
 #define V2_GS_EVBR(name, off, n, rec, fld) V2_GS_EVBN(name, off, n)
     V2_GS_FIELDS_EVACB(V2_GS_EVB1, V2_GS_EVBN)
 #undef V2_GS_EVB1
@@ -406,7 +406,7 @@ extern "C" int v2_gs_evac_check(const uint8_t* ds) {
 #define V2_GS_EVB1(name, off) \
     V2_GS_EV_CHK(name, (off), g_gs_evac.name, ds[(off)]);
 #define V2_GS_EVBN(name, off, n) \
-    for (uint32_t i = 0; i < (n); i++) \
+    for (uint32_t i = 0, _n = (n); i < _n; i++) \
         V2_GS_EV_CHK(name, (off) + i, g_gs_evac.name[i], ds[(off) + i]);
 #define V2_GS_EVBR(name, off, n, rec, fld) \
     for (uint32_t i = 0; i < (n); i++) \

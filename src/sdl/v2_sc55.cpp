@@ -27,7 +27,7 @@ static uint8_t g_fifo[0x10000]; static uint32_t g_fifo_wr = 0, g_fifo_rd = 0; st
 static std::atomic<bool> g_ready{false};  // its firmware has booted (lcd_stub's signal) and the channel state is replayed
 static int g_trace = -1;                 // V2_SC55_TRACE=1: boot / UART / ring diagnostics on stderr
 static uint32_t g_t0 = 0;                // SDL ticks at start
-static std::atomic<uint64_t> g_events{0}, g_frames_pulled{0};
+[[maybe_unused]] static std::atomic<uint64_t> g_events{0}, g_frames_pulled{0};
 static bool trace_on() { if (g_trace < 0) { const char* e = getenv("V2_SC55_TRACE"); g_trace = (e && *e) ? 1 : 0; } return g_trace == 1; }
 static std::mutex g_mix_mtx;             // start/stop (game thread) vs mix (audio thread): the ring lives only while running
 static bool g_loaded = false;

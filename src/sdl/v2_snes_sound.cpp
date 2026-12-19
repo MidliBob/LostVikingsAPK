@@ -317,7 +317,7 @@ static int fn_param(uint8_t id, uint16_t v) {
 // function 7 ($879B) / 9 ($8852): 07 + word + word
 static void fn_07(uint16_t sel, uint16_t v) { E->magic = false; send_byte(0x07); send_word(sel); send_word(v); E->magic = true; }
 // function 8 ($87E8): stop all — tracks off, note table off, 0E
-static void fn_stop_all() {
+[[maybe_unused]] static void fn_stop_all() {
     E->magic = false;
     for (int t = 0; t < 4; t++) trw16(t, 0x00, 0xFFFF);
     for (int i = 0; i < 16; i++) { E->noteoff[i][0] = 0xFFFF; E->noteoff[i][1] = 0xFFFF; }

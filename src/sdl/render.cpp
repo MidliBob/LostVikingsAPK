@@ -418,7 +418,7 @@ extern "C" void enter_trace_sub12352() {
 #endif
 }
 
-static bool sdl_spec_is_modifier(uint16_t off) {
+[[maybe_unused]] static bool sdl_spec_is_modifier(uint16_t off) {
     return off == DS_KEY_ALT /* ALT */ || off == 0x9189 /* CTRL */;
 }
 
@@ -793,7 +793,7 @@ void updateDraw()
 					 }
 					 // ENTER trace: arm sub_12352 logger for next ~50 calls.
 					 if (event.key.keysym.sym == SDLK_RETURN && !event.key.repeat) {
-						 int seq = g_enter_seq.fetch_add(1, std::memory_order_relaxed) + 1;
+						 [[maybe_unused]] int seq = g_enter_seq.fetch_add(1, std::memory_order_relaxed) + 1;
 						 uint32_t ms = enter_trace_ms_now();
 						 g_enter_keydown_ms.store(ms, std::memory_order_relaxed);
 						 g_enter_trace_arm.store(50, std::memory_order_relaxed);
@@ -812,8 +812,8 @@ void updateDraw()
 					 m2c_input_and_not(key_val);
 					 if (event.key.keysym.sym == SDLK_RETURN) {
 						 uint32_t ms = enter_trace_ms_now();
-						 uint32_t dkd = ms - g_enter_keydown_ms.load(std::memory_order_relaxed);
-						 int seq = g_enter_seq.load(std::memory_order_relaxed);
+						 [[maybe_unused]] uint32_t dkd = ms - g_enter_keydown_ms.load(std::memory_order_relaxed);
+						 [[maybe_unused]] int seq = g_enter_seq.load(std::memory_order_relaxed);
 #ifndef V2_ONLY
 						 fprintf(stderr,
 							 "ENTER-TRACE-KEYUP seq=%d t=%ums dkd=%ums word_30bbe=%04X "

@@ -824,7 +824,7 @@ extern "C" void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg,
 
 // Game-thread side: enqueue one bridged call for the sink. Drop-on-full is
 // loud — a lost start/stop desyncs what the user HEARS (never the verify).
-static void v2_ail_sink_note_call(uint16_t off, const uint16_t* args, int argc) {
+[[maybe_unused]] static void v2_ail_sink_note_call(uint16_t off, const uint16_t* args, int argc) {
     size_t wr = g_sink_wr.load(std::memory_order_relaxed);
     size_t nx = (wr + 1) & (SINK_RING - 1);
     if (nx == g_sink_rd.load(std::memory_order_acquire)) {

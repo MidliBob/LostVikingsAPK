@@ -431,7 +431,8 @@ static void compose_layers(const Snap& C, const int* dev_x, const int* dev_y, co
     //    remainder of the layer's own offset (floor(c f / 256) per axis in the pass; an autoscroll
     //    axis ignores the camera), so the parallax moves at its factor at 1/k too
     int pv[2] = { (int)floor(pcam[0]), (int)floor(pcam[1]) };
-    if (pv[0] < 0) pv[0] = 0; if (pv[1] < 0) pv[1] = 0;
+    if (pv[0] < 0) pv[0] = 0;
+    if (pv[1] < 0) pv[1] = 0;
     int par_dx = 0, par_dy = 0;
     if (par) {
         auto par_shift = [&](int axis) -> int {
@@ -975,7 +976,8 @@ static bool compose_snapshot(const Snap& C, const Snap* P, double t, bool interp
             // the step on the presenter's clock, the reset on a jump of the logical camera
             const uint64_t now = SDL_GetPerformanceCounter();
             double dt = g_cam_valid ? (double)(now - g_cam_last) / (double)SDL_GetPerformanceFrequency() : 0.0;
-            if (dt < 0.0) dt = 0.0; if (dt > 0.05) dt = 0.05;
+            if (dt < 0.0) dt = 0.0;
+            if (dt > 0.05) dt = 0.05;
             g_cam_last = now;
             if (!interactive) { g_cam_p[0] = Lt[0]; g_cam_p[1] = Lt[1]; g_cam_valid = true; }   // a scene: the logical camera, no approach, no leash
             else if (!g_cam_valid || fabs(Lt[0] - g_cam_p[0]) > CAM_SNAP || fabs(Lt[1] - g_cam_p[1]) > CAM_SNAP) { g_cam_p[0] = T[0]; g_cam_p[1] = T[1]; g_cam_valid = true; }

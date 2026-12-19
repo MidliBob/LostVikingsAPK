@@ -123,9 +123,14 @@ static inline void v2_vga_w(uint32_t addr, uint32_t plane, uint8_t val) {
         if (_t >= 0 && (addr & 0xFFFFu) == (uint32_t)_t) {
             static int _n = 0;
             if (_n < 12) { _n++;
+                // the callers two and three frames up: the builtin is unreliable past frame 0 by its nature —
+                // good enough for a writer hunt, which is all this trap is
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wframe-address"
                 fprintf(stderr, "VGAW-TRAP f%d addr=%04X pl=%u val=%02X ra=%p %p %p\n",
                         v2_dbg_pre_vm_iter, addr & 0xFFFF, plane & 3, val,
                         __builtin_return_address(0), __builtin_return_address(1), __builtin_return_address(2));
+#pragma GCC diagnostic pop
             }
         }
     }
@@ -785,7 +790,7 @@ void v2_camera_shake(const uint8_t* ds, int* dx, int* dy) {
 }
 // debug (V2_VGA_DUMP): the window base of each page role (0 / 0x34 / 0x68) by the
 // sub_16775 formula — LUT[0x89F8 + role + (y>>3)*2] + LUT[0x8E58 + (y&7)*2] + (x>>2) + 8
-static void v2_dbg_role_bases(const uint8_t* sh, uint16_t rb[3]) {
+[[maybe_unused]] static void v2_dbg_role_bases(const uint8_t* sh, uint16_t rb[3]) {
     V2Camera cam = v2_effective_camera(sh);
     const int ye = (int)(int16_t)cam.y_eff, xe = (int)(int16_t)cam.x_eff;
     for (int r = 0; r < 3; r++) {
@@ -1117,7 +1122,8 @@ void v2_draw_tiles(uint16_t ds_val) {
             // as many of them as the margin asks for — the rest of the margin is the map's
             const int rows_v = v2_view_rows();
             int spare = rows_v == 224 ? 16 - pix_off_y : rows_v == 200 ? 0 : 24 - pix_off_y;
-            if (spare < 0) spare = 0; if (spare > v2_tls_kx_margin) spare = v2_tls_kx_margin;
+            if (spare < 0) spare = 0;
+            if (spare > v2_tls_kx_margin) spare = v2_tls_kx_margin;
             v2_vga_bg_readout(buf, v2_fbw, v2_tls_kx_lead, v2_tls_kx_lead, rows_v + spare, bg, crtc, pan, par_on);
         }
     }
@@ -1248,7 +1254,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj = 
 // late layer appends. The presenter composes from this list (v2_draw_list), so what it
 // shows is what the passes drew, not a re-derivation of their decisions.
 // ----------------------------------------------------------------------------
-V2DrawList v2_frame_draws = { 0, {} };
+V2DrawList v2_frame_draws = {};
 // The late set of the current pass, reported by the sub_1dd9c mirror (v2_late_sprites_1DD9C)
 // in its dispatch order: v2_draw_sprites_late draws exactly these slots. Valid from the
 // mirror's begin until the late layer consumed it; without a report (test mode's phase
@@ -2293,7 +2299,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
     V2Camera cam = v2_effective_camera(ds_base);
     int viewport_x = (int)(int16_t)cam.x_eff;
     int viewport_y = (int)(int16_t)cam.y_eff;
-    static int spr_dbg = 0; spr_dbg++;
+    [[maybe_unused]] static int spr_dbg = 0; spr_dbg++;
     // The late layer draws the pass's own late set when the sub_1dd9c mirror reported it
     // (v2_late_list_begin/add, the mirror's dispatch order) — the decision the pass made,
     // not a re-derivation from the state after it (a count that reached 0 in the pass, a
@@ -2333,7 +2339,8 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             int t_type = flags & 7;
             int t_sz = (t_type == 1) ? 72 : (t_type == 4) ? 288
                        : 4 * (int)*(uint16_t*)(ds_base + obj + OBJ_STRIP_COUNT) * 9;
-            if (t_sz < 1) t_sz = 1; if (t_sz > 4096) t_sz = 4096;
+            if (t_sz < 1) t_sz = 1;
+            if (t_sz > 4096) t_sz = 4096;
             uint8_t* t_base = v2_resolve_segment(t_seg);
             if (!t_base) t_base = v2_m2c_base + ((uint32_t)t_seg << 4);
             int t_h = 0;

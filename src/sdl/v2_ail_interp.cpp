@@ -656,7 +656,8 @@ prefix:
                     case 0xAB: { wr16(r.es, r.di, r.ax); r.di = (uint16_t)(r.di + (r.df ? -2 : 2)); break; }                    // stosw
                     case 0xA6: { sub8(rd8(sreg(seg_override >= 0 ? seg_override : 3), r.si), rd8(r.es, r.di));
                                  r.si = (uint16_t)(r.si + (r.df ? -1 : 1)); r.di = (uint16_t)(r.di + (r.df ? -1 : 1));
-                                 if (r.zf != is_repe) goto rep_done; break; }                                                    // cmpsb
+                                 if (r.zf != is_repe) goto rep_done;                                                    // cmpsb
+                                 break; }
                     case 0x6E: { if (out_hook) out_hook(r.dx, rd8(sreg(seg_override >= 0 ? seg_override : 3), r.si));
                                  r.si = (uint16_t)(r.si + (r.df ? -1 : 1)); break; }                                            // outsb
                     case 0x6F: { if (out_hook) { uint16_t v = rd16(sreg(seg_override >= 0 ? seg_override : 3), r.si);
@@ -664,13 +665,16 @@ prefix:
                                  r.si = (uint16_t)(r.si + (r.df ? -2 : 2)); break; }                                            // outsw
                     case 0xAE: { sub8((uint8_t)r.ax, rd8(r.es, r.di));                                                          // scasb
                                  r.di = (uint16_t)(r.di + (r.df ? -1 : 1));
-                                 if (r.zf != is_repe) goto rep_done; break; }
+                                 if (r.zf != is_repe) goto rep_done;
+                                 break; }
                     case 0xAF: { sub16(r.ax, rd16(r.es, r.di));                                                                 // scasw
                                  r.di = (uint16_t)(r.di + (r.df ? -2 : 2));
-                                 if (r.zf != is_repe) goto rep_done; break; }
+                                 if (r.zf != is_repe) goto rep_done;
+                                 break; }
                     case 0xA7: { sub16(rd16(sreg(seg_override >= 0 ? seg_override : 3), r.si), rd16(r.es, r.di));               // cmpsw
                                  r.si = (uint16_t)(r.si + (r.df ? -2 : 2)); r.di = (uint16_t)(r.di + (r.df ? -2 : 2));
-                                 if (r.zf != is_repe) goto rep_done; break; }
+                                 if (r.zf != is_repe) goto rep_done;
+                                 break; }
                     case 0xAC: { r.ax = (uint16_t)((r.ax & 0xFF00) | rd8(sreg(seg_override >= 0 ? seg_override : 3), r.si));    // lodsb
                                  r.si = (uint16_t)(r.si + (r.df ? -1 : 1)); break; }
                     default: fail("rep with unmodeled string op %02X", sop); return;
@@ -787,7 +791,8 @@ prefix:
                 case 4: r.ip = ea_rd16(ea); break;                                                 // jmp near r/m
                 case 5: { uint16_t off = rd16(ea.seg, ea.off), seg = rd16(ea.seg, (uint16_t)(ea.off + 2));
                           r.cs = seg; r.ip = off;
-                          if (seg != code_para) fail("jmp far to unmodeled segment"); break; }
+                          if (seg != code_para) fail("jmp far to unmodeled segment");
+                          break; }
                 case 6: push(ea_rd16(ea)); break;                                                  // push r/m
                 default: fail("FF /%d unmodeled", ea.reg_field); return;
             }

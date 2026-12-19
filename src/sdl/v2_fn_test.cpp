@@ -4536,7 +4536,7 @@ const uint16_t FT_AX_STATE01[]  = { 0, 1, 2 };
 // table; the base image carries the EXE-static table. Fuzz is base-only —
 // noise in the spawn table drives sub_13809 (VM object init) on garbage
 // code_seg indices, which is the vmops unit's territory.
-void ft_norm_13a0e(uint8_t* img) {
+[[maybe_unused]] void ft_norm_13a0e(uint8_t* img) {
     ft_wr16(img, 0x032F, 0);   // creation gate open (orig checks it in 13809)
 }
 
@@ -6389,12 +6389,18 @@ int ft_selftest_bittest(FtId id, uint32_t seed) {
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         if (ft_ub_marks() != esc0) { st.cases--; return; }
         long diffs = 0;
-        if (regs[0] != ax_v2) { if (diff_budget-- > 0)
-            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: AX orig=%04X v2=%04X (lut=%04X op=%04X)\n",
-                    g_name[id], group, regs[0], ax_v2, lutw, operand); diffs++; }
-        if (regs[1] != pc_v2) { if (diff_budget-- > 0)
-            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: BX orig=%04X v2=%04X\n",
-                    g_name[id], group, regs[1], pc_v2); diffs++; }
+        if (regs[0] != ax_v2) {
+            if (diff_budget-- > 0)
+                fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: AX orig=%04X v2=%04X (lut=%04X op=%04X)\n",
+                        g_name[id], group, regs[0], ax_v2, lutw, operand);
+            diffs++;
+        }
+        if (regs[1] != pc_v2) {
+            if (diff_budget-- > 0)
+                fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: BX orig=%04X v2=%04X\n",
+                        g_name[id], group, regs[1], pc_v2);
+            diffs++;
+        }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
             if (v2_fntest_ds_skip(a)) continue;
@@ -6473,12 +6479,18 @@ int ft_selftest_chan(FtId id, uint32_t seed) {
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         if (ft_ub_marks() != esc0) { st.cases--; return; }   // ch6/7/0/4 escapes
         long diffs = 0;
-        if (!is_set && regs[0] != ax_v2) { if (diff_budget-- > 0)
-            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: AX orig=%04X v2=%04X (mode=%02X)\n",
-                    g_name[id], group, regs[0], ax_v2, ax_mode & 0xFF); diffs++; }
-        if (regs[1] != pc_v2) { if (diff_budget-- > 0)
-            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: BX orig=%04X v2=%04X (mode=%02X)\n",
-                    g_name[id], group, regs[1], pc_v2, ax_mode & 0xFF); diffs++; }
+        if (!is_set && regs[0] != ax_v2) {
+            if (diff_budget-- > 0)
+                fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: AX orig=%04X v2=%04X (mode=%02X)\n",
+                        g_name[id], group, regs[0], ax_v2, ax_mode & 0xFF);
+            diffs++;
+        }
+        if (regs[1] != pc_v2) {
+            if (diff_budget-- > 0)
+                fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: BX orig=%04X v2=%04X (mode=%02X)\n",
+                        g_name[id], group, regs[1], pc_v2, ax_mode & 0xFF);
+            diffs++;
+        }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
             if (v2_fntest_ds_skip(a)) continue;
@@ -6576,12 +6588,18 @@ int ft_selftest_sub_15788(uint32_t seed) {
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         if (ft_ub_marks() != esc0) { st.cases--; return; }
         long diffs = 0;
-        if ((regs[7] & 1) != (uint16_t)cf_v2) { if (diff_budget-- > 0)
-            fprintf(stderr, "FNSELFTEST-DIFF[sub_15788 %s]: CF orig=%d v2=%d\n",
-                    group, regs[7] & 1, cf_v2); diffs++; }
-        if (regs[1] != pc_v2) { if (diff_budget-- > 0)
-            fprintf(stderr, "FNSELFTEST-DIFF[sub_15788 %s]: BX orig=%04X v2=%04X\n",
-                    group, regs[1], pc_v2); diffs++; }
+        if ((regs[7] & 1) != (uint16_t)cf_v2) {
+            if (diff_budget-- > 0)
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_15788 %s]: CF orig=%d v2=%d\n",
+                        group, regs[7] & 1, cf_v2);
+            diffs++;
+        }
+        if (regs[1] != pc_v2) {
+            if (diff_budget-- > 0)
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_15788 %s]: BX orig=%04X v2=%04X\n",
+                        group, regs[1], pc_v2);
+            diffs++;
+        }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
             if (v2_fntest_ds_skip(a)) continue;
@@ -11905,7 +11923,7 @@ bool ft_synth_case_14207(int nobj, uint16_t prio_n, const uint8_t* prio_q,
     memcpy(zone, g_vm_es_in, FT_VM_ZONE);
 
     memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-    uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+    [[maybe_unused]] uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
     FtRegs in{};
     memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
     v2_fntest_call_sub_14207(g_scratch);
@@ -14340,7 +14358,8 @@ static long ft_selftest_115d2(uint32_t seed)
             long fsd = 0; uint32_t first = 0xFFFFFFFF;
             for (uint32_t a = 0; a < 0x10000; a++)
                 if (orig_fs_post[a] != v2_vm_shadow_fs[a]) {
-                    if (first == 0xFFFFFFFF) first = a; fsd++;
+                    if (first == 0xFFFFFFFF) first = a;
+                    fsd++;
                 }
             if (fsd)
                 fprintf(stderr, "FS-PARITY2[%s]: diffs=%ld first=%04X orig=%02X v2=%02X\n",

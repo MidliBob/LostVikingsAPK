@@ -833,7 +833,7 @@ void updateDraw_v2()
         auto& c = myDrawInfo_v2->drawPalette[i];
         palsum += c.r + c.g + c.b;
       }
-      extern SDL_Color v2_display_palette[256];
+      [[maybe_unused]] extern SDL_Color v2_display_palette[256];
       extern bool v2_display_palette_valid;
       extern uint8_t v2_vga[65536 * 4];
       extern uint8_t v2_render_buf[V2_FB_MAX_W*240];
@@ -1066,7 +1066,7 @@ static void v2_pad_script_tick() {
     }
 }
 #else
-static void v2_pad_script_tick() {}
+[[maybe_unused]] static void v2_pad_script_tick() {}
 #endif
 
 // one presenter iteration: the events, the pacing wait, the frame, the present

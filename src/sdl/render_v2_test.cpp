@@ -25,7 +25,7 @@ const V2PresentLayers* v2_present_layers_cur = nullptr;   // render_v2.h: the su
 bool v2_present_ref_valid = false;                        // render_v2.h: stableBuffer holds the flat frame beside the layers (V2_KX_SELFTEST)
 void render_callback_v2(void* state)
 {
-    static bool palette_copied = false;
+    [[maybe_unused]] static bool palette_copied = false;
 
     if (!myDrawInfo_v2) return;
 
@@ -168,7 +168,7 @@ void render_callback_v2(void* state)
     // with v2_display_buf + v2_display_palette at v2_swap_render_buf time). Live
     // v2_hud_buf without snapshot caused HUD icon flicker on level transitions —
     // HUD pixels updated mid-frame while palette snapshot was from earlier swap.
-    extern uint8_t v2_display_hud_buf[];
+    [[maybe_unused]] extern uint8_t v2_display_hud_buf[];
     {
         std::lock_guard<std::mutex> lock(v2_display_mutex);
         if (fs_rows) {

@@ -230,7 +230,7 @@ void v2_keymap_load(const char* path) {
     g_map.clear();
     g_strings.clear();
     char line[256];
-    int line_no = 0, loaded = 0, skipped = 0;
+    [[maybe_unused]] int line_no = 0, loaded = 0, skipped = 0;
     while (fgets(line, sizeof(line), f)) {
         line_no++;
         KeyMapEntry e{};
