@@ -3,7 +3,7 @@
 
 A source file that declares another file's function or variable for itself (`extern int x;`, a prototype at the
 top of the file or inside a function) keeps a private copy of that declaration: nothing compares it with the
-definition, and a copy that drifts — another type, another linkage — links and misbehaves (render_v2.cpp read
+definition, and a copy that drifts — another type, another linkage — links and misbehaves (presenter.cpp read
 v2_vga_crtc, a uint32_t, through `extern uint16_t`; the C scaffolding of src/rendering carried the draw-info
 struct with another layout). This check keeps the copies out:
 

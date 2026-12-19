@@ -1,4 +1,4 @@
-// v2_smooth.h — what v2_smooth.cpp gives the other modules: the presenter's composition. The game thread publishes
+// compose.h — what compose.cpp gives the other modules: the presenter's composition. The game thread publishes
 // a snapshot at every page flip; the presenter composes every frame it shows from the newest snapshots.
 #pragma once
 #include <cstdint>
@@ -16,7 +16,7 @@ extern float v2_smooth_last_t;                // debug: fraction of the last int
 extern int v2_smooth_last_reason;
 
 // The presenter as the game build's ONLY renderer (2026-09-15, V2_ONLY): the game thread
-// publishes a snapshot at every flip (v2_smooth.cpp) and paints no pixels; the presenter
+// publishes a snapshot at every flip (compose.cpp) and paints no pixels; the presenter
 // composes every frame it shows from the two newest snapshots. The frame handed back: the
 // map rows (w x 240 indexed; rows 176.. meaningful on a full-screen scene), and either the
 // HUD band art (320 x 64) with the co-op badges or the row count of a full-screen scene.
@@ -32,7 +32,7 @@ struct V2PresentFrame {
 bool v2_present_compose(V2PresentFrame* out);   // false: no snapshot captured yet (paint black)
 
 // Sub-pixel presentation (2026-09-15, SUBPIXEL < OFF | ON >): a tile frame composed as 1x LAYERS
-// the presenter draws on the GPU into a k x render target (render_v2.cpp) — k = the window's
+// the presenter draws on the GPU into a k x render target (presenter.cpp) — k = the window's
 // integer scale (as FILTER SHARP pre-scales), the art of every layer scaled by k (nearest: a game
 // pixel is a k x k block), every layer placed at a device pixel, i.e. at 1/k of a game pixel: the
 // background at the exact camera's fraction, each display-list command at its own 1/k position.
@@ -70,7 +70,7 @@ struct V2PresentLayers {
     const V2DisplayBadge* badges;
 };
 
-// MOTION < ORIGINAL | EXACT > (2026-09-15, v2_smooth.cpp): the exact trajectories of the objects'
+// MOTION < ORIGINAL | EXACT > (2026-09-15, compose.cpp): the exact trajectories of the objects'
 // sprites in the presentation. The engine keeps an object's position as a 16.8 number — the whole
 // OBJ_WORLD_X and the fraction byte OBJ_FRAC_X (P = W + F / 256, two's complement across the pair;
 // sub_1386b adds the 8.8 velocity once per game frame after saving OBJ_X_PREV = the previous
@@ -88,7 +88,7 @@ struct V2PresentLayers {
 // keeps the engine's steps until the presentation camera (the next step).
 // (The engine's side of it: v2_flip_subframe, engine/loop.h, and v2_subsprite_delta_fn, engine/objects.h.)
 
-// CAMERA < ORIGINAL | SMOOTH > (2026-09-15, v2_smooth.cpp): the presenter's own camera. The engine
+// CAMERA < ORIGINAL | SMOOTH > (2026-09-15, compose.cpp): the presenter's own camera. The engine
 // (sub_1064b, once per frame) keeps the active viking in a dead zone — x in [vp + W/2 - 16, vp +
 // W/2 + 16], y in [vp + 0x50, vp + 0x60] — moving the viewport by the overshoot (at most 16)
 // through a speed table, in three parts per frame (the mover at once, step 1 before render2's

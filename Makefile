@@ -303,10 +303,10 @@ ifndef TEST
 CXX_SRCS := \
   src/sdl/v2_main.cpp \
   src/sdl/render.cpp \
-  src/sdl/render_v2.cpp \
-  src/sdl/render_v2_test.cpp \
+  src/sdl/presenter.cpp \
+  src/sdl/frame_callback.cpp \
   src/sdl/v2_render_funcs.cpp \
-  src/sdl/v2_smooth.cpp \
+  src/sdl/compose.cpp \
   $(ENGINE_SRCS) \
   src/sdl/gen/exec_01c1.cpp \
   src/sdl/gen/exec_01c2.cpp \
@@ -370,9 +370,9 @@ CXX_SRCS := \
   src/sdl/third_party/nuked_sc55/pcm.cpp \
   src/sdl/third_party/nuked_sc55/submcu.cpp \
   src/sdl/third_party/nuked_sc55/lcd_stub.cpp
-# play.cpp: only in non-HEADLESS (HEADLESS uses headless_audio_stub.cpp instead)
+# audio_device.cpp: only in non-HEADLESS (HEADLESS uses headless_audio_stub.cpp instead)
 ifndef HEADLESS
-CXX_SRCS += src/sdl/play.cpp
+CXX_SRCS += src/sdl/audio_device.cpp
 endif
 else
 CXX_SRCS := \
@@ -386,10 +386,10 @@ CXX_SRCS := \
   src/runtime/memmgr.cpp \
   src/runtime/shadowstack.cpp \
   src/sdl/render.cpp \
-  src/sdl/render_v2.cpp \
-  src/sdl/render_v2_test.cpp \
+  src/sdl/presenter.cpp \
+  src/sdl/frame_callback.cpp \
   src/sdl/v2_render_funcs.cpp \
-  src/sdl/v2_smooth.cpp \
+  src/sdl/compose.cpp \
   $(ENGINE_SRCS) \
   src/sdl/gen/exec_01c1.cpp \
   src/sdl/gen/exec_01c2.cpp \
@@ -454,9 +454,9 @@ CXX_SRCS := \
   src/sdl/third_party/nuked_sc55/pcm.cpp \
   src/sdl/third_party/nuked_sc55/submcu.cpp \
   src/sdl/third_party/nuked_sc55/lcd_stub.cpp
-# play.cpp: only in non-HEADLESS (HEADLESS uses headless_audio_stub.cpp instead)
+# audio_device.cpp: only in non-HEADLESS (HEADLESS uses headless_audio_stub.cpp instead)
 ifndef HEADLESS
-CXX_SRCS += src/sdl/play.cpp
+CXX_SRCS += src/sdl/audio_device.cpp
 endif
 endif
 

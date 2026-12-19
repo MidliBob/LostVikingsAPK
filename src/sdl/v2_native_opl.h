@@ -16,7 +16,7 @@ uint8_t v2_nopl_sink_in(uint16_t port);
 void v2_nopl_out(uint16_t port, uint8_t val);
 void v2_nopl_set_pit_divisor(uint32_t divisor);
 
-// The clock: the device rate play.cpp obtained (its call also says the device is open), the driver's tick rate, the
+// The clock: the device rate audio_device.cpp obtained (its call also says the device is open), the driver's tick rate, the
 // ticks pumped so far (the MIDI lane's clock).
 void v2_nopl_set_mix_rate(uint32_t rate);
 uint32_t v2_nopl_get_rate(void);

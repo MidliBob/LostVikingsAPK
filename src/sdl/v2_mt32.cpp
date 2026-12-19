@@ -551,7 +551,7 @@ void v2_mt32_publish(const uint8_t* game_ds, uint16_t ds_para, uint8_t* arena, u
 // built from the transcript and restarted the track from its top, whose leading
 // rest (0.9 s) was the silence right after the "MT-32: ..." toast. Without ROMs
 // the status says so and build() reports it (the OPL stays, the world runs unheard).
-static uint32_t g_mix_rate_hint = 0;   // the device rate play.cpp got from SDL (0 until sound_init; HEADLESS has no audio)
+static uint32_t g_mix_rate_hint = 0;   // the device rate audio_device.cpp got from SDL (0 until sound_init; HEADLESS has no audio)
 void v2_mt32_set_mix_rate(uint32_t rate) { g_mix_rate_hint = rate; }
 void v2_mt32_prepare() {
     v2_options_ensure_loaded();

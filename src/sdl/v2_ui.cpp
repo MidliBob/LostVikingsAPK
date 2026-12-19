@@ -6,7 +6,7 @@
 #include <cstring>
 #include <string>
 #include <cstdlib>
-#include "render_v2_test.h"
+#include "frame_callback.h"
 #include "v2_input_recorder.h"
 #include "v2_main.h"
 #include "v2_timing.h"
@@ -48,7 +48,7 @@ void v2_options_ensure_loaded() {
             else if (!strcmp(key, "smooth")) v2_options.smooth = (val >= 0 && val <= 2) ? val : 1;   // 0 NONE, 1 AUTO (an old cfg's ON = the new default), 2 ON
             else if (!strcmp(key, "console_finale")) v2_options.console_finale = val != 0;
             else if (!strcmp(key, "filter")) v2_options.filter = (val >= 0 && val <= 5) ? val : 1;   // out of range: the default, SHARP
-            else if (!strcmp(key, "subpixel")) v2_options.subpixel = val != 0;   // 2026-09-15: the sub-pixel presentation (v2_smooth.h V2PresentLayers)
+            else if (!strcmp(key, "subpixel")) v2_options.subpixel = val != 0;   // 2026-09-15: the sub-pixel presentation (compose.h V2PresentLayers)
             else if (!strcmp(key, "motion")) v2_options.motion = (val >= 0 && val <= 1) ? val : 1;   // 2026-09-15: MOTION < ORIGINAL | EXACT >
             else if (!strcmp(key, "camera")) v2_options.camera = (val >= 0 && val <= 1) ? val : 1;   // 2026-09-15: CAMERA < ORIGINAL | SMOOTH >
             else if (!strcmp(key, "frame_delay")) v2_options.frame_delay = val != 0;   // 2026-09-15: FRAME DLY (v2_timing.h)
@@ -180,7 +180,7 @@ static void darken_box(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x
 enum Item { IT_PARALLAX, IT_SCENES, IT_BALANCE,
             IT_VIKKEYS,                                                    // 2026-10-06: KEYS 123 [ON/OFF] — direct viking selection by 1 / 2 / 3 (not in the DOS game; the host's in a network game)
             IT_LANG, IT_SMOOTH, IT_FINALE, IT_FILTER,
-            IT_SUBPIXEL,                                                   // 2026-09-15: SUBPIXEL [ON/OFF] — the layers on the GPU at 1/k (v2_smooth.h V2PresentLayers)
+            IT_SUBPIXEL,                                                   // 2026-09-15: SUBPIXEL [ON/OFF] — the layers on the GPU at 1/k (compose.h V2PresentLayers)
             IT_MOTION,                                                     // 2026-09-15: MOTION < ORIGINAL | EXACT > — the sprites on their objects' exact trajectories
             IT_CAMERA,                                                     // 2026-09-15: CAMERA < ORIGINAL | SMOOTH > — the presenter's own camera (needs SUBPIXEL)
             IT_INTEGER, IT_BORDER, IT_WIDE, IT_SOUND,
@@ -477,7 +477,7 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
     if (v2_options.stats.load()) {
         char st[8][48]; int m = 0;
         static const char* const SMOOTH_NAMES[3] = { "NONE", "AUTO", "ON" };
-        // MEAS = the refresh measured over the long window (render_v2.cpp; -- until it settles)
+        // MEAS = the refresh measured over the long window (presenter.cpp; -- until it settles)
         if (v2_stats.vsync_locked.load()) {
             const int mh = v2_stats.measured_hz_x100.load();
             if (mh) snprintf(st[m++], 48, "LOCK ON %.2f HZ  MEAS %.2f HZ  PRESENT %.2f MS", v2_stats.display_hz_x100.load() / 100.0, mh / 100.0, v2_stats.present_ms_x100.load() / 100.0);

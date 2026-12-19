@@ -559,7 +559,7 @@ static int16_t v2_delta_122f3(int16_t d) {
     return (int16_t)(d / 3);                            // CWD; IDIV
 }
 
-// v2_smooth.h (the presenter's MOTION EXACT): the catch-up delta of sub-frame `type` (0 / 1 / 2 =
+// compose.h (the presenter's MOTION EXACT): the catch-up delta of sub-frame `type` (0 / 1 / 2 =
 // render1 / 2 / 3) for a whole step d — the three sum to d
 int16_t v2_subsprite_delta_fn(int type, int16_t d) {
     return type == 0 ? v2_delta_1227e(d) : type == 1 ? v2_delta_122c0(d) : v2_delta_122f3(d);

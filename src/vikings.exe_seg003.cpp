@@ -5,7 +5,7 @@
  */
 
                 #include "vikings.exe.h"
-#include "sdl/render_v2.h"
+#include "sdl/presenter.h"
 #include "sdl/v2_callcount.h"
 #include "sdl/debug/probes.h"
 

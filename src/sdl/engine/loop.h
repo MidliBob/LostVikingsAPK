@@ -97,7 +97,7 @@ extern int v2_render_frame;
 // new one, and the picture jumped and slid back at every level start.)
 extern uint32_t v2_world_gen;
 
-// The engine's side of MOTION EXACT (v2_smooth.h): 1..3 inside render1..3, else 0 (the game thread, at the flip).
+// The engine's side of MOTION EXACT (compose.h): 1..3 inside render1..3, else 0 (the game thread, at the flip).
 int v2_flip_subframe(void);
 
 // The hang detector's blocking diagnostics, bumped by the original's sub_1797b and sub_10130 and by the render thread.

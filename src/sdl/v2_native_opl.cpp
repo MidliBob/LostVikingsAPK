@@ -74,8 +74,8 @@ extern "C" {
 }
 
 
-// SDL mixer rate. play.cpp sets the obtained device rate after SDL_OpenAudio;
-// the 44100 default keeps HEADLESS builds (no play.cpp, no audio device)
+// SDL mixer rate. audio_device.cpp sets the obtained device rate after SDL_OpenAudio;
+// the 44100 default keeps HEADLESS builds (no audio_device.cpp, no audio device)
 // self-contained — there the queue is never drained, only the fn67 ticks
 // matter (they advance the driver's DS state deterministically).
 // g_device: the device is open (set before it starts) — without one there is

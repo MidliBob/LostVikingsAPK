@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/camera_scene_check.sh — the presenter's own camera (CAMERA SMOOTH, v2_smooth.cpp) leads and
+# tests/camera_scene_check.sh — the presenter's own camera (CAMERA SMOOTH, compose.cpp) leads and
 # leashes in interactive play only. The engine has one notion of a scene: the mode word [3CC] = 8000h
 # (word_288AC: the attract demo, the intro, a transition — the vikings walk on a recorded stream) or
 # a scene slot (37..47, an LVX scene); the co-op gate (v2_coop_playing) and the wide view's gate

@@ -44,7 +44,7 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
 
 extern std::atomic<bool> g_dump_pgm_request;   // set by F12: both render threads dump their frame
 
-// The test build's window of the original and its render thread (the game build has the presenter of render_v2.h).
+// The test build's window of the original and its render thread (the game build has the presenter of presenter.h).
 void render_init(void* state);
 
 // ---------------------------------------------------------------------------------------------------------------------

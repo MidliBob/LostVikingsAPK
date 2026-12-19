@@ -6,7 +6,7 @@
 
                 #include "vikings.exe.h"
 #include "sdl/render.h"
-#include "sdl/render_v2.h"
+#include "sdl/presenter.h"
 #include "sdl/v2_ail.h"
 #include "sdl/v2_callcount.h"
 #include "sdl/v2_fn_test.h"
@@ -17329,7 +17329,7 @@ ret_1a2_78f7:
 	// 5876
 cs=0x1a2;eip=0x0078f7; 	J(JNZ(locret_17911));	// 17516 jnz     short locret_17911 ;~ 01A2:78F7
  // SDL replacement for AIL sub_1C7BD (fnB1 fade): fade music
- // out over 1000ms (matches orig PUSH 3E8h argument). play.cpp's audio_callback
+ // out over 1000ms (matches orig PUSH 3E8h argument). audio_device.cpp's audio_callback
  // applies per-tick volume ramp and closes player when fade reaches 0.
 cs=0x1a2;eip=0x0078f9; 	X(PUSHF);	// 17517 pushf ;~ 01A2:78F9
 cs=0x1a2;eip=0x0078fa; 	T(CLI);	// 17518 cli ;~ 01A2:78FA

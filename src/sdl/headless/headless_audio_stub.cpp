@@ -1,4 +1,4 @@
-// HEADLESS audio stub — replaces play.cpp under HEADLESS build.
+// HEADLESS audio stub — replaces audio_device.cpp under HEADLESS build.
 //
 // #79: the AudioPool machinery is gone project-wide; sound is the native
 // interpreted AIL driver (silent in headless: nobody opens a device and
@@ -6,7 +6,7 @@
 // remains for the shared init path in runtime/asm.cpp.
 
 #include <cstdio>
-#include "../play.h"
+#include "../audio_device.h"
 
 void sound_init() {
     fprintf(stderr, "[headless] sound_init: no audio device (native AIL silent)\n");

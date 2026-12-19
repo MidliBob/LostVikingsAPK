@@ -1,7 +1,7 @@
 // v2_lvx.h — the flag bits of an LVX trailer record (tools/assets/integrate_snes.py
 // build_lvx writes them; app/lvx.cpp's v2_lvx_load reads them). Shared by the engine
 // mirror (the scroll limit, the off-screen input gate, the camera pin, the view
-// height) and the presenter (v2_smooth.cpp: the presentation camera follows the
+// height) and the presenter (compose.cpp: the presentation camera follows the
 // engine's camera exactly on a scene slot).
 #pragma once
 

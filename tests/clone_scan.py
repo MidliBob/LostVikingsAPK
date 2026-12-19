@@ -15,7 +15,7 @@ from itertools import combinations
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = [os.path.join('src/sdl', d, f) for d in ('engine', 'app', 'net', 'verify', 'debug')
          for f in sorted(os.listdir(os.path.join(ROOT, 'src/sdl', d))) if f.endswith('.cpp')] \
-        + ['src/sdl/render_v2.cpp', 'src/sdl/v2_render_funcs.cpp', 'src/sdl/render.cpp']
+        + ['src/sdl/presenter.cpp', 'src/sdl/v2_render_funcs.cpp', 'src/sdl/render.cpp']
 THRESH = float(sys.argv[1]) if len(sys.argv) > 1 else 0.75
 
 FEAT = re.compile(r'\b(DS_[A-Z0-9_]+|OBJ_[A-Z0-9_]+|LUT_[A-Z0-9_]+'

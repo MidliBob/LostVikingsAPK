@@ -6,20 +6,20 @@
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
-#include "render_v2.h"
+#include "presenter.h"
 
 // Оригинальная структура VGA памяти (для палитры)
 #include <SDL2/SDL.h>
-#include "render_v2_test.h"
+#include "frame_callback.h"
 #include "render.h"
 #include "v2_render_funcs.h"
-#include "v2_smooth.h"
+#include "compose.h"
 #include "engine/loop.h"
 
 // Функция callback вызывается каждый кадр рендер-потоком
 int v2_present_w = 320;   // UX stage 9 step 4: the width of the frame in stableBuffer (read by v2_present_frame)
-const V2PresentLayers* v2_present_layers_cur = nullptr;   // render_v2_test.h: the sub-pixel layers of the frame being presented (nullptr: the flat frame)
-bool v2_present_ref_valid = false;                        // render_v2_test.h: stableBuffer holds the flat frame beside the layers (V2_KX_SELFTEST)
+const V2PresentLayers* v2_present_layers_cur = nullptr;   // frame_callback.h: the sub-pixel layers of the frame being presented (nullptr: the flat frame)
+bool v2_present_ref_valid = false;                        // frame_callback.h: stableBuffer holds the flat frame beside the layers (V2_KX_SELFTEST)
 void render_callback_v2(void* state)
 {
     [[maybe_unused]] static bool palette_copied = false;
@@ -45,7 +45,7 @@ void render_callback_v2(void* state)
 
     // The frame source. The game build (2026-09-15): the presenter is the only renderer — every
     // frame is composed from the snapshots the game thread publishes at its flips
-    // (v2_present_compose, v2_smooth.cpp): the newest flip, or an interpolation between the two
+    // (v2_present_compose, compose.cpp): the newest flip, or an interpolation between the two
     // newest under SMOOTH. The test build presents the shadow-VGA page the game thread
     // published (v2_display_buf), as before.
     // debug: V2_SMOOTH_TIME=1 — the presenter's own composition cost per present
@@ -56,7 +56,7 @@ void render_callback_v2(void* state)
 #ifdef V2_ONLY
     static uint8_t black[V2_FB_MAX_W * 240];
     V2PresentFrame pf; pf.layers = nullptr;
-    // the sub-pixel presentation (v2_smooth.h V2PresentLayers): a tile frame comes as layers for
+    // the sub-pixel presentation (compose.h V2PresentLayers): a tile frame comes as layers for
     // updateDraw_v2's GPU composition and no 1x frame (frame_src nullptr: the copies and the 1x
     // dumps below are skipped) — unless the selftest asked for the flat frame beside them
     if (v2_present_compose(&pf)) { frame_src = pf.map; FW = pf.w; fs_rows = pf.rows; hud_src = pf.hud; badge_src = pf.badges; smooth = pf.smooth; }
@@ -174,7 +174,7 @@ void render_callback_v2(void* state)
             }
         } else {
             // the 320-px HUD art centred on a wide frame, the stone wall mirrored outward on
-            // the wings, the co-op badges on the portraits (v2_layout_hud_band, v2_smooth.cpp —
+            // the wings, the co-op badges on the portraits (v2_layout_hud_band, compose.cpp —
             // the flip dump paints the same canvas)
             v2_layout_hud_band(sbuf + 176 * V2_FB_MAX_W, V2_FB_MAX_W, FW, hud_src, badge_src);
         }

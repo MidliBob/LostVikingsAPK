@@ -20,7 +20,7 @@
 #include "verify/sfx_audit.h"
 
 // #79: sound is the native interpreted driver (v2_ail) — the only sound path. The SDL / adlmidi sound API of
-// play.cpp and its per-side AudioPools (play.h), which these calls went to before, are gone. In test mode the
+// audio_device.cpp and its per-side AudioPools (audio_device.h), which these calls went to before, are gone. In test mode the
 // mirror makes no audio output, but its slot tracking continues for the DS verify.
 
 // True while inside v2_vm_replay_anim_cmd — suppresses side effects from v2
@@ -30,7 +30,7 @@
 thread_local bool v2_in_replay_anim = false;
 
 // ============================================================================
-// V2 sound state — mirror of orig sound bookkeeping for adlmidi/play.cpp.
+// V2 sound state — mirror of orig sound bookkeeping for adlmidi/audio_device.cpp.
 //
 // Orig (vikings.exe_seg000.cpp):
 //   - std::map<uint32_t,uint32_t> chunk_sizes — keyed by linear address (seg<<4)+offset.

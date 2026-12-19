@@ -656,7 +656,7 @@ src/
   sdl/headless/           HEADLESS mode entry + dump infra
   sdl/keymap_editor/      standalone keymap editor binary
   sdl/render.cpp          shared SDL window / event loop for orig mode
-  sdl/play.cpp            SDL audio device (mixes the native OPL3 render)
+  sdl/audio_device.cpp    SDL audio device (mixes the native OPL3 render)
   sdl/v2_ail_interp.cpp   8086 interpreter running the ORIGINAL SBPFM.ADV
   sdl/v2_ail.cpp          AIL glue: driver boot, seg002 bridge, tick pump
   sdl/v2_native_opl.cpp   Nuked OPL3 chip model + tick pacing + mixdown

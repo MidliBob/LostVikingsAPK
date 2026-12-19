@@ -5,7 +5,7 @@
 // code consults this table — no hardcoded switch/case on SDLK_*.
 //
 // Two consumers:
-//   render_v2.cpp        SDLK → (key_val, spec_off)   game-state plumbing
+//   presenter.cpp        SDLK → (key_val, spec_off)   game-state plumbing
 //   v2_input_recorder    SDLK ↔ action name           replay portability
 
 #include <SDL2/SDL.h>

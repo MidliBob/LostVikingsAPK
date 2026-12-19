@@ -7,7 +7,7 @@
 #include <cstdint>
 
 struct V2Stats {
-    // presenter (render_v2.cpp)
+    // presenter (presenter.cpp)
     std::atomic<int>      vsync_locked{0};        // the game's vsync follows the display
     std::atomic<int>      display_hz_x100{0};     // the refresh the lock runs on
     std::atomic<int>      measured_hz_x100{0};    // 2026-09-15: the refresh measured over the long window (0 until it settles)
@@ -20,17 +20,17 @@ struct V2Stats {
     // game thread (engine/loop.cpp FRAME DELAY)
     std::atomic<int>      frame_delay_ms_x100{0}; // 2026-09-15: how late the last frame started after its vsync (0 = no delay)
     std::atomic<uint32_t> frame_delay_late{0};    // frames whose render1 flip missed its refresh while delayed
-    // game thread (v2_smooth.cpp capture / v2_main.cpp)
+    // game thread (compose.cpp capture / v2_main.cpp)
     std::atomic<uint32_t> subframes{0};           // distinct sub-frames flipped so far
     std::atomic<int>      subframes_per_frame{0}; // of the last complete game frame (3 in play)
     std::atomic<int>      frame_ms_x100{0};       // wall time of the last game frame
     std::atomic<int>      work_ms_x100{0};        // its work, the waits excluded
     std::atomic<uint32_t> slow_frames{0};         // frames whose work alone exceeded the budget
-    // audio (play.cpp)
+    // audio (audio_device.cpp)
     std::atomic<int>      audio_rate{0};
     std::atomic<int>      audio_samples{0};       // the device buffer SDL gave (frames)
     std::atomic<uint32_t> audio_underruns{0};     // callback gaps longer than 1.5 buffers
     std::atomic<uint32_t> audio_clips{0};         // callbacks with samples at the rail
     std::atomic<uint32_t> audio_cb_overruns{0};   // callbacks that used more than 90 % of their budget
 };
-extern V2Stats v2_stats;   // render_v2.cpp
+extern V2Stats v2_stats;   // presenter.cpp

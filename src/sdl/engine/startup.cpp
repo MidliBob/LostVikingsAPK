@@ -18,7 +18,7 @@
 #include "engine/video.h"
 #include "engine/vm_ops.h"
 #include "render.h"
-#include "render_v2.h"
+#include "presenter.h"
 #include "v2_assets.h"
 #include "v2_ds_layout.h"
 #include "v2_fn_test.h"

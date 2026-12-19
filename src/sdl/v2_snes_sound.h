@@ -7,7 +7,7 @@
 // id). See docs2/SNES_SOUND_ENGINE.md for the reverse.
 //
 // Threads: the game thread queues events (an SPSC ring); the SDL audio
-// callback (play.cpp) owns the SPC and the 65816-side state and pulls the
+// callback (audio_device.cpp) owns the SPC and the 65816-side state and pulls the
 // engine — a sequencer tick (60.0988 Hz) whenever its block needs more of the
 // 32 kHz output, resampled into the device stream instead of the OPL mix while
 // the option is on (the pull model of 2026-09-11: no sound thread, no output

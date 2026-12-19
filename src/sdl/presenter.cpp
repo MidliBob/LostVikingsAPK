@@ -52,10 +52,10 @@ bool v2_present_vsync = false;   // UX stage 9: SDL_RenderPresent blocks on the 
 #include "v2_stats.h"
 #include "v2_ui.h"                     // the PACING option (v2_options)
 #include "render.h"
-#include "render_v2_test.h"
+#include "frame_callback.h"
 #include "v2_main.h"
 #include "v2_render_funcs.h"
-#include "v2_smooth.h"
+#include "compose.h"
 #include "engine/loop.h"
 V2Stats v2_stats;                      // the STATS overlay's figures (v2_stats.h)
 std::atomic<uint64_t> v2_tick_wait_ticks{0};   // v2_timing.h: the game thread's time inside its vsync waits
@@ -295,7 +295,7 @@ const int RENDER_WIDTH_V2 = 512;   // the linear stride of stableBuffer / tempDr
 const int RENDER_HEIGHT_V2 = 240;
 uint32_t tempDrawBuffer_v2[RENDER_WIDTH_V2*RENDER_HEIGHT_V2];
 
-#include "render_v2.h"
+#include "presenter.h"
 static_assert(RENDER_WIDTH_V2 == V2_FB_MAX_W, "the presenter's row stride must hold the widest frame");
 #include "v2_ui.h"
 
@@ -504,7 +504,7 @@ static void v2_present_frame(int H) {
 }
 
 // ============================================================================
-// Sub-pixel presentation (2026-09-15, SUBPIXEL < OFF | ON >, v2_smooth.h V2PresentLayers): a
+// Sub-pixel presentation (2026-09-15, SUBPIXEL < OFF | ON >, compose.h V2PresentLayers): a
 // tile frame arrives as 1x layers and is composed here on the GPU into a k x render target —
 // every layer's art scaled by the integer k (nearest: a game pixel is a k x k block), every
 // layer placed at a device pixel, i.e. at 1/k of a game pixel. The work stays that of a 1x
@@ -573,7 +573,7 @@ void kx_layer(const V2PresentLayer& L, const Uint32* lut, int k, const SDL_Rect*
     op.clipped = clip != nullptr; op.clip = clip ? *clip : SDL_Rect{ 0, 0, 0, 0 }; op.blend = L.cov != nullptr;
     g_kx_ops.push_back(op);
 }
-// a command layer by its clip mode (v2_smooth.h V2PresentLayer::clip): 0 — the frame's clip;
+// a command layer by its clip mode (compose.h V2PresentLayer::clip): 0 — the frame's clip;
 // 1 — inside the engine's window only (the page's records); 2 — outside it only (the strip
 // sprites): the complement of the window within the frame's clip is up to four rectangles,
 // the layer packed once and copied under each (kx_layer_rects)
@@ -631,7 +631,7 @@ void kx_palette_lut(Uint32 lut[256]) {
 // each game pixel a k x k block; every differing device pixel is counted, the first 20 differing
 // presents are reported one by one, a summary every 100 presents. 0 differing is the expectation
 // with motion=0, camera=0 and SMOOTH NONE on a level without a parallax layer (or parallax=0): on
-// a parallax level the layers place the parallax at 1/k of its factor (v2_smooth.cpp par_shift —
+// a parallax level the layers place the parallax at 1/k of its factor (compose.cpp par_shift —
 // the flat frame has it at the whole (camera x f) >> 8), so the two differ by design wherever the
 // camera's sub-frame thirds leave a fraction (2026-10-08: the intro's village scene, f = 0x40,
 // the pan from f412 of level1.inp — the sky's dither 1 device px apart at r1 / r2 of every frame).
@@ -698,7 +698,7 @@ void kx_debug(const V2PresentLayers& L, int TW, int TH, int k) {
 }
 }  // namespace
 
-int v2_present_scale_k(int cw) {   // render_v2.h: the k for a frame cw wide — FILTER SHARP's pre-scale of the same window
+int v2_present_scale_k(int cw) {   // presenter.h: the k for a frame cw wide — FILTER SHARP's pre-scale of the same window
 #ifdef HEADLESS
     (void)cw; return 0;   // no presentation: the flat path (its buffers feed the tests)
 #else
@@ -843,7 +843,7 @@ void updateDraw_v2()
     }
   }
 
-  // the sub-pixel presentation (v2_smooth.h V2PresentLayers): the frame arrived as layers — they
+  // the sub-pixel presentation (compose.h V2PresentLayers): the frame arrived as layers — they
   // are composed on the GPU there, the overlay drawn over the picture inside (V2_UI_SHOT below
   // belongs to the flat path)
   if (v2_present_layers_cur) { v2_present_layers(*v2_present_layers_cur); return; }

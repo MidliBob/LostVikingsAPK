@@ -8,13 +8,13 @@
 //     and the sprites move on every one of them). Replays/goldens depend only
 //     on tick COUNTS, never on wall time (headless runs the same loop unpaced).
 //   - PACING (2026-09-11): each tick waits for the DISPLAY's vsync, handed over
-//     by the presenter on the 60 Hz schedule of its refreshes (render_v2.cpp,
+//     by the presenter on the 60 Hz schedule of its refreshes (presenter.cpp,
 //     v2_vsync_wait_game) — the game's flips and the display's frames run in
 //     lockstep as on the VGA. Without a real vsync the tick is a 60.0 Hz timer.
 //   - PRESENTATION (2026-09-15): the MAIN thread is the presenter of the game
 //     build (the SDL events, the vsync latch, the frame, the present); the
 //     simulation runs in its own thread and publishes a snapshot at every flip
-//     (v2_smooth.cpp) — the presenter composes every frame it shows from the
+//     (compose.cpp) — the presenter composes every frame it shows from the
 //     newest snapshot right before each refresh; SMOOTH interpolates between
 //     the two newest flips for displays whose refresh is no multiple of 60.
 //     (The test build keeps its render thread beside the orig and mirror threads.)
@@ -46,7 +46,7 @@ static const uint32_t V2_PRESENT_MS = 15;
 // phases dominate, so this mostly bounds menu/idle spins).
 static const uint32_t V2_FRAME_BUDGET_MS = 16;
 
-// the vsync lock (render_v2.cpp, 2026-09-11): the game's vsync waits follow the display's refreshes
+// the vsync lock (presenter.cpp, 2026-09-11): the game's vsync waits follow the display's refreshes
 bool   v2_vsync_wait_game(void);              // game thread: block until the next game vsync (true = a display vsync was waited for); false = no lock, pace yourself
 bool   v2_vsync_locked(void);
 double v2_vsync_display_hz(void);             // the refresh the schedule runs on (0 = unknown / no lock)
@@ -55,12 +55,12 @@ bool   v2_vsync_auto_smooth(void);            // SMOOTH AUTO's decision: the ref
 // of pre-VM and the VM — moved as close to render1's vsync as the frame's work allows, so a key
 // pressed during the previous frame's waits is read later and shown at the same vsync (the
 // game reads input once per 50 ms frame and reacts in that frame: the read-to-flip part of the
-// latency, one refresh today, shrinks by the delay). Inputs from render_v2.cpp:
+// latency, one refresh today, shrinks by the delay). Inputs from presenter.cpp:
 extern std::atomic<uint64_t> v2_vs_last_wake;       // when the game's last vsync wait returned
 extern std::atomic<uint32_t> v2_vs_pending;         // waits that found their vsync already fired (the game was late)
 extern double v2_vsync_game_period_ms(void);        // the period between the game's vsyncs (0: no lock or an uneven schedule)
 extern double v2_presenter_latch_margin_ms(void);   // how long before a refresh the presenter latches
-extern std::atomic<uint64_t> v2_tick_wait_ticks;   // render_v2.cpp: performance-counter ticks the game thread spent in these waits (STATS: frame work = frame - waits)
+extern std::atomic<uint64_t> v2_tick_wait_ticks;   // presenter.cpp: performance-counter ticks the game thread spent in these waits (STATS: frame work = frame - waits)
 static inline void v2_tick_sleep(void) {
 #if defined(V2_ONLY) && !defined(HEADLESS)
     // V2_NOVSYNC=1 drops the game-thread tick pacing too (the presenter
@@ -88,7 +88,7 @@ static inline void v2_tick_sleep(void) {
 #endif
 }
 
-extern bool v2_present_vsync;   // render_v2.cpp: the presenter's SDL_RenderPresent blocks on vsync (UX stage 9)
+extern bool v2_present_vsync;   // presenter.cpp: the presenter's SDL_RenderPresent blocks on vsync (UX stage 9)
 static inline void v2_present_sleep(void) {
     // Same V2_NOVSYNC gate as the tick pacing (a CPU-speed replay needs the
     // presenter spinning too). UX stage 9: with a vsync presenter the present
@@ -99,7 +99,7 @@ static inline void v2_present_sleep(void) {
     else if (!v2_present_vsync) SDL_Delay(V2_PRESENT_MS);
 }
 
-// (The interpolation lives in v2_smooth.cpp since UX stage 9; reworked
+// (The interpolation lives in compose.cpp since UX stage 9; reworked
 // 2026-09-11 to interpolate between the two newest FLIPS — the sub-frames —
 // under the SMOOTH < NONE | AUTO | ON > option, AUTO = only on a display whose
 // refresh is no multiple of 60 Hz. v2_smooth_effective() says whether the

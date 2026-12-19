@@ -147,7 +147,7 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(self.run_check(files, [], ['src/orig.cpp'], {}), [])
 
     def test_a_name_declared_by_two_headers_is_reported(self):
-        bad = self.run_check({}, [], [], {'v2_vsync_wait_game': {'src/sdl/render_v2.h', 'src/sdl/v2_timing.h'}})
+        bad = self.run_check({}, [], [], {'v2_vsync_wait_game': {'src/sdl/presenter.h', 'src/sdl/v2_timing.h'}})
         self.assertEqual(len(bad), 1)
         self.assertIn('2 headers', bad[0][2])
 

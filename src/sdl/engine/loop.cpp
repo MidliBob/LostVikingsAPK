@@ -34,7 +34,7 @@
 #include "headless/headless_main.h"
 #include "net/coop_engine.h"
 #include "render.h"
-#include "render_v2.h"
+#include "presenter.h"
 #include "v2_ail.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
@@ -46,7 +46,7 @@
 #include "v2_net.h"   // UX stage 8 step 3: the per-frame hash of the lockstep
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"
-#include "v2_smooth.h"
+#include "compose.h"
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_stats.h"   // FRAME DELAY: the delay and the misses (STATS)
 #include "v2_timing.h"
@@ -2679,8 +2679,8 @@ static std::thread v2_game_thread;
 
 // Hang detector: tracks current phase + last progress timestamp
 static std::atomic<int> v2_current_phase{-1};       // phase v2 thread is processing right now
-static std::atomic<int> v2_last_render_sub{0};      // the last render phase entered: 1..3, 0 from FRAME_BEGIN to render1 (v2_smooth.h MOTION EXACT)
-// v2_smooth.h (the presenter's MOTION EXACT / CAMERA SMOOTH): the sub-frame of the flip being
+static std::atomic<int> v2_last_render_sub{0};      // the last render phase entered: 1..3, 0 from FRAME_BEGIN to render1 (compose.h MOTION EXACT)
+// compose.h (the presenter's MOTION EXACT / CAMERA SMOOTH): the sub-frame of the flip being
 // captured — the last render phase entered (1..3): a flip in render1..3 carries its own, a flip
 // after it (post_flip1..3 flips again for the HUD) the sub-frame whose catch-up step the
 // sub-sprites stand at; 0 from FRAME_BEGIN until render1 — a flip of the frame's PRE_VM / VM /
@@ -2689,7 +2689,7 @@ static std::atomic<int> v2_last_render_sub{0};      // the last render phase ent
 // and the camera where the frame's render sequence will START (the movers have not run; sub_115d2
 // moves it before the fade-in, each of its flips reports the camera as it then stands). Until
 // 2026-10-07 the marker kept the previous frame's 3 through those flips; for the sprites 0 and 3
-// are the same point (the frame's end), the camera ring needs the difference (v2_smooth.cpp
+// are the same point (the frame's end), the camera ring needs the difference (compose.cpp
 // cam_exact: a sub-frame-0 flip records the PREVIOUS frame's end, the new world's first frame
 // found no predecessor otherwise and took its own clamped movement backwards).
 int v2_flip_subframe(void) {

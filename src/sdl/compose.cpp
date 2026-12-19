@@ -7,7 +7,7 @@
 // game frame; the sub-sprites follow it in thirds, the viewport scrolls per
 // refresh — a DOSBox capture and the flip log agree: 1..3 px per refresh). So
 // the original's motion is already 60 Hz smooth, and with the game's vsync
-// locked to the display's (render_v2.cpp) every sub-frame is shown once, as on
+// locked to the display's (presenter.cpp) every sub-frame is shown once, as on
 // the VGA. Nothing is left to interpolate on a 60 or 120 Hz display.
 //
 // The first version of this file interpolated between game FRAMES: it took the
@@ -62,7 +62,7 @@
 // bottom lives there behind the split). The test build is untouched: its game
 // thread still composes the flip's frame (the LINCMP oracle against the page)
 // and its presenter shows the published page.
-#include "render_v2.h"
+#include "presenter.h"
 #include "v2_ds_layout.h"
 #include "v2_lvx.h"         // the LVX trailer flags: a scene slot's camera is the script's (CAMERA SMOOTH)
 #include "v2_ui.h"
@@ -76,7 +76,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
-#include "v2_smooth.h"
+#include "compose.h"
 #include "v2_render_funcs.h"
 #include "app/lvx.h"
 #include "app/parallax.h"
@@ -107,7 +107,7 @@ struct Snap {
     uint8_t hud[320 * 64];      // the HUD art as the HUD mirrors left it at this flip
     int rows;                   // v2_view_rows at the flip: 176 (HUD band below), 200 (LVX scene), 224 (LVX_TALL224)
     uint32_t par_acc_x, par_acc_y;
-    int subframe;               // the flip's sub-frame: 1..3 from render1..3 to the frame's end, 0 from FRAME_BEGIN to render1 (v2_smooth.h MOTION EXACT; v2_flip_subframe)
+    int subframe;               // the flip's sub-frame: 1..3 from render1..3 to the frame's end, 0 from FRAME_BEGIN to render1 (compose.h MOTION EXACT; v2_flip_subframe)
     int frame;                  // the game frame (v2_dbg_pre_vm_iter) at capture — the presentation camera's history
     uint32_t gen;               // the world generation at capture (engine/loop.h v2_world_gen): the history holds within one
     uint16_t coop_active[V2_COOP_MAX];   // each player's active viking (0xFFFF none) — the presentation camera's target in co-op
@@ -273,7 +273,7 @@ static bool smooth_wanted(void) {
 }
 bool v2_smooth_effective(void) { return g_effective.load(std::memory_order_relaxed); }
 
-// The HUD band as presented (v2_smooth.h): the 320-px HUD art sits centred on a wide frame; the
+// The HUD band as presented (compose.h): the 320-px HUD art sits centred on a wide frame; the
 // wings beside it continue the stone wall (2026-09-06: the sides were black). The HUD is a wall
 // of 32-px blocks with the portrait slots in the middle; the outermost block column on each
 // side (art columns 0..31 / 288..319) is reflected outward, ping-pong, so the wall runs on
@@ -366,7 +366,7 @@ static void compose_page(const Snap& C, uint8_t* work, uint8_t* out, uint8_t* hu
     v2_fbw = savew;
 }
 
-// The sub-pixel layers (v2_smooth.h V2PresentLayers): the presenter's own buffers. A world
+// The sub-pixel layers (compose.h V2PresentLayers): the presenter's own buffers. A world
 // layer carries one tile of margin beyond the frame (it is shown shifted left/up by the camera's
 // fraction); the commands' bitmaps live in one arena — the page lists bound their pixels well
 // below it (a type-2 record's strips are its data, 36 bytes each in a 768 KB list arena).
@@ -393,7 +393,7 @@ bool cov_any(const uint8_t* cov, size_t n) {
 }
 }  // namespace
 
-// The layers of a tile frame (v2_smooth.h): compose_map's passes split by what moves separately
+// The layers of a tile frame (compose.h): compose_map's passes split by what moves separately
 // at k x. dev_x/dev_y = each command's device position (its 1/k position relative to the
 // presentation camera, computed by the caller); pcam = the presentation camera (game px, exact);
 // Vr = the flip's logical camera, which `work` (the snapshot's DS) holds — the world layers are
@@ -533,7 +533,7 @@ static void compose_layers(const Snap& C, const int* dev_x, const int* dev_y, co
 // stand V2_KX_SELFTEST compares the two at t = 1; the flat frame then stands on the layers'
 // whole camera, which is the flip's own when nothing is interpolated); a chunk screen always
 // lands in `out` (L->k stays 0).
-// MOTION EXACT (v2_smooth.h): the presenter's per-object history — the object as the engine left
+// MOTION EXACT (compose.h): the presenter's per-object history — the object as the engine left
 // it at the end of a game frame: the whole position W, the whole position of the frame before
 // (X_PREV, the integrator's), the fraction F, and the fraction F_prev the frame's trajectory
 // started from (the engine does not keep it); `chain` = the trajectory continues from the entry
@@ -555,7 +555,7 @@ thread_local uint32_t g_mhist_comp = 0;  // the composition counter
 std::atomic<int> g_mtrace{-1};           // debug: V2_MOTION_TRACE (read on the presenter thread and by the flip dump's compositions on the game thread)
 // the sub-sprite catch-up steps applied by the renders up to sub-frame r (0 = none)
 inline int catchup_sum(int r, int d) { int s = 0; for (int i = 0; i < r && i < 3; i++) s += v2_subsprite_delta_fn(i, (int16_t)d); return s; }
-// the correction of a sprite's whole position at sub-frame r to the exact trajectory (v2_smooth.h):
+// the correction of a sprite's whole position at sub-frame r to the exact trajectory (compose.h):
 // F_prev / 256 + r v / 3 - the steps applied, v = d + (F - F_prev) / 256; r = 0 (a flip outside the
 // renders: the sprites stand at the last render's step) is taken as the frame's end, where the
 // correction is F / 256 whatever F_prev
@@ -628,7 +628,7 @@ const MotionFrame* mhist_frame(const MotionHist* h, int frame) {
     if (h->n > 1 && h->f[1].frame == frame && h->f[0].chain) return &h->f[1];
     return nullptr;
 }
-// the object's exact position at sub-frame r of that frame (v2_smooth.h MOTION EXACT): P(n-1) + r v / 3
+// the object's exact position at sub-frame r of that frame (compose.h MOTION EXACT): P(n-1) + r v / 3
 double obj_exact(const MotionFrame* f, int axis, int r) {
     const int rr = (r <= 0 || r > 3) ? 3 : r;
     const int d = (int)(int16_t)(f->W[axis] - f->XP[axis]);
@@ -636,7 +636,7 @@ double obj_exact(const MotionFrame* f, int axis, int r) {
     return (double)f->XP[axis] + (double)f->Fprev[axis] / 256.0 + (double)rr * v / 3.0;
 }
 
-// The presentation camera (v2_smooth.h CAMERA SMOOTH): its state, and the exact logical camera
+// The presentation camera (compose.h CAMERA SMOOTH): its state, and the exact logical camera
 // it is leashed to.
 constexpr double CAM_TAU = 0.10;                      // s: the exponential approach to the target
 // The leash around the exact logical camera. y: the dead zone's half-width (sub_1064b: 0x50..0x60) —
@@ -697,7 +697,7 @@ int cam_frame_total(const uint8_t* ds, int axis, bool own) {
     if (!amt) return 0;
     return sign * (rd16(ds, (uint16_t)(DS_SCROLL_AMT_TBL + amt * 2)) + rd16(ds, (uint16_t)(DS_SCROLL_STEP1_TBL + amt * 2)) + rd16(ds, (uint16_t)(DS_SCROLL_STEP2_TBL + amt * 2)));
 }
-// the exact logical camera of a snapshot (v2_smooth.h): the line from the previous frame's end to
+// the exact logical camera of a snapshot (compose.h): the line from the previous frame's end to
 // this frame's end, sampled at the flip's sub-frame; the ring keeps the ends of the frames seen
 // (the newest reconstruction of a frame wins). The previous frame is one of the SAME WORLD
 // (engine/loop.h v2_world_gen): the level load runs inside PRE_VM of a frame N and the loop returns
@@ -731,7 +731,7 @@ void cam_exact(const Snap& S, bool own, int local, double out[2]) {
 }
 }  // namespace
 
-// One frame from a snapshot: see the note above. exact = MOTION EXACT (v2_smooth.h): the sprite
+// One frame from a snapshot: see the note above. exact = MOTION EXACT (compose.h): the sprite
 // commands at their exact positions; cam_smooth = CAMERA SMOOTH: the layers placed by the
 // presentation camera (both the presenter only; the flip dump keeps the engine's). Returns
 // whether the presentation camera is still on its way (the caller composes again next present).
@@ -789,7 +789,7 @@ static bool compose_snapshot(const Snap& C, const Snap* P, double t, bool interp
     static thread_local int16_t pos_x[V2_DRAWLIST_MAX + V2_STRIP_MAX], pos_y[V2_DRAWLIST_MAX + V2_STRIP_MAX];
     static thread_local int dev_x[V2_DRAWLIST_MAX + V2_STRIP_MAX], dev_y[V2_DRAWLIST_MAX + V2_STRIP_MAX];
     static thread_local double xfa[V2_DRAWLIST_MAX + V2_STRIP_MAX], yfa[V2_DRAWLIST_MAX + V2_STRIP_MAX];   // each command's exact world position for the layers (the records, then the strip sprites)
-    // MOTION EXACT / CAMERA SMOOTH (v2_smooth.h): this composition's stamp for the object history, the trace
+    // MOTION EXACT / CAMERA SMOOTH (compose.h): this composition's stamp for the object history, the trace
     if (exact || cam_smooth) g_mhist_comp++;
     // a snapshot of another world generation (engine/loop.h v2_world_gen): the object histories and
     // the presentation camera start over — nothing of this world came from where the old one stood
@@ -930,7 +930,7 @@ static bool compose_snapshot(const Snap& C, const Snap* P, double t, bool interp
         int sdx = 0, sdy = 0;
         v2_camera_shake(work, &sdx, &sdy);
         // the presentation camera: ORIGINAL — the exact interpolated camera the flat frame rounds;
-        // SMOOTH — the presenter's own (v2_smooth.h CAMERA)
+        // SMOOTH — the presenter's own (compose.h CAMERA)
         double pcam[2] = { camx_f, camy_f };
         if (cam_smooth) {
             double LC[2], Lt[2];
@@ -1005,7 +1005,7 @@ static bool compose_snapshot(const Snap& C, const Snap* P, double t, bool interp
     return cam_moving;
 }
 
-// Presenter thread (v2_smooth.h): the frame to show now — the newest snapshot, or under SMOOTH
+// Presenter thread (compose.h): the frame to show now — the newest snapshot, or under SMOOTH
 // an interpolation between the two newest by the wall-clock fraction of their period. The two
 // snapshots are pinned while they are read (the game thread never fills a pinned slot) and
 // released before returning; the frame lives in this function's own buffers. A frame that is
@@ -1018,7 +1018,7 @@ bool v2_present_compose(V2PresentFrame* out) {
     static V2PresentLayers s_L;
     static int s_w = 320, s_rows = 0;
     static uint32_t s_seq = 0; static bool s_interp = true, s_have = false; static int s_k = -1;
-    // the stand V2_KX_SELFTEST: the flat frame composed beside the layers (render_v2.cpp compares the two)
+    // the stand V2_KX_SELFTEST: the flat frame composed beside the layers (presenter.cpp compares the two)
     static int kx_test = -1; if (kx_test < 0) kx_test = getenv("V2_KX_SELFTEST") ? 1 : 0;
     const int local = g_v2_local_player;   // UX stage 8 step 2: a client's own camera (players 2..3)
     const bool smooth_on = smooth_wanted();
@@ -1051,11 +1051,11 @@ bool v2_present_compose(V2PresentFrame* out) {
             interp = true;
         }
     }
-    // the sub-pixel presentation (v2_smooth.h V2PresentLayers): the window's integer scale for
+    // the sub-pixel presentation (compose.h V2PresentLayers): the window's integer scale for
     // this frame's width — 0 = the flat frame (the option off, a chunk screen, no renderer)
     const int k = (v2_options.subpixel.load() && C.tile_frame) ? v2_present_scale_k(C.w) : 0;
-    const bool exact = v2_options.motion.load() == 1;   // MOTION EXACT (v2_smooth.h)
-    const int cam_mode = v2_options.camera.load();      // CAMERA SMOOTH (v2_smooth.h): the layers only
+    const bool exact = v2_options.motion.load() == 1;   // MOTION EXACT (compose.h)
+    const int cam_mode = v2_options.camera.load();      // CAMERA SMOOTH (compose.h): the layers only
     const bool cam_smooth = cam_mode == 1 && k > 0;
     static bool s_exact = false, s_cam_moving = false; static int s_cam = -1;
     // (a presentation camera still on its way composes again although nothing else changed)

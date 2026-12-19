@@ -23,7 +23,7 @@
 #include <mutex>
 #include <atomic>
 #include "render.h"
-#include "render_v2.h"
+#include "presenter.h"
 #include "engine/loop.h"
 
 // (#59) What this file takes from the other modules comes from the headers above, at file scope:
@@ -323,7 +323,7 @@ bool dequeue_due_replay(SDL_Event* out, int* player, uint16_t* bits) {
 }
 
 // A bits event (`B<hex>`, a controller's bit): applied as the live pad path applies it — the
-// tap accumulator and the held word for player 1 (render_v2.cpp's controller case), the
+// tap accumulator and the held word for player 1 (presenter.cpp's controller case), the
 // player's accumulators for players 2..3 — through the KEYS 123 mask, with no INT9 letter and
 // no spec byte. KR (typematic) does not exist for bits.
 void apply_bits_event(uint16_t bits, bool down, int player, const char* via) {

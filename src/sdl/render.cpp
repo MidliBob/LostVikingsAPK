@@ -11,7 +11,7 @@
 #include <mutex>
 #include <unistd.h>  // _exit
 #include "render.h"
-#include "render_v2.h"
+#include "presenter.h"
 #include "v2_ail.h"
 #include "v2_orig.h"
 #include "debug/probes.h"
@@ -239,7 +239,7 @@ static void save_pgm(const char* path, const uint8_t* buf_320x176_or_344_stride,
 // (graphics artefacts on door/dialog).
 //
 // V2_ONLY: word_3287c is in seg000/m2c which isn't linked. orig window is
-// hidden anyway (V2 renders to its own window via render_v2.cpp), so the
+// hidden anyway (V2 renders to its own window via presenter.cpp), so the
 // gate is moot — always update.
 
 // SDL spec-key state (replaces orig int 9 ISR's writes to byte_31669 etc).
@@ -282,7 +282,7 @@ std::atomic<uint16_t> sdl_input_press_edges{0};
 std::atomic<uint16_t> sdl_int9_char_pending{0};
 
 // #62: single writer helper for the INT9 letter channel — used by BOTH
-// window event loops (default render.cpp / V2_ONLY render_v2.cpp) and by
+// window event loops (default render.cpp / V2_ONLY presenter.cpp) and by
 // the replay drain, so no mode can lose the [28C] character again.
 // #86: the scancode→DOS-scan lookup is exported separately so the recorder
 // can ask "does a typematic repeat of this key have any game effect at all"
@@ -714,7 +714,7 @@ void updateDraw()
 				   }
 				   if (event.type == SDL_KEYDOWN) {
 					 // Task #37/#62: INT9 letter channel — shared helper so the
-					 // V2_ONLY event loop (render_v2.cpp) and the replay drain
+					 // V2_ONLY event loop (presenter.cpp) and the replay drain
 					 // (#59) feed the SAME path as this default-window handler.
 					 sdl_int9_note_keydown(event.key.keysym.scancode);
 					 input_keys |= key_val;

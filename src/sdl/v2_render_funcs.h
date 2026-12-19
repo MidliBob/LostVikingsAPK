@@ -85,7 +85,7 @@ extern bool v2_chunk_bg_valid;
 // =====================================================================================================================
 // The presenter's overrides
 // =====================================================================================================================
-// UX stage 9: presenter-side interpolation (v2_smooth.cpp). The render passes
+// UX stage 9: presenter-side interpolation (compose.cpp). The render passes
 // read the DS/FS images and paint the buffer named by these thread-locals;
 // on the game thread they stay null (= the shadow DS / v2_render_buf), the
 // presenter thread points them at its interpolated snapshot and its own
@@ -95,7 +95,7 @@ extern thread_local uint8_t*        v2_tls_out;
 extern thread_local const uint8_t*  v2_tls_fs;
 extern thread_local const uint32_t* v2_tls_par_acc;   // {acc_x, acc_y} of the parallax autoscroll
 extern thread_local bool            v2_tls_presenter; // passes run outside the VM frame gate
-// Sub-pixel presentation (2026-09-15, V2PresentLayers of v2_smooth.h): the layer being composed carries a
+// Sub-pixel presentation (2026-09-15, V2PresentLayers of compose.h): the layer being composed carries a
 // coverage plane the pixel put marks (same stride as the out buffer; nullptr = none), and the
 // world passes paint one tile beyond the frame (the layer's margin: it is shown shifted left/up
 // by the camera's fraction). v2_clip_h is the per-frame sprite / text clip height of this
@@ -103,7 +103,7 @@ extern thread_local bool            v2_tls_presenter; // passes run outside the 
 extern thread_local uint8_t*        v2_tls_cov;
 extern thread_local int             v2_tls_kx_margin;   // px right of / below the frame (a multiple of 8)
 extern thread_local int             v2_clip_h;
-// The presentation camera (CAMERA < ORIGINAL | SMOOTH >, v2_smooth.cpp): the world layers are
+// The presentation camera (CAMERA < ORIGINAL | SMOOTH >, compose.cpp): the world layers are
 // composed around the flip's LOGICAL camera — the page and the background VGA are exact only in
 // its window — with v2_tls_kx_lead px of margin left of / above the frame as well (the buffer's
 // (0, 0) is the frame's (-lead, -lead); the passes map a buffer cell to the logical cell minus

@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdio>
-#include "render_v2.h"
+#include "presenter.h"
 #include "v2_gamestate.h"
 #include "v2_ds_layout.h"
 #include "v2_coop.h"        // UX stage 8 step 2: the player badges of the HUD portraits
@@ -22,7 +22,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "verify/ds_verify.h"
-#include "v2_smooth.h"
+#include "compose.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.
 // v2 decodes chunks itself via v2_draw_viewport_chunk (writes to v2_render_buf
@@ -81,7 +81,7 @@ thread_local int v2_clip_h = 176;   // per thread: the presenter's passes set th
 // UX stage 9, step 4: the frame width this thread renders (= the row stride of
 // buf and the horizontal clip). The game thread sets it in v2_draw_tiles — 320
 // for a chunk screen, v2_view_w for a tile level; the presenter's passes take
-// the snapshot's width (v2_smooth.cpp). v2_display_w travels with the published frame.
+// the snapshot's width (compose.cpp). v2_display_w travels with the published frame.
 thread_local int v2_fbw = 320;
 int v2_display_w = 320;
 static inline int v2_fb_cols() { return v2_fbw / 8 + 3; }   // tile columns per row: 43 at 320 (the orig sub_16ded count)
@@ -680,7 +680,7 @@ void v2_swap_render_buf() {
             n++;
         }
     }
-    v2_flip_notify();   // PACING VRR: the presenter shows this flip at once (render_v2.cpp)
+    v2_flip_notify();   // PACING VRR: the presenter shows this flip at once (presenter.cpp)
 }
 
 // Publish the current shadow DAC to the presenter palette. Called from
@@ -769,7 +769,7 @@ static V2Camera v2_effective_camera(const uint8_t* ds_base) {
     c.tile_shift_y = (int)(c.y_eff >> 3) - (int)(y_disp >> 3);
     return c;
 }
-// v2_render_funcs.h (for the sub-pixel presentation, v2_smooth.cpp): the shake fold alone — x_eff minus
+// v2_render_funcs.h (for the sub-pixel presentation, compose.cpp): the shake fold alone — x_eff minus
 // the viewport per axis, the whole pixels v2_draw_list subtracts beyond the viewport
 void v2_camera_shake(const uint8_t* ds, int* dx, int* dy) {
     const V2Camera c = v2_effective_camera(ds);
@@ -831,7 +831,7 @@ static void v2_draw_parallax_pass(const V2StateViewC& st, uint8_t* buf, uint16_t
             const int tx = (cell & 0x4000) ? (7 - (mx & 7)) : (mx & 7);
             const int tyy = (cell & 0x8000) ? (7 - ty) : ty;
             const uint8_t v = P.tiles[idx * 64 + tyy * 8 + tx];
-            if (v) { out[sx] = (uint8_t)(((cell >> 10) & 7) * 16 + v); if (v2_tls_cov) v2_tls_cov[sy * v2_fbw + sx] = 1; }   // (the coverage: the priority layer of the sub-pixel presentation, v2_smooth.h)
+            if (v) { out[sx] = (uint8_t)(((cell >> 10) & 7) * 16 + v); if (v2_tls_cov) v2_tls_cov[sy * v2_fbw + sx] = 1; }   // (the coverage: the priority layer of the sub-pixel presentation, compose.h)
         }
     }
 }
@@ -867,7 +867,7 @@ void v2_draw_tiles(uint16_t ds_val) {
         const int rows = v2_view_rows();                 // 176 / 200 (scene) / 224 (LVX_TALL224)
         v2_clip_h = (rows == 200) ? 187 : rows;
         v2_tile_rows = (rows == 224) ? 29 : 25;          // 29 x 8 = 232 px covers 224 + the sub-tile offset
-        // Sub-pixel presentation (v2_smooth.h V2PresentLayers): the world layers carry margins
+        // Sub-pixel presentation (compose.h V2PresentLayers): the world layers carry margins
         // beyond the frame — v2_tls_kx_margin pixels right / below (the layer is shown shifted by
         // the camera's fraction; with the presentation camera by its whole distance from the
         // logical one too) and v2_tls_kx_lead pixels left / above. The columns come with the
@@ -1686,7 +1686,7 @@ static inline void v2_cmd_extent(const V2DrawCmd& c, int& w, int& h) {
     else { w = 16; h = 16; }
 }
 void v2_cmd_extent_of(const V2DrawCmd& c, int* w, int* h) { v2_cmd_extent(c, *w, *h); }   // v2_render_funcs.h
-// Sub-pixel presentation (v2_smooth.h V2PresentLayers): command i of a list rasterised alone, at
+// Sub-pixel presentation (compose.h V2PresentLayers): command i of a list rasterised alone, at
 // (0, 0) of a w x h bitmap (its extent) with a coverage plane — the same raster v2_draw_list
 // runs for it (the record's own bytes, its dead cells relative to its own anchor, the handler's
 // clip masks), minus the frame clip: the presenter clips the bitmap at the k x target. The TLS
@@ -2142,7 +2142,7 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     v2_draw_tiles(ds_val);
 #else
     // The game build paints no pixels here (2026-09-15): the presenter composes every frame it
-    // shows from the snapshot this flip publishes (v2_smooth.cpp). What v2_draw_tiles decided at
+    // shows from the snapshot this flip publishes (compose.cpp). What v2_draw_tiles decided at
     // its head is still decided here — the frame's kind and width the snapshot records — with
     // exactly the assignments v2_draw_tiles makes: nothing while the map segments are not up
     // yet, the 320-px chunk raster on a chunk screen (byte_2AAAF & 0x42), else the view width.

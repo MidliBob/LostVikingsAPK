@@ -22,11 +22,11 @@
 #include "v2_coop.h"          // UX stage 8: --coop=N
 #include "v2_net.h"           // UX stage 8 step 3: --host / --join / --delay
 #include "v2_gamestate.h"   // stage 4 II.c: evac refresh after teleport load
-#include "render_v2.h"   // V2_EXE_STATIC_SIZE
+#include "presenter.h"   // V2_EXE_STATIC_SIZE
 #include <csignal>
 #include "v2_main.h"
 #include "headless/headless_main.h"
-#include "play.h"
+#include "audio_device.h"
 #include "render.h"
 #include "v2_assets.h"
 #include "app/lvx.h"
@@ -140,7 +140,7 @@ bool g_debug_mode = false;
 
 // №59: --max-frames limit for plain V2_ONLY builds (0 = unlimited). The
 // HEADLESS hook keeps its own enforcement; this one stops the main loop.
-int g_v2only_max_frames = 0;   // read by the frame-boundary stop (engine/loop.cpp) and the presenter's fallback (render_v2.cpp)
+int g_v2only_max_frames = 0;   // read by the frame-boundary stop (engine/loop.cpp) and the presenter's fallback (presenter.cpp)
 
 
 #if defined(V2_ONLY) && !defined(HEADLESS)

@@ -3,7 +3,7 @@
 #pragma once
 #include <cstdint>
 
-// The engine's side of MOTION EXACT (v2_smooth.h): the catch-up step of render1 / 2 / 3 (type 0 / 1 / 2) for a whole
+// The engine's side of MOTION EXACT (compose.h): the catch-up step of render1 / 2 / 3 (type 0 / 1 / 2) for a whole
 // step d.
 int16_t v2_subsprite_delta_fn(int type, int16_t d);
 

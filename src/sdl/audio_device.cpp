@@ -1,4 +1,4 @@
-// play.cpp — SDL audio device layer.
+// audio_device.cpp — SDL audio device layer.
 //
 // #79: the AudioPool/adlmidi channel (per-side pools, XMID player threads,
 // SPSC rings, deterministic-handle bookkeeping — the old "decoupled mixer")
@@ -15,7 +15,7 @@
 #include <chrono>
 #include <cstdint>
 
-#include "play.h"
+#include "audio_device.h"
 
 static auto _sound_t0 = std::chrono::steady_clock::now();
 static uint32_t _sound_now_ms() {

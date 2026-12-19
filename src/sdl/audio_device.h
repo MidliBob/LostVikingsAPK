@@ -1,4 +1,4 @@
-// play.h — SDL audio device layer (#79: the AudioPool/adlmidi channel is
+// audio_device.h — SDL audio device layer (#79: the AudioPool/adlmidi channel is
 // REMOVED; sound is the native interpreted AIL driver in v2_ail/v2_ail_interp,
 // rendered by the Nuked OPL3 core in v2_native_opl and mixed here).
 //
