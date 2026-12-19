@@ -37,6 +37,22 @@ compiles from running six at a time).
 and exits 1 if there are any. A function that uses __LINE__ (assert) differs when lines move: that
 is expected and is reported like any other difference.
 
+What moving a definition into another file changes without changing its code is taken out before
+the comparison:
+  - the internal-linkage mark inside a nested name (_ZZL3runvE5state, the local static of a function
+    that was `static`; a lambda's or a guard variable's name the same way);
+  - the numbers of the compiler's per-unit initialiser functions (__cxx_global_var_init.82): each is
+    named by its contents. The unit's own _GLOBAL__sub_I_<file> stays: a unit that is split has
+    several where it had one, and the report shows them;
+  - a zero-initialised variable: one with internal linkage is a `.comm` of its size, the same
+    variable with external linkage a block of zeros of that size.
+One thing is reported in a class of its own, and does not fail the comparison: a function whose text
+differs only in which frame slot holds which temporary. Helpers marked always_inline (the standard
+library's atomic load and store, for one) are inlined even at -O0 and their temporaries are laid out
+in the order in which the unit first met the helpers — so the same function in another unit can have
+the same code with its %rbp offsets permuted. Such a pair is equal under a one-to-one renaming of
+the offsets; anything else is a difference.
+
 clang only: the label conventions are its own.
 """
 import concurrent.futures
@@ -60,6 +76,12 @@ TYPE = re.compile(r'^\t\.type\t([^,\s]+),@(function|object)')
 SIZE = re.compile(r'^\t\.size\t([^,\s]+),')
 COMM = re.compile(r'^\t\.l?comm\t([^,\s]+),(.*)$')
 INTERNAL = re.compile(r'\b_ZL(\d+)(\w+)')
+MANGLED = re.compile(r'\b_Z[\w$.]+')
+NESTED_INTERNAL = re.compile(r'(?<=Z)L(?=\d)')                 # _ZZL3runvE5state, _ZGVZL3runvE5state, ..IZL3runvE3$_0..
+VAR_INIT = re.compile(r'__cxx_global_var_init(?:\.\d+)?(?![\w.#])')
+FRAME_SLOT = re.compile(r'(-?\d+)\(%rbp\)')
+ZERO_DATA = re.compile(r'^\t\.(zero|byte|short|value|word|long|int|quad)\t(\d+)$')
+ZERO_WIDTH = {'byte': 1, 'short': 2, 'value': 2, 'word': 2, 'long': 4, 'int': 4, 'quad': 8}
 
 
 def unlocal(text):
@@ -203,13 +225,55 @@ def snap(path, make_vars, opt, with_gen):
     print('%s: %d sources, %d symbols' % (path, len(units), sum(len(u) for u in units.values())))
 
 
+def unnested(text):
+    """_ZZL3runvE5state -> _ZZ3runvE5state: the internal-linkage mark of the function a local name stands in."""
+    return MANGLED.sub(lambda m: NESTED_INTERNAL.sub('', m.group(0)), text)
+
+
+def zero_size(text):
+    """The size of a variable whose image is all zeros — `.comm size,align` or zero data — else None."""
+    if text.startswith('\t.comm '):
+        return int(text[len('\t.comm '):].split(',')[0])
+    total = 0
+    for line in text.split('\n'):
+        m = ZERO_DATA.match(line)
+        if not m or (m.group(1) != 'zero' and m.group(2) != '0'):
+            return None
+        total += int(m.group(2)) if m.group(1) == 'zero' else ZERO_WIDTH[m.group(1)]
+    return total or None
+
+
+def portable(syms):
+    """One unit's symbols without what depends on the unit they stand in: see the module's description."""
+    texts = {name: unnested(text) for name, text in syms.items()}
+    renamed = {name: '__cxx_global_var_init#' + hashlib.sha1(text.encode()).hexdigest()[:10]
+               for name, text in texts.items() if VAR_INIT.fullmatch(name)}
+    out = {}
+    for name, text in texts.items():
+        text = VAR_INIT.sub(lambda m: renamed.get(m.group(0), m.group(0)), text)
+        size = zero_size(text)
+        out[renamed.get(name, unnested(name))] = '\t.zero\t%d' % size if size is not None else text
+    return out
+
+
+def slots_renamed(text):
+    """The text with its frame slots numbered in the order they first appear: two functions that differ by a
+    one-to-one renaming of their %rbp offsets, and by nothing else, give the same result."""
+    seen = {}
+    return FRAME_SLOT.sub(lambda m: 'slot%d(%%rbp)' % seen.setdefault(m.group(1), len(seen)), text)
+
+
 def by_name(snapshot):
     """name -> {digest: (text, unit)}: an inline function has a copy in every unit that uses it."""
     table = {}
     for unit, syms in snapshot['units'].items():
-        for name, text in syms.items():
+        for name, text in portable(syms).items():
             table.setdefault(name, {})[hashlib.sha1(text.encode()).hexdigest()] = (text, unit)
     return table
+
+
+def slot_digests(variants):
+    return {hashlib.sha1(slots_renamed(text).encode()).hexdigest() for text, _ in variants.values()}
 
 
 def diff(a_path, b_path, show):
@@ -219,9 +283,12 @@ def diff(a_path, b_path, show):
         b = by_name(json.load(f))
     gone = sorted(n for n in a if n not in b)
     new = sorted(n for n in b if n not in a)
-    changed = sorted(n for n in a if n in b and set(a[n]) != set(b[n]))
-    print('symbols: %d before, %d after; %d only before, %d only after, %d changed' % (len(a), len(b), len(gone), len(new), len(changed)))
-    for title, names in (('only before', gone), ('only after', new), ('changed', changed)):
+    differ = sorted(n for n in a if n in b and set(a[n]) != set(b[n]))
+    slots = [n for n in differ if slot_digests(a[n]) == slot_digests(b[n])]
+    changed = [n for n in differ if n not in set(slots)]
+    print('symbols: %d before, %d after; %d only before, %d only after, %d changed; %d with their frame slots in another order'
+          % (len(a), len(b), len(gone), len(new), len(changed), len(slots)))
+    for title, names in (('only before', gone), ('only after', new), ('changed', changed), ('slots', slots)):
         for n in names[:40]:
             where = sorted({u for _, u in (a.get(n) or b[n]).values()})
             print('  %-11s %s  [%s]' % (title, n, ', '.join(where)))
