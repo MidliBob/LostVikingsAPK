@@ -962,7 +962,7 @@ static bool compose_snapshot(const Snap& C, const Snap* P, double t, bool interp
             // so the presentation camera IS the exact logical camera there (2026-09-18: with the
             // leash the intro's vikings walked up to 32 px off their scripted screen positions).
             const uint16_t level = (uint16_t)rd16(C.ds, DS_LEVEL);
-            const bool interactive = rd16(C.ds, DS_GAME_MODE_AC) != 0x8000 &&
+            const bool interactive = (uint16_t)rd16(C.ds, DS_GAME_MODE_AC) != 0x8000 &&   // the word unsigned: rd16 is int16_t, 8000h reads as -32768
                                      !(v2_lvx_flags(level) & LVX_SCENE_FLAGS) &&
                                      !(level >= 37 && level < 48);
             if (has_vk && interactive && !rd16(C.ds, DS_SCROLL_LOCK_X)) {
