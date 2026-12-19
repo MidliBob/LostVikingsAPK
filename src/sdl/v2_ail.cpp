@@ -829,7 +829,8 @@ static void v2_ail_sink_note_call(uint16_t off, const uint16_t* args, int argc) 
     size_t nx = (wr + 1) & (SINK_RING - 1);
     if (nx == g_sink_rd.load(std::memory_order_acquire)) {
         static uint64_t drops = 0;
-        if ((++drops & (drops - 1)) == 0)
+        ++drops;
+        if ((drops & (drops - 1)) == 0)   // log at 1,2,4,8,...
             fprintf(stderr, "V2-AIL-SINK: call ring FULL — %llu dropped\n",
                     (unsigned long long)drops);
         return;

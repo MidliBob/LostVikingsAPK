@@ -229,7 +229,8 @@ extern "C" void v2_nopl_sbpro_out(uint16_t port, uint8_t val) {
             // full: drop (never block the producer) — but LOUDLY: a
             // dropped register write audibly corrupts patches/notes.
             static uint64_t drops = 0;
-            if ((++drops & (drops - 1)) == 0)   // log at 1,2,4,8,...
+            ++drops;
+            if ((drops & (drops - 1)) == 0)   // log at 1,2,4,8,...
                 fprintf(stderr, "v2_native_opl: RING FULL — %llu writes dropped so far\n",
                         (unsigned long long)drops);
             return;
