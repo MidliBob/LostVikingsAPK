@@ -279,7 +279,6 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
     static int gl_err = 0;
     static int gl_frame = 0;
     gl_frame++;
-    if (gl_frame > 200) return;
     if (!v2_frame_active) {
         printf("V2-GAMELOOP[%d]: SKIPPED (transition frame, v2_frame_active=false) real_level=0x%04X shadow_level=0x%04X real_0334=0x%04X shadow_0334=0x%04X\n",
                gl_frame, v2gs(real).level(), v2gs(shadow).level(),
@@ -342,6 +341,11 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
             auto& s = segs[si];
             uint16_t seg = *(uint16_t*)(real + s.ds_off);
             if (!seg) continue;
+            // The sound arena keeps the window the whole function had, its first 200 calls: the arena opens with the
+            // driver's image, which the original's driver works in and the mirror's does not (its interpreter instance
+            // runs a copy of the blob, v2_ail_interp.cpp) — a standing difference of five lines a frame that also
+            // spends the five-line budget of the arena's other parts. The two driver images want a compare of their own.
+            if (s.ds_off == 0x992C && gl_frame > 200) continue;
             uint16_t size_para = v2_get_alloc_size_para(seg);
             uint32_t sz = (uint32_t)size_para * 16;
             if (sz == 0 || sz > s.buf_size) sz = s.buf_size;
@@ -379,7 +383,6 @@ void v2_vm_verify_subsprites(uint16_t ds_val) {
     uint8_t* s = v2_vm_shadow_ds;
     static int ss_frame = 0;
     ss_frame++;
-    if (ss_frame > 200) return;
     // Only check when we have active objects
     uint16_t te = v2gs(s).obj_count();
     if (te == 0) return;
@@ -415,7 +418,6 @@ void v2_vm_verify_fs(uint16_t ds_val) {
     if (!v2_vm_real_ds_ptr || !v2_m2c_base) return;
     static int fs_frame = 0;
     fs_frame++;
-    if (fs_frame > 200) return;
 
     uint16_t fs_seg = *(uint16_t*)(v2_vm_real_ds_ptr + DS_SEG_FS);
     if (fs_seg == 0) return;
@@ -448,19 +450,30 @@ void v2_vm_verify_fs(uint16_t ds_val) {
         fprintf(stderr, "V2-FS-VERIFY[f%d]: total diffs=%d\n", fs_frame, diffs);
 }
 
-// #2: Collision bits verify after sub_15546
-void v2_vm_verify_collision(uint16_t ds_val) {
-    if (!v2_vm_real_ds_ptr) return;
+// #2: Collision bits verify after sub_15546: every object's collision word in the mirror right after its sub_15546
+// against the original's DS as it was right after its own (step 2 of the post-VM chain's records, verify/psnap.h).
+// Called from the mirror's chain (v2_game_loop_post_vm) — the original has finished its whole chain by then, its live
+// DS is two steps further. In the POST_VM phase only, as v2_postvm_check_hash: the level-init paths run the same chain
+// against no record of theirs.
+void v2_vm_verify_collision(uint8_t* shadow) {
+    if (!v2_in_phase_post_vm) return;
+    uint8_t* real = v2_orig_post_vm_bytes(2);
+    if (!real) return;
     v2_judge_add(V2_JS_COLLISION);
-    uint8_t* real = v2_vm_real_ds_ptr;
-    uint8_t* shadow = v2_vm_shadow_ds;
     static int coll_err = 0;
     uint16_t table_end = v2gs(real).obj_count();
     for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && coll_err < 20; si += 2) {
         uint16_t r_bits = *(uint16_t*)(real + si + OBJ_COLL_BITS);
         uint16_t s_bits = *(uint16_t*)(shadow + si + OBJ_COLL_BITS);
         if (r_bits != s_bits) {
-            printf("V2-COLLISION: obj=%d bits DIFF: real=0x%04X shadow=0x%04X\n", si, r_bits, s_bits);
+            fprintf(stderr, "V2-COLLISION[f%d]: obj=%d bits DIFF: real=0x%04X shadow=0x%04X\n", v2_dbg_pre_vm_iter, si, r_bits, s_bits);
+#ifdef HEADLESS
+            if (coll_err == 0) {
+                char buf[96];
+                snprintf(buf, sizeof(buf), "after sub_15546: obj=%d collision bits real=%04X v2=%04X", si, r_bits, s_bits);
+                headless_dump_divergence("collision", v2_dbg_pre_vm_iter, buf);
+            }
+#endif
             coll_err++;
         }
     }
@@ -740,7 +753,6 @@ void v2_frame_end_verify() {
     if (!v2_vm_real_ds_ptr) return;
     static int _frame = 0; _frame++;
     if (_frame < 5) return; // skip boot transitions
-    if (_frame > 5000) return; // wider cap to catch later events
     v2_judge_add(V2_JS_FRAME_END);
 
     uint8_t* s = v2_vm_shadow_ds;

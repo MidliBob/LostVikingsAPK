@@ -7,7 +7,6 @@
 void v2_vm_verify_after_init(uint16_t ds_val);
 // Post-game-loop verification
 void v2_vm_verify_game_loop(uint16_t ds_val);
-void v2_vm_verify_collision(uint16_t ds_val);
 void v2_vm_verify_tilemap(uint16_t ds_val);
 void v2_vm_verify_all_segments(uint16_t ds_val);
 bool v2_ds_verify_skip(uint32_t i);   // the verify skip set, byte-granular (the V2_DSHASH=2 diagnostic of v2_render_funcs.cpp asks it)
@@ -17,6 +16,7 @@ bool v2_ds_verify_skip(uint32_t i);   // the verify skip set, byte-granular (the
 // ---------------------------------------------------------------------------------------------------------------------
 bool v2_ds_hash_skip(uint32_t i);
 void v2_verify_audio_slots_symmetry(uint8_t* real_ds, uint8_t* shadow_ds, int frame);
+void v2_vm_verify_collision(uint8_t* shadow);
 void v2_vm_verify_subsprites(uint16_t ds_val);
 void v2_vm_verify_fs(uint16_t ds_val);
 void v2_vm_verify_object_consistency(uint8_t* shadow);

@@ -1,24 +1,27 @@
 #!/bin/bash
 # tests/judge_alive.sh — the canon judge still judges.
 #
-# The test build compares the mirror with the original through two dozen sensors (src/sdl/verify/). A sensor that a
-# change of the code detached — its call lost, its gate never open, its trace empty — makes no noise: the run ends
-# clean because nothing looked. This test asks the judge two things.
+# The test build compares the mirror with the original through some thirty sensors (src/sdl/verify/, and the compares
+# still inline in the engine's phases). A sensor that a change of the code detached — its call lost, its gate never
+# open, its trace empty — makes no noise: the run ends clean because nothing looked. This test asks the judge two
+# things.
 #
 #   1. How much it compared: the JUDGE-COUNTS line (verify/judge.cpp) of two clean runs — the title chain and a level
 #      played by hand — against the counts held in tests/judge_counts.txt. The lockstep is deterministic: on the
 #      reference DATA.DAT every number must be the held one (a compare lost in one phase of twelve is one twelfth
 #      less of one number). On another archive (the SETUP audio words move the whole timeline) every sensor that has
 #      a count there must have one.
-#   2. Whether a difference found still ends a run: V2_JUDGE_FAULT flips one bit of the mirror's DS at a frame's
-#      begin, and the run must end with the divergence exit (1) through the sensor that watches that byte — the phase
-#      snapshots (a watched word), the opcode trace's DS hash (any other byte, also far past the first frames of a
-#      played level), the sound slot compare, the page-role invariant.
+#   2. Whether a difference found still ends a run: V2_JUDGE_FAULT flips one bit of the mirror's DS — at a frame's
+#      begin, or right after the mirror's sub_15546 in the post-VM chain — and the run must end with the divergence
+#      exit (1) through the sensor that watches that byte there: the phase snapshots (a watched word), the opcode
+#      trace's DS hash (any other byte, also far past the first frames of a played level), the sound slot compare,
+#      the page-role invariant; after sub_15546 the collision words' compare (an object's collision bits) and the
+#      whole-DS compare after the game loop (any other byte), both at frame 3000 of the played level.
 #
 #   bash tests/judge_alive.sh                       needs ./vikings_headless (TEST=1 HEADLESS=1 RELEASE=1 make) and DATA.DAT
 #   JUDGE_ALIVE=update bash tests/judge_alive.sh    rewrites tests/judge_counts.txt from this run (the reference archive only)
 #
-# The seven runs go in parallel (JOBS=k limits them).
+# The nine runs go in parallel (JOBS=k limits them).
 
 cd "$(dirname "$0")/.."
 
@@ -53,6 +56,8 @@ fault_trace  | empty  | 200 | 100:0100  | trace
 fault_audio  | empty  | 200 | 100:990E  | audio-sym
 fault_pages  | empty  | 200 | 100:92F7  | gs-invariant
 fault_deep   | level1 | 0   | 3000:0100 | trace
+fault_coll   | level1 | 0   | 3000:13FB@15546 | collision
+fault_loop   | level1 | 0   | 3000:0100@15546 | gameloop
 "
 
 run_one() {

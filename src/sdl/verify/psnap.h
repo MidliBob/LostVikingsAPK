@@ -10,6 +10,9 @@ void v2_record_orig_phase_snap(int phase_idx);
 // 4: sub_1064b); the frame of these snapshots (bumped by the idx = 0 record, once per game frame).
 void v2_record_orig_post_vm_hash(int idx);
 extern int v2_orig_post_vm_frame;
+// The original's DS as recorded at such a step — null before the step's first record and after a level load dropped
+// the records (v2_invalidate_postvm_snaps).
+uint8_t* v2_orig_post_vm_bytes(int idx);
 // Right after the original's sub_115d2 completes: its exact DS for the mirror's comparison.
 void v2_save_115d2_snapshot(uint8_t* orig_ds);
 // The original's segments at three points of the level load (saved by seg000, compared by v2_load_level_data): FS

@@ -591,7 +591,6 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
                            uint16_t obj_idx, uint8_t cmd, uint16_t bx_before, uint16_t bx_after) {
     if (!v2_vm_table_initialized || cmd > 0x1A) return;
     if (!v2_vm_real_ds_ptr) return;  // V2_ONLY or pre-init — skip replay verify
-    v2_judge_add(V2_JS_REPLAY_ANIM);
 
     // Set up temp VM with ds_before state
     static uint8_t anim_replay_shadow[0x10000];
@@ -645,6 +644,7 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
     v2_vm_acc_base = saved_acc_base;
 
     if (anim_diff_count >= 10) return;
+    v2_judge_add(V2_JS_REPLAY_ANIM);   // counted where the compare is: the ten-line budget above ends it for the run
 
     // Check bx advancement
     if (v2_anim_bx != bx_after && anim_diff_count < 10) {

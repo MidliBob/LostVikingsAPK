@@ -16,7 +16,7 @@ enum V2JudgeSensor {
     V2_JS_GAMELOOP,          // the whole DS after the game loop (v2_vm_verify_game_loop)
     V2_JS_SUBSPRITES,        // the sub-sprite tables (v2_vm_verify_subsprites)
     V2_JS_FS,                // the render tilemap (v2_vm_verify_fs)
-    V2_JS_COLLISION,         // the collision fields (v2_vm_verify_collision)
+    V2_JS_COLLISION,         // every object's collision word after sub_15546 (v2_vm_verify_collision)
     V2_JS_TILEMAP,           // the tile map (v2_vm_verify_tilemap)
     V2_JS_SEGMENTS,          // tile graphics, sprite bases, animation data, GS, the chunk buffer (v2_vm_verify_all_segments)
     V2_JS_OBJECTS,           // the mirror's own invariants: object bounds, references, page roles
@@ -26,12 +26,17 @@ enum V2JudgeSensor {
     V2_JS_TRACE_MAIN,        // opcodes of the main VM compared trace against trace (v2_vm_trace_compare)
     V2_JS_TRACE_COLL,        // opcodes of the collision VM compared (v2_vm_coll_trace_compare)
     V2_JS_REPLAY_OP,         // the original's opcodes recorded for the trace compare (v2_vm_replay_verify)
-    V2_JS_REPLAY_ANIM,       // animation commands replayed on the original's state (v2_vm_replay_anim_cmd)
+    V2_JS_REPLAY_ANIM,       // animation commands replayed on the original's state and compared (v2_vm_replay_anim_cmd)
     V2_JS_RENDER_A2,         // frames of the final page compared pixel by pixel (v2_verify_render_buf)
     V2_JS_PALETTE,           // DAC probes (v2_palette_probe)
     V2_JS_AUDIT_EVENT,       // effect starts logged, both sides (v2_audit_log_sfx)
     V2_JS_AUDIT_FRAME,       // their per-frame count compare (v2_audit_check_frame_end)
     V2_JS_LEVEL_LOAD,        // the DS after sub_115d2 and FS after sub_173c7 against the original's snapshots
+    V2_JS_PRE_VM_DS,         // the whole DS, the HUD slots and the animation segment after the pre-VM chain (v2_phase_pre_vm)
+    V2_JS_ANIM_COUNT,        // the number of animation commands of the frame's VM pass (v2_phase_vm)
+    V2_JS_AFTER_VM_DS,       // the whole DS after both VM passes (v2_phase_vm)
+    V2_JS_POST_FLIP1,        // the DS hash after the post-flip-1 block (v2_phase_post_flip1)
+    V2_JS_TRANSITION,        // the sub-sprite rows around a level change: before the old level's VM pass, after it, after the load
     V2_JS_COUNT
 };
 
@@ -39,7 +44,8 @@ void v2_judge_add(V2JudgeSensor sensor, uint64_t n = 1);
 // The JUDGE-COUNTS line (stderr), printed with the exit reports of a test-mode run (v2_dump_psnap_summary): at the
 // frame budget's end and after a divergence's dump.
 void v2_judge_report();
-// V2_JUDGE_FAULT=<n>:<hex address> (tests/judge_alive.sh): at the mirror's n-th frame begin the low bit of the byte of
-// its DS at that address is flipped, and the judge must end the run as a divergence — the proof that a difference
-// found still stops a run. Called at the head of the mirror's frame-begin phase, in test mode only.
-void v2_judge_fault_frame(uint8_t* shadow);
+// V2_JUDGE_FAULT=<n>:<hex address>[@<point>] (tests/judge_alive.sh): at the mirror's n-th pass of a point the low bit
+// of the byte of its DS at that address is flipped, and the judge must end the run as a divergence — the proof that
+// a difference found still stops a run. The points, called in test mode only: "frame" (the default) — the head of
+// the frame-begin phase; "15546" — right after the mirror's sub_15546 in the post-VM chain.
+void v2_judge_fault(const char* point, uint8_t* shadow);

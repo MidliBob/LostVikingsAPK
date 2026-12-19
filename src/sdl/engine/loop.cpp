@@ -475,6 +475,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
             {   // Wider verify: check ALL sub-sprite Y range (0x74D..0x84D) + page copies
                 auto _tv = [&](const char* label) {
                     if (!v2_vm_real_ds_ptr) return;
+                    v2_judge_add(V2_JS_TRANSITION);
                     uint8_t* r = v2_vm_real_ds_ptr;
                     int dc = 0;
                     for (uint16_t off = OBJ_SPRITE_Y; off < OBJ_SPRITE_OFF && dc < 10; off += 2) {
@@ -634,8 +635,12 @@ void v2_game_loop_post_vm(uint8_t* shadow) {
     // sub_15546: clear collision result fields + run collision detection VM (sub_15569)
     // NOTE: runs AFTER sub_1625d (verified seg000 line 3960, eip 0x15DE)
     v2_clear_coll_run_vm_15546(shadow);
+#ifndef V2_ONLY
+    v2_judge_fault("15546", shadow);         // V2_JUDGE_FAULT: the judge's own test (tests/judge_alive.sh)
+#endif
     if (!v2_in_115d2_transition_render) {
     v2_postvm_check_hash(shadow, "after-sub_15546", 2);
+    v2_vm_verify_collision(shadow);
     v2_compare_phase_snap(V2_PSNAP_MAIN_AFTER_15546, "v2_game_loop_post_vm after-sub_15546");
     }
 
@@ -759,7 +764,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
     // (when divergence resolved by next pre-vm boundary — e.g., POST-FLIP1 hash mismatches)
     if (v2_vm_real_ds_ptr) {
         static int _pvf = 0; _pvf++;
-        if (_pvf <= 100) {
+        {
             int pvm_diffs = 0;
             for (uint32_t i = 0; i < 0x10000 && pvm_diffs < 10; i += 2) {
                 uint16_t rv = *(uint16_t*)(v2_vm_real_ds_ptr + i);
@@ -1010,7 +1015,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
     (void)ds_val;
 #ifndef V2_ONLY
-    v2_judge_fault_frame(v2_vm_shadow_ds);   // V2_JUDGE_FAULT: the judge's own test (tests/judge_alive.sh)
+    v2_judge_fault("frame", v2_vm_shadow_ds);   // V2_JUDGE_FAULT: the judge's own test (tests/judge_alive.sh)
 #endif
     // (VI.1) generic HW-watchpoint channel: V2_WP_DS=<hex-offset> arms the
     // REAL DS byte once (writer hunt: samples log store IP + symbol); the
@@ -1328,6 +1333,7 @@ void v2_phase_pre_vm(uint16_t ds_val) {
     static int pre_vm_frame = 0;
     pre_vm_frame++;
     if (v2_vm_real_ds_ptr) {
+        v2_judge_add(V2_JS_PRE_VM_DS);
         uint8_t* real = v2_vm_real_ds_ptr;
         uint8_t* shad = v2_vm_shadow_ds;
         int ds_diffs = 0;
@@ -1438,16 +1444,20 @@ void v2_phase_vm(uint16_t ds_val) {
     }
     // Anim cmd count verify
     { static int _acf = 0; _acf++;
-      if (_acf <= 200 && v2_orig_anim_cmd_count != v2_v2_anim_cmd_count) {
-          fprintf(stderr, "V2-ANIM-COUNT[f%d]: MISMATCH orig=%d v2=%d\n",
-              _acf, v2_orig_anim_cmd_count, v2_v2_anim_cmd_count);
+      if (v2_vm_real_ds_ptr) {   // test mode: the game build has no original, its count stays 0
+          v2_judge_add(V2_JS_ANIM_COUNT);
+          if (v2_orig_anim_cmd_count != v2_v2_anim_cmd_count) {
+              fprintf(stderr, "V2-ANIM-COUNT[f%d]: MISMATCH orig=%d v2=%d\n",
+                  _acf, v2_orig_anim_cmd_count, v2_v2_anim_cmd_count);
+          }
       }
       v2_orig_anim_cmd_count = 0;
       v2_v2_anim_cmd_count = 0;
     }
     // Full DS compare right after both VMs complete, before post-VM
     { static int _pvf = 0; _pvf++;
-      if (_pvf <= 300 && v2_vm_real_ds_ptr) {
+      if (v2_vm_real_ds_ptr) {
+          v2_judge_add(V2_JS_AFTER_VM_DS);
           uint8_t* r = v2_vm_real_ds_ptr;
           uint8_t* s = v2_vm_shadow_ds;
           int dc = 0;
@@ -1649,7 +1659,8 @@ void v2_phase_post_flip1(uint16_t ds_val) {
     // Post-flip1 DS compare: detect render-phase diffs
     if (v2_vm_real_ds_ptr) {
         static int _pf1f = 0; _pf1f++;
-        if (_pf1f <= 100) {
+        v2_judge_add(V2_JS_POST_FLIP1);
+        {
             uint32_t h_orig = v2_ds_hash(v2_vm_real_ds_ptr);
             uint32_t h_v2 = v2_ds_hash(s);
             if (h_orig != h_v2) {

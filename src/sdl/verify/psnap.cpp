@@ -91,6 +91,10 @@ void v2_record_orig_post_vm_hash(int idx) {
 void v2_invalidate_postvm_snaps() {
     for (int i = 0; i < 5; i++) v2_orig_post_vm_ds_valid[i] = false;
 }
+uint8_t* v2_orig_post_vm_bytes(int idx) {
+    if (idx < 0 || idx >= 5 || !v2_orig_post_vm_ds_valid[idx]) return nullptr;
+    return v2_orig_post_vm_ds_bytes[idx];
+}
 
 // ============================================================================
 // Universal phase snapshot infrastructure (extended verify).
