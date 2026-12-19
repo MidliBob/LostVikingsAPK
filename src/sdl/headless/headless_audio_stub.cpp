@@ -6,6 +6,7 @@
 // remains for the shared init path in runtime/asm.cpp.
 
 #include <cstdio>
+#include "../play.h"
 
 void sound_init() {
     fprintf(stderr, "[headless] sound_init: no audio device (native AIL silent)\n");

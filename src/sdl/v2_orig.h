@@ -1,0 +1,96 @@
+// v2_orig.h — what the original's side (the m2c translation: src/vikings.exe*.cpp, src/_data.cpp, src/runtime/)
+// defines for the mirror. Test mode only: the game build links no original, and nothing here exists in it.
+#pragma once
+#include <cstdint>
+
+#ifndef V2_ONLY
+#include <setjmp.h>
+#ifdef _WIN32
+// (VI.4) POSIX signal-jump shim: the function tests never RUN on Windows (the fork isolator refuses first), but
+// their sources must compile there. Plain setjmp is enough for the dead path; the alarm plumbing becomes a no-op.
+typedef jmp_buf sigjmp_buf;
+#define sigsetjmp(b, save) setjmp(b)
+#define siglongjmp(b, v) longjmp(b, v)
+#endif
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The original's memory
+// ---------------------------------------------------------------------------------------------------------------------
+extern "C" uint8_t* v2_m2c_arena(void);     // the m2c DOS arena (seg002), valid before v2_set_m2c_base
+extern "C" void* v2_fntest_m2c_base(void);  // the same base for the function tests' scratch segments
+extern uint8_t& seg001;                     // the linked seg001 data blob (op44 text)
+// DS and CS words of the original the port's diagnostics and bridges read (src/_data.cpp)
+extern uint16_t& word_1bbf2;   // cs:word_1BBF2 (0d4f:0122): the PIT divisor snapshot seg002 keeps for the AIL timer
+extern uint16_t& word_287e2;
+extern uint16_t& word_28896;
+extern uint16_t& word_28898;
+extern uint16_t& word_2889a;
+extern uint16_t& word_288ac;
+extern uint16_t& word_2a66f;
+extern uint16_t& word_2b044;
+extern uint16_t& word_30bba;
+extern uint16_t& word_30bbc;
+extern uint16_t& word_30bbe;
+extern uint16_t& word_3287c;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The function tests' oracle: isolated execution of one original function (SYNTHETIC_DIFF_ANALYSIS.md) — no game,
+// no SDL, no threads required
+// ---------------------------------------------------------------------------------------------------------------------
+// The registry of the orig near-function entry points, id-indexed (mirrors the FtId enum of v2_fn_test.cpp), and
+// the isolated call on a DS image. io_regs[8]: in/out ax, bx, cx, dx, si, di, bp + [7] = CF on exit.
+extern "C" void* v2_fntest_orig_fnptr(int id);
+extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* io_regs);
+// The direct-call isolator of the palette pair (no CALL_, no stack canaries), and the oracle's DAC shadow reset to
+// a known baseline before a case.
+extern "C" void v2_fntest_orig_call_pal(int which, uint8_t* ds_image);
+extern "C" void v2_fntest_reset_orig_dac(void);
+// The game's DS in the m2c image: its linear address, a 64K copy of it.
+extern "C" uint32_t v2_fntest_game_ds_linear(void);
+extern "C" void v2_fntest_snap_game_ds(uint8_t* out64k);
+
+// The segment registers of the isolated call: an ES override (0 = es = ds), the ES value after the call (unit
+// sub_10e85), the fs for functions that rely on a caller-loaded fs.
+extern "C" uint16_t v2_fntest_es_override;
+extern "C" uint16_t v2_fntest_last_es;
+extern "C" uint16_t v2_fntest_fs_override;
+// cs-global word_10980 (the decompressor's stored size) — save / compare hooks; the data-file switcher (a synthetic
+// LZSS fixture in place of DATA.DAT for the oracle).
+extern "C" uint16_t v2_fntest_get_word_10980(void);
+extern "C" void v2_fntest_put_word_10980(uint16_t v);
+extern "C" int v2_fntest_set_data_file(const char* path);
+
+// The fork isolator's export windows: a unit whose oracle writes OUTSIDE the DS image declares those channels before
+// its cases — the child copies each window back to the parent. The pre-call hook runs inside the case's process
+// right before the isolated body (a helper thread the oracle needs DURING the call must start there).
+extern "C" void v2_fntest_fork_export(void* ptr, uint32_t len);
+extern "C" void v2_fntest_fork_export_clear(void);
+extern "C" void (*v2_fntest_child_pre_hook)(void);
+
+// The oracle's draw target: a scratch draw info for a selftest that runs before the game's init, its drawBuffer
+// (the pixel channel of the K3 render units: linear = vga_byte_addr * 4 + plane), the whole draw state as one
+// fork-export window.
+extern "C" void v2_fntest_ensure_drawinfo(void);
+extern "C" uint8_t* v2_fntest_drawbuffer_ptr(void);
+extern "C" uint8_t* v2_fntest_drawinfo_ptr(void);
+extern "C" uint32_t v2_fntest_drawinfo_size(void);
+
+// The hardware models of the oracle (src/runtime/asm.cpp): the game port's byte, the keyboard data port's byte, the
+// PIT jitter, the cs-side INT21-busy flag and the IRQ0 race that sets it, the DOS memory chain a selftest process
+// (which skips m2c::init) needs.
+extern "C" void v2_fntest_set_in201(int v);
+extern "C" void v2_fntest_set_in60(int v);
+extern "C" int v2_fntest_pit_jitter;
+extern "C" void v2_fntest_set_128a8(int v);
+extern "C" int v2_fntest_sim_int21_irq;
+extern "C" void v2_fntest_meminit(void);
+
+// The runners' watchdog — the same jump buffer / alarm / handlers the oracle uses, so a mirror that diverges into an
+// infinite loop becomes a diagnosable FAIL. Shadow-stack ret-mismatch counter: a bump counts as an escape (orig-UB
+// input, not a comparable case). FT_SS_TRACE=1: the RETN / escape routing diagnostics.
+extern "C" sigjmp_buf* v2_fntest_jb(void);
+extern "C" void v2_fntest_alarm_ms(long ms);
+extern "C" void v2_fntest_arm_signals(void);
+extern "C" long v2_fntest_ret_mismatches(void);
+extern "C" int v2_fntest_ss_trace;
+#endif

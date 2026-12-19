@@ -24,6 +24,13 @@
 #include "v2_gamestate.h"   // stage 4 II.c: evac refresh after teleport load
 #include "render_v2.h"   // V2_EXE_STATIC_SIZE
 #include <csignal>
+#include "v2_main.h"
+#include "headless/headless_main.h"
+#include "play.h"
+#include "render.h"
+#include "v2_assets.h"
+#include "v2_vm.h"
+#include "v2_render_funcs.h"
 #ifdef _WIN32
 // The console's output code page (main): SetConsoleOutputCP, and GetConsoleMode/GetStdHandle for the test
 // whether the log reaches a console at all. WIN32_LEAN_AND_MEAN leaves out the halves of <windows.h> nothing
@@ -36,25 +43,10 @@
 #else
 #include <unistd.h>   // _exit (glibc pulls it in through other headers, other libcs do not)
 #endif
-extern int v2_dbg_pre_vm_iter;   // game-frame counter (v2_vm.cpp), C++ linkage — declared once at file scope (clang rejects block externs inside extern "C" functions)
-
-extern bool need_quit;
 
 static void sigint_handler(int) {
     need_quit = true;
 }
-extern void render_init_v2(void* state);
-extern void sound_init();
-void v2_fatal_box_at_exit(void);   // v2_vm.cpp: a fatal exit raised by the game thread (sub_10dba) shows its console text in a message box here, on the presenter thread
-extern SDL_threadID v2_main_thread_id;   // v2_vm.cpp: the thread a message box belongs to
-
-// v2 phase dispatcher: V2Phase enum + v2_signal_phase come from render_v2.h.
-extern void v2_set_m2c_base(void* base);
-extern void v2_vm_init_shadow_early(uint16_t ds_val);
-extern void v2_run_animation_vm(uint16_t ds_val);
-extern void v2_vm_verify_after_init(uint16_t ds_val);
-extern void v2_game_thread_start();
-extern void v2_game_thread_stop();
 
 // Stubs for missing m2c globals (referenced by v2_vm.cpp / render.cpp etc).
 namespace m2c {
@@ -67,13 +59,9 @@ namespace m2c {
 // after the C++ Initializer in vikings.exe.cpp populates it. Without this data,
 // seg001 text/menu region (+0x9480) is zero, sub_12529 reads width=0, sub_12388
 // LOOPs cx=0xFFFE = 65k iterations → hang.
-// V2_EXE_STATIC_SIZE comes from render_v2.h (shared with v2_resolve_segment's
+// V2_EXE_STATIC_SIZE comes from v2_render_funcs.h (shared with v2_resolve_segment's
 // V2_ONLY fallback classifier).
 static uint8_t v2_m2c_buf[0x100000] = {0};
-
-// #104: LVX1 trailer parser lives in v2_vm.cpp (file-scope extern "C" —
-// a block-scope extern would mangle as C++ and fail to link).
-extern "C" void v2_lvx_load(const uint8_t* img, uint32_t size);
 
 // The console content pack (the SNES / Genesis material of the UX plan —
 // tools/assets/build_content.py, `make content`): a content/ directory with
@@ -83,7 +71,6 @@ extern "C" void v2_lvx_load(const uint8_t* img, uint32_t size);
 // (the store and the image must come from one tree). V2_CONTENT=0 turns the
 // lookup off — the A/B benches of tests/ run the canon content from the repo
 // root, where content/ may sit.
-extern "C" void v2_assets_set_dir(const char* dir);   // v2_assets.cpp
 static std::string g_content_dir;
 
 static bool v2_content_dir_ok(const std::string& dir) {
@@ -149,19 +136,15 @@ bool g_debug_mode = false;
 
 // №59: --max-frames limit for plain V2_ONLY builds (0 = unlimited). The
 // HEADLESS hook keeps its own enforcement; this one stops the main loop.
-int g_v2only_max_frames = 0;   // read by the frame-boundary stop (v2_vm.cpp) and the main-loop fallback below
+int g_v2only_max_frames = 0;   // read by the frame-boundary stop (v2_vm.cpp) and the presenter's fallback (render_v2.cpp)
 
-extern "C" int v2_state_save(const char*);   // v2_vm.cpp (direction V step 2)
-extern "C" void headless_golden_dump(void);  // v2_gamestate.cpp (all builds)
-extern "C" int v2_state_load(const char*);
-extern "C" void v2_midi_shutdown(void);      // v2_midi.cpp (UX stage 11)
 
 #if defined(V2_ONLY) && !defined(HEADLESS)
 // The windowed game build's clean exit from the GAME thread: the golden dump, the MIDI
 // dump, the flushes, _exit. Reached at the --max-frames frame boundary (v2_phase_post_flip3
 // and v2_blocking_loop_tick — the same points as the headless builds' headless_check_exit,
 // so a replay's tail is the same every run) and from the v2_nopl_pump choke on need_quit.
-void v2_only_clean_exit(const char* why) {   // C++ linkage: the callers declare it at block scope
+void v2_only_clean_exit(const char* why) {
     fprintf(stderr, "V2_ONLY: %s reached in the game thread (frame %d), exiting cleanly\n", why, v2_dbg_pre_vm_iter);
     headless_golden_dump();
     v2_midi_shutdown();   // UX stage 11: V2_MIDI_DUMP (_exit skips atexit)
@@ -242,13 +225,11 @@ int main(int argc, char* argv[]) {
             // a plain V2_ONLY replay silently ignored the limit and ran on).
             g_v2only_max_frames = atoi(argv[i] + 13);
 #ifdef HEADLESS
-            extern int g_headless_max_frames;
             g_headless_max_frames = g_v2only_max_frames;
 #endif
         }
 #ifdef HEADLESS
         else if (strncmp(argv[i], "--dump-dir=", 11) == 0) {
-            extern const char* g_headless_dump_dir;
             g_headless_dump_dir = argv[i] + 11;
         }
 #endif
@@ -316,8 +297,7 @@ int main(int argc, char* argv[]) {
           if (v2_state_load(lp)) { fprintf(stderr, "V2: teleport load FAILED\n"); return 1; }
           // Stage 4 II.c: the load rewrote the image wholesale — refresh
           // the evacuated members before the first frame runs.
-          { extern uint8_t* v2_vm_get_shadow_ds();
-            v2_gs_evac_refresh(v2_vm_get_shadow_ds()); }
+          v2_gs_evac_refresh(v2_vm_get_shadow_ds());
           const char* sp = getenv("V2_SAVE_STATE");
           if (sp) v2_state_save(sp);
       } }

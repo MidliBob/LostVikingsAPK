@@ -10,31 +10,19 @@
 #include <csignal>
 #include <atomic>
 
+#include "../render.h"
+#include "../v2_vm.h"
+#include "../v2_render_funcs.h"
+#include "../v2_verify.h"
 #ifdef __linux__
 #include <execinfo.h>
 #endif
 
-// Externs: defined elsewhere in v2 codebase.
-extern uint8_t* v2_vm_get_shadow_ds();
-extern uint8_t* v2_vm_get_real_ds();
-extern int      v2_dbg_pre_vm_iter;
-extern bool     need_quit;
-
+// What this file reads of the engine comes from the headers above: the shadow and the real DS, the
+// frame counter and the quit flag, the render buffers, and the orig drawBuffer through myDrawInfo
+// (defined in render.cpp; its layout: render.h).
 #define v2_vm_real_ds_ptr  v2_vm_get_real_ds()
 #define v2_vm_shadow_ds    v2_vm_get_shadow_ds()
-
-// Externs: render buffers.
-extern uint8_t v2_render_buf[320*200];
-extern uint8_t v2_hud_buf[320*64];
-
-// Orig drawBuffer access via myDrawInfo (defined in render.cpp).
-struct myDrawInfoS_dump {
-    uint8_t drawBuffer[65536 * 4];
-    SDL_Color drawPalette[256];
-    uint32_t myOffset;
-    uint8_t  myPixelOffset;
-};
-extern struct myDrawInfoS_dump* myDrawInfo;
 
 namespace {
 
@@ -225,9 +213,6 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
 
     // Dump final atexit reports (audit, opcode coverage, PSNAP summary, render
     // diff summary) before _exit bypasses atexit handlers.
-    extern void v2_audit_dump_final();
-    extern void v2_dump_opcode_coverage();
-    extern void v2_dump_psnap_summary();
     v2_audit_dump_final();
     v2_dump_opcode_coverage();
     v2_dump_psnap_summary();
@@ -318,7 +303,6 @@ void headless_dump_render_diff_summary(void) {
     // sub-sprite channel covers 2 of 3, so one page lags a phase on real
     // DOS hardware too). These are NOT divergences; kept as a visible count.
     {
-        extern uint64_t v2_render_lag_frames, v2_render_lag_px;
         if (v2_render_lag_frames)
             fprintf(stderr, "RENDER-LAG (legit dirty-page lag): frames=%llu px=%llu\n",
                     (unsigned long long)v2_render_lag_frames,

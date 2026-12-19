@@ -53,87 +53,23 @@
 #include "v2_mt32.h"        // UX stage 11: the MT-32 world (a second driver instance fed with the same calls)
 #include "v2_ui.h"          // 2026-09-11: SFX VOL (v2_options.sfx_volume) applied after every effect's start
 #include "v2_timing.h"      // the AIL tick: two per refresh (v2_ail_tick_hz)
+#include "v2_ail.h"
+#include "v2_ail_interp.h"
+#include "v2_ail_native.h"
+#include "v2_native_opl.h"
+#include "v2_orig.h"
+#include "v2_vm.h"
+#include "headless/headless_dump.h"
+#include "v2_render_funcs.h"
 
-// ---------------------------------------------------------------------------
-// v2_ail_interp.cpp C API
-// ---------------------------------------------------------------------------
-extern "C" void     v2_ail_interp_load(const uint8_t*, uint32_t, const uint8_t*, uint32_t);
-extern "C" void     v2_ail_interp_use(int idx);
-extern "C" void*    v2_ail_interp_lock();
-extern "C" void     v2_ail_interp_unlock();
-extern "C" uint16_t v2_ail_interp_call(uint16_t, const uint16_t*, int);
-extern "C" void     v2_ail_interp_set_io(void (*)(uint16_t, uint8_t), uint8_t (*)(uint16_t));
-extern "C" void     v2_ail_interp_set_callback(uint16_t (*)());
-extern "C" void     v2_ail_interp_map_segment(uint16_t, uint8_t*, uint32_t);
-extern "C" void     v2_ail_interp_set_code_para(uint16_t);
-extern "C" void     v2_ail_sinki_load(const uint8_t*, uint32_t, const uint8_t*, uint32_t);
-extern "C" void     v2_ail_sinki_map(uint16_t, uint8_t*, uint32_t);
-extern "C" void     v2_ail_sinki_map_front(uint16_t, uint8_t*, uint32_t);
-extern "C" void     v2_ail_sinki_set_io(void (*)(uint16_t, uint8_t), uint8_t (*)(uint16_t));
-extern "C" void     v2_ail_sinki_set_callback(uint16_t (*)());
-extern "C" void     v2_ail_sinki_set_midi_tap(void (*)(uint16_t, uint16_t, uint16_t));   // UX stage 11
-extern "C" void     v2_ail_interp_set_midi_tap(void (*)(uint16_t, uint16_t, uint16_t));
-extern "C" uint16_t v2_ail_sinki_call(uint16_t, const uint16_t*, int);
-extern "C" uint16_t v2_ail_sinki_fn_lookup(uint16_t);
-extern "C" void     v2_ail_sink_publish(uint8_t*, uint16_t, uint16_t, uint16_t);
-extern "C" uint16_t v2_ail_fn_lookup(uint16_t);
-extern "C" int      v2_ail_interp_current(void);
-#ifdef HEADLESS
-void headless_dump_divergence(const char*, int, const char*);  // C++ linkage
-#endif
-extern "C" void     v2_nopl_sink_out(uint16_t, uint8_t);
-extern "C" uint8_t  v2_nopl_sink_in(uint16_t);
+// Forward declaration (defined below, with the sink): the test build's bridge publishes the sink's build parameters.
+extern "C" void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg, uint16_t bank_seg, uint16_t ds_val);
 
-// stage 6.1 w3 increment 7: the NATIVE sequencer surface (v2_ail_native.cpp).
+// stage 6.1 w3 increment 7: the NATIVE sequencer surface (v2_ail_native.cpp; its entry points: v2_ail_native.h).
 // V2_AIL_NATIVE=1 in a V2_ONLY build routes every driver call through the
 // line-by-line C port instead of the interpreter (same blob image, same io
 // hooks, far memory through the same segment map) — the OPL stream must
 // stay byte-identical, judged by the opl_ref trace corpus.
-extern "C" void     v2_ailnat_load(const uint8_t*, uint32_t);
-extern "C" void     v2_ailnat_set_io(void (*)(uint16_t, uint8_t), uint8_t (*)(uint16_t));
-extern "C" void     v2_ailnat_map_segment(uint16_t, uint8_t*, uint32_t);
-extern "C" void     v2_ailnat_set_self_seg(uint16_t);
-extern "C" uint16_t v2_ailnat_last_dx(void);
-extern "C" uint16_t v2_ailnat_fn64_desc_27C8(void);
-extern "C" uint16_t v2_ailnat_fn65_probe_140E(uint16_t);
-extern "C" void     v2_ailnat_fn66_install_35D8(uint16_t);
-extern "C" void     v2_ailnat_timer_tick_331E(void);
-extern "C" uint16_t v2_ailnat_fn97_register_37F6(uint16_t, uint16_t, uint16_t,
-                                                 uint16_t, uint16_t, uint16_t, uint16_t);
-extern "C" void     v2_ailnat_release_handle_393C(uint16_t);
-extern "C" uint16_t v2_ailnat_fn99_cache_size_16D9(void);
-extern "C" void     v2_ailnat_fn9A_set_cache_16F0(uint16_t, uint16_t, uint16_t);
-extern "C" uint16_t v2_ailnat_fn9B_timbre_request_1736(uint16_t);
-extern "C" void     v2_ailnat_fn9C_load_timbre_18DB(uint16_t, uint16_t, uint16_t, uint16_t);
-extern "C" void     v2_ailnat_fnAA_start_3980(uint16_t);
-extern "C" void     v2_ailnat_fnAB_stop_3A15(uint16_t);
-extern "C" void     v2_ailnat_fnAD_resume_3A5B(uint16_t);
-extern "C" uint16_t v2_ailnat_fnAE_status_3A9E(uint16_t);
-extern "C" uint16_t v2_ailnat_fnAF_get_volume_3C57(uint16_t);
-extern "C" uint16_t v2_ailnat_fnB0_get_tempo_3C31(uint16_t);
-extern "C" void     v2_ailnat_fnB1_set_volume_3CF1(uint16_t, uint16_t, uint16_t);
-extern "C" void     v2_ailnat_fnB2_set_tempo_3C7D(uint16_t, uint16_t, uint16_t);
-extern "C" void     v2_ailnat_fn68_uninstall_3709(uint16_t, uint16_t);
-extern "C" uint16_t v2_ailnat_fn96_state_size_3797(void);
-extern "C" void     v2_ailnat_fn9D_lock_161C(uint16_t, uint16_t);
-extern "C" void     v2_ailnat_fn9E_unlock_1662(uint16_t, uint16_t);
-extern "C" uint16_t v2_ailnat_fn9F_cache_off_16A8(uint16_t, uint16_t);
-extern "C" uint16_t v2_ailnat_fnB3_get_beat_3AC4(uint16_t);
-extern "C" uint16_t v2_ailnat_fnB4_get_measure_3AEA(uint16_t);
-extern "C" void     v2_ailnat_fnB5_branch_3B69(uint16_t, uint16_t);
-extern "C" uint16_t v2_ailnat_fnB6_get_ctl_3D6E(uint16_t, uint16_t, uint16_t);
-extern "C" void     v2_ailnat_fnB7_set_ctl_3DB1(uint16_t, uint16_t, uint16_t, uint16_t);
-extern "C" uint16_t v2_ailnat_fnB9_note_count_3DE6(uint16_t, uint16_t);
-extern "C" void     v2_ailnat_midi_2629(uint16_t, uint16_t, uint16_t);
-extern "C" void     v2_ailnat_fnBB_stub_280A(void);
-extern "C" void     v2_ailnat_fnBC_stub_280F(void);
-extern "C" void     v2_ailnat_fnBD_set_cb_37AE(uint16_t, uint16_t, uint16_t);
-extern "C" void     v2_ailnat_clear_cb_37D4(void);
-extern "C" uint16_t v2_ailnat_lock_channel_3E20(void);
-extern "C" void     v2_ailnat_release_channel_3EA3(uint16_t);
-extern "C" void     v2_ailnat_fnC0_set_map_3B10(uint16_t, uint16_t, uint16_t);
-extern "C" uint16_t v2_ailnat_fnC2_get_map_3B3C(uint16_t, uint16_t);
-extern "C" uint16_t v2_ail_interp_drv_para(void);
 
 // V2_AIL_NATIVE=1 gate (V2_ONLY only — the verify build keeps the
 // interpreter pair as the oracle).
@@ -198,25 +134,13 @@ static uint16_t v2_ailnat_dispatch(uint16_t fn, const uint16_t* a, int argc) {
         return 0;
     }
 }
-extern "C" double   v2_nopl_get_tick_hz(void);
-extern "C" uint32_t v2_nopl_get_rate(void);
-extern "C" uint16_t v2_ail_call_fn_code(uint16_t, const uint16_t*, int);
-extern "C" uint16_t v2_ail_interp_last_dx();
-extern "C" uint16_t v2_ail_interp_peek(uint16_t);
 
-extern "C" uint16_t v2_ail_get_real_ds();     // v2_vm.cpp bridge getter
-extern "C" uint8_t* v2_m2c_arena(void);       // m2c DOS arena (seg002), valid before v2_set_m2c_base
 #ifdef V2_ONLY
 // Standalone build links no m2c seg002 (no DOS arena at all) — the whole
 // real-world layer below is unreachable (v2_ail_orig_enabled()==0); satisfy
 // the link with a null arena.
 extern "C" uint8_t* v2_m2c_arena(void) { return nullptr; }
 #endif
-
-// v2_native_opl.cpp SBPro port model (dual-OPL2 + mixer)
-extern "C" void     v2_nopl_sbpro_out(uint16_t port, uint8_t val);
-extern "C" uint8_t  v2_nopl_sbpro_in(uint16_t port);
-extern "C" void     v2_nopl_set_tick_hz(double hz);
 
 // DS layout constants used here (mirrors v2_ds_layout.h values; kept literal
 // in comments beside each use — this file replicates orig asm addresses).
@@ -362,7 +286,6 @@ extern "C" int v2_ail_native_on() {
 // installer: the copy's [2957] cell stays null, the blob never takes this
 // path, and the power-on 0x7FFF stands in.
 #ifndef V2_ONLY
-extern uint16_t& word_1bbf2;   // m2c cs:word_1BBF2 (0d4f:0122)
 static uint16_t v2_ail_pit_callback() { return word_1bbf2; }
 #else
 static uint16_t v2_ail_pit_callback() { return 0x7FFF; }
@@ -506,7 +429,6 @@ extern "C" int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     v2_ail_interp_unlock();
     // stage 6.1 w3: native-port self-test (unit sweeps vs the interpreter).
     if (getenv("V2_AILNAT_SELFTEST")) {
-        extern int v2_ailnat_selftest(void);
         v2_ail_interp_lock();
         v2_ail_interp_use(0);
         int ok = v2_ailnat_selftest();
@@ -745,7 +667,6 @@ extern "C" int v2_ail_orig_enabled() {
 
 static int v2_ail_orig_lazy_init() {
     if (g_orig_inited) return 1;
-    extern uint8_t* v2_m2c_base;
     uint8_t* base = v2_m2c_base ? v2_m2c_base : v2_m2c_arena();
     if (!base) { fprintf(stderr, "V2-AIL-ORIG-FAIL: no m2c arena\n"); return 0; }
     uint16_t ds_val = v2_ail_get_real_ds();
@@ -939,7 +860,7 @@ extern "C" uint16_t v2_ail_orig_bridge(uint16_t handler_off,
     // HEADLESS has no audio device → no consumer: don't queue (the ring
     // would only fill up and spam drop warnings).
 #ifndef HEADLESS
-    { extern int v2_fntest_running;
+    {
       if (!v2_fntest_running) {
           v2_ail_sink_note_call(handler_off, args, argc);
           // UX stage 11: the MT-32 world takes the fn CODE — the handler offset is the FM blob's (its table, once)
@@ -969,8 +890,6 @@ extern "C" void v2_ail_tick() {
     // V2_AIL_TRACE_TICK=N (+V2_AIL_TRACE_TICKF=path) arms the per-step
     // register log for exactly the N-th tick of the shadow leg.
     {
-        extern int v2_ail_pctrace_full_on;
-        extern FILE* v2_ail_pctrace_full_f;
         static long _tt = -2; static long _cnt = 0;
         if (_tt == -2) {
             const char* e = getenv("V2_AIL_TRACE_TICK");
@@ -987,8 +906,6 @@ extern "C" void v2_ail_tick() {
     }
     if (g_booted) sh_call(0x67, a, 1);              // parity noted inside
     {
-        extern int v2_ail_pctrace_full_on;
-        extern FILE* v2_ail_pctrace_full_f;
         if (v2_ail_pctrace_full_on && v2_ail_pctrace_full_f)
             fflush(v2_ail_pctrace_full_f);
         v2_ail_pctrace_full_on = 0;
@@ -1014,7 +931,6 @@ extern "C" void v2_ail_parity_verify(int frame) {
 #ifdef V2_ONLY
     (void)frame;    // single world — nothing to compare
 #else
-    extern int v2_fntest_running;
     if (v2_fntest_running) return;
     static bool boot_frame_skipped = false;
     if (!(g_booted && g_orig_inited)) {   // pre-boot frames: both silent

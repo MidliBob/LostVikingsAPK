@@ -16,6 +16,10 @@
 #include <cstring>
 #include <cstdlib>
 #include <unistd.h>   // _exit — a barrier-parked peer thread deadlocks exit()
+#include "v2_vm.h"
+
+// Forward declaration (defined below, with v2_gs_evac_check): the frame checks of the evacuated members so far.
+extern "C" long v2_gs_evac_check_calls;
 
 static uint8_t g_cov[0x10000];      // 0 = raw, 1 = field-owned
 static bool    g_cov_built = false;
@@ -180,8 +184,6 @@ extern "C" int v2_gs_roundtrip_check(const uint8_t* ds, const char* tag) {
 // Idempotent: first call wins (a quit dump is not overwritten by a later
 // max-frames dump).
 // ============================================================================
-extern uint8_t* v2_vm_get_shadow_ds();       // C++ linkage (v2_vm.cpp)
-extern "C" int v2_state_save(const char*);
 extern "C" void headless_golden_dump(void) {
     static int done = 0;
     const char* gp = getenv("V2_GOLDEN_DUMP");
@@ -191,7 +193,6 @@ extern "C" void headless_golden_dump(void) {
     // stage 4 II.c: the dump reads through the view (members for evacuated
     // fields) — validate the mirror right before snapshotting.
     if (shd) {
-        extern long v2_gs_evac_check_calls;
         fprintf(stderr, "V2-GS-EVAC: %ld frame checks before dump\n",
                 v2_gs_evac_check_calls);
         v2_gs_evac_check(shd);

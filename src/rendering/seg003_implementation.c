@@ -27,16 +27,6 @@ struct _STATE;
 GameObject* g_game_objects = NULL;
 int g_object_count = 0;
 
-// Внешние переменные SDL
-extern struct myDrawInfoS {
-    uint8_t drawBuffer[65536*4];
-    void* drawPalette;
-    uint32_t myOffset;
-    uint8_t myPixelOffset;
-}* myDrawInfo;
-
-extern struct myDrawInfoS* myDrawInfo_v2;
-
 // Инициализация
 void seg003_init(GameObject* objects, int object_count, uint16_t* tilemap, uint16_t tilemap_width) {
     g_game_objects = objects;

@@ -30,214 +30,30 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "v2_ds_layout.h"
-void sdl_spec_snapshot_take();   // render.cpp (C++ linkage) — declared once at file scope: block externs inside extern "C" functions take C linkage (clang rejects the mismatch)
 
-// Thin exports from v2_vm.cpp (wrappers over file-static v2 functions/tables).
-extern "C" void v2_fntest_call_sub_15972(uint8_t* test_shadow, uint16_t ax, uint16_t di);
-extern "C" int  v2_fntest_ds_skip(uint32_t addr);
-extern "C" void v2_fntest_report(void);  // defined below; fwd for atexit registration
-
-// Exports from vikings.exe_seg000.cpp: isolated orig-function execution
-// (SYNTHETIC_DIFF_ANALYSIS.md). No game/SDL/threads required.
-// io_regs[8]: in/out ax,bx,cx,dx,si,di,bp + [7]=CF on exit.
-extern unsigned char& seg001;   // linked seg001 data blob (op44 text)
+// What the units call comes from two headers: v2_vm_fntest.h — the thin exports of v2_vm.cpp
+// (wrappers over file-static v2 functions/tables) — and v2_orig.h — the exports of
+// vikings.exe_seg000.cpp: isolated orig-function execution (SYNTHETIC_DIFF_ANALYSIS.md), no
+// game/SDL/threads required.
 // ARM-fix: extern "C" declarations INSIDE the anonymous namespace get
 // internal linkage there (the classic project trap) — x86 gcc happened to
 // bind them by C name, arm-gcc mangles them as (anonymous namespace)::*
-// and the link fails. Keep every cross-TU variable declared at file scope.
-extern "C" uint16_t v2_fntest_ds_seg_override;
-extern "C" uint8_t* v2_fntest_ds_seg_ptr;
-extern "C" uint16_t v2_fntest_last_es;
-extern "C" uint32_t v2_fntest_game_ds_linear(void);
-extern "C" void     v2_fntest_snap_game_ds(uint8_t* out64k);
-extern "C" void*    v2_fntest_orig_fnptr(int id);
-extern "C" bool     v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* io_regs);
-extern "C" int      v2_fntest_call_sub_161a1(uint8_t* test_shadow, uint16_t di, uint16_t si);
-extern "C" void     v2_fntest_call_sub_15da8(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di);
-extern "C" void     v2_fntest_call_sub_15d6b(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di);
-extern "C" int      v2_fntest_call_sub_13d68(uint8_t* test_shadow, uint16_t si);
-extern "C" void     v2_fntest_call_sub_13dd6(uint8_t* test_shadow, uint16_t si);
-extern "C" void     v2_fntest_call_sub_13e15(uint8_t* test_shadow, uint16_t si);
-extern "C" void     v2_fntest_call_sub_13c0c(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_1064b(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_10704(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_10753(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_17496(uint8_t* test_shadow, uint16_t si_speed);
-extern "C" void     v2_fntest_call_sub_1746c(uint8_t* test_shadow, uint16_t si_speed);
-extern "C" void     v2_fntest_call_sub_101be(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si);
-extern "C" void     v2_fntest_call_sub_10255(uint8_t* test_shadow, uint16_t si, uint16_t dx);
-extern "C" void     v2_fntest_call_sub_1020f(uint8_t* test_shadow, uint16_t si, uint16_t dx);
-extern "C" void     v2_fntest_call_sub_12fc6(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_12fcb(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_12fd0(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_11192(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_111a1(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_111df(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_11784(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_137f1(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_12fb3(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_12ca3(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_12ce4(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_108b8(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_11397(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_113b0(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_113d8(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_116e3(uint8_t* test_shadow);
-extern "C" uint16_t v2_fntest_call_sub_11383(uint8_t* test_shadow);
-extern "C" uint16_t v2_fntest_call_sub_1133a(uint8_t* test_shadow, uint16_t di);
-extern "C" uint16_t v2_fntest_call_sub_1241e(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di);
-extern "C" void     v2_fntest_call_sub_12816(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_12515(uint8_t* test_shadow, uint16_t ax);
-extern "C" uint16_t v2_fntest_call_sub_12529(uint8_t* test_shadow, uint16_t bx);
-extern "C" void     v2_fntest_call_sub_13a0e(uint8_t* test_shadow);
-extern "C" void     v2_fntest_set_animdata(const uint8_t* data, uint32_t len);
-extern "C" void     v2_fntest_ensure_drawinfo(void);
-extern "C" void     v2_fntest_call_sub_173c7(uint8_t* test_shadow);
-extern "C" void     v2_fntest_set_tilemap(const uint8_t* data, uint32_t len);
-extern "C" uint8_t* v2_fntest_tilemap_ptr(void);
-extern "C" void     v2_fntest_call_sub_13916(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_12fe5(uint8_t* test_shadow, uint16_t di, uint16_t bx_type);
-extern "C" void     v2_fntest_call_sub_13c93(uint8_t* test_shadow, uint16_t di);
-extern "C" int      v2_fntest_call_sub_13d30(uint8_t* test_shadow, uint16_t di);
-extern "C" int32_t  v2_fntest_call_sub_13d52(uint8_t* test_shadow);
-extern "C" int32_t  v2_fntest_call_sub_12f82(uint8_t* test_shadow, uint16_t ax);
-extern "C" int      v2_fntest_call_sub_13e52(uint8_t* test_shadow, uint16_t si, uint16_t bx);
-extern "C" int32_t  v2_fntest_call_sub_13809(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di);
-extern "C" int      v2_fntest_call_sub_13bbd(uint8_t* test_shadow, uint16_t si, uint16_t di);
-extern "C" uint32_t v2_fntest_call_sub_13fc2(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di);
-extern "C" uint8_t* v2_fntest_tilemap_ptr(void);
-extern "C" uint16_t v2_fntest_fs_override;
-extern "C" void     v2_fntest_call_sub_139ef(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_13a14(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_13a34(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint16_t di);
-extern "C" void     v2_fntest_call_sub_16dc1(uint8_t* test_shadow, uint16_t bx);
-extern "C" void     v2_fntest_call_sub_16dd9(uint8_t* test_shadow, uint16_t bx);
-extern "C" void     v2_fntest_call_sub_1712b(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_171dc(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_16ded(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_16e75(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_16f5f(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_17049(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_170b9(uint8_t* test_shadow);
-extern "C" int      v2_fntest_call_sub_13ae0(uint8_t* test_shadow, uint16_t si, uint16_t di);
-extern "C" void     v2_fntest_call_sub_165aa(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_166e8(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_16710(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_16661(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_1673c(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_1406d(uint8_t* test_shadow);
-extern "C" uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, uint16_t obj);
-extern "C" void     v2_fntest_call_sub_135cf(uint8_t* test_shadow, uint16_t di);
-extern "C" uint8_t* v2_fntest_vga_ptr(void);
-extern "C" uint8_t* v2_fntest_drawbuffer_ptr(void);
-extern "C" void v2_fntest_fork_export(void* ptr, uint32_t len);
-extern "C" void v2_fntest_fork_export_clear(void);
-extern "C" void v2_fntest_set_in201(int);
-extern "C" uint8_t* v2_fntest_drawinfo_ptr(void);
-extern "C" uint32_t v2_fntest_drawinfo_size(void);
-extern "C" void     v2_fntest_set_gs_tiledata(const uint8_t* data, uint32_t len);
-extern "C" uint8_t* v2_fntest_fs_ptr(void);
-extern "C" void     v2_fntest_clear_fs(uint8_t fill);
-extern "C" void     v2_fntest_call_sub_14207(uint8_t* test_shadow);
-extern "C" uint16_t v2_fntest_call_sub_112ae(uint8_t* test_shadow, uint16_t di);
-extern "C" uint16_t v2_fntest_call_sub_1167a(uint8_t* test_shadow, uint16_t di);
-extern "C" uint16_t v2_fntest_call_sub_116ae(uint8_t* test_shadow, uint16_t di);
-extern "C" uint8_t* v2_fntest_sprite_shadow_win(uint32_t off);
-extern std::atomic<uint8_t> sdl_spec_state[256]; // unit sub_105cb Y/N presets
-extern uint8_t* v2_vm_get_shadow_chunk();   // 0x2ABA0-byte chunk-buffer shadow
-extern uint8_t* v2_vm_get_shadow_tilemap();     // unit sub_11204 dest compares
-extern uint8_t* v2_vm_get_shadow_tilegfx();
-extern uint8_t* v2_vm_get_shadow_gs();
-extern uint8_t* v2_vm_get_shadow_gs_tiledata();
-extern uint8_t* v2_vm_get_shadow_animdata();  // unit sub_111b1 template compare
-extern "C" void v2_fntest_call_sub_11b0b(uint8_t* test_shadow);
-extern "C" void v2_fntest_call_sub_10813(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_12d2c(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_13ba5(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_11446(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_11569(uint8_t* test_shadow, uint16_t di);
-extern "C" int      v2_fntest_call_sub_15911(uint8_t* test_shadow, uint16_t di, uint16_t si);
-extern "C" void     v2_fntest_call_sub_12549(uint8_t* test_shadow, uint16_t ax);
-extern "C" int      v2_fntest_call_sub_11cbb(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_1450b(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di);
-extern "C" void     v2_fntest_call_sub_10e99(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_11c52(uint8_t* test_shadow);
-extern "C" int      v2_fntest_call_sub_15d3c(uint8_t* test_shadow, uint16_t si, uint16_t di);
-extern "C" int      v2_fntest_call_sub_15d42(uint8_t* test_shadow, uint16_t si, uint16_t di);
-extern "C" int      v2_fntest_call_sub_15cef(uint8_t* test_shadow, uint16_t si, uint16_t di);
-extern "C" int      v2_fntest_call_sub_15cf5(uint8_t* test_shadow, uint16_t si, uint16_t di);
-extern "C" int      v2_fntest_call_sub_15de5(uint8_t* test_shadow, uint16_t filter, uint16_t di);
-extern "C" int      v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, uint16_t di);
-extern "C" int      v2_fntest_call_sub_15fb1(uint8_t* test_shadow, uint16_t filter, uint16_t di);
-extern "C" int      v2_fntest_call_sub_15fbe(uint8_t* test_shadow, uint16_t filter, uint16_t di);
-extern "C" int      v2_fntest_call_sub_1603e(uint8_t* test_shadow, uint16_t filter, uint16_t di);
-extern "C" int32_t  v2_fntest_call_sub_158f5(uint8_t* test_shadow, uint16_t filter, uint16_t di);
-extern "C" void     v2_fntest_call_sub_1592d(uint8_t* test_shadow, uint16_t ax, uint16_t di);
-extern "C" void     v2_fntest_call_sub_15505(uint8_t* test_shadow, uint16_t si, uint16_t di);
-extern "C" void     v2_fntest_call_sub_15517(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_1555c(uint8_t* test_shadow, uint16_t si);
-extern "C" void     v2_fntest_call_sub_15569(uint8_t* test_shadow, uint16_t si);
-extern "C" void     v2_fntest_call_sub_15530(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_15546(uint8_t* test_shadow);
-extern "C" int      v2_fntest_call_sub_155d6(uint8_t* test_shadow, uint16_t pc);
-extern "C" int      v2_fntest_call_sub_156c0(uint8_t* test_shadow, uint16_t pc);
-extern "C" int      v2_fntest_call_sub_1584e(uint8_t* test_shadow, uint16_t pc);
-extern "C" int      v2_fntest_call_sub_157eb(uint8_t* test_shadow, uint16_t pc);
-extern "C" void     v2_fntest_call_sub_16235(uint8_t* test_shadow, uint16_t si, uint16_t di);
-extern "C" uint16_t v2_fntest_call_sub_16243(uint8_t* test_shadow, uint16_t di);
-extern "C" int16_t  v2_fntest_call_sub_16390(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di);
-extern "C" int      v2_fntest_call_sub_163ac(uint8_t* test_shadow);
-extern "C" int32_t  v2_fntest_call_bittest(uint8_t* test_shadow, uint16_t pc, int which);
-extern "C" int32_t  v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint16_t ax_mode, int shr3);
-extern "C" int32_t  v2_fntest_call_setter(uint8_t* test_shadow, uint16_t pc, uint16_t value, uint16_t ax_mode);
-extern "C" int32_t  v2_fntest_call_sub_15788(uint8_t* test_shadow, uint16_t pc);
-extern "C" void     v2_fntest_call_sub_136a0(uint8_t* test_shadow, uint16_t si);
-extern "C" void     v2_fntest_call_sub_13757(uint8_t* test_shadow, uint16_t si);
-extern "C" void     v2_fntest_call_sub_1386b(uint8_t* test_shadow);
-extern "C" void     v2_fntest_call_sub_1625d(uint8_t* test_shadow);
-extern "C" uint8_t* v2_fntest_tilemap_ptr(void);
-extern "C" int      v2_fntest_call_search(uint8_t* test_shadow, int which,
-                                          uint16_t filter, uint16_t obj);
-extern "C" int32_t  v2_fntest_call_scan(uint8_t* test_shadow, int which,
-                                        uint16_t filter, uint16_t obj);
-extern "C" uint32_t v2_fntest_call_read_chunk(uint16_t chunk_id, uint8_t* dest,
-                                              uint8_t* ring_out, uint8_t* hdr10_out);
-extern "C" uint32_t v2_fntest_call_raw_chunk(uint16_t chunk_id, uint8_t* dest,
-                                             uint8_t* hdr10_out);
-extern "C" void     v2_fntest_alloc_drawinfo(void);
-extern "C" void     v2_fntest_call_pal(uint8_t* test_shadow, int which, uint8_t* dac_out768);
-extern "C" void     v2_fntest_reset_v2_dac(void);
-extern "C" void     v2_fntest_reset_orig_dac(void);
-extern "C" void     v2_fntest_orig_call_pal(int which, uint8_t* ds_image);
-extern "C" void     v2_fetch_orig_dac(uint8_t* rgb768);
-extern "C" uint16_t v2_fntest_get_word_10980(void);
-extern "C" void     v2_fntest_put_word_10980(uint16_t v);
-extern "C" uint16_t v2_fntest_es_override;
-extern "C" int      v2_fntest_set_data_file(const char* path);
-extern "C" int      v2_fntest_set_data_file_v2(const char* path);
-extern "C" uint8_t  v2_vm_shadow_fs[];
-extern "C" void     v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int which);
-extern "C" long     v2_fntest_ret_mismatches(void);
+// and the link fails. Every cross-TU declaration comes from a header, at file scope.
 #include <setjmp.h>
+#include "v2_fn_test.h"
+#include "render.h"
+#include "v2_ail.h"
+#include "v2_orig.h"
+#include "v2_vm.h"
+#include "v2_render_funcs.h"
+#include "v2_vm_fntest.h"
 #ifdef _WIN32
-// (VI.4) POSIX signal-jump shim: fn-test is a POSIX-only dev tool (the fork
-// isolator refuses on Windows before any escape can fire), but the file must
-// COMPILE — plain setjmp is semantically enough for the dead path.
-typedef jmp_buf sigjmp_buf;
-#define sigsetjmp(b, save) setjmp(b)
-#define siglongjmp(b, v) longjmp(b, v)
+// (VI.4) fn-test is a POSIX-only dev tool (the fork isolator refuses on Windows before any escape can fire), but
+// the file must COMPILE there: the signal-jump shim comes with v2_orig.h, mkdir takes one argument.
 #include <direct.h>
 #define mkdir(path, mode) _mkdir(path)
 #endif
-extern "C" sigjmp_buf* v2_fntest_jb(void);
-extern "C" void     v2_fntest_alarm_ms(long ms);
-extern "C" void     v2_fntest_arm_signals(void);
-extern "C" void*    v2_fntest_m2c_base(void);
-extern void         v2_set_m2c_base(void* base);   // v2 resolve fallback target
 
-extern int v2_dbg_pre_vm_iter;  // game frame counter — context for FAIL logs
 
 // Shared with the orig side (seg000): isolated-mode flag + start:-escape
 // counter. Some synthetic inputs hit orig-UB paths (e.g. VM op 0x15 with
@@ -3330,7 +3146,6 @@ int ft_selftest_anim(FtId id, uint32_t seed) {
 // Per-cmd directed grids exercise the branch map read line-by-line from the
 // originals (masked/unmasked, EMPTY range → do-while residuals, flag paths,
 // cache paths); a per-cmd fuzz stream varies args/slots/timers.
-extern "C" uint32_t v2_fntest_game_ds_linear();
 
 int ft_selftest_anim_cmd(const char* uname, uint8_t cmd, uint32_t seed) {
     FtSynthStats grid, fuzz;
@@ -3638,11 +3453,6 @@ int ft_selftest_anim_cmd(const char* uname, uint8_t cmd, uint32_t seed) {
 // Getters: the byte stream sits in the FT_VM_TESTSEG zone (oracle via
 // v2_fntest_es_override, v2 via vm.es at the same m2c bytes); compared: DS
 // image, returned AX, and stream consumption (oracle BX vs v2 pc).
-extern "C" void v2_fntest_call_tile(int which, uint8_t* shadow, uint16_t si,
-                                    uint16_t di, uint16_t ax_in, uint16_t* out_ax);
-extern "C" void v2_fntest_call_ch_getter(int ch, uint8_t* shadow, uint16_t pc,
-                                         uint16_t testseg, uint16_t* out_val,
-                                         uint16_t* out_pc);
 
 int ft_selftest_b1b(FtId id, uint32_t seed) {
     FtSynthStats grid, fuzz;
@@ -9804,9 +9614,6 @@ int ft_selftest_op13(uint32_t seed) {
 // 1/64 stride plus on any AX mismatch. sub_12312: RNG paths (LCG vs LFSR by
 // ds:0x3CC) with seed grids and full DS compare. sub_12345: pair clear.
 // sub_1237f: pure delay loop (contract: zero DS writes; di kept small).
-extern "C" int16_t v2_fntest_call_delta(int which, int16_t d);
-extern "C" uint16_t v2_fntest_call_rng_12312(uint8_t* shadow);
-extern "C" void v2_fntest_call_clear_12345(uint8_t* shadow);
 
 int ft_selftest_b3a(FtId id, uint32_t seed) {
     FtSynthStats grid, fuzz;
@@ -9938,10 +9745,6 @@ int ft_selftest_b3a(FtId id, uint32_t seed) {
 // Wave B3b: text-engine channel wrappers (1250b/12543/125a3/125fa/12613).
 // Byte stream in the FT_VM_TESTSEG zone (oracle es_override, v2 vm.es on the
 // same m2c bytes); compared: DS image, SI/DI/AX outcomes, stream consumption.
-extern "C" void v2_fntest_call_b3b(int which, uint8_t* shadow, uint16_t pc,
-                                   uint16_t testseg, uint16_t si_in, uint16_t di_in,
-                                   uint16_t* out_ax, uint16_t* out_pc,
-                                   uint16_t* out_si, uint16_t* out_di);
 
 int ft_selftest_b3b(FtId id, uint32_t seed) {
     FtSynthStats grid, fuzz;
@@ -10076,7 +9879,6 @@ int ft_selftest_b3b(FtId id, uint32_t seed) {
 // VGA — the HUD writers are proven shadow-VGA mirrors). The 12199 unit
 // exercises the genuine orig DI-clobber bug: sub_120d1 exits with
 // di=(word_288F8+8)*2 and the slot loop continues from there.
-extern "C" void v2_fntest_call_hud(int which, uint8_t* shadow, uint16_t si_in, uint16_t* out_si);
 
 int ft_selftest_b3c1(FtId id, uint32_t seed) {
     FtSynthStats grid, fuzz;
@@ -10406,7 +10208,6 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
 // sub_12388: text box frame → glyph grid ([si-0x6A94] rows via row LUT
 // [di*2-0x6CBA]). Inputs: si=col, di=row, AL=align (PUSHed for a CMP al,6
 // in the tail). Sizes from ds:0x34 (w) / 0x36 (h). Pure DS compare.
-extern "C" void v2_fntest_call_12388(uint8_t* shadow, uint16_t si, uint16_t di, uint16_t ax);
 
 int ft_selftest_12388(uint32_t seed) {
     FtSynthStats grid, fuzz;
@@ -10459,8 +10260,6 @@ int ft_selftest_12388(uint32_t seed) {
 // resets (1200a/12034). DS + K3 compare (oracle drawPixel→drawBuffer — for
 // 1183d/118ad the port C functions draw_inventory_item/display_selector —
 // vs the v2 shadow-VGA writers).
-extern "C" void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax,
-                                      uint16_t bx, uint16_t si, uint16_t di);
 
 int ft_selftest_hudvga(FtId id, uint32_t seed) {
     FtSynthStats grid, fuzz;
@@ -10648,7 +10447,6 @@ int ft_selftest_hudvga(FtId id, uint32_t seed) {
 // ---------------------------------------------------------------------------
 // sub_12250: inventory category probe — CF + AX vs the oracle (io_regs[7] is
 // the isolator's CF slot), plus full DS (read-only body).
-extern "C" int v2_fntest_call_12250(uint8_t* shadow, uint16_t di, uint16_t* out_ax);
 
 int ft_selftest_12250(uint32_t seed) {
     FtSynthStats grid, fuzz;
@@ -10729,7 +10527,6 @@ int ft_selftest_12250(uint32_t seed) {
 // sub_10e85: segment para-advance (register-pure): es += (di>>4)+1, di=0.
 // Oracle's ES-out arrives via the v2_fntest_last_es probe; v2 side is the
 // formula mirror v2_para_advance_10e85 (v2 loaders address linearly).
-extern "C" uint16_t v2_para_advance_10e85(uint16_t es_in, uint16_t di_in);
 
 int ft_selftest_10e85(uint32_t seed) {
     FtSynthStats grid, fuzz;
@@ -10788,7 +10585,6 @@ int ft_selftest_10e85(uint32_t seed) {
 // closed gate returns with DS untouched; an open gate dives into the
 // blocking pw loop (class L tail — sub_1047c/177bb/12352) which ESCAPES the
 // isolator. So the diff criterion is: v2_pw_gate_1041c(s) == oracle-escaped.
-extern "C" int v2_fntest_call_pw_gate(const uint8_t* shadow);
 
 int ft_selftest_1041c(void) {
     FtSynthStats grid;
@@ -10889,7 +10685,6 @@ int ft_selftest_1041c(void) {
 // sub_105cb: password exit check — CF (regs[7]) + AX + full DS. The Y/N spec
 // keys are LIVE sdl_spec_state atomics (both oracle and v2 read the same
 // array), so cases preset them via direct stores and restore after.
-extern "C" int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax);
 
 int ft_selftest_105cb(void) {
     FtSynthStats grid;
@@ -10963,7 +10758,6 @@ restore:
 // else LZSS via sub_10982 into es=[2E67]; then the level chunk decompresses
 // INTO DS at 0x25B3 (es=ds tail-JMP). Compare: dest zone + full DS (the DS
 // decompression lands inside the scanned image).
-extern "C" void v2_fntest_call_111b1(uint8_t* shadow);
 
 int ft_selftest_111b1(void) {
     FtSynthStats grid;
@@ -11047,7 +10841,6 @@ int ft_selftest_111b1(void) {
 // unit 136 channel: tilegfx TESTSEG + FS ring + K3 VGA compare), then the
 // tail-JMP sub_16775 page flip (m2c: set_display_memory_addr; v2:
 // v2_page_flip_16775 — DS fields land in the DS scan).
-extern "C" void v2_fntest_call_11439(uint8_t* shadow);
 
 int ft_selftest_11439(uint32_t seed) {
     FtSynthStats grid;
@@ -11134,9 +10927,6 @@ int ft_selftest_11439(uint32_t seed) {
 // ---------------------------------------------------------------------------
 // sub_1106f: DAC blank — the oracle's OUT 3C8/3C9 port hooks feed the
 // drawPalette array; v2's model is a zeroed v2_dac_shadow. Compare all 768.
-extern "C" void v2_fntest_reset_v2_dac(void);
-extern "C" void v2_fetch_orig_dac(uint8_t* rgb768);
-extern "C" uint8_t* v2_fntest_dac_shadow_ptr(void);
 
 int ft_selftest_1106f(uint32_t seed) {
     (void)seed;
@@ -12116,7 +11906,6 @@ int ft_selftest_sub_112ae() {
 // [2E63] segments + [2E65]=di-out + tail-JMP sub_10982 into [2E5D].
 // Oracle dest zones are synthetic segments in m2c::m; v2 writes its shadow
 // buffers. Compare: full DS + per-branch dest-zone contents (0xCC baseline).
-extern "C" void v2_fntest_call_11204(uint8_t* shadow);
 
 static int ft_selftest_11204(void) {
     FtSynthStats grid;
@@ -12578,15 +12367,6 @@ int ft_selftest_clear(const FtClearSpec& cs, uint32_t seed) {
 // Cases with exp==nullptr are exercise-only (checked for a clean, escape-free
 // run; DS compare skipped) — used where the DOS side effects hit memmgr/cs
 // state outside the DS window. Documented in FN_COVERAGE_REPORT.md.
-extern "C" void v2_fntest_meminit(void);
-extern "C" void v2_fntest_set_in201(int v);
-extern "C" void v2_fntest_set_in60(int v);
-extern "C" int v2_fntest_pit_jitter;
-extern "C" void v2_fntest_set_128a8(int v);
-extern "C" void sdl_int9_note_keydown(int sdl_scancode);   // render.cpp (#62)
-extern "C" void v2_mirror_int9_char(uint8_t dos_scan);
-extern "C" void v2_fntest_set_current_ds(uint16_t v);
-extern "C" int v2_fntest_sim_int21_irq;
 
 int ft_selftest_dosio(FtId id, uint32_t seed) {
     (void)seed;
@@ -13090,8 +12870,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
     case FT_SUB_108C8: {
         // F10+S mute toggle: the spec-key channel reads the frame snap —
         // arm the press latches and take a snapshot (environment prep).
-        extern std::atomic<uint8_t> sdl_spec_press_latch[256];
-        // sdl_spec_snapshot_take: file-scope declaration (top of file)
+        // sdl_spec_snapshot_take: render.h
         {   // (#60 branch) [302]&[304]&0x8000 -> the 8D2 entry-gate RETN
             static const FtWr w[] = { {0x302,0x8000},{0x304,0x8000} };
             static const Exp e[] = { {0,0} };
@@ -13181,7 +12960,6 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // input word so 11cbb's Enter arm returns CF=1 and the loop exits.
         // Exercise-only: the iter body is a whole frame chain (11cbb/11c52/
         // 11792/16775/10130/108c8) — the per-call diff units own those.
-        extern uint16_t input_keys;
         uint16_t keep = input_keys;
         input_keys = 0x8000;                    // action/Enter bit
         static const FtWr w[] = { {0x25CF,0x0089},{0x3B8,0x2000},
@@ -13237,9 +13015,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // latch channel (like 108c8), not DS presets. The open paths run
         // the whole 103ca/104a1 prompt chain and return cleanly (12352
         // wipes [3B8] and the 105cb exit fires): exercise-only.
-        extern std::atomic<uint8_t> sdl_spec_press_latch[256];
-        // sdl_spec_snapshot_take: file-scope declaration (top of file)
-        extern uint16_t input_keys;
+        // sdl_spec_snapshot_take: render.h
         uint16_t keep_keys = input_keys;
         // The prompt loop re-reads input via sub_12352: an action bit makes
         // sub_105cb exit with CF=1, so the WHOLE chain unwinds — 104a1's
@@ -13319,7 +13095,6 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             // special arm and the prompt never opens — press ESC from a
             // helper thread AFTER the prompt loop is already spinning
             // (the loop's own 12352 snapshot inline picks the state up).
-            extern std::atomic<uint8_t> sdl_spec_state[256];
             sdl_spec_press_latch[0xA4] = 1;
             sdl_spec_press_latch[0x99] = 1;
             sdl_spec_snapshot_take();
@@ -13428,7 +13203,6 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         }
         {   // (#47 branch) mode-4 with the switch bit fed through 12352:
             // the 169 wait loop exits into the 191 tail-jump.
-            extern uint16_t input_keys;
             uint16_t keep = input_keys;
             input_keys = 0x2000;
             static const FtWr w[] = { {0x0334,4},{0x92FF,1},{0xA39C,0} };
@@ -13489,8 +13263,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // Every exit is an escape: IRET (R), the 10DBA abort chain (A), or
         // the isolator watchdog (idle). R=0x917F -> state[0x7F], A=0x918A
         // -> state[0x8A].
-        extern std::atomic<uint8_t> sdl_spec_state[256];
-        // sdl_spec_snapshot_take: file-scope declaration (top of file)
+        // sdl_spec_snapshot_take: render.h
         auto key_thread = [](int idx, int val) {
             return std::thread([idx, val]() {
                 usleep(300000);
@@ -13693,7 +13466,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // child): a parent thread does not survive fork() and would write
         // into the parent's COW image anyway → child spins to its 2s
         // watchdog → bogus escape. Delivered via v2_fntest_child_pre_hook.
-        {   extern void (*v2_fntest_child_pre_hook)(void);
+        {
             v2_fntest_child_pre_hook = []() {
                 uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
                               + v2_fntest_game_ds_linear() + 0xA39C;
@@ -13869,9 +13642,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // the vsync ISR model, {A39C}=0 lets sub_10130 pass) the loop body
         // runs full frames on the base DS snapshot until the isolator
         // watchdog fires — an expected escape, covering the whole body.
-        extern uint16_t input_keys;
-        extern std::atomic<uint8_t> sdl_spec_state[256];
-        // sdl_spec_snapshot_take: file-scope declaration (top of file)
+        // sdl_spec_snapshot_take: render.h
         uint16_t keep_keys = input_keys;
         input_keys = 0;
         {   static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
@@ -13958,7 +13729,6 @@ static int ft_port_native_skip(const char* name) {
     return 0;
 }
 
-extern "C" int v2_fntest_running;       // defined in v2_ail.cpp (links in all flavours)
 
 
 // ============================================================================
@@ -13977,15 +13747,11 @@ extern "C" int v2_fntest_running;       // defined in v2_ail.cpp (links in all f
 // g_last, forces its own prev) → triplet diff + canaries. intro_mask statics
 // are fork-virgin per oracle case (the parent never calls it), so both intro
 // paths (sticky and pass-through) are directly reachable.
-extern uint16_t g_last_sub12352_new_keydowns;
-extern "C" void v2_fntest_call_12352_iter(uint8_t* shadow);
 
 static long ft_selftest_sub12352d(uint32_t seed)
 {
     void* fn = v2_fntest_orig_fnptr(446);
     if (!fn) { fprintf(stderr, "FNSELFTEST[sub_12352d]: no fnptr\n"); return 1; }
-    extern std::atomic<uint16_t> sdl_input_press_edges;
-    extern uint16_t input_keys;
 
     static uint8_t orig_img[0x10010];
     static uint8_t shad_img[0x10010];
@@ -14037,7 +13803,6 @@ static long ft_selftest_sub12352d(uint32_t seed)
         if (post_last != E) { f++; if (fails < 20) fprintf(stderr,
             "FNSELFTEST[sub_12352d]: g_last=%04X != E=%04X\n", post_last, E); }
 
-        extern uint16_t v2_input_snapshot;
         v2_input_snapshot = *(uint16_t*)(orig_img + 0x3B6);
         input_keys = K;
         v2_fntest_call_12352_iter(shad_img);
@@ -14084,7 +13849,6 @@ static long ft_selftest_sub12352d(uint32_t seed)
 // (chunk bytes land outside the DS image: the class-D units own that).
 // Types >4 read past the 5-entry table (jump into data) — documented UB,
 // not generated.
-extern "C" void v2_fntest_call_music_dispatch(uint8_t* shadow, uint16_t off);
 
 static long ft_selftest_musicdisp(FtId id, uint32_t seed)
 {
@@ -14165,7 +13929,6 @@ static long ft_selftest_musicdisp(FtId id, uint32_t seed)
 // dies with the case process; v2: a parent thread with a stop flag).
 // Channel: full-DS diff (shade triplet finals, [7EFE]/[7F00], the whole
 // shaded palette block at [8202] after the last step).
-extern "C" void v2_fntest_call_fade(uint8_t* shadow, int fade_in);
 static std::atomic<int> ft_fade_v2_stop{0};
 
 static long ft_selftest_fade(FtId id, uint32_t seed)
@@ -14181,7 +13944,6 @@ static long ft_selftest_fade(FtId id, uint32_t seed)
     uint16_t regs[8];
     long cases = 0, fails = 0;
 
-    extern void (*v2_fntest_child_pre_hook)(void);
     v2_fntest_child_pre_hook = []() {
         uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
                       + v2_fntest_game_ds_linear() + 0xA39C;
@@ -14247,7 +14009,6 @@ static long ft_selftest_fade(FtId id, uint32_t seed)
 // seeds, drawBuffer vs shadow-VGA, full-DS diff) with fade-style vsync
 // helpers on both sides. Empty object table ([372]=0) exercises the wrap
 // semantics families (15517 sweep, despawn walks) already unit-proven.
-extern "C" void v2_fntest_call_115d2(uint8_t* shadow);
 
 static long ft_selftest_115d2(uint32_t seed)
 {
@@ -14264,7 +14025,6 @@ static long ft_selftest_115d2(uint32_t seed)
     uint8_t* vga = v2_fntest_vga_ptr();
     static uint8_t saved_tz[0x10000], saved_fz[0x10000], saved_a000[0x10000];
 
-    extern void (*v2_fntest_child_pre_hook)(void);
     v2_fntest_child_pre_hook = []() {
         uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
                       + v2_fntest_game_ds_linear() + 0xA39C;
@@ -14291,7 +14051,6 @@ static long ft_selftest_115d2(uint32_t seed)
         uint8_t* gz = mbase + ((uint32_t)FT_GS_SEG << 4);
         static uint8_t saved_gz[0x2000];
         {
-            extern uint8_t* v2_vm_get_shadow_gs();
             memcpy(saved_gz, gz, sizeof(saved_gz));
             for (uint32_t a = 0; a < sizeof(saved_gz); a++) gz[a] = (uint8_t)rng.next();
             memcpy(v2_vm_get_shadow_gs(), gz, sizeof(saved_gz));
@@ -14354,7 +14113,6 @@ static long ft_selftest_115d2(uint32_t seed)
         *(uint16_t*)(g_synth_orig + 0xA39C) = 0;
         {   // (#83) honest FS parity: oracle's captured post-run FS vs the
             // shadow FS after the mirrored run.
-            extern uint8_t v2_vm_shadow_fs[];
             long fsd = 0; uint32_t first = 0xFFFFFFFF;
             for (uint32_t a = 0; a < 0x10000; a++)
                 if (orig_fs_post[a] != v2_vm_shadow_fs[a]) {
@@ -14399,7 +14157,6 @@ static long ft_selftest_115d2(uint32_t seed)
             // (#83 diag) per-row anatomy: draw candidates in the SEED fs vs
             // the two worlds' post-run bit0 survivors — where did the
             // oracle's draws stop?
-            extern uint8_t v2_vm_shadow_fs[];
             uint16_t row0 = *(uint16_t*)(g_synth_in + 0x2581);
             uint16_t col0 = *(uint16_t*)(g_synth_in + 0x257F);
             uint16_t lut0 = *(uint16_t*)(g_synth_in + (uint16_t)(row0 * 2 - 0x7098));
@@ -14477,9 +14234,6 @@ static long ft_selftest_115d2(uint32_t seed)
 // ============================================================================
 // (#84 wave 5) The last L-family: the vsync spin itself, the pw/quit prompt
 // loops and the dialog command loop.
-extern "C" int  v2_fntest_call_104a1(uint8_t* shadow, int max_iters);
-extern "C" void v2_fntest_call_1086f(uint8_t* shadow, int max_iters);
-extern std::atomic<uint8_t> sdl_spec_state[256];
 
 // sub_10130 — the m2c port inlines the render-tick call INSIDE the spin
 // (`if ([A39C]>=1) sub_1797b(...)`) — the unit is self-contained: preset
@@ -14493,7 +14247,6 @@ static long ft_selftest_10130(uint32_t seed)
     static uint8_t img[0x10010];
     uint16_t regs[8];
     long cases = 0, fails = 0;
-    extern void (*v2_fntest_child_pre_hook)(void);
     struct C { uint16_t a39c, gate92ff, hook; const char* tag; };
     static const C cs[] = {
         {0, 1, 0, "instant"},
@@ -14578,9 +14331,6 @@ static long ft_selftest_pw(FtId id, uint32_t seed)
     static uint8_t shad_img[0x10010];
     uint16_t regs[8];
     long cases = 0, fails = 0;
-    extern std::atomic<uint16_t> sdl_input_press_edges;
-    extern uint16_t g_last_sub12352_new_keydowns;
-    extern uint16_t v2_input_snapshot;
 
     v2_fntest_fork_export_clear();
     v2_fntest_fork_export(&sdl_input_press_edges, sizeof(sdl_input_press_edges));
@@ -14589,7 +14339,6 @@ static long ft_selftest_pw(FtId id, uint32_t seed)
     // The 104C3 loop re-arms [3287C]=1 per iteration and spins sub_10130;
     // the JGE exit needs a NEGATIVE counter (battle: the render thread's
     // concurrent DEC). Same 0xFFFF helper as the 1086f unit.
-    extern void (*v2_fntest_child_pre_hook)(void);
     v2_fntest_child_pre_hook = []() {
         uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
                       + v2_fntest_game_ds_linear() + 0xA39C;
@@ -14683,7 +14432,6 @@ static long ft_selftest_1086f(uint32_t seed)
     // to go NEGATIVE (in battle the render thread's concurrent DEC does it).
     // The helper writes 0xFFFF: the inline `>=1` (unsigned) still ticks
     // sub_1797b once, whose DEC leaves SF!=OF → clean exit.
-    extern void (*v2_fntest_child_pre_hook)(void);
     v2_fntest_child_pre_hook = []() {
         uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
                       + v2_fntest_game_ds_linear() + 0xA39C;
@@ -14752,8 +14500,7 @@ extern "C" int v2_fntest_selftest_env(void) {
     v2_fntest_running = 1;   // AIL native gate must stay closed in the unit
                              // world: synthetic DS has garbage segment words,
                              // the bridge would boot the interpreter on them.
-    { extern int v2_fntest_loop_allowed;   // #96: units keep the interpreter
-      v2_fntest_loop_allowed = 1; }        // loops (test-segment bytecode)
+    v2_fntest_loop_allowed = 1;   // #96: units keep the interpreter loops (test-segment bytecode)
 
     uint32_t ds_lin = v2_fntest_game_ds_linear();
     if (ds_lin & 0xF) {
@@ -14762,7 +14509,7 @@ extern "C" int v2_fntest_selftest_env(void) {
     }
     fprintf(stderr, "FNSELFTEST: game DS at linear 0x%X (seg 0x%X), oracle = isolated m2c orig\n",
             ds_lin, ds_lin >> 4);
-    { extern int v2_fntest_ss_trace; v2_fntest_ss_trace = getenv("FT_SS_TRACE") ? 1 : 0; }
+    { v2_fntest_ss_trace = getenv("FT_SS_TRACE") ? 1 : 0; }
     v2_fntest_watchdog_enable = 1;   // single-threaded here: hang watchdog is safe
     v2_fntest_ensure_drawinfo();     // oracle HUD/VGA inlines need a draw target
     v2_set_m2c_base(v2_fntest_m2c_base());   // v2 const-data reads (seg001 text
@@ -15291,7 +15038,7 @@ extern "C" int v2_fntest_selftest_env(void) {
         // land 0x81 (the original LUT value for Enter/Space) in ds:[28C]
         // of BOTH DS copies after the frame-begin drain.
         matched = true;
-        // sdl_spec_snapshot_take: file-scope declaration (top of file)
+        // sdl_spec_snapshot_take: render.h
         uint32_t dsl = v2_fntest_game_ds_linear();
         uint8_t* real = (uint8_t*)v2_fntest_m2c_base() + dsl;
         v2_set_m2c_base(v2_fntest_m2c_base());

@@ -25,9 +25,9 @@ struct V2Options {
     std::atomic<int>  pacing{0};             // 2026-09-11: 0 VSYNC (the game's vsync = the display's, render_v2.cpp), 1 VRR (no vsync wait, one present per flip, the display follows the game)
     std::atomic<int>  stats{0};              // 2026-09-11: the STATS overlay (v2_stats.h)
     std::atomic<int>  sound_mode{0};         // 0 PC (OPL3, the original), 1 SNES (UX10: the SNES DE music/effects, next level), 2 SC55 (UX11: Nuked-SC55 on the driver's MIDI events), 3 MT32 (UX11: the game's MT-32 driver on Munt)
-    std::atomic<bool> subpixel{true};        // 2026-09-15: SUBPIXEL — a tile frame composed as layers on the GPU at the window's integer scale k, every layer at 1/k of a game pixel (render_v2.h V2PresentLayers); off = the flat frame
-    std::atomic<int>  motion{1};             // 2026-09-15: MOTION — 0 ORIGINAL (the engine's whole-pixel sub-frame steps), 1 EXACT (the sprites on the exact 16.8 trajectories of their objects; render_v2.h)
-    std::atomic<int>  camera{1};             // 2026-09-15: CAMERA — 0 ORIGINAL (the engine's stepped viewport), 1 SMOOTH (the presenter's own camera on a leash around the exact logical one; needs SUBPIXEL; render_v2.h)
+    std::atomic<bool> subpixel{true};        // 2026-09-15: SUBPIXEL — a tile frame composed as layers on the GPU at the window's integer scale k, every layer at 1/k of a game pixel (v2_smooth.h V2PresentLayers); off = the flat frame
+    std::atomic<int>  motion{1};             // 2026-09-15: MOTION — 0 ORIGINAL (the engine's whole-pixel sub-frame steps), 1 EXACT (the sprites on the exact 16.8 trajectories of their objects; v2_smooth.h)
+    std::atomic<int>  camera{1};             // 2026-09-15: CAMERA — 0 ORIGINAL (the engine's stepped viewport), 1 SMOOTH (the presenter's own camera on a leash around the exact logical one; needs SUBPIXEL; v2_smooth.h)
     std::atomic<bool> frame_delay{false};    // 2026-09-15: FRAME DLY — the frame's input read and VM moved close to render1's vsync (v2_timing.h); off by default until proven on the user's display
     std::atomic<bool> viking_keys{false};    // 2026-10-06: KEYS 1/2/3 — the digits select Erik / Baleog / Olaf directly (not in the DOS game: off by default; the bits 0x1/0x2/0x4 of the input word, masked off while the option is off — v2_input_bits_mask; a replay takes it from its '# viking_keys' header, a network game from the host)
 };

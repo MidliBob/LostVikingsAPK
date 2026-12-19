@@ -26,12 +26,11 @@ extern "C" void __gcov_dump(void);   // libgcov: flush counters before _exit
 #include "../v2_input_recorder.h"
 #include "../v2_net.h"   // UX stage 8 step 3: close the lockstep sockets before the _exit below
 #include "../v2_keymap.h"
-
-extern int v2_dbg_pre_vm_iter;
-extern "C" void v2_fntest_report(void);  // FN-TEST summary (FNTEST env); _exit() skips atexit
-extern uint8_t* v2_vm_get_shadow_ds(void);            // v2_vm.cpp (C++ linkage)
-extern "C" void v2_gs_dump_text(const uint8_t*, const char*);  // v2_gamestate.cpp
-extern "C" int v2_state_save(const char*);            // v2_vm.cpp (direction V step 2)
+#include "headless_main.h"
+#include "../v2_fn_test.h"
+#include "../v2_gamestate.h"
+#include "../v2_vm.h"
+#include "../v2_verify.h"
 
 // (direction V) golden end-state snapshot: the named-field text dump of the
 // final shadow DS. Called from EVERY clean exit path — the max-frames exit
@@ -41,9 +40,8 @@ extern "C" int v2_state_save(const char*);            // v2_vm.cpp (direction V 
 // exit point is deterministic, so this IS the checkpoint the
 // tests/golden_states/ catalog compares against — the phase-D oracle that
 // survives the verify-scaffolding teardown.
-// headless_golden_dump moved to v2_gamestate.cpp — common to all builds
+// headless_golden_dump moved to v2_gamestate.cpp (declared in v2_gamestate.h) — common to all builds
 // (V2_ONLY gencode/soak binaries need the same clean-exit snapshots).
-extern "C" void headless_golden_dump(void);
 
 // Globals controlling headless behavior (referenced from verify hooks etc.)
 const char* g_headless_replay_input = nullptr;
@@ -105,15 +103,11 @@ int headless_check_exit(void) {
                 g_headless_max_frames);
         // Final reports: SFX audit + opcode coverage + PSNAP summary +
         // render-diff summary (non-critical render divergences accumulated).
-        extern void v2_audit_dump_final();
-        extern void v2_dump_opcode_coverage();
-        extern void v2_dump_psnap_summary();
-        extern void headless_dump_render_diff_summary();
         v2_audit_dump_final();
         v2_dump_opcode_coverage();
         v2_dump_psnap_summary();
         headless_dump_render_diff_summary();
-        { extern void v2_flipring_dump(void); v2_flipring_dump(); }  // #32 probe
+        v2_flipring_dump();  // #32 probe
         headless_golden_dump();
 #ifndef V2_ONLY
         v2_fntest_report();   // fn-test infra is not part of the V2_ONLY build

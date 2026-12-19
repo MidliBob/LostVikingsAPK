@@ -10,19 +10,16 @@
 
 // Оригинальная структура VGA памяти (для палитры)
 #include <SDL2/SDL.h>
-extern int v2_dbg_pre_vm_iter;   // game-frame counter (v2_vm.cpp), C++ linkage — declared once at file scope (clang rejects block externs inside extern "C" functions)
-struct myDrawInfoS_orig {
-    uint8_t drawBuffer[65536*4];
-    SDL_Color drawPalette[256];
-    uint32_t myOffset;
-    uint8_t myPixelOffset;
-};
-extern struct myDrawInfoS_orig* myDrawInfo;
+#include "render_v2_test.h"
+#include "render.h"
+#include "v2_render_funcs.h"
+#include "v2_smooth.h"
+#include "v2_vm.h"
 
 // Функция callback вызывается каждый кадр рендер-потоком
 int v2_present_w = 320;   // UX stage 9 step 4: the width of the frame in stableBuffer (read by v2_present_frame)
-const V2PresentLayers* v2_present_layers_cur = nullptr;   // render_v2.h: the sub-pixel layers of the frame being presented (nullptr: the flat frame)
-bool v2_present_ref_valid = false;                        // render_v2.h: stableBuffer holds the flat frame beside the layers (V2_KX_SELFTEST)
+const V2PresentLayers* v2_present_layers_cur = nullptr;   // render_v2_test.h: the sub-pixel layers of the frame being presented (nullptr: the flat frame)
+bool v2_present_ref_valid = false;                        // render_v2_test.h: stableBuffer holds the flat frame beside the layers (V2_KX_SELFTEST)
 void render_callback_v2(void* state)
 {
     [[maybe_unused]] static bool palette_copied = false;
@@ -34,8 +31,6 @@ void render_callback_v2(void* state)
     // independent from orig per CLAUDE.md (no real→shadow copy), and pixels
     // + palette stay matched across level transitions.
     {
-        extern SDL_Color v2_display_palette[256];
-        extern bool v2_display_palette_valid;
         if (v2_display_palette_valid) {
             std::lock_guard<std::mutex> lock(v2_display_mutex);
             memcpy(myDrawInfo_v2->drawPalette, v2_display_palette, 256 * sizeof(SDL_Color));
@@ -61,7 +56,7 @@ void render_callback_v2(void* state)
 #ifdef V2_ONLY
     static uint8_t black[V2_FB_MAX_W * 240];
     V2PresentFrame pf; pf.layers = nullptr;
-    // the sub-pixel presentation (render_v2.h V2PresentLayers): a tile frame comes as layers for
+    // the sub-pixel presentation (v2_smooth.h V2PresentLayers): a tile frame comes as layers for
     // updateDraw_v2's GPU composition and no 1x frame (frame_src nullptr: the copies and the 1x
     // dumps below are skipped) — unless the selftest asked for the flat frame beside them
     if (v2_present_compose(&pf)) { frame_src = pf.map; FW = pf.w; fs_rows = pf.rows; hud_src = pf.hud; badge_src = pf.badges; smooth = pf.smooth; }
@@ -70,7 +65,6 @@ void render_callback_v2(void* state)
     v2_present_ref_valid = pf.layers != nullptr && frame_src != nullptr;
     v2_display_w = FW; v2_display_fullscreen = fs_rows;   // the presenter owns these in the game build (updateDraw_v2 reads the rows)
 #else
-    extern uint8_t v2_display_hud_buf[];
     frame_src = v2_display_buf; FW = v2_display_w; fs_rows = v2_display_fullscreen; hud_src = v2_display_hud_buf; badge_src = v2_display_badge; smooth = false;
 #endif
     if (sm_time) {
@@ -97,7 +91,6 @@ void render_callback_v2(void* state)
                            if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
         }
         if (dump == 1 && frame_src && v2_dbg_pre_vm_iter >= from && v2_dbg_pre_vm_iter <= to && n < 4000) {
-            extern int v2_smooth_last_reason;   // the file name tells whether the presenter composed the frame itself (sm) or showed the flip (tick<reason>)
             char path[560]; snprintf(path, sizeof path, "%s/pf_%04d_f%d_%u_%s%d.ppm", dir, n, v2_dbg_pre_vm_iter, (unsigned)SDL_GetTicks(),
                                      smooth ? "sm" : "tick", v2_smooth_last_reason);
             FILE* f = fopen(path, "wb");
@@ -117,9 +110,8 @@ void render_callback_v2(void* state)
         static int dump = -1; static const char* dd = nullptr; static int n = 0; static int from = 100;
         if (dump < 0) { dd = getenv("V2_SMOOTH_DUMP"); dump = (dd && *dd) ? 1 : 0;
                         const char* f0 = getenv("V2_SMOOTH_DUMP_FROM"); if (f0 && *f0) from = atoi(f0); }
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         if (dump == 1 && frame_src && v2_dbg_pre_vm_iter >= from && n < 48) {
-            extern int v2_smooth_last_reason;
             char path[512]; snprintf(path, sizeof path, "%s/pf_%02d_f%d_t%.2f_%s%d_%u.ppm", dd, n, v2_dbg_pre_vm_iter,
                                      smooth ? v2_smooth_last_t : -1.0f, smooth ? "sm" : "tick", v2_smooth_last_reason,
                                      (unsigned)SDL_GetTicks());
@@ -143,7 +135,6 @@ void render_callback_v2(void* state)
             memset(sbuf + y * V2_FB_MAX_W + FW, 0, V2_FB_MAX_W - FW); // padding
         }
         // F12 PGM dump (v2 path). Clear flag AFTER both orig+v2 saved.
-        extern std::atomic<bool> g_dump_pgm_request;
         if (g_dump_pgm_request.load(std::memory_order_acquire)) {
             FILE* f = fopen("/tmp/v2_ladder.ppm", "wb");
             if (f) {
@@ -168,7 +159,6 @@ void render_callback_v2(void* state)
     // with v2_display_buf + v2_display_palette at v2_swap_render_buf time). Live
     // v2_hud_buf without snapshot caused HUD icon flicker on level transitions —
     // HUD pixels updated mid-frame while palette snapshot was from earlier swap.
-    [[maybe_unused]] extern uint8_t v2_display_hud_buf[];
     {
         std::lock_guard<std::mutex> lock(v2_display_mutex);
         if (fs_rows) {

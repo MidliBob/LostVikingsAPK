@@ -17,12 +17,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include "render_v2.h"        // v2_m2c_base
+#include "v2_render_funcs.h"  // v2_m2c_base
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"     // v2gs, g_gs_evac, the evac mirror
 #include "v2_obj_view.h"      // ObjRef (its u16/w16 are defined in v2_vm.cpp)
+#include "v2_vm.h"            // v2_dbg_pre_vm_iter (the game-frame counter)
+#include "v2_verify.h"        // the trace recorder and the step counter of the macros below
 
-extern int v2_dbg_pre_vm_iter;        // game-frame counter (v2_vm.cpp)
 // (the text accessors v2_text_ptr_of / v2_text_byte the inlined op 41/44 call
 // are declared with the other helpers in v2_vm_gen_decls.gen.inc, generated
 // by tools/data/gen_vm_decls.py from the executors' calls)
@@ -146,7 +147,7 @@ struct V2VM {
                 static int trace = -1;
                 if (trace < 0) { const char* e = getenv("V2_NEXTLVL_TRACE"); trace = (e && e[0]=='1') ? 1 : 0; }
                 if (trace) {
-                    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+                    // v2_dbg_pre_vm_iter: v2_vm.h
                     fprintf(stderr, "V2-NEXTLVL: f%d obj=%02X pc=%04X val=%04X (level=%04X)\n",
                             v2_dbg_pre_vm_iter, obj, pc,
                             val, *(uint16_t*)(shadow + DS_LEVEL));
@@ -201,10 +202,7 @@ bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx, int& max);
         const uint32_t _h1 = v2_ds_hash(vm.shadow); \
         const uint32_t _h2 = v2_obj_hash(vm.shadow, vm.obj);
 #define V2_GEN_TRACES(PC, OP, PCB, ACCB) \
-        { extern void v2_vm_trace_record_v2_ext(uint16_t, uint16_t, uint8_t, \
-              uint16_t, uint16_t, uint16_t, uint16_t, uint8_t*, uint32_t, uint32_t); \
-          extern uint16_t v2_vm_step_per_obj[128]; \
-          v2_vm_trace_record_v2_ext(vm.obj, v2_vm_step_per_obj[vm.slot]++, (OP), \
+        { v2_vm_trace_record_v2_ext(vm.obj, v2_vm_step_per_obj[vm.slot]++, (OP), \
                                     (PCB), vm.pc, (ACCB), v2_vm_accumulator, \
                                     vm.shadow, _h1, _h2); } \
         { int& _cnt = v2_vm_trace_count[vm.slot]; \
@@ -220,8 +218,7 @@ bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx, int& max);
 #else
 #define V2_GEN_HASHSNAP
 #define V2_GEN_TRACES(PC, OP, PCB, ACCB) \
-        { extern uint16_t v2_vm_step_per_obj[128]; \
-          v2_vm_step_per_obj[vm.slot]++; } \
+        { v2_vm_step_per_obj[vm.slot]++; } \
         { int& _cnt = v2_vm_trace_count[vm.slot]; \
           if (_cnt < V2_VM_TRACE_MAX) { \
               v2_vm_trace[vm.slot][_cnt].opcode = (OP); \

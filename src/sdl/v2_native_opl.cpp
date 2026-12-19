@@ -62,15 +62,17 @@
 #include <cstdio>
 #include <unistd.h>
 #include <cstring>
+#include "v2_native_opl.h"
+#include "render.h"
+#include "v2_ail.h"
+#include "v2_ail_interp.h"
+#include "v2_vm.h"
+#include "v2_main.h"
 
-extern int v2_dbg_pre_vm_iter;   // game-frame counter (v2_vm.cpp), C++ linkage — declared once at file scope (clang rejects block externs inside extern "C" functions)
 extern "C" {
 #include "../adlmidi/src/chips/nuked/nukedopl3.h"
 }
 
-extern "C" void v2_ail_tick(void);          // v2_ail.cpp — one fn67 driver tick
-extern "C" void* v2_ail_interp_lock(void);  // v2_ail_interp.cpp — the driver's CLI-model lock (recursive; every fn entry holds it)
-extern "C" void  v2_ail_interp_unlock(void);
 
 // SDL mixer rate. play.cpp sets the obtained device rate after SDL_OpenAudio;
 // the 44100 default keeps HEADLESS builds (no play.cpp, no audio device)
@@ -285,7 +287,7 @@ extern "C" void v2_nopl_regs_replay(void) {
     // the accumulator came with the image; the frame it was advanced to is
     // this world's current one (the image was taken at a main read, before
     // the frame's first vsync wait — nothing is pending on either side)
-    { extern int v2_render_frame; g_last_frame = v2_render_frame; }
+    g_last_frame = v2_render_frame;
     v2_ail_interp_unlock();
 }
 
@@ -433,7 +435,6 @@ static const double NOPL_FRAME_HZ = 60.0;
 // (g_tick_acc lives in g_oplr, see the register file above)
 
 static int nopl_frame_mode(void);
-extern "C" void v2_ail_sink_pump(uint64_t);   // (#83) audible sink driver (v2_ail.cpp)
 
 // debug (V2_NOPL_LATE=1): the timing of the queued writes against the mixer — a tick's writes
 // must be applied exactly at the tick's sample (late = 0, one tick per mixer instant); a call's
@@ -446,10 +447,6 @@ static uint64_t g_late_call_applied = 0, g_late_call_hist[8] = {0};             
 static uint64_t g_late_instants[2] = {0, 0};                                         // mixer instants with tick writes of 1 | ≥2 distinct stamps
 static uint64_t g_late_ring_inv = 0, g_late_ring_prev = 0;                            // ring entries stamped before the entry drained ahead of them (the real-time mode: 0 — the call stamps are bounded by the next tick)
 static int late_on(void) { if (g_late_on < 0) { const char* e = getenv("V2_NOPL_LATE"); g_late_on = (e && e[0] == '1') ? 1 : 0; } return g_late_on; }
-#if defined(V2_ONLY) && !defined(HEADLESS)
-void v2_only_clean_exit(const char* why);      // v2_main.cpp — C++ linkage, declared here at file scope:
-                                               // a block-scope extern inside the C-linkage pump below would be C
-#endif
 
 extern "C" void v2_nopl_pump(void) {
 #if defined(V2_ONLY) && !defined(HEADLESS)
@@ -462,8 +459,7 @@ extern "C" void v2_nopl_pump(void) {
     // same point as the headless builds', so a replay's tail does not depend on where
     // this pump happened to run.
     {
-        extern bool need_quit;
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         if (need_quit) v2_only_clean_exit("quit");
     }
 #endif
@@ -480,14 +476,13 @@ extern "C" void v2_nopl_pump(void) {
     // v2_render_frame (#32) is the DETERMINISTIC per-game-frame index;
     // v2_dbg_pre_vm_iter is documented-inflated by the blocking-loop
     // wall-clock spins and multiplied the ticks ~600x under NOVSYNC.
-    extern int v2_render_frame;
     int& last_frame = g_last_frame;
     int cur = v2_render_frame;
     {   // V2_TICKDBG=1: pump/counter forensics (one line per 1000 pumps)
         static int dbg = -1; static long pumps = 0;
         if (dbg < 0) dbg = getenv("V2_TICKDBG") ? 1 : 0;
         if (dbg && (++pumps % 1000) == 1) {
-            // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+            // v2_dbg_pre_vm_iter: v2_vm.h
             fprintf(stderr, "TICKDBG pumps=%ld rframe=%d pvi=%d ticks=%llu acc=%.2f hz=%.1f\n",
                     pumps, cur, v2_dbg_pre_vm_iter,
                     (unsigned long long)g_ticks_done, g_tick_acc, g_tick_hz);

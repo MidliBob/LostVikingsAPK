@@ -5,16 +5,13 @@
  */
 
                 #include "vikings.exe.h"
-extern "C" void v2_cc_orig_hit(int); // M1 call-parity (#65)
+#include "sdl/render_v2.h"
+#include "sdl/v2_callcount.h"
+#include "sdl/v2_verify.h"
 
 extern uint8_t getPixel(uint8_t plane, uint32_t plane_offset);
 extern void drawPixel(uint8_t plane, uint32_t plane_offset, uint32_t color);
 
-// External for second window
-extern struct myDrawInfoS_v2* myDrawInfo_v2;
-// Task #21 obj-trace ring (defined in v2_vm.cpp).
-extern "C" void v2_objtrace(const char* tag, int a, int b, int c, int d);
-extern "C" int v2_objtrace_di;
 extern void drawPixel(uint8_t plane, uint32_t plane_offset, uint16_t color);
 extern void drawPixel(uint8_t plane, uint32_t plane_offset, uint8_t color);
 
@@ -29,7 +26,7 @@ static int current_plane = 0;
     _group3:
     _begin:
  sub_1c8f1: // far call
- { extern void v2_cc_orig_hit(int); v2_cc_orig_hit(11); } // M1 call-parity CC_1C8F1 (#65)
+ { v2_cc_orig_hit(11); } // M1 call-parity CC_1C8F1 (#65)
 	//printf("sub_1c8f1\n"); // doors small artefact
 //cs=0xe25;eip=0x000108; 	J(RETF(0));	// 35719 retf ;~ 0E25:0108 //debug
 	// 35680
@@ -614,7 +611,7 @@ cs=0xe25;eip=0x000548; 	J(JMP(loc_1c937));	// 36244 jmp     loc_1C937 ;~ 0E25:05
 	// 36249
 cs=0xe25;eip=0x00054b; 	T(MOV(bp, si));	// 36251 mov     bp, si ;~ 0E25:054B
  sub_1cd7d: // near call
- { extern void v2_cc_orig_hit(int); v2_cc_orig_hit(12); } // M1 call-parity CC_1CD7D (#65)
+ { v2_cc_orig_hit(12); } // M1 call-parity CC_1CD7D (#65)
 //printf("sub_1cd7d\n"); // update after object movement
 //cs=0xe25;eip=0x000108; 	J(RETN(0));	// 35719 retf ;~ 0E25:0108 //debug
 	// 36258
@@ -752,7 +749,7 @@ cs=0xe25;eip=0x000628; 	T(MOV(dx, *(dw*)(raddr(ds,0x9168))));	// 36400 mov     d
 cs=0xe25;eip=0x00062c; 	T(SUB(dx, bp));	// 36401 sub     dx, bp ;~ 0E25:062C
 cs=0xe25;eip=0x00062e; 	T(ADD(dx, dx));	// 36402 add     dx, dx ;~ 0E25:062E
 cs=0xe25;eip=0x000630; 	T(ADD(si, si));	// 36403 add     si, si ;~ 0E25:0630
-{ extern void v2_hw_wp_drain(); v2_hw_wp_drain(); }
+{ v2_hw_wp_drain(); }
 loc_1ce62:
 	// 6116
 cs=0xe25;eip=0x000632; 	T(MOV(cx, bp));	// 36406 mov     cx, bp ;~ 0E25:0632
@@ -2593,7 +2590,7 @@ cs=0xe25;eip=0x00155c; 	T(ADD(si, 9));	// 37985 add     si, 9 ;~ 0E25:155C
 cs=0xe25;eip=0x00155f; 	J(LOOP(loc_1dd7a));	// 37986 loop    loc_1DD7A ;~ 0E25:155F
 cs=0xe25;eip=0x001561; 	J(JMP(loc_1db94));	// 37987 jmp     loc_1DB94 ;~ 0E25:1561
  sub_1dd9c: // far call
- { extern void v2_cc_orig_hit(int); v2_cc_orig_hit(10); } // M1 call-parity CC_1DD9C (#65)
+ { v2_cc_orig_hit(10); } // M1 call-parity CC_1DD9C (#65)
  //cs=0xe25;eip=0x000108; 	J(RETF(0));	// 35719 retf ;~ 0E25:0108 //debug
 	// 37997
 cs=0xe25;eip=0x00156c; 	T(MOV(di, 0x0FE));	// 37999 mov     di, 0FEh ; '�' ;~ 0E25:156C
@@ -2647,7 +2644,7 @@ cs=0xe25;eip=0x0015c3; 	J(JGE(loc_1dd9f));	// 38033 jge     short loc_1DD9F ;~ 0
 cs=0xe25;eip=0x0015c5; 	X(MOV(*(raddr(ds,0x9568)), 0));	// 38034 mov     byte ptr ds:9568h, 0 ;~ 0E25:15C5
 cs=0xe25;eip=0x0015ca; 	J(RETF(0));	// 38035 retf ;~ 0E25:15CA
  sub_1de05: // far call
- { extern void v2_cc_orig_hit(int); v2_cc_orig_hit(9); } // M1 call-parity CC_1DE05 (#65)
+ { v2_cc_orig_hit(9); } // M1 call-parity CC_1DE05 (#65)
 //printf("sub_1de05\n"); // redraw objects after movement
  //cs=0xe25;eip=0x000108; 	J(RETF(0));	// 35719 retf ;~ 0E25:0108 //debug
 	// 38048

@@ -19,6 +19,9 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include "v2_ail_native.h"
+#include "v2_ail_interp.h"
+#include "v2_gamestate.h"
 
 // ---------------------------------------------------------------------------
 // Native instance state
@@ -27,8 +30,6 @@ static uint8_t  g_nat[0x10000];     // blob image copy (code+data; data is live)
 static uint32_t g_nat_size = 0;
 
 // OUT capture for the unit judge (and later the real OPL feed).
-typedef void (*nat_out_fn)(uint16_t port, uint8_t val);
-typedef uint8_t (*nat_in_fn)(uint16_t port);
 static nat_out_fn g_nat_out = nullptr;
 static nat_in_fn  g_nat_in  = nullptr;
 
@@ -496,7 +497,6 @@ static inline uint16_t fr16(uint16_t seg, uint16_t off) {
 typedef void (*nat_far_wr_fn)(uint16_t seg, uint16_t off, uint8_t val);
 static nat_far_wr_fn g_nat_far_wr = nullptr;
 extern "C" void v2_ailnat_set_far_write(nat_far_wr_fn f) { g_nat_far_wr = f; }
-void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v);   // stage-4 bridge
 static inline void fw8(uint16_t seg, uint16_t off, uint8_t v) {
     if (g_nat_far_wr) { g_nat_far_wr(seg, off, v); return; }
     uint8_t* p = nat_map_mem(seg, off);
@@ -691,7 +691,6 @@ extern "C" void v2_ailnat_note_on_24E4(uint16_t ch, uint16_t note, uint16_t vel)
     v2_ailnat_voice_assign_1A5A(si);              // 25E3
 }
 
-extern "C" void v2_ailnat_midi_2629(uint16_t status, uint16_t d1, uint16_t d2);
 
 // ---------------------------------------------------------------------------
 // 2CA0: flush every pending note of one sequence (note-offs now).
@@ -1835,9 +1834,7 @@ extern "C" uint16_t v2_ailnat_fn97_register_37F6(uint16_t seq_off, uint16_t seq_
     }
 }
 
-// fn AA 3980(drv, handle): start — stop if playing, defaults, cursor to
-// EVNT data (+8, normalized), status = playing.
-extern "C" void v2_ailnat_fnAA_start_3980(uint16_t handle);
+// fn AB 3A15(drv, handle): stop — a playing sequence only: its notes flushed, the cleanup, status = stopped.
 extern "C" void v2_ailnat_fnAB_stop_3A15(uint16_t handle) {
     if (handle == 0xFFFF) return;
     if (rd16n((uint16_t)(handle + 0x2931)) == 0) return;      // 3A25
@@ -1848,6 +1845,8 @@ extern "C" void v2_ailnat_fnAB_stop_3A15(uint16_t handle) {
     v2_ailnat_seq_cleanup_2CF4(sg, so);           // 3A44
     fw16(sg, (uint16_t)(so + 0x1A), 0);           // 3A4A stopped
 }
+// fn AA 3980(drv, handle): start — stop if playing, defaults, cursor to
+// EVNT data (+8, normalized), status = playing.
 extern "C" void v2_ailnat_fnAA_start_3980(uint16_t handle) {
     if (handle == 0xFFFF) return;
     uint16_t so = rd16n((uint16_t)(handle + 0x292F));
@@ -2191,10 +2190,6 @@ extern "C" uint16_t v2_ailnat_fnB9_note_count_3DE6(uint16_t handle, uint16_t ch)
 // ---------------------------------------------------------------------------
 // Self-test vs the interpreter (armed by V2_AILNAT_SELFTEST=1 after boot).
 // ---------------------------------------------------------------------------
-extern "C" uint16_t v2_ail_interp_call(uint16_t fn_off, const uint16_t* args, int argc);
-extern "C" uint8_t* v2_ail_interp_data_raw(uint32_t* size_out);
-extern "C" void v2_ail_interp_set_io_hooks(void (*o)(uint16_t, uint8_t), uint8_t (*i)(uint16_t));
-extern "C" void v2_ail_interp_get_io_hooks(void (**o)(uint16_t, uint8_t), uint8_t (**i)(uint16_t));
 
 // OUT capture buffers (interp vs native)
 static struct { uint16_t port; uint8_t val; } g_cap[2][4096];
@@ -2425,7 +2420,6 @@ extern "C" int v2_ailnat_selftest(void) {
     // at 0x8000+) with cs:0xD0B pointing at them through the arena's own
     // paragraph — the interpreter resolves them natively and the far hook
     // gives the native port the identical view.
-    extern uint16_t v2_ail_interp_drv_para(void);
     g_fix_seg = v2_ail_interp_drv_para();
     v2_ailnat_set_far_read(nat_far_fixture_rd);
     for (int t = 0; t < 512; t++) {
@@ -2528,7 +2522,6 @@ extern "C" int v2_ailnat_selftest(void) {
     // segment map (far-pointer normalization included), the native port
     // through the chained far hooks; each side gets its own copy.
     {
-        extern void v2_ail_interp_map_segment(uint16_t, uint8_t*, uint32_t);
         static int mapped = 0;
         if (!mapped) {   // the interp keeps mappings — register once
             v2_ail_interp_map_segment(SEQFIX_PARA, g_seqfix_i, sizeof(g_seqfix_i));

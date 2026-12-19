@@ -24,6 +24,7 @@
 
 #pragma once
 #include <cstdint>
+#include "v2_coop.h"        // g_v2_coop_players, v2_coop_view: the hook of the accessors below
 #include "v2_ds_layout.h"
 
 // ---------------------------------------------------------------------------
@@ -975,8 +976,6 @@ extern "C" void v2_gs_bounds_note(uint32_t base, uint32_t len, uint32_t off);
 // player the hook is a single global compare on these getters. All five are
 // evacuated fields (V2_GS_FIELDS_EVAC), so the hook sits in the V2_GS_AE1
 // getters of both views (and in V2_GS_A1 for the day they leave the list).
-extern int g_v2_coop_players;
-uint16_t v2_coop_view(uint16_t off, uint16_t real, const uint8_t* ds);
 #define V2_COOP_VIRT(off) ((off) == DS_INPUT_KEYS || (off) == DS_INPUT_EDGES || (off) == DS_ACTIVE_VIKING || \
                            (off) == DS_VIEWPORT_X || (off) == DS_VIEWPORT_Y)   /* step 2: the object's screen */
 
@@ -1190,3 +1189,13 @@ struct V2StateViewC {
 // Inline factories: typed access at any call site without a local view.
 static inline V2StateView  v2gs(uint8_t* ds)        { return V2StateView(ds); }
 static inline V2StateViewC v2gs(const uint8_t* ds)  { return V2StateViewC(ds); }
+
+// The named-field text dump — the phase-D state inspector: every field the serializer knows by name, the big byte
+// zones as hex rows (V2_GS_DUMP_TEXT=<path>).
+extern "C" void v2_gs_dump_text(const uint8_t* ds, const char* path);
+// (direction V) The golden end-state snapshot: the named-field dump of the final shadow DS, called from every clean
+// exit path of every build (V2_GOLDEN_DUMP=<path>). Idempotent: the first call wins.
+extern "C" void headless_golden_dump(void);
+// Stage-4 bridge for the AIL interpreter and the native driver: mirror a blob byte store that resolved into the
+// canonical shadow DS image.
+void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v);

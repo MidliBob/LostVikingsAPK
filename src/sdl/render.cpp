@@ -10,7 +10,13 @@
 #include <condition_variable>
 #include <mutex>
 #include <unistd.h>  // _exit
-extern int v2_dbg_pre_vm_iter;   // game-frame counter (v2_vm.cpp), C++ linkage — declared once at file scope (clang rejects block externs inside extern "C" functions)
+#include "render.h"
+#include "render_v2.h"
+#include "v2_ail.h"
+#include "v2_orig.h"
+#include "v2_vm.h"
+#include "v2_render_funcs.h"
+#include "v2_verify.h"
 
 const int SCREEN_SCALE = 4;
 const int SCREEN_WIDTH = 320;
@@ -18,14 +24,7 @@ const int SCREEN_HEIGHT = 240;
 const int RENDER_WIDTH = 344;
 const int RENDER_HEIGHT = 240;
 uint32_t tempDrawBuffer[RENDER_WIDTH*RENDER_HEIGHT];
-struct myDrawInfoS
-{
-  uint8_t drawBuffer[65536*4];
-  SDL_Color drawPalette[256];
-  uint32_t myOffset;
-  uint8_t myPixelOffset;
-};
-struct myDrawInfoS* myDrawInfo = nullptr;
+struct myDrawInfoS* myDrawInfo = nullptr;   // the layout: render.h
 // fn-test (unit 32+): the isolated oracle calls drawPixel (raw-chunk display);
 // the selftest process never starts the game/render threads, so give it the
 // same buffer the game thread would calloc (#179 path). Contents are legacy
@@ -60,9 +59,6 @@ static int     v2_a2_page_snap_valid = 0;
 // computed sub-frame-3 CRTC start + x pan). myDrawInfo->myOffset must NOT be
 // used here: it is the retrace-latch published by sub_1797b (render callback)
 // and stably carries the SUB-2 value — the measured +1-row panorama skew.
-extern "C" int v2_objtrace_di;
-extern "C" void v2_objtrace(const char* tag, int a, int b, int c, int d);
-void v2_hw_wp_arm(uint8_t* ptr, const char* label);   // C++ linkage (v2_vm.cpp)
 uint8_t* v2_a2_softwp_ptr = nullptr;   // soft watch byte (task #21 writer hunt)
 uint8_t* v2_a2_softwp_fs_ptr = nullptr; // soft watch on the REAL FS cell word
 uint16_t v2_a2_softwp_fs_moff = 0;      // its map offset (shadow drift compare)
@@ -99,7 +95,6 @@ extern "C" void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, ui
                 if (wp_armed != 2) {
                     if (const char* e2 = getenv("V2_A2_WP_MOFF")) {
                         // v2_a2_softwp_fs_ptr: file-scope definition above (a block extern inside extern "C" takes C linkage — clang rejects it)
-                        extern uint8_t* v2_m2c_base;
                         uint16_t fsseg2 = v2gs(dsb).seg_fs();
                         uint16_t moff2 = (uint16_t)strtol(e2, 0, 0);
                         if (fsseg2 && v2_m2c_base) {
@@ -124,7 +119,6 @@ extern "C" void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, ui
                     // the letter cell — real-vs-shadow bit dynamics comparison.
                     {
                         // v2_a2_softwp_fs_ptr: file-scope definition above (a block extern inside extern "C" takes C linkage — clang rejects it)
-                        extern uint8_t* v2_m2c_base;
                         uint16_t fsseg = v2gs(dsb).seg_fs();
                         uint16_t row = (uint16_t)(y >> 3);
                         uint16_t rb = *(const uint16_t*)(dsb + (uint16_t)(row * 2 - 0x7098));
@@ -182,8 +176,6 @@ SDL_Renderer* myRenderer = NULL;
 SDL_Texture* myTexture = NULL;
 SDL_PixelFormat *myFormat = NULL;
 
-extern void render_callback(void *);
-extern uint16_t input_keys_v2;
 uint16_t input_keys = 0;
 bool need_quit = false;
 
@@ -196,12 +188,7 @@ bool need_quit = false;
 // 0x86DE is excluded from v2 verify (input layer, not VM-managed state;
 // orig snapshot vs live shadow can diverge by render thread timing — this
 // is hardware-async input, conceptually analogous to BIOS keyboard buffer).
-extern "C" void v2_shadow_input_or(uint16_t bit);
-extern "C" void v2_mirror_int9_char(uint8_t dos_scan);  // task #37
-extern "C" void v2_shadow_input_and_not(uint16_t bit);
-extern "C" uint16_t v2_shadow_word_288ac();
 #ifndef V2_ONLY
-extern uint16_t& word_30bbe;
 static inline void m2c_input_or(uint16_t bit) {
     if (!bit) return;
     __atomic_or_fetch(&word_30bbe, bit, __ATOMIC_RELAXED);
@@ -253,12 +240,6 @@ static void save_pgm(const char* path, const uint8_t* buf_320x176_or_344_stride,
 // V2_ONLY: word_3287c is in seg000/m2c which isn't linked. orig window is
 // hidden anyway (V2 renders to its own window via render_v2.cpp), so the
 // gate is moot — always update.
-#ifndef V2_ONLY
-typedef uint16_t dw;
-#ifndef V2_ONLY
-extern dw& word_3287c;
-#endif
-#endif
 
 // SDL spec-key state (replaces orig int 9 ISR's writes to byte_31669 etc).
 // Game logic ORs sdl_spec_get(off) at byte_316xx CMP/TEST sites.
@@ -377,26 +358,12 @@ std::atomic<int>      g_enter_trace_arm{0};   // sub_12352 calls remaining to tr
 std::atomic<int>      g_enter_seq{0};         // total Enter KEYDOWNs seen
 std::atomic<uint32_t> g_enter_keydown_ms{0};  // ms of last KEYDOWN Enter
 
-#ifndef V2_ONLY
-extern uint16_t& word_30bbe;
-extern uint16_t& word_28896;
-extern uint16_t& word_28898;
-extern uint16_t& word_2889a;
-extern uint16_t& word_30bba;
-extern uint16_t& word_30bbc;
-extern uint16_t& word_288ac;
-extern uint16_t& word_2a66f;
-extern uint16_t& word_2b044;
-extern uint16_t& word_287e2;
-#endif
-extern int       v2_dbg_pre_vm_iter;
-
 // Called from sub_12352 right after word_28898 / word_2889a are set.
 extern "C" void enter_trace_sub12352() {
 #ifndef V2_ONLY
     // fn-test: synthetic 0x8000-bit presets would print a line per case
     // (millions) — the diagnostic is for live runs only.
-    { extern int v2_fntest_running; if (v2_fntest_running) return; }
+    if (v2_fntest_running) return;
     int armed = g_enter_trace_arm.load(std::memory_order_relaxed);
     bool any_enter_bit = ((word_30bbe | word_28896 | word_28898 | word_2889a | input_keys
                            | sdl_input_press_edges.load(std::memory_order_relaxed)) & 0x8000) != 0;
@@ -450,7 +417,6 @@ void sdl_spec_snapshot_refresh_only() {
     // No-op: snap_take at frame_begin only (race-free).
 }
 
-extern "C" int v2_replay_drain_to_state(void);   // v2_input_recorder.cpp (#59)
 void sdl_spec_snapshot_take() {
     // (#59) replay determinism: apply all due frame-gated replay events on
     // THIS (game) thread before latching the snapshot.
@@ -476,7 +442,7 @@ void sdl_spec_snapshot_take() {
             static int _il = -1;
             if (_il < 0) _il = getenv("V2_INT9_LOG") ? 1 : 0;
             if (_il) {
-                // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+                // v2_dbg_pre_vm_iter: v2_vm.h
                 fprintf(stderr, "INT9-DRAIN[f%d]: scan=%02X\n",
                         v2_dbg_pre_vm_iter, pend & 0xFF);
             }
@@ -767,7 +733,6 @@ void updateDraw()
 					 // NO word_30bbe write. Normal mode: OR key_val into word_30bbe.
 					 uint16_t cur_288ac;
 #ifndef V2_ONLY
-					 extern uint16_t& word_288ac;
 					 cur_288ac = word_288ac;
 #else
 					 cur_288ac = v2_shadow_word_288ac();
@@ -884,7 +849,7 @@ void updateDraw()
 			   // RESTORED from orig: render_callback (sub_1797b) DECs word_3287C from
 			   // render thread at ~60Hz. Without this, game thread sub_10130 sleeps
 			   // 16ms each call (3+ per frame) → severe slowdown.
-			   { extern std::atomic<int64_t> v2_dbg_render_callback_calls; v2_dbg_render_callback_calls++; }
+			   v2_dbg_render_callback_calls++;
 			   // ============================================================
 			   // Render thread no longer modifies DS. Previously called orig
 			   // render_callback (sub_1797b m2c) and v2_render_callback to
@@ -905,8 +870,6 @@ void updateDraw()
 			   // waits in v2_phase_post_vm until tick advances, ensuring
 			   // shadow[0x7EFE] palette flag is cleared before trace_compare).
 			   {
-			     extern std::atomic<uint64_t> v2_render_tick;
-			     extern std::condition_variable v2_render_tick_cv;
 			     v2_render_tick.fetch_add(1, std::memory_order_release);
 			     v2_render_tick_cv.notify_all();
 			   }
@@ -914,7 +877,7 @@ void updateDraw()
 			   // Frame counter in the orig-window title (every ~10 frames) —
 			   // matches the .inp frame column when recording replays.
 			   {
-			       // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+			       // v2_dbg_pre_vm_iter: v2_vm.h
 			       static int last_shown = -1;
 			       int f = v2_dbg_pre_vm_iter;
 			       if (f - last_shown >= 10 || f < last_shown) {

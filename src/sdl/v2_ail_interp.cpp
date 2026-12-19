@@ -34,10 +34,9 @@
 #include <mutex>
 #include <cstdlib>
 #include <cstdarg>
+#include "v2_ail_interp.h"
+#include "v2_gamestate.h"
 
-// stage-4 bridge (body in v2_gamestate.cpp): mirror blob byte stores
-// that resolve into the canonical shadow DS image.
-void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v);
 
 // ---------------------------------------------------------------------------
 // Machine state
@@ -189,8 +188,6 @@ public:
         uint8_t* p = mem(seg, off, 1);
         // stage 6.1 w3: windowed data-write log (same arm as the step trace)
         {
-            extern int v2_ail_pctrace_full_on;
-            extern FILE* v2_ail_pctrace_full_f;
             if (v2_ail_pctrace_full_on && v2_ail_pctrace_full_f)
                 fprintf(v2_ail_pctrace_full_f, "W %04X:%04X %02X\n", seg, off, v);
         }
@@ -402,8 +399,6 @@ void AilInterp::step() {
         }
         // FULL window trace (stage 6.1 w3): armed per fn67 tick from
         // v2_ail.cpp — every step logs ip, 4 opcode bytes and the regs.
-        extern int v2_ail_pctrace_full_on;
-        extern FILE* v2_ail_pctrace_full_f;
         if (v2_ail_pctrace_full_on && v2_ail_pctrace_full_f) {
             fprintf(v2_ail_pctrace_full_f,
                     "%04X %02X%02X%02X%02X ax=%04X bx=%04X cx=%04X dx=%04X "

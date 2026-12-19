@@ -17,11 +17,6 @@
 
 #include "play.h"
 
-// #61 native AIL channel (v2_native_opl.cpp)
-extern "C" void v2_nopl_set_mix_rate(uint32_t);
-void v2_mt32_set_mix_rate(uint32_t);   // v2_mt32.cpp: the device rate v2_mt32_prepare opens Munt at
-extern "C" void v2_nopl_mix(int16_t*, uint32_t);
-
 static auto _sound_t0 = std::chrono::steady_clock::now();
 static uint32_t _sound_now_ms() {
     using namespace std::chrono;
@@ -37,6 +32,7 @@ static uint8_t myBuffer[16384];   // device mix buffer (cherry-pick 3f2114a size
 #include "v2_mt32.h"       // UX stage 11: the MT-32 world
 #include "v2_ui.h"         // 2026-09-11: the AUDIO BUF option (the device buffer size)
 #include "v2_stats.h"      // 2026-09-11: the STATS overlay's audio counters
+#include "v2_native_opl.h"
 static uint32_t g_snes_mix_rate = 0;   // UX stage 10: the device rate for the SNES resampler
 void my_audio_callback(void* argument, Uint8* stream, int len)
 {

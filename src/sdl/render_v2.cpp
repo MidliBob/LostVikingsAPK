@@ -5,7 +5,6 @@ extern "C" { void hqxInit(void); void hq2x_32(const uint32_t*, uint32_t*, int, i
 #include <vector>
 #include <SDL2/SDL.h>
 #include "v2_timing.h"
-extern "C" void sdl_int9_note_keydown(int sdl_scancode);  // render.cpp (#62)
 #include <thread>
 #include <vector>
 #include <cstring>
@@ -52,9 +51,14 @@ bool v2_present_vsync = false;   // UX stage 9: SDL_RenderPresent blocks on the 
 #include <cmath>
 #include "v2_stats.h"
 #include "v2_ui.h"                     // the PACING option (v2_options)
+#include "render.h"
+#include "render_v2_test.h"
+#include "v2_main.h"
+#include "v2_render_funcs.h"
+#include "v2_smooth.h"
+#include "v2_vm.h"
 V2Stats v2_stats;                      // the STATS overlay's figures (v2_stats.h)
 std::atomic<uint64_t> v2_tick_wait_ticks{0};   // v2_timing.h: the game thread's time inside its vsync waits
-extern bool need_quit;
 namespace {
 std::mutex g_vs_mx; std::condition_variable g_vs_cv;
 uint64_t g_vs_game_seq = 0;            // game vsyncs fired (under g_vs_mx)
@@ -287,15 +291,13 @@ static void v2_pacing_apply(SDL_Renderer* r) {
 }
 const int SCREEN_WIDTH_V2 = 320;
 const int SCREEN_HEIGHT_V2 = 240;
-const int RENDER_WIDTH_V2 = 512;   // the linear stride of stableBuffer / tempDrawBuffer = V2_FB_MAX_W (render_v2.h, included below; static_assert there) — was the 344-px VGA pitch, a wide frame needs more
+const int RENDER_WIDTH_V2 = 512;   // the linear stride of stableBuffer / tempDrawBuffer = V2_FB_MAX_W (v2_render_funcs.h; the static_assert below) — was the 344-px VGA pitch, a wide frame needs more
 const int RENDER_HEIGHT_V2 = 240;
 uint32_t tempDrawBuffer_v2[RENDER_WIDTH_V2*RENDER_HEIGHT_V2];
 
 #include "render_v2.h"
 static_assert(RENDER_WIDTH_V2 == V2_FB_MAX_W, "the presenter's row stride must hold the widest frame");
 #include "v2_ui.h"
-extern int v2_dbg_pre_vm_iter;   // game-frame counter (v2_vm.cpp), C++ linkage — declared once at file scope (clang rejects block externs inside extern "C" functions)
-extern int v2_smooth_last_reason;   // v2_smooth.cpp: why the presenter showed what it showed (the dump names) — file scope: a block extern inside the anonymous namespace below would get internal linkage
 
 struct myDrawInfoS_v2* myDrawInfo_v2 = nullptr;
 SDL_Window* myWindow_v2 = NULL;
@@ -303,8 +305,6 @@ SDL_Renderer* myRenderer_v2 = NULL;
 SDL_Texture* myTexture_v2 = NULL;
 SDL_PixelFormat *myFormat_v2 = NULL;
 
-extern void render_callback_v2(void *);
-extern int v2_display_fullscreen;   // v2_render_funcs.cpp: 0 = HUD layout, else the map rows shown (200/224)
 
 // UX stage 9, step 3 — the presenter's own layout (no SDL logical size):
 //   the canvas is always the 320x240 raster (square pixels; a 224-row scene sits
@@ -365,7 +365,6 @@ static SDL_Texture* v2_make_texture(int access, int w, int h, int linear) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
     return tx;
 }
-extern int v2_present_w;   // render_v2_test.cpp: the width of the frame in stableBuffer
 
 // UX stage 11 tail: FILTER < XBRZ | HQX > — the frame after the palette scaled by an integer k on the
 // CPU (xBRZ 1.8: 2-6x, row slices on several threads; hqx: 2-4x, LUT), uploaded as ARGB8888 and
@@ -505,7 +504,7 @@ static void v2_present_frame(int H) {
 }
 
 // ============================================================================
-// Sub-pixel presentation (2026-09-15, SUBPIXEL < OFF | ON >, render_v2.h V2PresentLayers): a
+// Sub-pixel presentation (2026-09-15, SUBPIXEL < OFF | ON >, v2_smooth.h V2PresentLayers): a
 // tile frame arrives as 1x layers and is composed here on the GPU into a k x render target —
 // every layer's art scaled by the integer k (nearest: a game pixel is a k x k block), every
 // layer placed at a device pixel, i.e. at 1/k of a game pixel. The work stays that of a 1x
@@ -574,7 +573,7 @@ void kx_layer(const V2PresentLayer& L, const Uint32* lut, int k, const SDL_Rect*
     op.clipped = clip != nullptr; op.clip = clip ? *clip : SDL_Rect{ 0, 0, 0, 0 }; op.blend = L.cov != nullptr;
     g_kx_ops.push_back(op);
 }
-// a command layer by its clip mode (render_v2.h V2PresentLayer::clip): 0 — the frame's clip;
+// a command layer by its clip mode (v2_smooth.h V2PresentLayer::clip): 0 — the frame's clip;
 // 1 — inside the engine's window only (the page's records); 2 — outside it only (the strip
 // sprites): the complement of the window within the frame's clip is up to four rectangles,
 // the layer packed once and copied under each (kx_layer_rects)
@@ -760,7 +759,7 @@ static void v2_present_layers(const V2PresentLayers& L) {
     const SDL_Rect map_clip = { 0, 0, TW, L.map_h * k }, spr_clip = { 0, 0, TW, L.clip_h * k };
     if (L.par0.px) kx_layer(L.par0, lut, k, &map_clip);   // a parallax level: the layer under the tiles (the presentation camera)
     kx_layer(L.bg, lut, k, &map_clip);
-    for (int i = 0; i < L.prio_after; i++) kx_layer_mode(L.cmd[i], lut, k, spr_clip, L.win);   // the records inside the engine's window, the strip sprites outside (render_v2.h V2StripList)
+    for (int i = 0; i < L.prio_after; i++) kx_layer_mode(L.cmd[i], lut, k, spr_clip, L.win);   // the records inside the engine's window, the strip sprites outside (v2_render_funcs.h V2StripList)
     if (L.par1.px) kx_layer(L.par1, lut, k, &spr_clip);   // ... its priority-1 cells over the sprites
     if (L.prio.px) kx_layer(L.prio, lut, k, &spr_clip);   // ... the map's flagged tiles over the sprites
     for (int i = L.prio_after; i < L.n_cmd; i++) kx_layer_mode(L.cmd[i], lut, k, spr_clip, L.win);
@@ -833,12 +832,6 @@ void updateDraw_v2()
         auto& c = myDrawInfo_v2->drawPalette[i];
         palsum += c.r + c.g + c.b;
       }
-      [[maybe_unused]] extern SDL_Color v2_display_palette[256];
-      extern bool v2_display_palette_valid;
-      extern uint8_t v2_vga[65536 * 4];
-      extern uint8_t v2_render_buf[V2_FB_MAX_W*240];
-      extern uint8_t v2_display_buf[];
-      extern uint16_t v2_vga_crtc, v2_vga_pan;
       uint32_t vsum = 0, rsum = 0, dsum = 0;
       for (int i = 0; i < 65536 * 4; i += 97) vsum += v2_vga[i];
       for (int i = 0; i < 320 * 240; i += 7) rsum += v2_render_buf[i];
@@ -850,7 +843,7 @@ void updateDraw_v2()
     }
   }
 
-  // the sub-pixel presentation (render_v2.h V2PresentLayers): the frame arrived as layers — they
+  // the sub-pixel presentation (v2_smooth.h V2PresentLayers): the frame arrived as layers — they
   // are composed on the GPU there, the overlay drawn over the picture inside (V2_UI_SHOT below
   // belongs to the flat path)
   if (v2_present_layers_cur) { v2_present_layers(*v2_present_layers_cur); return; }
@@ -1080,14 +1073,12 @@ void v2_presenter_iteration(void)
       // by the game thread at the frame boundary (v2_phase_post_flip3 / v2_blocking_loop_tick
       // → v2_only_clean_exit); this backs it up 120 frames later, for a game thread that
       // passes no frame boundary any more (a wait that never ends)
-      { extern int g_v2only_max_frames;
-        if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames + 120 && !need_quit) {
-            fprintf(stderr, "V2_ONLY: --max-frames=%d passed by 120 frames without a frame-boundary stop, exiting\n", g_v2only_max_frames);
-            need_quit = true;
-        } }
+      if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames + 120 && !need_quit) {
+          fprintf(stderr, "V2_ONLY: --max-frames=%d passed by 120 frames without a frame-boundary stop, exiting\n", g_v2only_max_frames);
+          need_quit = true;
+      }
       // V2_ONLY: orig window hidden, no event handler there → handle events here.
       // v2_input_poll_event = drop-in SDL_PollEvent wrapper for record/replay.
-      extern uint16_t input_keys, input_keys_v2;
       v2_pad_script_tick();        // debug: V2_UI_PAD_SCRIPT (a scripted virtual game controller)
       SDL_Event event;
       while (v2_input_poll_event(&event) > 0) {
@@ -1136,7 +1127,6 @@ void v2_presenter_iteration(void)
                   // KEYDOWN+KEYUP shorter than one 12352 interval (the
                   // default-window handler feeds it in render.cpp:794).
                   if (key_val && !event.key.repeat) {
-                      extern std::atomic<uint16_t> sdl_input_press_edges;
                       sdl_input_press_edges.fetch_or(key_val, std::memory_order_relaxed);
                   }
                   input_keys |= key_val; input_keys_v2 |= key_val;
@@ -1144,8 +1134,6 @@ void v2_presenter_iteration(void)
                   input_keys &= ~key_val; input_keys_v2 &= ~key_val;
               }
               if (spec_off) {
-                  extern std::atomic<uint8_t> sdl_spec_state[256];
-                  extern std::atomic<uint8_t> sdl_spec_press_latch[256];
                   // EXACT orig INT9 replication: KEYDOWN scancode → byte_316XX=1,
                   // KEYUP (release scancode) → byte_316XX=0, for ALL spec keys.
                   // Matches render.cpp behavior. Without clear on KEYUP, F10/X/Q
@@ -1196,7 +1184,6 @@ void v2_presenter_iteration(void)
                   }
                   if (ev[i].player > 0) { v2_coop_key(ev[i].player, ev[i].bits, ev[i].down, false); continue; }
                   if (ev[i].down) {
-                      extern std::atomic<uint16_t> sdl_input_press_edges;
                       sdl_input_press_edges.fetch_or(ev[i].bits, std::memory_order_relaxed);
                       input_keys |= ev[i].bits; input_keys_v2 |= ev[i].bits;
                   } else {
@@ -1223,7 +1210,6 @@ void v2_presenter_iteration(void)
       // (drops) or repeated (doubles, counted only when the game is flipping and nothing is
       // interpolated: one present per sub-frame is the contract of the 60 Hz lock)
       { static uint32_t seen = 0; static bool init = false;
-        extern uint32_t v2_smooth_subframe_seq(void); extern uint64_t v2_smooth_last_flip_ticks(void);
         const uint32_t seq = v2_smooth_subframe_seq();
         if (init) {
             const uint32_t d = seq - seen;
@@ -1243,7 +1229,7 @@ void v2_presenter_iteration(void)
       // Frame counter in the window title (updated every ~10 frames) — handy
       // when recording replays: the number matches the .inp frame column.
       {
-          // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+          // v2_dbg_pre_vm_iter: v2_vm.h
           static int last_shown = -1;
           int f = v2_dbg_pre_vm_iter;
           if (f - last_shown >= 10 || f < last_shown) {

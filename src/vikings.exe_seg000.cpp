@@ -5,6 +5,17 @@
  */
 
                 #include "vikings.exe.h"
+#include "sdl/render.h"
+#include "sdl/render_v2.h"
+#include "sdl/v2_ail.h"
+#include "sdl/v2_callcount.h"
+#include "sdl/v2_fn_test.h"
+#include "sdl/v2_input_recorder.h"
+#include "sdl/v2_main.h"
+#include "sdl/v2_orig.h"
+#include "sdl/v2_render_funcs.h"
+#include "sdl/v2_verify.h"
+#include "sdl/v2_vm.h"
  #include <unistd.h>
  #include <errno.h>
 #ifndef _WIN32
@@ -13,18 +24,14 @@
 #endif
 #ifdef __linux__
 #include <execinfo.h>
-// #61 native AIL bridge gate (v2_ail.cpp) - used by the sound-chain SDL
+#endif
+// #61 native AIL bridge gate (v2_ail_orig_enabled, sdl/v2_ail.h) - used by the sound-chain SDL
 // replacements below: when the bridge is on they step aside and the ORIGINAL
 // m2c chains run against the interpreted driver behind sub_1bec2.
-extern "C" int v2_ail_orig_enabled();
-#endif
 #include <thread>
 #include <mutex>
 #include <atomic>
 #include <map>
-extern int v2_dbg_pre_vm_iter;   // game-frame counter (v2_vm.cpp), C++ linkage — declared once at file scope (clang rejects block externs inside extern "C" functions)
-extern "C" void v2_cc_orig_hit(int); // M1 call-parity (#65)
-extern "C" int v2_fntest_running;    // unit-world marker (v2_ail.cpp)
 
 extern bool trace_instructions_to_stdout;
 extern bool trace_instructions;
@@ -33,16 +40,8 @@ static FILE* data_handle = 0;
 
   uint32_t myOffset;
 
-extern uint16_t input_keys;
-extern "C" void enter_trace_sub12352();
-extern "C" void v2_input_record_drain(void);  // #180: flush recorded key edges at game read-frame
-extern "C" void v2_input_tick_12352(void);    // seq channel: count read + record/inject at the head
-extern "C" void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step);
-// FN-TEST Mode A hooks (FN_TEST_ANALYSIS.md): entry captures {DS, regs}, each
-// RETN captures the golden DS and runs the v2 rewrite on a scratch copy.
-extern "C" void v2_fntest_pre(int id, const uint8_t* ds_base, uint16_t ax, uint16_t bx,
-                              uint16_t cx, uint16_t dx, uint16_t si, uint16_t di, uint16_t bp);
-extern "C" void v2_fntest_post(int id, const uint8_t* ds_base);
+// FN-TEST Mode A hooks (FN_TEST_ANALYSIS.md; v2_fntest_pre / v2_fntest_post, sdl/v2_fn_test.h): entry
+// captures {DS, regs}, each RETN captures the golden DS and runs the v2 rewrite on a scratch copy.
 
 // ============================================================================
 // FN-TEST synthetic-diff (SYNTHETIC_DIFF_ANALYSIS.md): isolated orig calls.
@@ -353,17 +352,9 @@ extern "C" void v2_fntest_reset_orig_dac(void) {
     for (int i = 0; i < 256; i++) setPalette((uint8_t)i, 0, 0, 0);
 }
 
-// A2 page snapshot hook (task #21) — defined in render.cpp, called at the
-// 3rd-sub-frame sub_16775 site in the main game loop below.
-extern "C" void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan);
-// Task #21 obj-trace ring (defined in v2_vm.cpp).
-extern "C" void v2_objtrace(const char* tag, int a, int b, int c, int d);
-extern "C" int v2_objtrace_di;
-
 // Direct-call isolator for the pal pair (see the fnptr note above): swap the
 // case image into the live DS window, call the wrapper like sub_1797b does,
 // copy the result back. No CALL_, no stack canaries.
-extern "C" int v2_fntest_isolated_active;   // full decl block is further below
 extern "C" void v2_fntest_orig_call_pal(int which, uint8_t* ds_image) {
     static uint8_t saved_ds[0x10010];
     const uint32_t ds_lin = v2_fntest_game_ds_linear();
@@ -401,9 +392,6 @@ extern "C" long v2_fntest_ret_mismatches(void) { return m2c::shadow_stack.m_fnte
 // io_regs[8]: [0]=ax [1]=bx [2]=cx [3]=dx [4]=si [5]=di [6]=bp — read as the
 // entry register state, overwritten with the exit state; [7] = CF on exit
 // (entry value ignored; flags start cleared like a fresh _STATE).
-extern "C" int  v2_fntest_isolated_active;   // defined in v2_fn_test.cpp
-extern "C" long v2_fntest_start_escapes;     // ditto; ++ in start: guard below
-extern "C" int  v2_fntest_watchdog_enable;   // ditto; =1 only in the selftest process
 
 // Watchdog: some orig-UB inputs make a runaway dispatch land on a VALID case
 // of foreign code that then spins forever (e.g. a vsync wait loop). SIGALRM +
@@ -414,14 +402,8 @@ extern "C" int  v2_fntest_watchdog_enable;   // ditto; =1 only in the selftest p
 #ifndef _WIN32
 #include <sys/time.h>
 #endif
-#ifdef _WIN32
-// (VI.4) POSIX shim: fn-test never RUNS on Windows (the fork isolator
-// refuses first), but this translation unit must compile. Plain setjmp is
-// enough for the dead path; the alarm plumbing becomes a no-op.
-typedef jmp_buf sigjmp_buf;
-#define sigsetjmp(b, save) setjmp(b)
-#define siglongjmp(b, v) longjmp(b, v)
-#endif
+// (VI.4) Windows: the POSIX signal-jump shim comes with sdl/v2_orig.h — fn-test never RUNS there (the fork
+// isolator refuses first), but this translation unit must compile.
 static sigjmp_buf v2_fntest_hang_jb;
 // One handler for hang (SIGALRM) and hard faults (SIGSEGV/SIGBUS — e.g. a
 // runaway recursive CALL_ chain overflowing the host C++ stack in <500ms,
@@ -430,7 +412,6 @@ static sigjmp_buf v2_fntest_hang_jb;
 // sigaltstack installed below.
 #ifndef _WIN32
 static void v2_fntest_fault(int sig) {
-    extern int v2_fntest_isolated_active;
     if (sig != SIGALRM && !v2_fntest_isolated_active) { signal(sig, SIG_DFL); return; }
     siglongjmp(v2_fntest_hang_jb, sig == SIGALRM ? 1 : 2);
 }
@@ -767,22 +748,6 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
     return sh->ok != 0;
 #endif  /* !_WIN32 */
 }
-extern "C" void v2_spec_ors_mirror_10350();
-// SDL spec-key state. Replaces orig int 9 ISR's writes to byte_31669..byte_3169F.
-// Game CMP/TEST sites for these bytes OR-in this state to mirror what ISR set.
-extern uint8_t sdl_spec_get(uint16_t off);
-extern uint8_t sdl_spec_state_get(uint16_t off);  // live atomic state read (race-tolerant for Y/N in dialog)
-extern bool need_quit;
-
-#include <SDL2/SDL.h>
-struct myDrawInfoS
-{
-  uint8_t drawBuffer[65536*4];
-  SDL_Color drawPalette[256];
-  uint32_t myOffset;
-  uint8_t myPixelOffset;
-};
-extern struct myDrawInfoS* myDrawInfo;
 
 // Selftest runs BEFORE game init: myDrawInfo is NULL there, and every orig
 // HUD/VGA renderer inline (drawPixel writers) dereferences it — the oracle
@@ -810,13 +775,6 @@ extern "C" uint8_t* v2_fntest_drawinfo_ptr(void) {
 extern "C" uint32_t v2_fntest_drawinfo_size(void) {
     return (uint32_t)sizeof(struct myDrawInfoS);
 }
-
-#include "sdl/render_v2.h"
-extern void v2_swap_render_buf();
-extern void v2_set_m2c_base(void* base);
-extern void v2_draw_tiles(uint16_t ds_val);
-extern void v2_draw_sprites(uint16_t ds_val);
-extern void v2_draw_ui(uint16_t ds_val);
 
 // INTEGRATION with seg003_implementation
 extern "C" {
@@ -2749,7 +2707,7 @@ cs=0x1a2;eip=0x000006; 	J(CALL(sub_12ab8,0));	// 38 call    sub_12AB8 ;~ 01A2:00
 	// Real DS only — shadow_ds is set later in v2_startup() (which runs from
 	// v2_run_animation_vm at line ~1937). Setting shadow here would be
 	// overwritten by v2_startup's ds_static.bin load.
-	{ extern bool g_debug_mode;
+	{
 	  if (g_debug_mode) {
 	    *(dw*)(raddr(ds, 0x202)) = 1;
 	    fprintf(stderr, "[main] real word_286E2=1 (debug cheats enabled)\n");
@@ -2776,7 +2734,7 @@ loc_1001e:
    // Stop v2 game thread BEFORE exit() — otherwise std::thread destructor calls
    // std::terminate (no join/detach). Causes "terminate called without an active
    // exception" on SDL_QUIT.
-   { extern void v2_game_thread_stop(); v2_game_thread_stop(); }
+   { v2_game_thread_stop(); }
    SDL_Delay(50); _exit(0);
  }
  // MON pixel monitor — commented (debug, 167 lines/run)
@@ -2790,7 +2748,7 @@ loc_1001e:
 	  }
 	}
 	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_FRAME_BEGIN, ds);
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(0); /* FRAME_BEGIN */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(0); /* FRAME_BEGIN */ }
 cs=0x1a2;eip=0x00001e; 	J(CALL(sub_12352,0));	// 48 call    sub_12352 ;~ 01A2:001E
 	// V2 input snapshot now taken INSIDE sub_12352 (right after OR ax, input_keys)
 cs=0x1a2;eip=0x000021; 	J(CALL(sub_12d72,0));	// 49 call    sub_12D72 ;~ 01A2:0021
@@ -2802,33 +2760,32 @@ cs=0x1a2;eip=0x000030; 	J(CALL(sub_12e79,0));	// 54 call    sub_12E79 ;~ 01A2:00
 cs=0x1a2;eip=0x000033; 	J(CALL(sub_10813,0));	// 55 call    sub_10813 ;~ 01A2:0033
 cs=0x1a2;eip=0x000036; 	J(CALL(sub_1673c,0));	// 56 call    sub_1673C ;~ 01A2:0036
 	// V2: barrier-synced phases — FRAME_BEGIN already signaled before sub_12352
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(1); /* PRE_VM_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(1); /* PRE_VM_END */ }
 	if (myDrawInfo_v2) { v2_signal_phase(V2_PHASE_PRE_VM, ds); }
 	// Reset orig trace before main VM (discard init sub_115d2 entries)
-	{ extern int orig_trace_len; orig_trace_len = 0; }
-	{ extern int orig_coll_trace_len; orig_coll_trace_len = 0; }  // #175
+	{ orig_trace_len = 0; }
+	{ orig_coll_trace_len = 0; }  // #175
 cs=0x1a2;eip=0x000039; 	J(CALL(sub_14207,0));	// 57 call    sub_14207 ;~ 01A2:0039
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(2); /* VM_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(2); /* VM_END */ }
 	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_VM, ds);
-	extern void v2_record_orig_post_vm_hash(int idx);
 cs=0x1a2;eip=0x00003c; 	J(CALL(sub_1386b,0));	// 58 call    sub_1386B ;~ 01A2:003C
 	if (myDrawInfo_v2) v2_record_orig_post_vm_hash(0);
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(17); /* MAIN_AFTER_1386B */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(17); /* MAIN_AFTER_1386B */ }
 cs=0x1a2;eip=0x00003f; 	J(CALL(sub_1625d,0));	// 59 call    sub_1625D ;~ 01A2:003F
 	if (myDrawInfo_v2) v2_record_orig_post_vm_hash(1);
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(18); /* MAIN_AFTER_1625D */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(18); /* MAIN_AFTER_1625D */ }
 cs=0x1a2;eip=0x000042; 	J(CALL(sub_15546,0));	// 60 call    sub_15546 ;~ 01A2:0042
 	if (myDrawInfo_v2) v2_record_orig_post_vm_hash(2);
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(19); /* MAIN_AFTER_15546 */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(19); /* MAIN_AFTER_15546 */ }
 cs=0x1a2;eip=0x000045; 	J(CALL(sub_13916,0));	// 61 call    sub_13916 ;~ 01A2:0045
 	if (myDrawInfo_v2) v2_record_orig_post_vm_hash(3);
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(20); /* MAIN_AFTER_13916 */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(20); /* MAIN_AFTER_13916 */ }
 loc_10048:
 	if (myDrawInfo_v2) { v2_set_m2c_base((void*)raddr(0,0)); }
 cs=0x1a2;eip=0x000048; 	J(CALL(sub_1064b,0));	// 64 call    sub_1064B ;~ 01A2:0048
 	if (myDrawInfo_v2) v2_record_orig_post_vm_hash(4);
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(21); /* MAIN_AFTER_1064B */ }
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(3); /* POST_VM_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(21); /* MAIN_AFTER_1064B */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(3); /* POST_VM_END */ }
 	if (myDrawInfo_v2) { v2_signal_phase(V2_PHASE_POST_VM, ds); v2_vm_verify_game_loop(ds); v2_vm_verify_tilemap(ds); v2_vm_verify_all_segments(ds); }
 cs=0x1a2;eip=0x00004b; 	J(CALL(sub_12fc6,0));	// 65 call    sub_12FC6 ;~ 01A2:004B
 	static bool seg003_initialized = false;
@@ -2851,7 +2808,7 @@ cs=0x1a2;eip=0x000067; 	J(CALLF(sub_1c8f1,0));	// 73 call    sub_1C8F1 ;~ 01A2:0
 
 cs=0x1a2;eip=0x00006c; 	J(CALLF(sub_1e0c7,0));	// 74 call    sub_1E0C7 ;~ 01A2:006C
 cs=0x1a2;eip=0x000071; 	J(CALL(sub_16775,0));	// 75 call    sub_16775 ;~ 01A2:0071
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(4); /* RENDER1_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(4); /* RENDER1_END */ }
 	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_RENDER1, ds); // AFTER pass 1 complete
 cs=0x1a2;eip=0x000074; 	J(CALL(sub_12e16,0));	// 76 call    sub_12E16 ;~ 01A2:0074
 cs=0x1a2;eip=0x000077; 	J(CALL(sub_15530,0));	// 77 call    sub_15530 ;~ 01A2:0077
@@ -2861,7 +2818,7 @@ cs=0x1a2;eip=0x00007d; 	J(CALL(sub_12fcb,0));	// 79 call    sub_12FCB ;~ 01A2:00
 cs=0x1a2;eip=0x000080; 	J(CALL(sub_12d2c,0));	// 80 call    sub_12D2C ;~ 01A2:0080
 cs=0x1a2;eip=0x000083; 	J(CALL(sub_10130,0));	// 81 call    sub_10130 ;~ 01A2:0083
 	sub_1de05_dirty_update_position(NULL);  // RECREATED: Call our implementation before original
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(5); /* POST_FLIP1_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(5); /* POST_FLIP1_END */ }
 	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_POST_FLIP1, ds); // AFTER post-flip 1 complete
 cs=0x1a2;eip=0x000086; 	v2_draw_tiles(ds); v2_draw_sprites(ds); v2_draw_ui(ds); J(CALLF(sub_1de05,0));	// 82 call    sub_1DE05 ;~ 01A2:0086
 	sub_1c8f1_door_rendering_with_state(_state);  // RECREATED: Call our implementation before original
@@ -2875,7 +2832,7 @@ cs=0x1a2;eip=0x00009c; 	J(CALLF(sub_1c8f1,0));	// 88 call    sub_1C8F1 ;~ 01A2:0
 
 cs=0x1a2;eip=0x0000a1; 	v2_draw_ui(ds); J(CALLF(sub_1e0c7,0));	// 89 call    sub_1E0C7 ;~ 01A2:00A1
 cs=0x1a2;eip=0x0000a6; 	J(CALL(sub_16775,0));	// 90 call    sub_16775 ;~ 01A2:00A6
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(6); /* RENDER2_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(6); /* RENDER2_END */ }
 	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_RENDER2, ds); // AFTER pass 2 complete
 cs=0x1a2;eip=0x0000a9; 	J(CALL(sub_10753,0));	// 91 call    sub_10753 ;~ 01A2:00A9
 cs=0x1a2;eip=0x0000ac; 	J(CALL(sub_13c0c,0));	// 92 call    sub_13C0C ;~ 01A2:00AC
@@ -2908,7 +2865,7 @@ cs=0x1a2;eip=0x0000b2; 	J(CALL(sub_11792,0));	// 94 call    sub_11792 ;~ 01A2:00
 	}
 cs=0x1a2;eip=0x0000b5; 	J(CALL(sub_101be,0));	// 95 call    sub_101BE ;~ 01A2:00B5
 cs=0x1a2;eip=0x0000b8; 	J(CALL(sub_10130,0));	// 96 call    sub_10130 ;~ 01A2:00B8
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(7); /* POST_FLIP2_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(7); /* POST_FLIP2_END */ }
 	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_POST_FLIP2, ds); // AFTER post-flip 2 complete
 sub_100bb:
 	// 103
@@ -2936,7 +2893,7 @@ cs=0x1a2;eip=0x0000d3; 	v2_draw_ui(ds); J(CALLF(sub_1e0c7,0));	// 110 call    su
 	// by return-eip 0x00D8 on the emulated stack — C lines placed here around
 	// the J(CALL(...)) run at dispatch-unwind time, not call time (measured).
 cs=0x1a2;eip=0x0000d8; 	J(CALL(sub_16775,0));	// 111 call    sub_16775 ;~ 01A2:00D8
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(8); /* RENDER3_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(8); /* RENDER3_END */ }
 	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_RENDER3, ds); // AFTER pass 3 complete
 	// №59 (M2): barrier — v2 mirrors the 0xDB/0xE1 pair (word_30C14=0 +
 	// sub_108c8) HERE, before sub_1086f, matching the orig call order.
@@ -2948,12 +2905,11 @@ cs=0x1a2;eip=0x0000e4; 	J(CALL(sub_10350,0));	// 114 call    sub_10350 ;~ 01A2:0
 	// Old single drain at eip 0xE5 ran ahead of orig viking switch wait loops
 	// → v2 reached final empty glyph buffer while orig was still showing text1)
 cs=0x1a2;eip=0x0000e7; 	J(CALL(sub_1086f,0));	// 115 call    sub_1086F ;~ 01A2:00E7
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(9); /* POST_FLIP3_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(9); /* POST_FLIP3_END */ }
 	{
 	  // CUR-FULL-WATCH: per-frame watch on ALL 12 slots of 0x3E4 (master) and
 	  // 0x3FC (mirror) in REAL DS. Plus shadow's same slots via v2_get_shadow_ds().
 	  // Reports any change in any slot, both real and shadow side.
-	  extern uint8_t* v2_vm_get_shadow_ds();
 	  uint8_t* shad = v2_vm_get_shadow_ds();
 	  static uint16_t prev_real_3e4[12] = {0xDEAD,0xDEAD,0xDEAD,0xDEAD,0xDEAD,0xDEAD,
 	                                       0xDEAD,0xDEAD,0xDEAD,0xDEAD,0xDEAD,0xDEAD};
@@ -3008,7 +2964,7 @@ loc_100f7:
 	// intro/recap/credits screens) would skip past, leaving real_ds[0x202]=0
 	// while v2_phase_frame_end re-applies shadow_ds[0x202]=1 unconditionally,
 	// causing POST_VM_HASH divergence on transition frames.
-	{ extern bool g_debug_mode; if (g_debug_mode) *(dw*)(raddr(ds, 0x202)) = 1; }
+	{ if (g_debug_mode) *(dw*)(raddr(ds, 0x202)) = 1; }
 cs=0x1a2;eip=0x0000f7; 	T(CMP(word_2aa8d, 0x25));	// 122 cmp     word_2AA8D, 25h ; '%' ;~ 01A2:00F7
 cs=0x1a2;eip=0x0000fc; 	J(JGE(loc_1012d));	// 123 jge     short loc_1012D ;~ 01A2:00FC
 cs=0x1a2;eip=0x0000fe; 	T(TEST(word_286e2, 0x0FFFF));	// 124 test    word_286E2, 0FFFFh ;~ 01A2:00FE
@@ -3063,7 +3019,7 @@ ret_1a2_135:
 	// 4376
  if (need_quit) {
    printf("quitting main thread\n");
-   { extern void v2_game_thread_stop(); v2_game_thread_stop(); }
+   { v2_game_thread_stop(); }
    SDL_Delay(50); _exit(0);
  }
  // ===================================================================
@@ -3096,7 +3052,7 @@ ret_1a2_135:
  // Game pacing stays ~60 FPS because sub_10130 is called at every
  // page-flip site, just as orig vsync waits enforced.
  // ===================================================================
- { extern std::atomic<int64_t> v2_dbg_sub10130_spins;
+ {
    if (word_3287c >= 1) v2_dbg_sub10130_spins++;
    else v2_dbg_sub10130_spins++; /* track every entry */ }
  // vsync pacing: orig spec = 16ms (1 frame @ 60Hz). Lowered to 4ms for default
@@ -3120,7 +3076,7 @@ ret_1a2_135:
 #endif
  if (word_3287c >= 1) { sub_1797b(0, _state); }   // DEC + palette dispatch (game thread)
 cs=0x1a2;eip=0x000135; 	J(JGE(sub_10130));	// 156 jge     short sub_10130 ;~ 01A2:0135
- { extern std::atomic<int64_t> v2_dbg_sub10130_exits; v2_dbg_sub10130_exits++; }
+ { v2_dbg_sub10130_exits++; }
  { v2_cc_orig_hit(0); } // M1 call-parity CC_10130 (#65) — at exit, see label note
 cs=0x1a2;eip=0x000137; 	J(RETN(0));	// 157 retn ;~ 01A2:0137
 sub_10138:
@@ -3141,7 +3097,6 @@ cs=0x1a2;eip=0x00014b; 	X(MOV(word_2aaa9, 0x25));	// 177 mov     word_2AAA9, 25h
 loc_10151:
 	// 4379
 	{ static int _ot = 0; if (++_ot <= 10) {
-		extern int v2_orig_post_vm_frame, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter;
 		fprintf(stderr, "ORIG-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d ax=%04X cur_lv=%04X next_lv=%04X 334=%04X\n",
 			_ot, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame, (uint16_t)ax,
 			*(uint16_t*)(raddr(ds, 0x25AD)), *(uint16_t*)(raddr(ds, 0x25C9)),
@@ -3441,7 +3396,6 @@ cs=0x1a2;eip=0x000356; 	J(JNZ(locret_103c9));	// 467 jnz     short locret_103C9 
 	    fprintf(stderr, "SUB10350-ENTER: byte_31690=%02X w2A66F=%04X w288AC=%04X b2AAAF=%02X\n",
 	        byte_31690, word_2a66f, word_288ac, byte_2aaaf); } }
 	{
-		extern void v2_log_write_ring(uint16_t,uint16_t,uint16_t,bool,const char*);
 		uint8_t _new = sdl_spec_get(0x91A4);
 		v2_log_write_ring(0x91A4, byte_31684, _new, false, "orig:sub_10350");
 		byte_31684 = _new;
@@ -4118,7 +4072,6 @@ cs=0x1a2;eip=0x0008cb; 	T(AND(ax, word_287e4));	// 1143 and     ax, word_287E4 ;
 cs=0x1a2;eip=0x0008cf; 	T(TEST(ax, 0x8000));	// 1144 test    ax, 8000h ;~ 01A2:08CF
 cs=0x1a2;eip=0x0008d2; 	J(JNZ(locret_1097e));	// 1145 jnz     locret_1097E ;~ 01A2:08D2
 	{
-		extern void v2_log_write_ring(uint16_t,uint16_t,uint16_t,bool,const char*);
 		uint8_t _new = sdl_spec_get(0x91A4);
 		v2_log_write_ring(0x91A4, byte_31684, _new, false, "orig:sub_108c8");
 		byte_31684 = _new;
@@ -4658,8 +4611,6 @@ cs=0x1a2;eip=0x001153; 	J(CALL(sub_117ad,0));	// 2320 call    sub_117AD ;~ 01A2:
 cs=0x1a2;eip=0x001156; 	J(CALL(sub_11204,0));	// 2321 call    sub_11204 ;~ 01A2:1156
 	// Save GS tiledata snapshot right after decompress for v2 comparison
 	{
-	  extern uint8_t v2_orig_gs_tiledata_snapshot[];
-	  extern bool v2_orig_gs_tiledata_snapshot_valid;
 	  uint16_t _gs = *(dw*)(raddr(ds,0x2E5D));
 	  if (_gs) {
 	    memcpy(v2_orig_gs_tiledata_snapshot, raddr(_gs, 0), 4096);
@@ -4684,8 +4635,6 @@ cs=0x1a2;eip=0x00117a; 	J(CALL(sub_17749,0));	// 2333 call    sub_17749 ;~ 01A2:
 cs=0x1a2;eip=0x00117d; 	J(CALL(sub_173c7,0));	// 2334 call    sub_173C7 ;~ 01A2:117D
 	// Save FS snapshot after sub_173c7 for v2 comparison
 	{
-	  extern uint8_t v2_orig_fs_after_173c7[];
-	  extern bool v2_orig_fs_after_173c7_valid;
 	  uint16_t _fs = *(dw*)(raddr(ds,0x2E69));
 	  if (_fs) {
 	    memcpy(v2_orig_fs_after_173c7, raddr(_fs, 0), 0x6000);
@@ -4697,7 +4646,7 @@ cs=0x1a2;eip=0x001183; 	J(CALL(sub_13ba5,0));	// 2336 call    sub_13BA5 ;~ 01A2:
 cs=0x1a2;eip=0x001186; 	J(CALL(sub_13a0e,0));	// 2337 call    sub_13A0E ;~ 01A2:1186
 cs=0x1a2;eip=0x001189; 	J(CALL(sub_115d2,0));	// 2338 call    sub_115D2 ;~ 01A2:1189
 	// Snapshot orig DS after sub_115d2 for v2 comparison
-	if (myDrawInfo_v2) { extern void v2_save_115d2_snapshot(uint8_t*); v2_save_115d2_snapshot((uint8_t*)raddr(ds,0)); }
+	if (myDrawInfo_v2) { v2_save_115d2_snapshot((uint8_t*)raddr(ds,0)); }
 cs=0x1a2;eip=0x00118c; 	J(CALL(sub_10f5d,0));	// 2339 call    sub_10F5D ;~ 01A2:118C
 // sleep(5);
 cs=0x1a2;eip=0x00118f; 	J(JMP(sub_12345));	// 2340 jmp     sub_12345 ;~ 01A2:118F
@@ -4791,8 +4740,6 @@ cs=0x1a2;eip=0x001240; 	J(CALL(sub_10982,0));	// 2443 call    sub_10982 ;~ 01A2:
 cs=0x1a2;eip=0x001243; 	X(MOV(word_2b345, di));	// 2444 mov     word_2B345, di ;~ 01A2:1243
 	// Snapshot FS ring+compressed after chunk 3 for deferred v2 comparison
 	{
-		extern uint8_t v2_orig_fs_after_chunk3[8192];
-		extern bool v2_orig_fs_after_chunk3_valid;
 		uint16_t fs_seg = *(dw*)(raddr(ds,0x2E69));
 		if (fs_seg) {
 			memcpy(v2_orig_fs_after_chunk3, raddr(fs_seg, 0), 8192); // ring[0..0xFFF] + comp[0x1000..0x1FFF]
@@ -5202,22 +5149,22 @@ cs=0x1a2;eip=0x0015d2; 	J(CALL(sub_12345,0));	// 2887 call    sub_12345 ;~ 01A2:
 ret_1a2_15d5:
 	// 4611
 cs=0x1a2;eip=0x0015d5; 	J(CALL(sub_14207,0));	// 2888 call    sub_14207 ;~ 01A2:15D5
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(10); /* T_SF1_VM_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(10); /* T_SF1_VM_END */ }
 cs=0x1a2;eip=0x0015d8; 	J(CALL(sub_1386b,0));	// 2889 call    sub_1386B ;~ 01A2:15D8
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(17); /* MAIN_AFTER_1386B (reused for sub_115d2 SF1) */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(17); /* MAIN_AFTER_1386B (reused for sub_115d2 SF1) */ }
 cs=0x1a2;eip=0x0015db; 	J(CALL(sub_1625d,0));	// 2890 call    sub_1625D ;~ 01A2:15DB
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(18); /* MAIN_AFTER_1625D (reused) */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(18); /* MAIN_AFTER_1625D (reused) */ }
 cs=0x1a2;eip=0x0015de; 	J(CALL(sub_15546,0));	// 2891 call    sub_15546 ;~ 01A2:15DE
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(19); /* MAIN_AFTER_15546 (reused) */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(19); /* MAIN_AFTER_15546 (reused) */ }
 cs=0x1a2;eip=0x0015e1; 	J(CALL(sub_13916,0));	// 2892 call    sub_13916 ;~ 01A2:15E1
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(20); /* MAIN_AFTER_13916 (reused) */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(20); /* MAIN_AFTER_13916 (reused) */ }
 cs=0x1a2;eip=0x0015e4; 	J(CALL(sub_1064b,0));	// 2893 call    sub_1064B ;~ 01A2:15E4
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(21); /* MAIN_AFTER_1064B (reused) */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(21); /* MAIN_AFTER_1064B (reused) */ }
 	sub_1dd9c_main_render_loop_with_state(_state);  // RECREATED: Call our implementation before original
 cs=0x1a2;eip=0x0015e7; 	J(CALL(sub_12fc6,0));	// 2894 call    sub_12FC6 ;~ 01A2:15E7
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(11); /* T_SF1_POSTVM_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(11); /* T_SF1_POSTVM_END */ }
 cs=0x1a2;eip=0x0015ea; 	J(CALL(sub_16775,0));	// 2895 call    sub_16775 ;~ 01A2:15EA
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(12); /* T_SF1_PF1_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(12); /* T_SF1_PF1_END */ }
 cs=0x1a2;eip=0x0015ed; 	J(CALL(sub_10130,0));	// 2896 call    sub_10130 ;~ 01A2:15ED
 cs=0x1a2;eip=0x0015f0; 	v2_draw_tiles(ds); v2_draw_sprites(ds); v2_draw_ui(ds); J(CALLF(sub_1de05,0));	// 2897 call    sub_1DE05 ;~ 01A2:15F0
 	sub_1de05_dirty_update_position(NULL);  // RECREATED: Call our implementation before original
@@ -5229,7 +5176,7 @@ cs=0x1a2;eip=0x001600; 	T(MOV(ax, 0x0FFFE));	// 2901 mov     ax, 0FFFEh ;~ 01A2:
 	v2_draw_flagged_tiles(ds);
 cs=0x1a2;eip=0x001603; 	J(CALLF(sub_1c8f1,0));	// 2902 call    sub_1C8F1 ;~ 01A2:1603
 cs=0x1a2;eip=0x001608; 	J(CALL(sub_16775,0));	// 2903 call    sub_16775 ;~ 01A2:1608
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(13); /* T_SF1_PF2_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(13); /* T_SF1_PF2_END */ }
 cs=0x1a2;eip=0x00160b; 	J(CALL(sub_15530,0));	// 2904 call    sub_15530 ;~ 01A2:160B
 cs=0x1a2;eip=0x00160e; 	J(CALL(sub_10704,0));	// 2905 call    sub_10704 ;~ 01A2:160E
 	sub_1dd9c_main_render_loop_with_state(_state);  // RECREATED: Call our implementation before original
@@ -5245,7 +5192,7 @@ cs=0x1a2;eip=0x001627; 	T(MOV(ax, 0x0FFFE));	// 2912 mov     ax, 0FFFEh ;~ 01A2:
 	v2_draw_flagged_tiles(ds);
 cs=0x1a2;eip=0x00162a; 	J(CALLF(sub_1c8f1,0));	// 2913 call    sub_1C8F1 ;~ 01A2:162A
 cs=0x1a2;eip=0x00162f; 	J(CALL(sub_16775,0));	// 2914 call    sub_16775 ;~ 01A2:162F
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(14); /* T_SF2_PF_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(14); /* T_SF2_PF_END */ }
 cs=0x1a2;eip=0x001632; 	J(CALL(sub_10753,0));	// 2915 call    sub_10753 ;~ 01A2:1632
 cs=0x1a2;eip=0x001635; 	J(CALL(sub_13c0c,0));	// 2916 call    sub_13C0C ;~ 01A2:1635
 cs=0x1a2;eip=0x001638; 	J(CALL(sub_12fd0,0));	// 2917 call    sub_12FD0 ;~ 01A2:1638
@@ -5262,7 +5209,7 @@ cs=0x1a2;eip=0x001651; 	T(MOV(ax, 0x0FFFE));	// 2924 mov     ax, 0FFFEh ;~ 01A2:
 	v2_draw_flagged_tiles(ds);
 cs=0x1a2;eip=0x001654; 	J(CALLF(sub_1c8f1,0));	// 2925 call    sub_1C8F1 ;~ 01A2:1654
 cs=0x1a2;eip=0x001659; 	J(CALL(sub_16775,0));	// 2926 call    sub_16775 ;~ 01A2:1659
-	{ extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(15); /* T_SF3_PF_END */ }
+	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(15); /* T_SF3_PF_END */ }
 cs=0x1a2;eip=0x00165c; 	J(CALL(sub_10130,0));	// 2927 call    sub_10130 ;~ 01A2:165C
 	sub_1dd9c_main_render_loop_with_state(_state);  // RECREATED: Call our implementation before original
 cs=0x1a2;eip=0x00165f; 	v2_draw_tiles(ds); v2_draw_sprites(ds); v2_draw_ui(ds); J(CALLF(sub_1de05,0));	// 2928 call    sub_1DE05 ;~ 01A2:165F
@@ -5276,7 +5223,7 @@ cs=0x1a2;eip=0x00166f; 	T(MOV(ax, 0x0FFFE));	// 2932 mov     ax, 0FFFEh ;~ 01A2:
 cs=0x1a2;eip=0x001672; 	J(CALLF(sub_1c8f1,0));	// 2933 call    sub_1C8F1 ;~ 01A2:1672
 //cs=0x1a2;eip=0x001677; 	J(JMP(sub_16775));	// 2934 jmp     sub_16775 ;~ 01A2:1677
  { auto _r = set_display_memory_addr(_state);
-   { extern void v2_record_orig_phase_snap(int); if (myDrawInfo_v2) v2_record_orig_phase_snap(16); /* T_SF4_END */ }
+   { if (myDrawInfo_v2) v2_record_orig_phase_snap(16); /* T_SF4_END */ }
    return _r; }
 sub_1167a:
 	// 2941
@@ -6716,8 +6663,6 @@ sub_12352:
 	// (decl is file-scope extern "C" — block-scope extern mangles, the trap)
 	v2_input_tick_12352();
 	{
-		extern std::atomic<uint16_t> sdl_input_press_edges;
-		extern uint16_t g_last_sub12352_new_keydowns;
 
 		uint16_t new_kd = sdl_input_press_edges.exchange(0, std::memory_order_relaxed);
 		g_last_sub12352_new_keydowns = new_kd;
@@ -6732,7 +6677,6 @@ sub_12352:
 			if (_l < 0) _l = getenv("V2_12352_LOG") ? 1 : 0;
 			if (_l) {
 				// v2_dbg_pre_vm_iter: file-scope extern (top of file)
-				extern long g_sub12352_seq;
 				fprintf(stderr, "12352#%ld[f%d] kd=%04X ik=%04X\n",
 					g_sub12352_seq, v2_dbg_pre_vm_iter, new_kd, (uint16_t)input_keys);
 			}
@@ -6753,15 +6697,13 @@ cs=0x1a2;eip=0x002363; 	T(OR(ax, word_30bbe));	// 4619 or      ax, word_30BBE ;~
 	// applies normal-mode (OR keys → ax) or intro-mode (any-key edge → 0xFFFF)
 	// effect. Same helper called from v2_phase_pre_vm in V2_ONLY mode.
 	{
-		extern uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t input);
 		ax = v2_input_intro_mask(ax, word_288ac, input_keys);
 		// (#81) tap delivery: a KEYDOWN drained by THIS call is part of this
 		// call's input even if its KEYUP already cleared word_30bbe/input_keys.
-		extern uint16_t g_last_sub12352_new_keydowns;
 		if (word_288ac != 0x8000) ax = (uint16_t)(ax | g_last_sub12352_new_keydowns);
 	}
 	// V2: snapshot input_keys at the EXACT moment orig reads it — before any race
-	if (myDrawInfo_v2) { extern uint16_t v2_input_snapshot; v2_input_snapshot = ax; }
+	if (myDrawInfo_v2) { v2_input_snapshot = ax; }
 cs=0x1a2;eip=0x002367; 	X(MOV(word_28896, ax));	// 4620 mov     word_28896, ax ;~ 01A2:2367
 cs=0x1a2;eip=0x00236a; 	T(MOV(ax, word_28896));	// 4621 mov     ax, word_28896 ;~ 01A2:236A
 cs=0x1a2;eip=0x00236d; 	T(XOR(ax, word_2889a));	// 4622 xor     ax, word_2889A ;~ 01A2:236D
@@ -8445,15 +8387,13 @@ cs=0x1a2;eip=0x003091; 	T(MOV(di, *(dw*)(raddr(es,bx))));	// 6437 mov     di, es
 cs=0x1a2;eip=0x003094; 	T(INC(bx));	// 6438 inc     bx ;~ 01A2:3094
 cs=0x1a2;eip=0x003095; 	T(AND(di, 0x0FF));	// 6439 and     di, 0FFh ;~ 01A2:3095
 cs=0x1a2;eip=0x003099; 	T(SHL(di, 1));	// 6440 shl     di, 1 ;~ 01A2:3099
-	{ extern int v2_orig_anim_cmd_count; v2_orig_anim_cmd_count++;
+	{ v2_orig_anim_cmd_count++;
 	  uint8_t v2_anim_cmd = (uint8_t)(di >> 1); uint16_t v2_anim_bx_before = bx;
 	  // Snapshot DS before anim cmd for comparison (full 64KB for out-of-range reads)
 	  static uint8_t anim_ds_before[0x10000];
 	  if (myDrawInfo_v2) memcpy(anim_ds_before, raddr(ds,0), 0x10000);
 cs=0x1a2;eip=0x00309b; 	J(CALL(__dispatch_call,*(dw*)(((db*)&off_30bc6)+di)));	// 6441 call    ds:off_30BC6[di] ;~ 01A2:309B
 	if (myDrawInfo_v2) {
-		extern void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_ptr,
-			uint16_t obj_idx, uint8_t cmd, uint16_t bx_before, uint16_t bx_after);
 		v2_vm_replay_anim_cmd(anim_ds_before, (uint8_t*)raddr(ds,0), (uint8_t*)raddr(es,0),
 			*(uint16_t*)(raddr(ds,0x42)), v2_anim_cmd, v2_anim_bx_before, bx);
 	}
@@ -10539,8 +10479,6 @@ cs=0x1a2;eip=0x004266; 	X(MOV(*(dw*)(raddr(ds,0x42)), si));	// 8804 mov     ds:4
 cs=0x1a2;eip=0x00426a; 	X(MOV(*(dw*)(raddr(ds,0x38E)), 0));	// 8805 mov     word ptr ds:38Eh, 0 ;~ 01A2:426A
 	// Pre-animation hash trace (opcode=0xFE marker)
 	if (myDrawInfo_v2) {
-		extern void v2_vm_replay_verify(uint8_t*, uint8_t*, uint8_t*, uint16_t, int, uint8_t, uint16_t, uint16_t, uint16_t, uint16_t);
-		extern uint16_t v2_vm_step_per_obj[128];
 		v2_vm_replay_verify(nullptr, (uint8_t*)raddr(ds,0), (uint8_t*)raddr(es,0),
 			si, v2_vm_step_per_obj[si/2], 0xFE, 0, 0, 0, 0);
 	}
@@ -10563,10 +10501,9 @@ cs=0x1a2;eip=0x00429e; 	X(MOV(*(dw*)(raddr(ds,si+0x132D)), ax));	// 8821 mov    
 loc_142a2:
 	// 5138
 cs=0x1a2;eip=0x0042a2; 	T(MOV(bx, *(dw*)(raddr(ds,si+0x132D))));	// 8824 mov     bx, [si+132Dh] ;~ 01A2:42A2
-	{ extern int g_v2_verify_step; g_v2_verify_step = 0; // reset per-object opcode counter
+	{ g_v2_verify_step = 0; // reset per-object opcode counter
 	// V2: Verify init state — compare es, bx, si (obj), ds:0x42, ds:0x38E
 	if (myDrawInfo_v2) {
-		extern void v2_vm_verify_init(uint16_t obj_idx, uint16_t orig_es, uint16_t orig_pc, uint16_t orig_obj42);
 		uint16_t v2_init_obj = *(uint16_t*)(raddr(ds, 0x42));
 		v2_vm_verify_init(v2_init_obj, es, bx, v2_init_obj);
 	}
@@ -10608,17 +10545,12 @@ cs=0x1a2;eip=0x0042ae; 	T(SHL(si, 1));	// 8830 shl     si, 1 ;~ 01A2:42AE
 	// orig sub_10130 spinning forever → game logic frozen.
 	static uint8_t v2_ds_before[0x10000];
 	if (myDrawInfo_v2) {
-		extern std::mutex v2_ds_modify_mutex;
 		std::lock_guard<std::mutex> _lk(v2_ds_modify_mutex);
 		memcpy(v2_ds_before, raddr(ds,0), 0x10000);
 	}
 cs=0x1a2;eip=0x0042b0; 	J(CALL(__dispatch_call,*(dw*)(((db*)&off_30cac)+si)));	// 8831 call    ds:off_30CAC[si] ;~ 01A2:42B0
 	// V2 replay verification: run v2 on BEFORE state, compare with AFTER (original's result)
 	if (myDrawInfo_v2) {
-		extern void v2_vm_replay_verify(uint8_t* ds_before, uint8_t* ds_after,
-			uint8_t* es_ptr, uint16_t obj_idx, int step,
-			uint8_t opcode, uint16_t pc_before, uint16_t acc_before,
-			uint16_t orig_pc_after, uint16_t orig_acc_after);
 		v2_vm_replay_verify(v2_ds_before, (uint8_t*)raddr(ds,0),
 			(uint8_t*)raddr(es,0),
 			*(uint16_t*)(raddr(ds,0x42)), g_v2_verify_step,
@@ -10641,8 +10573,6 @@ cs=0x1a2;eip=0x0042b8; 	T(MOV(si, *(dw*)(raddr(ds,0x42))));	// 8847 mov     si, 
 cs=0x1a2;eip=0x0042bc; 	X(MOV(*(dw*)(raddr(ds,si+0x132D)), bx));	// 8848 mov     [si+132Dh], bx ;~ 01A2:42BC
 	// Record yield (op=0x00) in orig trace — sub_142b7 bypasses normal trace point
 	if (myDrawInfo_v2) {
-		extern void v2_vm_replay_verify(uint8_t*, uint8_t*, uint8_t*, uint16_t, int, uint8_t, uint16_t, uint16_t, uint16_t, uint16_t);
-		extern int g_v2_verify_step;
 		v2_vm_replay_verify(nullptr, (uint8_t*)raddr(ds,0),
 			(uint8_t*)raddr(es,0), si, g_v2_verify_step, 0x00, bx-1, *(dw*)(raddr(ds,0x8A)), bx, *(dw*)(raddr(ds,0x8A)));
 		g_v2_verify_step++;
@@ -10703,7 +10633,6 @@ locret_1431b:
 cs=0x1a2;eip=0x00431b; 	J(RETN(0));	// 8930 retn ;~ 01A2:431B
 sub_1431c:
 	{ static int _oc = 0;
-	  extern int v2_orig_post_vm_frame, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter;
 	  if (++_oc <= 10) fprintf(stderr, "ORIG-op_0F[%d]: pre=%d post=%d rec=%d ds:42=%04X bx=%04X 334before=%04X\n",
 	    _oc, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame,
 	    *(dw*)(raddr(ds, 0x42)), bx, *(dw*)(raddr(ds, 0x334))); }
@@ -10714,8 +10643,6 @@ ret_1a2_4321:
 cs=0x1a2;eip=0x004321; 	T(MOV(si, *(dw*)(raddr(ds,0x42))));	// 8940 mov     si, ds:42h ;~ 01A2:4321
 	// Record op=0x0F in orig trace — sub_1431c bypasses normal trace point
 	if (myDrawInfo_v2) {
-		extern void v2_vm_replay_verify(uint8_t*, uint8_t*, uint8_t*, uint16_t, int, uint8_t, uint16_t, uint16_t, uint16_t, uint16_t);
-		extern int g_v2_verify_step;
 		v2_vm_replay_verify(nullptr, (uint8_t*)raddr(ds,0),
 			(uint8_t*)raddr(es,0), si, g_v2_verify_step, 0x0F, bx-1, *(dw*)(raddr(ds,0x8A)), bx, *(dw*)(raddr(ds,0x8A)));
 		g_v2_verify_step++;
@@ -10731,8 +10658,6 @@ cs=0x1a2;eip=0x00432b; 	J(CALL(sub_13c93,0));	// 8952 call    sub_13C93 ;~ 01A2:
 cs=0x1a2;eip=0x00432e; 	T(MOV(si, *(dw*)(raddr(ds,0x42))));	// 8953 mov     si, ds:42h ;~ 01A2:432E
 	// Record op=0x10 in orig trace — sub_14327 bypasses normal trace point via POP+RETN
 	if (myDrawInfo_v2) {
-		extern void v2_vm_replay_verify(uint8_t*, uint8_t*, uint8_t*, uint16_t, int, uint8_t, uint16_t, uint16_t, uint16_t, uint16_t);
-		extern int g_v2_verify_step;
 		v2_vm_replay_verify(nullptr, (uint8_t*)raddr(ds,0),
 			(uint8_t*)raddr(es,0), si, g_v2_verify_step, 0x10, bx-1, *(dw*)(raddr(ds,0x8A)), bx, *(dw*)(raddr(ds,0x8A)));
 		g_v2_verify_step++;
@@ -13540,8 +13465,6 @@ cs=0x1a2;eip=0x00558d; 	J(JZ(loc_15597));	// 12688 jz      short loc_15597 ;~ 01
 cs=0x1a2;eip=0x00558f; 	T(SHL(si, 1));	// 12689 shl     si, 1 ;~ 01A2:558F
 	// ORIG-COLL trace: per-opcode watch over multiple addresses (ds:0x34/0x36/0x14E4/0x150C/0x1764).
 	// Pushed to ring buffer; dumped on POSTVM-HASH DIVERGE.
-	extern int v2_orig_post_vm_frame;
-	extern void orig_coll_ring_push(int frame, uint16_t obj, uint16_t addr, uint8_t op, uint16_t pc, uint16_t pre, uint16_t post);
 	static const uint16_t orig_coll_watch_addrs[] = { 0x0034, 0x0036, 0x14E4, 0x150C, 0x1764, 0x14E5, 0x150D, 0x1765 };
 	static const int orig_coll_watch_count = (int)(sizeof(orig_coll_watch_addrs)/sizeof(orig_coll_watch_addrs[0]));
 	static uint16_t orig_coll_pre[8] = {0,0,0,0,0,0,0,0};
@@ -13568,7 +13491,7 @@ cs=0x1a2;eip=0x005591; 	J(CALL(__dispatch_call,*(dw*)(((db*)&off_30cac)+si)));	/
 	    }
 	    // #175: collision-VM trace coverage — record this orig collision opcode for
 	    // index-by-index compare against v2 (v2_vm_coll_trace_compare). pc_after=bx.
-	    { extern void v2_coll_trace_record_orig(uint16_t, uint8_t, uint16_t, uint16_t, uint8_t*);
+	    {
 	      v2_coll_trace_record_orig(orig_coll_obj, orig_coll_op, orig_coll_pc, (uint16_t)bx, (uint8_t*)raddr(ds,0)); }
 	    orig_coll_active = 0;
 	}
@@ -14468,7 +14391,7 @@ cs=0x1a2;eip=0x005bda; 	J(JMP(loc_15b09));	// 13717 jmp     loc_15B09 ;~ 01A2:5B
 loc_15bdd:
 	// 5592
 cs=0x1a2;eip=0x005bdd; 	T(MOV(si, *(dw*)(raddr(ds,di+0x150D))));	// 13721 mov     si, [di+150Dh] ;~ 01A2:5BDD
-	{ extern int v2_orig_post_vm_frame; static int _o36 = 0;
+	{ static int _o36 = 0;
 	  if (myDrawInfo_v2 && _o36 < 500 && si != *(dw*)(raddr(ds,0x36))) {
 	    _o36++;
 	    fprintf(stderr, "ORIG-WR-36-15BDD[f%d obj=%04X]: %04X->%04X | obj0: Y=%04X Y_prev=%04X Y_end=%04X Y_start=%04X | ds: 6C=%04X 6E=%04X 38E=%04X 390=%04X\n",
@@ -17194,7 +17117,6 @@ cs=0x1a2;eip=0x0077bd; 	T(TEST(*(dw*)(raddr(ds,0x304)), 0x0FFFF));	// 17333 test
 cs=0x1a2;eip=0x0077c3; 	J(JNZ(loc_17827));	// 17334 jnz     short loc_17827 ;~ 01A2:77C3
  // orig-side SFX audit hook: after the live mute test, before the slot scan.
  {
-   extern void v2_audit_log_sfx(uint8_t source, uint16_t seq, uint16_t obj);
    v2_audit_log_sfx(0 /* orig */, (uint16_t)ax, *(dw*)(raddr(ds, 0x42)));
  }
 cs=0x1a2;eip=0x0077c5; 	X(PUSH(si));	// 17335 push    si ;~ 01A2:77C5
@@ -17490,7 +17412,7 @@ cs=0x1a2;eip=0x007998; 	R(OUT(dx, al));	// 17612 out     dx, al          ; EGA: 
 	// render_callback (this function via m2c) and v2_render_callback so the
 	// orig+v2 async-DEC pair is atomic vs game thread snapshots.
 cs=0x1a2;eip=0x007999; 	X(DEC(word_3287c));	// 17619 dec     word_3287C ;~ 01A2:7999
-	{ extern std::atomic<int64_t> v2_dbg_word3287c_dec_calls; v2_dbg_word3287c_dec_calls++; }
+	{ v2_dbg_word3287c_dec_calls++; }
 cs=0x1a2;eip=0x00799d; 	T(MOV(bp, word_303de));	// 17620 mov     bp, word_303DE ;~ 01A2:799D
 	cs=seg_offset(seg000);
 	//cs=0x1a2;eip=0x0079a1 	J(CALL(__dispatch_call,*(dw*)(((db*)&off_17974)+bp)));	// 17621 call    cs:off_17974[bp] ;~ 01A2:79A1

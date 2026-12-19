@@ -12,11 +12,11 @@
 #include "v2_gamestate.h"
 #include "v2_ds_layout.h"
 #include "v2_coop.h"        // UX stage 8 step 2: the player badges of the HUD portraits
-extern int v2_dbg_pre_vm_iter;   // game-frame counter (v2_vm.cpp), C++ linkage — declared once at file scope (clang rejects block externs inside extern "C" functions)
-
-// Task #21 obj-trace ring (defined in v2_vm.cpp).
-extern "C" void v2_objtrace(const char* tag, int a, int b, int c, int d);
-extern "C" int v2_objtrace_di;
+#include "v2_render_funcs.h"
+#include "render.h"
+#include "v2_vm.h"
+#include "v2_smooth.h"
+#include "v2_verify.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.
 // v2 decodes chunks itself via v2_draw_viewport_chunk (writes to v2_render_buf
@@ -24,28 +24,28 @@ extern "C" int v2_objtrace_di;
 
 #ifdef V2_RENDER_FROM_SHADOW
 bool v2_vm_in_frame = false;
-bool v2_compose_at_flip = false;   // render_v2.h: the flip's page composition runs outside a frame too (blocking loops)
+bool v2_compose_at_flip = false;   // v2_render_funcs.h: the flip's page composition runs outside a frame too (blocking loops)
 #endif
 
 // Helper: get DS base pointer for v2 rendering.
 // With V2_RENDER_FROM_SHADOW: reads from v2 VM's shadow DS (independent from original).
 // Without: reads from real DS (same data as original VM).
-// UX stage 9: presenter overrides (see render_v2.h)
+// UX stage 9: presenter overrides (see v2_render_funcs.h)
 thread_local const uint8_t*  v2_tls_ds = nullptr;
 thread_local uint8_t*        v2_tls_out = nullptr;
 thread_local const uint8_t*  v2_tls_fs = nullptr;
 thread_local const uint32_t* v2_tls_par_acc = nullptr;
 thread_local bool            v2_tls_presenter = false;
-thread_local const uint16_t* v2_tls_tile_ovr = nullptr;        // render_v2.h: the snapshot's page tile words (presenter)
-thread_local bool            v2_tls_ui_cells_from_page = false; // render_v2.h: text cells are page commands
-thread_local bool            v2_tls_fg_from_page = false;       // render_v2.h: flagged tiles are page commands
-thread_local uint8_t*        v2_tls_cov = nullptr;              // render_v2.h: sub-pixel presentation — the coverage plane of the layer being composed
-thread_local int             v2_tls_kx_margin = 0;              // render_v2.h: sub-pixel presentation — pixels of margin the world passes paint right of / below the frame (a multiple of 8)
-thread_local int             v2_tls_kx_lead = 0;                // render_v2.h: presentation camera — pixels of margin left of / above the frame (a multiple of 8): the buffer's (0, 0) is the frame's (-lead, -lead)
-thread_local int             v2_tls_rows_max = 240;             // render_v2.h: the rows of the buffer the world passes may write (the frame's 240; the presenter's layers are taller)
-thread_local bool            v2_tls_par_separate = false;       // render_v2.h: the presenter composes the parallax layers itself — the tile pass leaves index 0 uncovered, the flagged-tile pass skips the priority pass
-thread_local const int*      v2_tls_par_view = nullptr;         // render_v2.h: the parallax pass's camera {x, y} in place of the DS viewport (the presentation camera)
-const uint16_t*              v2_tile_override = nullptr;        // render_v2.h: the composed page's tile words (game thread)
+thread_local const uint16_t* v2_tls_tile_ovr = nullptr;        // v2_render_funcs.h: the snapshot's page tile words (presenter)
+thread_local bool            v2_tls_ui_cells_from_page = false; // v2_render_funcs.h: text cells are page commands
+thread_local bool            v2_tls_fg_from_page = false;       // v2_render_funcs.h: flagged tiles are page commands
+thread_local uint8_t*        v2_tls_cov = nullptr;              // v2_render_funcs.h: sub-pixel presentation — the coverage plane of the layer being composed
+thread_local int             v2_tls_kx_margin = 0;              // v2_render_funcs.h: sub-pixel presentation — pixels of margin the world passes paint right of / below the frame (a multiple of 8)
+thread_local int             v2_tls_kx_lead = 0;                // v2_render_funcs.h: presentation camera — pixels of margin left of / above the frame (a multiple of 8): the buffer's (0, 0) is the frame's (-lead, -lead)
+thread_local int             v2_tls_rows_max = 240;             // v2_render_funcs.h: the rows of the buffer the world passes may write (the frame's 240; the presenter's layers are taller)
+thread_local bool            v2_tls_par_separate = false;       // v2_render_funcs.h: the presenter composes the parallax layers itself — the tile pass leaves index 0 uncovered, the flagged-tile pass skips the priority pass
+thread_local const int*      v2_tls_par_view = nullptr;         // v2_render_funcs.h: the parallax pass's camera {x, y} in place of the DS viewport (the presentation camera)
+const uint16_t*              v2_tile_override = nullptr;        // v2_render_funcs.h: the composed page's tile words (game thread)
 static void v2_vga_bg_readout(uint8_t* buf, int fbw, int x0, int y0, int rows, const uint8_t* bg, uint32_t crtc, uint8_t pan, bool par_on);   // below (the background VGA)
 static void v2_render_tile_masked(uint8_t* buf, const uint8_t* tgfx_base, const uint8_t* gs_base, uint16_t tile_entry, int screen_x, int screen_y);   // below (the masked tile engine; used by the display list's V2_CMD_FGTILE)
 bool v2_last_frame_tiles = false;   // the last v2_draw_tiles took the tile path (not a chunk screen)
@@ -59,7 +59,7 @@ static inline uint8_t* v2_get_ds_base(uint16_t ds_val) {
     return v2_m2c_base + ((uint32_t)ds_val << 4);
 }
 
-// V2 rendering state — definitions (declared extern in render_v2.h)
+// V2 rendering state — definitions (declared extern in v2_render_funcs.h)
 uint8_t* v2_m2c_base = nullptr;
 std::mutex v2_ds_modify_mutex;
 uint8_t  v2_render_buf[V2_FB_MAX_W*240];   // UX stage 9: up to 240 rows (224 on an LVX_TALL224 level); step 4: up to V2_FB_MAX_W columns, v2_fbw live
@@ -71,8 +71,7 @@ uint8_t  v2_hud_buf[320*64];
 // band when set. v2_clip_h is the per-frame sprite/pixel clip height of the
 // composition buffer: 176 (orig VGA split) or 200 on a full-screen scene.
 int v2_display_fullscreen = 0;
-extern "C" int v2_scene_fullscreen(void);   // v2_vm.cpp: LVX_FULLSCREEN of ds:0x25AD
-thread_local int v2_clip_h = 176;   // per thread: the presenter's passes set their own (render_v2.h: the sub-pixel layers set it between their passes)
+thread_local int v2_clip_h = 176;   // per thread: the presenter's passes set their own (v2_render_funcs.h: the sub-pixel layers set it between their passes)
 // UX stage 9, step 4: the frame width this thread renders (= the row stride of
 // buf and the horizontal clip). The game thread sets it in v2_draw_tiles — 320
 // for a chunk screen, v2_view_w for a tile level; the presenter's passes take
@@ -81,7 +80,6 @@ thread_local int v2_fbw = 320;
 int v2_display_w = 320;
 static inline int v2_fb_cols() { return v2_fbw / 8 + 3; }   // tile columns per row: 43 at 320 (the orig sub_16ded count)
 static thread_local int v2_tile_rows = 25; // tile rows the passes paint: 25 (200-line page) or 29 (224 view)
-extern "C" uint32_t v2_fntest_game_ds_linear(void);
 
 // Static intro/menu chunk pixels backup. Orig keeps static chunk pixels in VGA
 // across frames, dirty-rect (sub_1de05) erases sprite trails by redrawing tiles
@@ -136,7 +134,7 @@ static inline void v2_vga_w(uint32_t addr, uint32_t plane, uint8_t val) {
     }
     v2_vga[lin] = val;
     v2_vga_cov[lin] = 1;
-    if (v2_vga_bg_writer) v2_vga_bg[lin] = val;   // the background VGA (render_v2.h): tiles and picture chunks only
+    if (v2_vga_bg_writer) v2_vga_bg[lin] = val;   // the background VGA (v2_render_funcs.h): tiles and picture chunks only
 }
 // non-static entry for writers living in other TUs (v2_vm.cpp glyph mirror)
 void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val) {
@@ -254,7 +252,7 @@ void v2_vga_sprite8(const uint8_t* src72, uint16_t di, int pan, int hflip,
 // VGA span of n bytes is one contiguous 4n linear range — memcpy/memmove-able
 // unless it wraps the 64K address space (then fall back to the per-byte loop).
 void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes) {
-    // the background VGA (render_v2.h): the same span, the same REP MOVSB semantics as below
+    // the background VGA (v2_render_funcs.h): the same span, the same REP MOVSB semantics as below
     {
         const uint32_t de = (uint32_t)dst + nbytes, se = (uint32_t)src + nbytes;
         const bool fo = dst > src && (uint32_t)dst < se;
@@ -271,7 +269,7 @@ void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes) {
         if (_t >= 0 && (uint32_t)_t >= dst && (uint32_t)_t < (uint32_t)dst + nbytes) {
             static int _n = 0;
             if (_n < 40) { _n++;
-                // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+                // v2_dbg_pre_vm_iter: v2_vm.h
                 fprintf(stderr, "SPAN-TRAP f%d dst=%04X src=%04X n=%u srcval@t=%02X cov=%d ra=%p\n",
                         v2_dbg_pre_vm_iter, dst, src, nbytes,
                         v2_vga[(uint32_t)(uint16_t)(src + ((uint32_t)_t - dst)) * 4u],
@@ -304,7 +302,7 @@ void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes) {
 }
 // Zero-fill span (orig REP STOSB class: op13 wipe) — covered.
 void v2_vga_fill_span(uint16_t dst, uint32_t nbytes, uint8_t val) {
-    for (uint32_t i = 0; i < nbytes; i++) memset(v2_vga_bg + (uint32_t)(uint16_t)(dst + i) * 4u, val, 4);   // the background VGA (render_v2.h): the same fill
+    for (uint32_t i = 0; i < nbytes; i++) memset(v2_vga_bg + (uint32_t)(uint16_t)(dst + i) * 4u, val, 4);   // the background VGA (v2_render_funcs.h): the same fill
     uint32_t end = (uint32_t)dst + nbytes;
     if (end > 0x10000u) { uint32_t n1 = 0x10000u - dst;
         memset(v2_vga + (uint32_t)dst * 4u, val, (size_t)n1 * 4u);
@@ -321,7 +319,6 @@ uint8_t  v2_vga_pan  = 0;
 // Extract the visible 320×176 window from the shadow VGA exactly like the
 // real CRTC unfold (v2_fetch_orig_page): rows from v2_vga_crtc, pitch 0x56,
 // linear = (crtc + y*0x56)*4 + pan.
-extern uint8_t* v2_vm_get_shadow_ds();   // v2_vm.cpp (C++ linkage; declared here at file scope for the C-linkage reader below)
 extern "C" int v2_vga_fetch_page(uint8_t* out, uint32_t count) {
     // debug: V2_VGA_PIXTRAP=<x>,<y>,<frame> — at every flip of that game frame, arm V2_VGAW_TRAP
     // with the shadow-VGA byte of screen pixel (x, y) of the page shown now (the writers of the
@@ -329,7 +326,7 @@ extern "C" int v2_vga_fetch_page(uint8_t* out, uint32_t count) {
     {
         static int on = -1, px = 0, py = 0, pf = -1, pg = -1;   // <x>,<y>,<frame>[,<page hex>]: only the flips showing that page arm it
         if (on < 0) { const char* e = getenv("V2_VGA_PIXTRAP"); on = 0; if (e && sscanf(e, "%d,%d,%d,%x", &px, &py, &pf, &pg) >= 3) on = 1; }
-        const uint8_t* sh = v2_vm_get_shadow_ds();   // file-scope declaration above (this function has C linkage)
+        const uint8_t* sh = v2_vm_get_shadow_ds();
         if (on == 1 && v2_dbg_pre_vm_iter == pf && (pg < 0 || (sh && *(const uint16_t*)(sh + 0x92F9) == (uint16_t)pg))) {
             const uint32_t lin = (v2_vga_crtc + (uint32_t)py * 0x56u) * 4u + v2_vga_pan + (uint32_t)px;
             g_vgaw_trap = (long)(lin >> 2);
@@ -400,11 +397,8 @@ void v2_chunk_bg_update_from_render() {
 // (V2-PAL-DIVERGE idx 0x71). Values are 6-bit VGA (0..0x3F), <<2 at publish.
 uint8_t v2_dac_shadow[768] = {};
 
-extern "C" void v2_publish_dac_palette(void);  // defined below (#87)
-// the orig side's draw info (render.cpp), by its leading member only — the V2_VGA_DUMP
-// forensics below writes its VGA memory next to the shadow VGA (same layout)
-struct v2_real_drawinfo_fwd { uint8_t drawBuffer[65536 * 4]; };
-extern struct v2_real_drawinfo_fwd* myDrawInfo;
+// the orig side's draw info (render.h myDrawInfo): the V2_VGA_DUMP forensics below writes its VGA
+// memory next to the shadow VGA (same layout)
 static void v2_dbg_role_bases(const uint8_t* sh, uint16_t rb[3]);   // below v2_effective_camera
 
 void v2_swap_render_buf() {
@@ -418,7 +412,7 @@ void v2_swap_render_buf() {
         static int on = -1; static long n = 0;
         if (on < 0) { const char* e = getenv("V2_DSHASH"); on = e ? ((*e == '2') ? 2 : 1) : 0; }
         if (on >= 1) {
-            extern uint8_t* v2_vm_get_shadow_ds(); const uint8_t* sh = v2_vm_get_shadow_ds();
+            const uint8_t* sh = v2_vm_get_shadow_ds();
             uint32_t h = 2166136261u;
             if (sh && on == 1) for (uint32_t i = 0; i < 0x10000u; i++) { h ^= sh[i]; h *= 16777619u; }
             // V2_DSHASH=2: the hash leaves out what legitimately differs between the test build
@@ -432,7 +426,6 @@ void v2_swap_render_buf() {
             // the whole BIOS checksum word 86D0..86D1 (the skip set names its low byte only; the
             // high byte differs between the two builds' host memories as well).
             if (sh && on == 2) {
-                extern bool v2_ds_verify_skip(uint32_t i);
                 // V2_DSHASH_MASK=a-b,c-d (hex) adds ranges to leave out without a rebuild.
                 static uint8_t* mask = nullptr;
                 if (!mask) {
@@ -499,8 +492,6 @@ void v2_swap_render_buf() {
 #else
         v2_display_fullscreen = 0;   // verification build presents the shadow-VGA window only
         v2_display_w = 320;          // the shadow-VGA window is the 320-px raster
-        extern int v2_vga_fetch_page(uint8_t* out, uint32_t count);
-        extern uint8_t v2_vga[65536 * 4];
         if (!v2_vga_fetch_page(v2_display_buf, 320 * 176))
             memcpy(v2_display_buf, v2_render_buf, 320 * 240);
         // debug: V2_LINCMP=1 — test mode: the linear composition buffer (what the game build
@@ -510,7 +501,7 @@ void v2_swap_render_buf() {
             static int on = -1; static long flips = 0, bad = 0, badpx = 0; static int lastf = -1;
             if (on < 0) { on = getenv("V2_LINCMP") ? 1 : 0;
                           if (on) atexit([]() { fprintf(stderr, "V2-LINCMP-SUMMARY flips=%ld differing=%ld px=%ld\n", flips, bad, badpx); }); }
-            extern uint8_t* v2_vm_get_shadow_ds(); const uint8_t* sh = v2_vm_get_shadow_ds();
+            const uint8_t* sh = v2_vm_get_shadow_ds();
             // a chunk screen (byte_2AAAF & 0x42) is presented from this page by the game build too
             // (2026-09-11) — its linear buffer is not what the user sees: not compared
             const bool chunk_screen = sh && (sh[DS_LEVEL_FLAGS] & 0x42) != 0;
@@ -547,8 +538,7 @@ void v2_swap_render_buf() {
                                if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
             }
             if (dump == 1 && v2_dbg_pre_vm_iter >= from && v2_dbg_pre_vm_iter <= to && n < 2000) {
-                extern uint32_t v2_vga_crtc; extern uint8_t v2_vga_pan;
-                extern uint8_t* v2_vm_get_shadow_ds(); const uint8_t* sh = v2_vm_get_shadow_ds();
+                const uint8_t* sh = v2_vm_get_shadow_ds();
                 char path[560]; snprintf(path, sizeof path, "%s/vga_%04d_f%d.bin", dir, n, v2_dbg_pre_vm_iter);
                 FILE* f = fopen(path, "wb");
                 if (f) { fwrite(v2_vga, 1, sizeof(v2_vga), f); fclose(f); }
@@ -569,7 +559,6 @@ void v2_swap_render_buf() {
                               const uint16_t rowbase = *(const uint16_t*)(sh + (uint16_t)((r0 + rr) * 2 - LUT_ROW_BASE));
                               for (int cc = 0; cc < cw && p < 600; cc++) {
                                   const uint32_t off = (uint32_t)(rowbase + c0 + cc) * 2u;
-                                  extern uint8_t v2_vm_shadow_fs[];
                                   const uint16_t w = off + 1 < 0x10000u ? *(const uint16_t*)(v2_vm_shadow_fs + off) : 0xFFFF;
                                   p += snprintf(cells + p, sizeof(cells) - p, " %04X", w);
                               } } } }
@@ -579,12 +568,10 @@ void v2_swap_render_buf() {
                 n++;
             }
         }
-        extern uint8_t v2_display_hud_buf[];
         for (int y = 0; y < 64; y++)
             memcpy(v2_display_hud_buf + y * 320, v2_vga + (uint32_t)(y * 0x56) * 4u, 320);
 #endif
     }
-    extern uint8_t* v2_vm_get_shadow_ds();
     uint8_t* shad = v2_vm_get_shadow_ds();
     if (shad) {
         // Publish the shadow DAC (task #22) — the exact VGA DAC state as
@@ -613,7 +600,7 @@ void v2_swap_render_buf() {
             { static int fo[4] = {-2, -1, -1, -1}; static int nfo = 0;
               if (fo[0] == -2) { fo[0] = -1; const char* e = getenv("V2_FLIP_OBJ");
                   while (e && *e && nfo < 4) { fo[nfo++] = (int)strtol(e, 0, 0); const char* c = strchr(e, ','); e = c ? c + 1 : nullptr; } }
-              if (nfo > 0) { extern uint8_t* v2_vm_get_shadow_ds(); const uint8_t* sh = v2_vm_get_shadow_ds();
+              if (nfo > 0) { const uint8_t* sh = v2_vm_get_shadow_ds();
                   if (sh) {
                       // hash = FNV-1a of the whole shadow DS at this flip (the two builds' timelines compared flip by flip)
                       uint32_t hsh = 2166136261u; for (uint32_t i = 0; i < 0x10000u; i++) { hsh ^= sh[i]; hsh *= 16777619u; }
@@ -653,7 +640,6 @@ void v2_swap_render_buf() {
                 // the presenter's canvas: the map rows of the display buffer, then the HUD band
                 // (rows 176..239) from the published HUD buffer — through the shadow DAC just
                 // published (6-bit, << 2 like v2_publish_dac_palette)
-                extern uint8_t v2_display_hud_buf[];
                 const int W = v2_display_w > 0 ? v2_display_w : 320;
                 const int map_rows = v2_display_fullscreen ? v2_display_fullscreen : 176;
                 fprintf(f, "P6\n%d 240\n255\n", W);
@@ -675,7 +661,6 @@ void v2_swap_render_buf() {
               FILE* f2 = fopen(p2, "wb");
               if (f2) {
                   fprintf(f2, "P6\n320 240\n255\n");
-                  extern uint8_t v2_display_hud_buf[];
                   for (int y = 0; y < 240; y++) for (int x = 0; x < 320; x++) {
                       uint8_t idx = 0;
                       if (y < 176) idx = v2_render_buf[y * v2_fbw + x];
@@ -703,8 +688,6 @@ void v2_swap_render_buf() {
 // lets the 60 fps presenter show each phase, like the real screen (and
 // like the m2c orig window, whose setPalette writes land immediately).
 extern "C" void v2_publish_dac_palette(void) {
-    extern SDL_Color v2_display_palette[256];
-    extern bool v2_display_palette_valid;
     // V2_LADDER_TRACE: log each publish with the 0x77 window byte — proves
     // the per-tick publish carries BOTH intra-frame phases to the presenter.
     { static int _lp = -1;
@@ -780,7 +763,7 @@ static V2Camera v2_effective_camera(const uint8_t* ds_base) {
     c.tile_shift_y = (int)(c.y_eff >> 3) - (int)(y_disp >> 3);
     return c;
 }
-// render_v2.h (the sub-pixel presentation, v2_smooth.cpp): the shake fold alone — x_eff minus
+// v2_render_funcs.h (for the sub-pixel presentation, v2_smooth.cpp): the shake fold alone — x_eff minus
 // the viewport per axis, the whole pixels v2_draw_list subtracts beyond the viewport
 void v2_camera_shake(const uint8_t* ds, int* dx, int* dy) {
     const V2Camera c = v2_effective_camera(ds);
@@ -820,7 +803,7 @@ static void v2_draw_parallax_pass(const V2StateViewC& st, uint8_t* buf, uint16_t
     if (!wpx || !hpx) return;
     const uint32_t acc_x = v2_tls_par_acc ? v2_tls_par_acc[0] : P.acc_x;   // UX stage 9: interpolated
     const uint32_t acc_y = v2_tls_par_acc ? v2_tls_par_acc[1] : P.acc_y;
-    // the camera the layer follows: the DS viewport, or the presenter's own (render_v2.h v2_tls_par_view — the presentation camera)
+    // the camera the layer follows: the DS viewport, or the presenter's own (v2_render_funcs.h v2_tls_par_view — the presentation camera)
     const uint16_t view_x = v2_tls_par_view ? (uint16_t)v2_tls_par_view[0] : st.viewport_x();
     const uint16_t view_y = v2_tls_par_view ? (uint16_t)v2_tls_par_view[1] : st.viewport_y();
     int px = (P.fx & 0x8000) ? (int)(acc_x / 1792u)
@@ -842,12 +825,12 @@ static void v2_draw_parallax_pass(const V2StateViewC& st, uint8_t* buf, uint16_t
             const int tx = (cell & 0x4000) ? (7 - (mx & 7)) : (mx & 7);
             const int tyy = (cell & 0x8000) ? (7 - ty) : ty;
             const uint8_t v = P.tiles[idx * 64 + tyy * 8 + tx];
-            if (v) { out[sx] = (uint8_t)(((cell >> 10) & 7) * 16 + v); if (v2_tls_cov) v2_tls_cov[sy * v2_fbw + sx] = 1; }   // (the coverage: the priority layer of the sub-pixel presentation, render_v2.h)
+            if (v) { out[sx] = (uint8_t)(((cell >> 10) & 7) * 16 + v); if (v2_tls_cov) v2_tls_cov[sy * v2_fbw + sx] = 1; }   // (the coverage: the priority layer of the sub-pixel presentation, v2_smooth.h)
         }
     }
 }
 static void v2_draw_parallax(const V2StateViewC& st, uint8_t* buf) { v2_draw_parallax_pass(st, buf, 0); }
-// render_v2.h (the presentation camera): one parallax pass alone into the thread's out buffer —
+// v2_render_funcs.h (for the presentation camera): one parallax pass alone into the thread's out buffer —
 // prio 0 = the layer under the tiles, 1 = its priority-1 cells over the sprites
 void v2_draw_parallax_layer(uint16_t ds_val, int prio) {
     if (!myDrawInfo_v2 || !v2_m2c_base) return;
@@ -878,7 +861,7 @@ void v2_draw_tiles(uint16_t ds_val) {
         const int rows = v2_view_rows();                 // 176 / 200 (scene) / 224 (LVX_TALL224)
         v2_clip_h = (rows == 200) ? 187 : rows;
         v2_tile_rows = (rows == 224) ? 29 : 25;          // 29 x 8 = 232 px covers 224 + the sub-tile offset
-        // Sub-pixel presentation (render_v2.h V2PresentLayers): the world layers carry margins
+        // Sub-pixel presentation (v2_smooth.h V2PresentLayers): the world layers carry margins
         // beyond the frame — v2_tls_kx_margin pixels right / below (the layer is shown shifted by
         // the camera's fraction; with the presentation camera by its whole distance from the
         // logical one too) and v2_tls_kx_lead pixels left / above. The columns come with the
@@ -1020,7 +1003,7 @@ void v2_draw_tiles(uint16_t ds_val) {
             int screen_x = col_vis * 8 - pix_off_x;
             int screen_y = row_vis * 8 - pix_off_y;
 
-            // The page lists (render_v2.h): the composed page's own word for this cell — the
+            // The page lists (v2_render_funcs.h): the composed page's own word for this cell — the
             // tile the page still shows (an animation frame behind the map), or black (wiped
             // by sub_16880 and not painted since).
             {
@@ -1107,7 +1090,7 @@ void v2_draw_tiles(uint16_t ds_val) {
             }
         }
     }
-    // The background VGA (render_v2.h): columns 0..319 come from the VGA bytes the CRTC
+    // The background VGA (v2_render_funcs.h): columns 0..319 come from the VGA bytes the CRTC
     // window reads — the page's ring, its fill state, its first-flip gaps, the stale memory
     // beyond the port's half wipe — over the map-based pass above (which stays for the wing
     // of a wide frame beyond the window).
@@ -1242,14 +1225,14 @@ void v2_draw_single_tile(uint16_t ds_val, uint16_t fs_offset, int abs_row, int a
 static inline void v2_put_pixel(uint8_t* buf, int sx, int sy, uint8_t color) {
     if (sx >= 0 && sx < v2_fbw && sy >= 0 && sy < v2_clip_h) {  // v2_clip_h rows (176, 187 on a full-screen scene, 224); v2_fbw columns
         buf[sy * v2_fbw + sx] = color;
-        if (v2_tls_cov) v2_tls_cov[sy * v2_fbw + sx] = 1;   // sub-pixel presentation: the layer's coverage (render_v2.h)
+        if (v2_tls_cov) v2_tls_cov[sy * v2_fbw + sx] = 1;   // sub-pixel presentation: the layer's coverage (v2_render_funcs.h)
     }
 }
 
 static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj = -1);
 
 // ----------------------------------------------------------------------------
-// The display list (render_v2.h V2DrawList): every object the sprite layers of the
+// The display list (v2_render_funcs.h V2DrawList): every object the sprite layers of the
 // sub-frame draw is recorded here in draw order — the early layer resets the list, the
 // late layer appends. The presenter composes from this list (v2_draw_list), so what it
 // shows is what the passes drew, not a re-derivation of their decisions.
@@ -1273,7 +1256,7 @@ void v2_late_list_add(uint16_t slot) { if (g_late_valid && g_late_n < 128) g_lat
 //   type 4 (sub_1d3b2, jpt_1d514): 16x16, 8 strips/section, 2 rows/strip, 4 bytes/row
 // Sprite data: sprite_off is the 1-based offset of the first data byte, the mask byte sits
 // at offset-1; each strip = 1 mask byte + 8 data bytes, 4 plane sections in a row.
-// dead / ox / oy (page lists): the command's dead-cell mask (render_v2.h V2DrawCmd::dead) and
+// dead / ox / oy (page lists): the command's dead-cell mask (v2_render_funcs.h V2DrawCmd::dead) and
 // the pixel offset of its top-left corner inside its cell — a pixel whose cell the page has
 // restored since the draw is not painted. The mask follows the sprite (cells relative to its
 // own top-left), so the presenter's shifted positions keep the same holes.
@@ -1470,7 +1453,6 @@ void v2_draw_sprites_late(uint16_t ds_val) { v2_draw_sprites_impl(ds_val, 1); }
 // (the same one v2_draw_ui uses), the dead-cell test as for a sprite.
 static void v2_raster_glyph(uint8_t* buf, const uint8_t* ds_base, uint16_t glyph_index, int sx0, int sy0,
                             const uint64_t* dead, int ox, int oy, const uint8_t* rec_data) {
-    extern const uint8_t* v2_glyph_bytes(const uint8_t*, uint16_t);
     const uint8_t* glyph = rec_data ? rec_data : v2_glyph_bytes(ds_base, glyph_index);   // the record's own bytes, else the live page
     auto put = [&](int lx, int ly, uint8_t v) {
         const int cc = (ox + lx) >> 3, cr = (oy + ly) >> 3;
@@ -1540,7 +1522,7 @@ void v2_draw_list(const V2DrawList& L, const int16_t* pos_x, const int16_t* pos_
 }
 
 // ----------------------------------------------------------------------------
-// The page lists (render_v2.h): the sprites each of the three VGA pages holds, as the
+// The page lists (v2_render_funcs.h): the sprites each of the three VGA pages holds, as the
 // pass mirrors put them there and took them away. Page role values 0 / 0x34 / 0x68.
 // ----------------------------------------------------------------------------
 static V2DrawList g_page_list[3];
@@ -1564,7 +1546,6 @@ static inline uint16_t v2_cmd_data_len(const V2DrawCmd& c) {
 }
 static const uint8_t* v2_cmd_live_data(const V2DrawCmd& c) {
     if (c.type == V2_CMD_GLYPH) {
-        extern const uint8_t* v2_glyph_bytes(const uint8_t*, uint16_t);
         return v2_glyph_bytes(v2_get_ds_base(0), c.off);
     }
     if (!c.seg) return nullptr;
@@ -1590,7 +1571,7 @@ static bool v2_drawlist_reserve(V2DrawList& L, uint16_t page, uint32_t len) {
 static uint32_t g_cell_epoch[3][32768];
 static uint32_t g_epoch = 1;
 static bool v2_ple_trace_on(void);   // below (V2_PL_ERASE_TRACE)
-// The pages' tile words (render_v2.h): per cell the word last painted there; 0xFFFF = the
+// The pages' tile words (v2_render_funcs.h): per cell the word last painted there; 0xFFFF = the
 // map's word (never painted since the fill), 0xFFFE = black (wiped, unpainted).
 static uint16_t g_page_tile[3][32768];
 static bool g_page_tile_init = false;
@@ -1623,7 +1604,7 @@ void v2_page_lists_black(void) {
     for (int p = 0; p < 3; p++) { g_page_list[p].n = 0; for (int i = 0; i < 32768; i++) g_page_tile[p][i] = 0xFFFE; }
     if (v2_ple_trace_on()) fprintf(stderr, "V2-PLE f%d 16880 black (all pages)\n", v2_dbg_pre_vm_iter);
 }
-// The state image (render_v2.h; v2_vm.cpp v2_state_blocks, 2026-10-08): the three pages' tile
+// The state image (v2_render_funcs.h; v2_vm.cpp v2_state_blocks, 2026-10-08): the three pages' tile
 // words travel with the background VGA plane, so a restored world shows the pages as they were;
 // the records (the sprites' images kept on the pages) are not in the image — a restore drops
 // them: the restored pages hold the tiles the words say, and nothing of the old world's sprites
@@ -1636,7 +1617,7 @@ void v2_page_lists_drop_records(void) {
     for (int p = 0; p < 3; p++) { g_page_list[p].n = 0; g_page_list[p].arena_used = 0; }
     if (v2_ple_trace_on()) fprintf(stderr, "V2-PLE f%d restore: the records dropped (all pages)\n", v2_dbg_pre_vm_iter);
 }
-// The records themselves (render_v2.h; the state image's "PGLS" block): u32 the erase-order
+// The records themselves (v2_render_funcs.h; the state image's "PGLS" block): u32 the erase-order
 // counter, then per page u32 n, u32 arena_used, n records as they lie in memory, the used
 // arena — what each page holds in sprites (the cells' erase epochs the records are judged
 // against travel as the fixed "PGCE" block, v2_page_cell_epochs),
@@ -1698,8 +1679,8 @@ static inline void v2_cmd_extent(const V2DrawCmd& c, int& w, int& h) {
     else if (c.type == 1 || c.type == V2_CMD_GLYPH || c.type == V2_CMD_FGTILE) { w = 8; h = 8; }
     else { w = 16; h = 16; }
 }
-void v2_cmd_extent_of(const V2DrawCmd& c, int* w, int* h) { v2_cmd_extent(c, *w, *h); }   // render_v2.h
-// Sub-pixel presentation (render_v2.h V2PresentLayers): command i of a list rasterised alone, at
+void v2_cmd_extent_of(const V2DrawCmd& c, int* w, int* h) { v2_cmd_extent(c, *w, *h); }   // v2_render_funcs.h
+// Sub-pixel presentation (v2_smooth.h V2PresentLayers): command i of a list rasterised alone, at
 // (0, 0) of a w x h bitmap (its extent) with a coverage plane — the same raster v2_draw_list
 // runs for it (the record's own bytes, its dead cells relative to its own anchor, the handler's
 // clip masks), minus the frame clip: the presenter clips the bitmap at the k x target. The TLS
@@ -1726,7 +1707,7 @@ void v2_raster_cmd_bitmap(const V2DrawCmd& c, const uint8_t* arena, uint8_t* px,
     }
     v2_tls_out = save_out; v2_tls_cov = save_cov; v2_fbw = save_w; v2_clip_h = save_clip;
 }
-// The background VGA (render_v2.h): the pixel plane of the shadow VGA that only the
+// The background VGA (v2_render_funcs.h): the pixel plane of the shadow VGA that only the
 // background writers reach — v2_vga_w mirrors a write here while v2_vga_bg_writer is set,
 // v2_vga_copy_span / v2_vga_fill_span mirror their spans always.
 uint8_t v2_vga_bg[65536 * 4];
@@ -1753,7 +1734,7 @@ void v2_crtc_for_camera(const uint8_t* s, uint32_t* crtc, uint8_t* pan) {
 // crtc + y*0x56 + ((pan + x) >> 2), plane (pan + x) & 3 (v2_vga_fetch_page's addressing, with
 // the 64K wrap of the address counter). par_on: index 0 stays transparent (the parallax layer
 // beneath), as in the tile pass.
-void v2_vga_readout(uint8_t* buf, int fbw, int rows, const uint8_t* plane, uint32_t crtc, uint8_t pan, bool par_on) {   // render_v2.h: the presenter's page of a chunk screen (the snapshot's whole shadow VGA)
+void v2_vga_readout(uint8_t* buf, int fbw, int rows, const uint8_t* plane, uint32_t crtc, uint8_t pan, bool par_on) {   // v2_render_funcs.h: the presenter's page of a chunk screen (the snapshot's whole shadow VGA)
     v2_vga_bg_readout(buf, fbw, 0, 0, rows, plane, crtc, pan, par_on);
 }
 static void v2_vga_bg_readout(uint8_t* buf, int fbw, int x0, int y0, int rows, const uint8_t* bg, uint32_t crtc, uint8_t pan, bool par_on) {
@@ -1763,7 +1744,7 @@ static void v2_vga_bg_readout(uint8_t* buf, int fbw, int x0, int y0, int rows, c
     // So the readout lands on columns 0..319 of the frame; the wing beyond comes from the map
     // pass. (2026-09-12: placing it at (fbw - 320) / 2 shifted the whole tile layer of a 384-px
     // frame 32 px right of the sprites — the STRT level in 16:10.) x0 / y0: where the frame's
-    // (0, 0) lies in the buffer (the presenter's layer margins, render_v2.h v2_tls_kx_lead).
+    // (0, 0) lies in the buffer (the presenter's layer margins, v2_render_funcs.h v2_tls_kx_lead).
     for (int y = 0; y < rows; y++) {
         uint8_t* out = buf + (size_t)(y0 + y) * fbw + x0;
         uint8_t* cov = v2_tls_cov ? v2_tls_cov + (size_t)(y0 + y) * fbw + x0 : nullptr;
@@ -1796,7 +1777,7 @@ void v2_page_list_fgtile(uint16_t page, int16_t x, int16_t y, uint16_t tile_word
 // cells die, and whatever the source page shows there — its tile words, its commands' pixels
 // in those cells — is painted onto the destination: a copy of each source command with pixels
 // in the span, its keep mask = the span's cells where the source still showed it.
-// the batch of one pass's span copies (render_v2.h): pages, the kill epoch, the spans
+// the batch of one pass's span copies (v2_render_funcs.h): pages, the kill epoch, the spans
 static struct { uint16_t dst, src; int di, si; uint32_t epoch; const char* tag; int nspans; bool on;
                 struct { uint32_t w0; int n, col, row; } span[1100]; } g_copy;
 void v2_page_cells_copy_begin(uint16_t dst, uint16_t src, const char* tag) {
@@ -1896,7 +1877,7 @@ void v2_page_cells_copy_end(void) {
         v2_pl_hist(g_copy.dst, D);
     }
 }
-// debug (render_v2.h): V2_PAGELIST_TRACE=<hex slot>
+// debug (v2_render_funcs.h): V2_PAGELIST_TRACE=<hex slot>
 static int g_pl_trace_slot = -2;
 bool v2_pl_trace_on(int slot) {
     if (g_pl_trace_slot == -2) { const char* e = getenv("V2_PAGELIST_TRACE"); g_pl_trace_slot = e ? (int)strtol(e, nullptr, 16) : -1; }
@@ -1918,7 +1899,7 @@ static void v2_page_list_bake(uint16_t page, const uint8_t* s) {
     // 16:10, a garbled double viking in 16:9). Outside the window a record's cell stays alive
     // only while the record is its slot's newest — the object as it stands; a static sprite
     // drawn once keeps its cells, a moving one leaves nothing behind.
-    // 2026-10-07: on a wide level the erase passes scan the view's columns (render_v2.h
+    // 2026-10-07: on a wide level the erase passes scan the view's columns (v2_vm.h
     // v2_erase_cols), so the window here is theirs — the wing rule is left for the cells
     // beyond the view, where an object removed is not seen either way.
     const int win_c0 = (int)(int16_t)v2gs(s).scroll_col(), win_r0 = (int)(int16_t)v2gs(s).scroll_row();
@@ -2142,7 +2123,7 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
     v2_compose_at_flip = true;
     v2_page_tile_init();
-    v2_tile_override = g_page_tile[v2_page_idx(page)];   // the page's own tile words (render_v2.h)
+    v2_tile_override = g_page_tile[v2_page_idx(page)];   // the page's own tile words (v2_render_funcs.h)
     if (v2_ple_trace_on()) {   // debug V2_PL_ERASE_TRACE: the flip in the writers' order — page, camera, window origin, level
         const uint8_t* s = v2_get_ds_base(ds_val);
         fprintf(stderr, "V2-PLE f%d 16775 flip page=%02X pages=%02X/%02X/%02X cam=(%d,%d) win=(%d,%d) lvl=%04X flags=%02X n=%d\n", v2_dbg_pre_vm_iter, page,
@@ -2177,7 +2158,6 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     }
     if (g_pl_cell_trace >= 0) {   // debug V2_PL_CELL_TRACE: the composed page's word for the cell and the map's
         const uint8_t* fsb = v2_tls_fs ? v2_tls_fs : nullptr;
-        extern uint8_t v2_vm_shadow_fs[];
         if (!fsb) fsb = v2_vm_shadow_fs;
         fprintf(stderr, "V2-PLC f%d compose page=%02X word=%04X map=%04X\n", v2_dbg_pre_vm_iter, page,
                 g_page_tile[v2_page_idx(page)][g_pl_cell_trace], *(const uint16_t*)(fsb + g_pl_cell_trace * 2));
@@ -2210,12 +2190,12 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     v2_draw_ui(ds_val);                       // the CJK overlay only (v2_tls_ui_cells_from_page)
 #endif
     v2_drawlist_copy(v2_frame_draws, L);      // the flip's list for the presenter (records + arena)
-    v2_strip_record(v2_get_ds_base(ds_val));  // ... and the strip sprites past the engine's window (render_v2.h V2StripList)
+    v2_strip_record(v2_get_ds_base(ds_val));  // ... and the strip sprites past the engine's window (v2_render_funcs.h V2StripList)
     v2_tls_ui_cells_from_page = false;
     v2_compose_at_flip = false;
 }
 
-// The strip sprites (render_v2.h V2StripList): at the flip, every active sprite within 64 px of
+// The strip sprites (v2_render_funcs.h V2StripList): at the flip, every active sprite within 64 px of
 // the engine's window — the early pass's enumeration (v2_draw_sprites_impl: bit 15 set, bits
 // 13-14 clear, a type with a renderer, a bank; type 2 with strips), in its order (0xFE down to
 // 0) — recorded whole: no clip, every cell kept, a copy of its strip bytes (the banks may be
@@ -2224,7 +2204,6 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
 // sub-frame's late set when the sub_1dd9c mirror reported one (the layer order over the
 // priority tiles), else early.
 V2StripList v2_frame_strip;
-extern int v2_view_h_cur;   // v2_vm.cpp: the engine's window height the handlers' bottom edge uses (0xB0, 224 on an LVX_TALL224 level)
 void v2_strip_record(const uint8_t* ds) {
     v2_frame_strip.n = 0; v2_frame_strip.used = 0;
     if (!ds) return;
@@ -2524,7 +2503,7 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
     // under the flagged tiles (see v2_draw_parallax_pass); only a tile
     // frame has drawn the layer's lower pass this tick
     if ((v2_last_frame_tiles || v2_tls_presenter) && !v2_tls_par_separate) v2_draw_parallax_pass(st, buf, 0x2000);   // (the presenter's own layer under the presentation camera when separate)
-    if (v2_tls_fg_from_page) return;   // the flagged tiles are the page's V2_CMD_FGTILE commands (render_v2.h)
+    if (v2_tls_fg_from_page) return;   // the flagged tiles are the page's V2_CMD_FGTILE commands (v2_render_funcs.h)
 
 #ifdef V2_RENDER_FROM_SHADOW
     uint8_t* fs_base = v2_resolve_segment(fs_seg);
@@ -2568,7 +2547,7 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
             uint16_t col_scrolled = (uint16_t)(cv + scroll_y + extra_tile_x);
             uint16_t tile_map_off = (uint16_t)((row_base + col_scrolled) * 2u);
             uint16_t tile_entry = *(uint16_t*)(fs_base + tile_map_off);
-            // The page lists (render_v2.h): the composed page's own word for the cell
+            // The page lists (v2_render_funcs.h): the composed page's own word for the cell
             {
                 const uint16_t* ovr = v2_tls_presenter ? v2_tls_tile_ovr : v2_tile_override;
                 // The page holds 43 columns of cells from the camera's scroll column and 25 rows
@@ -2642,7 +2621,7 @@ void v2_draw_ui(uint16_t ds_val) {
             }
         }
         if (nz != _last_nz) {
-            // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+            // v2_dbg_pre_vm_iter: v2_vm.h
             fprintf(stderr, "V2-UI-COUNT[f%d render=%d lvl=%04X]: nz_cells=%d rows: ",
                 v2_dbg_pre_vm_iter, _frame, st.level(), nz);
             for (int r = 0; r < 22; r++)
@@ -2666,7 +2645,7 @@ void v2_draw_ui(uint16_t ds_val) {
         }
     }
 
-    // the page lists (render_v2.h): on a tile level the cells are the page's glyph commands
+    // the page lists (v2_render_funcs.h): on a tile level the cells are the page's glyph commands
     // (drawn by the composition in their place); this pass then paints only the CJK overlay
     for (int pos = 0; pos < 0x370 && !v2_tls_ui_cells_from_page; pos++) {
         uint8_t ch = ui_list[pos];
@@ -2681,7 +2660,6 @@ void v2_draw_ui(uint16_t ds_val) {
 
         // Glyph data at ds:0x687D + glyph_index * 72
         // Original: si = 0x687E + glyph_index*72, reads mask at [si-1]
-        extern const uint8_t* v2_glyph_bytes(const uint8_t*, uint16_t);
         const uint8_t* glyph = v2_glyph_bytes(ds_base, glyph_index);   // UX6: the language page for its codes
 
         for (int plane = 0; plane < 4; plane++) {
@@ -2746,7 +2724,6 @@ void v2_draw_ui(uint16_t ds_val) {
             for (int pos = 0; pos < 0x370; pos++) { if (ui_list[pos]) { nz++; sig = sig * 31 + ui_list[pos] + pos; } }
             for (auto& it : v2_text_items) if (it.on) { for (const char* c = it.utf8; *c; c++) sig = sig * 31 + (uint8_t)*c; sig = sig * 31 + it.col + it.row; }   // the CJK items too
             if (nz && sig != last_sig) {
-                extern uint8_t v2_dac_shadow[768];
                 char fn[512]; snprintf(fn, sizeof fn, "%s/uibox_%d.ppm", dir, shots++);
                 if (FILE* f = fopen(fn, "wb")) {
                     fprintf(f, "P6\n%d 200\n255\n", v2_fbw);
@@ -2880,8 +2857,7 @@ void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait
     // (every canonical viking spawn runs with a live HUD). The spawn tail
     // still calls the HUD painters, smearing portraits/icons into the
     // split-screen band. Dead branch on canonical data.
-    { extern uint8_t* v2_vm_get_shadow_ds();
-      uint8_t* _sh = v2_vm_get_shadow_ds();
+    { uint8_t* _sh = v2_vm_get_shadow_ds();
       if (_sh && !(_sh[0x25CF] & 1)) return; }
 
 #ifdef V2_RENDER_FROM_SHADOW
@@ -2921,8 +2897,7 @@ void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
     // (every canonical viking spawn runs with a live HUD). The spawn tail
     // still calls the HUD painters, smearing portraits/icons into the
     // split-screen band. Dead branch on canonical data.
-    { extern uint8_t* v2_vm_get_shadow_ds();
-      uint8_t* _sh = v2_vm_get_shadow_ds();
+    { uint8_t* _sh = v2_vm_get_shadow_ds();
       if (_sh && !(_sh[0x25CF] & 1)) return; }
 
 #ifdef V2_RENDER_FROM_SHADOW
@@ -2981,8 +2956,7 @@ void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
 void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di) {
     // #113 interludes: same HUD-off gate as the portrait/item/healthbar
     // painters (dead branch on canonical data — see the note there).
-    { extern uint8_t* v2_vm_get_shadow_ds();
-      uint8_t* _sh = v2_vm_get_shadow_ds();
+    { uint8_t* _sh = v2_vm_get_shadow_ds();
       if (_sh && !(_sh[0x25CF] & 1)) return; }
 
 #ifdef V2_RENDER_FROM_SHADOW
@@ -3051,8 +3025,7 @@ void v2_draw_hud_healthbar(uint16_t ds_val, uint16_t health_ax, uint16_t viking_
     // (every canonical viking spawn runs with a live HUD). The spawn tail
     // still calls the HUD painters, smearing portraits/icons into the
     // split-screen band. Dead branch on canonical data.
-    { extern uint8_t* v2_vm_get_shadow_ds();
-      uint8_t* _sh = v2_vm_get_shadow_ds();
+    { uint8_t* _sh = v2_vm_get_shadow_ds();
       if (_sh && !(_sh[0x25CF] & 1)) return; }
 
 #ifdef V2_RENDER_FROM_SHADOW

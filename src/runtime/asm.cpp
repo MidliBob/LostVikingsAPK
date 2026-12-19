@@ -1,29 +1,28 @@
 #include "asm.h"
-extern "C" void headless_golden_dump(void);   // direction V: end-state snapshot at clean exits (all builds; v2_gamestate.cpp)
+#include "../sdl/headless/headless_main.h"
+#include "../sdl/play.h"
+#include "../sdl/render.h"
+#include "../sdl/render_v2.h"
+#include "../sdl/v2_fn_test.h"
+#include "../sdl/v2_gamestate.h"
+#include "../sdl/v2_input_recorder.h"
+#include "../sdl/v2_keymap.h"
+#include "../sdl/v2_midi.h"
+#include "../sdl/v2_native_opl.h"
+#include "../sdl/v2_orig.h"
+#include "../sdl/v2_verify.h"
+#include "../sdl/v2_vm.h"
 
 #include <exception>
 #include <string>
 #include <csignal>
-
-extern "C" int v2_fntest_isolated_active;   // v2_fn_test.cpp; see fntest_trap_or_exit
 
 #include <sys/time.h>
 
 #include <cassert>
 #include <ctime>
 
-extern void render_init(void *);
-extern void render_init_v2(void *);
-extern void sound_init();
-#ifdef HEADLESS
-extern void headless_init(int argc, char* argv[]);
-extern int  headless_check_exit(void);
-#endif
-
 bool from_callf=false;
-
-// v2 DosMemAlloc replay: record each allocation result + MCB header bytes
-extern void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr);
 
 // (orig-write trap defined inside namespace m2c below — placeholder removed)
 
@@ -31,12 +30,9 @@ extern db& byte_128a8;   // _data.cpp global ref (#47 IRQ-defer model)
 // (#60 branch) direct setter for the cs-side INT21-busy flag: the 128D1
 // critical-error ISR tests it BEFORE any INT fires, so the IRQ-defer hook
 // alone cannot reach the 28EB skip arm.
-extern "C" void v2_fntest_set_128a8(int v);
 extern "C" void v2_fntest_set_128a8(int v) { ::byte_128a8 = (db)v; }
 
 // (#58) clean-quit shutdown chain for the INT21/4C model (see the 0x4c case)
-extern void v2_game_thread_stop();
-extern bool need_quit;
 #ifdef FT_COV_BUILD
 extern "C" void __gcov_dump(void);
 #endif
@@ -230,13 +226,8 @@ static int v2_pit_lohi = 0;
 // gives variable elapsed counts per loop, so BOTH sub_179a8 retry edges
 // (79F5 JL) are live on hardware. Off by default: the calibrated unit
 // expectations (12ef8 idle thresholds) ride on the constant step.
-extern "C" int v2_fntest_pit_jitter;
 extern "C" { int v2_fntest_pit_jitter = 0; }
 static int v2_pit_jitter_phase = 0;
-// (#61) native AIL channel hooks — see src/sdl/v2_native_opl.cpp
-extern "C" int  v2_nopl_enabled(void);
-extern "C" void v2_nopl_out(uint16_t port, uint8_t val);
-extern "C" void v2_nopl_set_pit_divisor(uint32_t divisor);
 static int v2_pit_mode_pending = 0;      // 0x34/0x36 written to 0x43 → next two 0x40 bytes = divisor
 static uint32_t v2_pit_divisor_lo = 0;
 static int v2_pit_divisor_phase = 0;
@@ -630,15 +621,10 @@ int init(struct _STATE* _state, struct _STATE* _render_state)
 // SIGINT/SIGTERM: m2c game thread loops forever in C++ goto chain — has no
 // need_quit check. SDL render thread sets need_quit on SDL_QUIT but game
 // thread ignores it, so process never exits on Ctrl-C. Force exit.
-extern "C" int v2_fntest_selftest_env(void);  // v2_fn_test.cpp (FNSELFTEST env)
-extern "C" void v2_midi_shutdown(void);       // v2_midi.cpp: UX stage 11, V2_MIDI_DUMP is written before the _exit below
 
 static void asm_sigint_handler(int sig) {
     fprintf(stderr, "\nSignal %d received — exiting\n", sig);
     // Final reports: dump before _exit() bypasses atexit().
-    extern void v2_audit_dump_final();
-    extern void v2_dump_opcode_coverage();
-    extern void v2_dump_psnap_summary();
     v2_audit_dump_final();
     v2_dump_opcode_coverage();
     v2_dump_psnap_summary();
@@ -674,11 +660,6 @@ static void v2_terminate_handler() {
 // 0xFFFFh; JZ skip — so any non-zero value enables.
 bool g_debug_mode = false;
 
-#ifndef HEADLESS
-extern void v2_keymap_load(const char* path);
-extern "C" void v2_input_recorder_init(const char*, const char*, int);
-#endif
-
 int main(int argc, char *argv[]) {
     std::set_terminate(v2_terminate_handler);
     signal(SIGINT, asm_sigint_handler);
@@ -703,7 +684,6 @@ int main(int argc, char *argv[]) {
     // watchpoint on that byte from process start (catches level-load writers;
     // samples drain in the per-frame v2_hw_wp_drain calls).
     if (const char* _wp = getenv("V2_WP_LIN")) {
-        extern void v2_hw_wp_arm(uint8_t* ptr, const char* label);
         v2_hw_wp_arm((uint8_t*)&m2c::m + strtoul(_wp, nullptr, 0), "V2_WP_LIN");
     }
 

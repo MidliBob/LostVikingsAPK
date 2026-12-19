@@ -32,10 +32,6 @@
 #include <algorithm>
 #include <SDL2/SDL.h>
 #include "render_v2.h"
-// shadow VGA (v2_render_funcs.cpp), C++ linkage — declared once at file scope:
-// a block-scope extern inside an extern "C" function takes C linkage (clang
-// rejects the mismatch, gcc lets it pass)
-extern uint8_t v2_vga[65536 * 4];
 #include "v2_ui.h"
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_sc55.h"         // UX stage 11: the SC-55 option (v2_ui_service)
@@ -50,24 +46,54 @@ extern uint8_t v2_vga[65536 * 4];
 #include "v2_coop.h"        // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_net.h"         // UX stage 8 step 3: the per-frame hash of the lockstep
 #include <vector>
-extern "C" long g_sub12352_seq;                              // v2_input_recorder.cpp: the lockstep's read coordinate
-extern "C" void v2_input_recorder_net(int local_player, int synced);   // v2_input_recorder.cpp
 bool v2_input_main_read = false;    // UX stage 8 tails: set around the frame's pre_vm input read (v2_coop.h)
 #include "v2_vm_gen.h"      // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
-
-// Access to emulated memory
-extern "C" int  v2_ail_native_on();
-extern "C" int  v2_fntest_running;    // unit-world marker (v2_ail.cpp)
-extern "C" int  v2_gs_roundtrip_check(const uint8_t*, const char*);   // v2_gamestate.cpp (phase D)
-extern "C" void v2_gs_dump_text(const uint8_t*, const char*);         // named-field state snapshot
 #include "v2_hash_hot.h"   // (IV) -O2 island for the replay-verify hash kernels
-extern int v2_dbg_pre_vm_iter;   // game-frame counter (v2_vm.cpp), C++ linkage — declared once at file scope (clang rejects block externs inside extern "C" functions)
-extern uint32_t v2_world_gen;    // the world generation (render_v2.h; defined beside the frame counter below)
-extern "C" void headless_golden_dump(void);   // direction V: end-state snapshot at clean exits (all builds; v2_gamestate.cpp)
 // UX plan stage 0: LVX trailer flags (LVX_FULLSCREEN .. LVX_TALL224) — v2_lvx.h,
 // shared with the presenter (the LVX loader is below; the scroll-limit mirror
 // above it reads them).
 #include "v2_lvx.h"
+#include "v2_vm.h"
+#include "headless/headless_dump.h"
+#include "headless/headless_main.h"
+#include "render.h"
+#include "v2_ail.h"
+#include "v2_ail_interp.h"
+#include "v2_ail_native.h"
+#include "v2_assets.h"
+#include "v2_fn_test.h"
+#include "v2_input_recorder.h"
+#include "v2_main.h"
+#include "v2_native_opl.h"
+#include "v2_orig.h"
+#include "v2_render_funcs.h"
+#include "v2_smooth.h"
+#include "v2_vm_fntest.h"
+#include "v2_verify.h"
+
+// Forward declarations: what this file uses above its definition. (Nothing outside this file uses these; what other
+// modules use is in v2_vm.h.)
+void v2_render_callback();
+void v2_run_pause_entry(uint8_t* shadow);
+bool v2_run_pause_loop_iter_exit(uint8_t* shadow);
+extern bool v2_pw_did_save_1450b;
+extern int v2_pageflip_count;
+void v2_invalidate_postvm_snaps();
+extern uint64_t v2_psnap_async86_count;
+extern uint64_t v2_psnap_stale_count;
+extern uint64_t v2_ch30c98_count[8];
+extern uint64_t v2_pal_probe_frames, v2_pal_probe_diverged, v2_pal_probe_colors;
+extern int v2_trace_len;
+void v2_vm_trace_record_v2(uint16_t obj, uint16_t step, uint8_t opcode, uint16_t pc_before, uint16_t pc_after, uint16_t acc_before, uint16_t acc_after, uint8_t* ds);
+extern int v2_coll_trace_len;
+void v2_coll_trace_record_v2(uint16_t obj, uint8_t opcode, uint16_t pc_before, uint16_t pc_after, uint8_t* ds);
+void v2_vm_coll_trace_compare();
+void v2_coll_ring_dump(int target_frame, const char* tag);
+void orig_coll_ring_dump(int target_frame, const char* tag);
+extern std::atomic<int64_t> v2_dbg_signal_phase_calls;
+extern std::atomic<int64_t> v2_dbg_phase_complete;
+void v2_flipring_push(uint8_t tag, uint16_t frame, uint16_t a39c, uint16_t lv, void* caller);
+
 // UX stage 9: the view height of the loaded level in px — 0xB0 (176, the
 // orig VGA split) on every canonical level, 224 on an LVX_TALL224 variant.
 // Set by v2_load_template; read by sub_113b0/113d8 and the sprite culling.
@@ -103,13 +129,6 @@ struct V2LvxEntry { uint16_t level, hdr_cid, tmpl_cid; uint8_t pw[4];
 // of all five scenes (+2 px). v2_lvx_load decodes a legacy image the only
 // consistent way — a CAMLOCK record's high bits are its pin, nothing else.
 static const V2LvxEntry* v2_lvx_find(uint16_t level);
-extern "C" uint16_t v2_lvx_flags(uint16_t level);
-extern uint8_t* v2_m2c_base;
-
-// SDL spec-key state (defined in sdl/render.cpp). Game logic ORs this in
-// at byte_31xxx CMP/TEST sites to mirror what orig int 9 ISR would have set.
-extern uint8_t sdl_spec_get(uint16_t off);
-extern uint8_t sdl_spec_state_get(uint16_t off);
 
 // SDL/adlmidi sound API (defined in sdl/play.cpp).
 // In test mode the orig also calls these; in V2_ONLY only v2 calls them.
@@ -327,7 +346,7 @@ bool v2_ds_verify_skip(uint32_t i) { return v2_ds_hash_skip(i); }
 // fx::log_sfx wrapper. orig SFX callers (vikings.exe_seg000.cpp:16079) call
 // directly with source=0 — they're never in replay context anyway.
 void v2_audit_log_sfx(uint8_t source, uint16_t seq, uint16_t obj) {
-    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+    // v2_dbg_pre_vm_iter: v2_vm.h
     SfxAuditEvent e;
     e.frame = v2_dbg_pre_vm_iter;
     e.seq = seq & 0xFF;
@@ -358,12 +377,11 @@ void v2_audit_check_frame_end() {
     return;
 #endif
     if (orig != v2) {
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         int cur_frame = v2_dbg_pre_vm_iter;
         fprintf(stderr, "AUDIT-FRAME-DIVERGE[f%d]: orig=%d v2=%d (delta=%d)\n",
                 cur_frame, orig, v2, orig - v2);
 #ifdef HEADLESS
-        extern void headless_dump_divergence(const char*, int, const char*);
         char buf[128];
         snprintf(buf, sizeof(buf), "orig=%d v2=%d (delta=%d)", orig, v2, orig - v2);
         headless_dump_divergence("audit", cur_frame, buf);
@@ -544,7 +562,6 @@ uint64_t v2_op_anim_count[32]  = {0};   // anim cmds (cmd <= 0x1A)
 void v2_dump_opcode_coverage() {
     fprintf(stderr, "\n========== OPCODE COVERAGE REPORT ==========\n");
     {
-        extern uint64_t v2_ch30c98_count[8];
         fprintf(stderr, "off_30C98 getter channels: 0:%llu 1:%llu 2:%llu 3:%llu 4:%llu "
                 "| overlap 5:%llu 6:%llu 7:%llu\n",
                 (unsigned long long)v2_ch30c98_count[0], (unsigned long long)v2_ch30c98_count[1],
@@ -556,7 +573,6 @@ void v2_dump_opcode_coverage() {
     // Task #105: the probe is compiled out in V2_ONLY (no orig-DAC producer);
     // printing "frames=0 diverged=0" there would read as a passed check.
     {
-        extern uint64_t v2_pal_probe_frames, v2_pal_probe_diverged, v2_pal_probe_colors;
         fprintf(stderr, "PAL-PROBE (class C, task #12): frames=%llu diverged=%llu "
                 "color-slots=%llu\n",
                 (unsigned long long)v2_pal_probe_frames,
@@ -616,7 +632,6 @@ void v2_dump_opcode_coverage() {
 }
 
 // One-time atexit registration.
-extern void v2_dump_psnap_summary();
 struct V2AuditAtexitInit {
     V2AuditAtexitInit() {
         atexit(v2_audit_dump_final);
@@ -657,28 +672,13 @@ static const uint16_t v2_audio_slot_s_off[4] = {0x9918, 0x991A, 0x991C, 0x991E};
 // VGA Mode X memory ×4, rows scan from myOffset with pitch 0x56 bytes (CRTC
 // offset reg 0x13 = 0x2B words) — NOT a flat 320-wide framebuffer.
 // ============================================================================
-struct myDrawInfoS_a2_fwd {  // forward layout for myDrawInfo access
-    uint8_t drawBuffer[65536 * 4];
-    SDL_Color drawPalette[256];
-    uint32_t myOffset;
-    uint8_t myPixelOffset;
-};
-extern struct myDrawInfoS_a2_fwd* myDrawInfo;
-extern "C" uint32_t v2_fntest_game_ds_linear(void);
-extern "C" int v2_fetch_orig_page(uint8_t* out, uint32_t count);
-extern "C" int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit);
-extern "C" int v2_vga_fetch_page(uint8_t* out, uint32_t count);
 #ifdef V2_ONLY
 // fn-test infrastructure lives in v2_fn_test.cpp + the m2c seg files, which
 // are not part of the V2_ONLY build. The referencing paths are all gated by
 // the oracle/verify context (never taken standalone) — link-level stubs.
 extern "C" { int v2_fntest_vm_soft = 0; }
 extern "C" uint32_t v2_fntest_game_ds_linear(void) { return 0; }
-#else
-extern "C" int v2_fntest_vm_soft;   // the isolator's soft-exit flag (v2_fn_test.cpp): declared once here with its C linkage, ahead of
-                                    // every use — a block-scope extern inside a C++ function would give the name C++ linkage first
 #endif
-extern "C" void v2_draw_one_sprite_late(uint16_t ds_val, int obj);
 static uint16_t v2_current_ds_val; // DS segment value for rendering calls (defined here, used below)
 // Dirty-lag classification counters (task #20/#21) — printed by the
 // headless render-diff summary.
@@ -710,7 +710,6 @@ void v2_pixwatch_stage(const char* stage) {
     static uint8_t _pw_last = 0;
     if (_pw == -2) { const char* e = getenv("V2_PIXWATCH"); _pw = e ? strtol(e, 0, 0) : -1; }
     if (_pw < 0) return;
-    extern uint8_t v2_render_buf[];
     uint8_t cur = v2_render_buf[_pw];
     if (cur != _pw_last) {
         fprintf(stderr, "PIXWATCH[%s]: %02X -> %02X\n", stage, _pw_last, cur);
@@ -729,7 +728,6 @@ void v2_verify_render_buf(int frame) {
     // A2 label below. v2_dbg_pre_vm_iter is left untouched (input-replay tagging
     // and the headless max-frames guard still need its blocking-loop cadence).
     frame = ++v2_render_frame;
-    extern uint8_t v2_render_buf[V2_FB_MAX_W*240];
     if (!myDrawInfo) return;
     uint32_t page_offset = myDrawInfo->myOffset * 4 + myDrawInfo->myPixelOffset;
     // CRTC unfold of the visible page (pitch 0x56 bytes/row — task #19).
@@ -770,10 +768,8 @@ void v2_verify_render_buf(int frame) {
         if (_tc < 24) {
             uint8_t* _rds = v2_m2c_base + v2_fntest_game_ds_linear();
             uint16_t gr = v2gs(_rds).seg_tilegfx();
-            extern uint8_t* v2_vm_get_shadow_ds();
             uint8_t* shd2 = v2_vm_get_shadow_ds();
             uint16_t gs = shd2 ? *(uint16_t*)(shd2 + DS_SEG_TILEGFX) : 0;
-            extern uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds);
             uint8_t* rb = gr ? v2_m2c_base + ((uint32_t)gr << 4) : nullptr;
             uint8_t* sb = gs ? v2_resolve_segment(gs, shd2) : nullptr;
             if (rb && sb) {
@@ -822,7 +818,6 @@ void v2_verify_render_buf(int frame) {
     if (getenv("V2_VGAPARITY")) {
         static uint64_t vp_sum = 0; static int vp_frames = 0, vp_bad = 0;
         int d = v2_vga_parity_check(myDrawInfo->drawBuffer, 6);
-        extern int v2_vga_parity_hud;
         vp_sum += (uint64_t)d; vp_frames++; if (d) vp_bad++;
         static int _vp = 0;
         if (d || ++_vp % 100 == 0)
@@ -926,14 +921,12 @@ void v2_verify_render_buf(int frame) {
             if (fb) { fwrite(myDrawInfo->drawBuffer, 1, 65536*4, fb); fclose(fb); }
             // FS tilemap first rows: real vs shadow (title-scene tile-channel probe)
             {
-                extern uint8_t* v2_vm_get_shadow_ds();
                 uint8_t* shd2 = v2_vm_get_shadow_ds();
                 uint8_t* rds2 = v2_m2c_base ? v2_m2c_base + v2_fntest_game_ds_linear() : nullptr;
                 if (shd2 && rds2) {
                     uint16_t fs_r = *(uint16_t*)(rds2 + DS_SEG_FS);
                     uint16_t fs_s = *(uint16_t*)(shd2 + DS_SEG_FS);
                     uint8_t* fr = v2_m2c_base + ((uint32_t)fs_r << 4);
-                    extern uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds);
                     uint8_t* fh = v2_resolve_segment(fs_s, shd2);
                     fprintf(stderr, "V2-A2-FS: real_seg=%04X shadow_seg=%04X\n", fs_r, fs_s);
                     // tilegfx tile #0 (64B) both sides + chunk plane row-0 heads
@@ -946,7 +939,6 @@ void v2_verify_render_buf(int frame) {
                     fprintf(stderr, "\n  shadow:");
                     for (int i = 0; i < 32 && ts; i++) fprintf(stderr, "%02X", ts[i]);
                     fprintf(stderr, "\n");
-                    extern uint8_t* v2_vm_get_shadow_chunk();
                     uint8_t* shc2 = v2_vm_get_shadow_chunk();
                     uint16_t psz = *(uint16_t*)(shd2 + DS_DECOMP_SIZE);
                     fprintf(stderr, "V2-A2-CHUNKROW0: plane_size=%04X planes:", psz);
@@ -1035,7 +1027,6 @@ void v2_verify_render_buf(int frame) {
                 V2ObjTrace& e = v2_objtrace_ring[i % 256];
                 fprintf(stderr, "  OT[%u] %s a=%d b=%d c=%d d=%d\n", e.seq, e.tag, e.a, e.b, e.c, e.d);
             }
-            extern uint8_t* v2_vm_get_shadow_ds();
             uint8_t* sh = v2_vm_get_shadow_ds();
             uint8_t* rl = v2_m2c_base ? v2_m2c_base + v2_fntest_game_ds_linear() : nullptr;
             if (!sh) return;
@@ -1073,7 +1064,6 @@ void v2_verify_render_buf(int frame) {
     // Throttle log: first 10 then every 60 frames
     static int _logged = 0;
     if (_logged < 10 || _logged % 60 == 0) {
-        extern uint8_t* v2_vm_get_shadow_ds();
         uint8_t* shd = v2_vm_get_shadow_ds();
         if (!shd) shd = (uint8_t*)&frame; // never: keeps printf safe
         fprintf(stderr, "V2-RENDER-DIVERGE[f%d]: hard=%d lag=%d (first hard @ x=%d y=%d) "
@@ -1164,7 +1154,6 @@ void v2_verify_render_buf(int frame) {
                 _last_f = frame;
                 _dumped++;
                 char pn[64];
-                extern void headless_write_ppm(const char*, const uint8_t*, int, int, const SDL_Color*);
                 snprintf(pn, sizeof(pn), "/tmp/v2_rdiff_f%d_orig.ppm", frame);
                 headless_write_ppm(pn, orig_pixels, 320, 176, nullptr);
                 snprintf(pn, sizeof(pn), "/tmp/v2_rdiff_f%d_v2.ppm", frame);
@@ -1173,7 +1162,6 @@ void v2_verify_render_buf(int frame) {
         }
         if (!_dumped && getenv("V2_RENDER_DIFF_DUMP") && _logged >= _dump_at) {
             _dumped = 1;
-            extern void headless_write_ppm(const char*, const uint8_t*, int, int, const SDL_Color*);
             headless_write_ppm("/tmp/v2_rdiff_orig.ppm", orig_pixels, 320, 176, nullptr);
             headless_write_ppm("/tmp/v2_rdiff_v2.ppm", v2_frame, 320, 176, nullptr);
             struct Pair { uint8_t o, v; uint32_t n, at; };
@@ -1205,8 +1193,6 @@ void v2_verify_render_buf(int frame) {
                 uint16_t map_off = (uint16_t)((row_base + tcol) * 2u);
                 uint8_t* fs_real = v2_m2c_base + (uint32_t)fsseg * 16;
                 uint16_t mapw_real = *(uint16_t*)(fs_real + map_off);
-                extern uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds);
-                extern uint8_t* v2_vm_get_shadow_ds();
                 uint8_t* sds = v2_vm_get_shadow_ds();
                 uint8_t* fs_shad = sds ? v2_resolve_segment(fsseg, sds) : nullptr;
                 uint16_t mapw_shad = fs_shad ? *(uint16_t*)(fs_shad + map_off) : 0xDEAD;
@@ -1242,8 +1228,6 @@ void v2_verify_render_buf(int frame) {
     // Render diff is NON-CRITICAL — pixel-level only, DS state can match.
     // Log to render_diffs.log inside dump dir, summary at clean exit.
     // Do NOT exit — game continues, real DS divergences still cause exit.
-    extern void headless_log_render_diff(int frame, int viewport_diff, int x, int y,
-                                          uint32_t orig_hash, uint32_t v2_hash);
     headless_log_render_diff(frame, viewport_diff, first_diff_x, first_diff_y,
                               h_orig, h_v2);
 #endif
@@ -1268,7 +1252,6 @@ void v2_verify_audio_slots_symmetry(uint8_t* real_ds, uint8_t* shadow_ds, int fr
                 fprintf(stderr, "V2-AUDIO-ASYMMETRY[f%d]: slot=%d real(h=%04X,s=%04X) != shadow(h=%04X,s=%04X)\n",
                     frame, i, r_h, r_s, s_h, s_s);
 #ifdef HEADLESS
-                extern void headless_dump_divergence(const char*, int, const char*);
                 char buf[128];
                 snprintf(buf, sizeof(buf), "slot=%d real(h=%04X,s=%04X) shadow(h=%04X,s=%04X)", i, r_h, r_s, s_h, s_s);
                 headless_dump_divergence("audio-sym", frame, buf);
@@ -1333,21 +1316,6 @@ static bool v2_gs_tiledata_valid = false;
 // Sound sequences read by sound opcodes (0x02, 0x04, 0xD5, 0xD7).
 static const uint32_t V2_SOUND_SHADOW_SIZE = 0x10000;
 static uint8_t v2_vm_shadow_sound[V2_SOUND_SHADOW_SIZE];
-
-// #61 native AIL glue (v2_ail.cpp / v2_native_opl.cpp)
-extern "C" int      v2_ail_native_on();
-extern "C" int      v2_ail_booted();
-extern "C" int      v2_ail_boot(uint8_t*, uint8_t*, uint32_t, uint16_t, uint32_t, uint32_t);
-extern "C" uint16_t v2_ail_seq_start(uint8_t*, uint8_t*, uint32_t, uint16_t,
-                                     uint16_t, uint16_t, uint16_t);
-extern "C" void     v2_ail_seq_stop_slot(uint8_t*, uint16_t);
-extern "C" void     v2_ail_seq_set_volume(uint8_t*, uint16_t, uint16_t);   // 2026-09-11: MUSIC VOL / SFX VOL — fnB1(handle, pct, 0), the game build only
-extern "C" void     v2_ail_music_fade(uint8_t*);
-extern "C" uint16_t v2_ail_sfx_play(uint8_t*, uint8_t*, uint32_t, uint16_t, uint16_t);
-extern "C" void     v2_ail_sfx_stop_seq(uint8_t*, uint16_t);
-extern "C" void     v2_ail_music_mute_stop(uint8_t*);
-extern "C" void     v2_nopl_pump(void);
-extern "C" void     v2_ail_parity_verify(int);       // (#85) barrier verify
 
 static bool v2_sound_shadow_valid = false;
 
@@ -1454,8 +1422,6 @@ static void v2_music_play_176bd_v2(uint8_t* s, uint16_t bx_seg) {
 // orig (real_ds) and v2 (shadow_ds) without copying. In test mode, mute=true
 // so v2 only reserves slot tracking — orig handles real audio output.
 // Returns the deterministic handle.
-extern int play_xmidi_external_with_handle_and_mute(const void* xmidi, uint32_t len, int seq_num,
-                                                     uint16_t handle, bool mute);
 // "Production" impl — no replay knowledge. v2 callers go through fx::play_sfx.
 static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq);
 // Forward decl — fx::stop_all_sfx wraps this (full impl after fx:: namespace).
@@ -1552,9 +1518,7 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
     }
     // Compute deterministic handle: same input on orig + v2 → same handle.
     // obj from VM context (cur_obj = ds[0x42]).
-    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
-    extern uint16_t v2_audit_compute_handle(uint16_t seq, uint16_t obj, int frame, int fire_idx);
-    extern int v2_audit_v2_next_fire_idx(uint16_t obj);
+    // v2_dbg_pre_vm_iter: v2_vm.h
     uint16_t obj = v2gs(s).cur_obj();
     int fire_idx = v2_audit_v2_next_fire_idx(obj);
     uint16_t handle = v2_audit_compute_handle(ax_seq, obj, v2_dbg_pre_vm_iter, fire_idx);
@@ -1564,7 +1528,6 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
     // wrapper level (fx::play_sfx vs play_sfx_no_audit), to capture all paths.
     // Without this, audit shows false "missing in v2" for seq=0x00/0x01 fired
     // by pause entry / sub_11cbb arrow handlers via play_sfx_no_audit.
-    extern void v2_audit_log_sfx(uint8_t source, uint16_t seq, uint16_t obj);
     v2_audit_log_sfx(1 /* v2 */, ax_seq, obj);
     // #61 native AIL: exact sub_177bb tail on the interpreted driver — the
     // slot scan/status/release/reuse logic AND the DS slot words are the
@@ -1645,8 +1608,7 @@ static bool v2_chunk_shadow_valid = false;
 // Built from ES (tilemap) + GS (tile masks) by sub_173c7.
 // Used by VGA rendering (sub_16dd9). v2 rendering doesn't read from it,
 // but maintaining it for state consistency.
-static const uint32_t V2_FS_SHADOW_SIZE = 0x10000;
-uint8_t v2_vm_shadow_fs[V2_FS_SHADOW_SIZE]; // non-static: accessed from seg000 ring compare
+uint8_t v2_vm_shadow_fs[V2_FS_SHADOW_SIZE]; // non-static: accessed from seg000 ring compare (the size constant: v2_vm.h)
 static bool v2_fs_shadow_valid = false;
 // Orig FS snapshot after chunk 3 decompress (saved by seg000, compared by v2_load_level_data)
 uint8_t v2_orig_fs_after_chunk3[8192];
@@ -1751,7 +1713,6 @@ static const int V2_WRITE_RING_SIZE = 256;
 static V2WriteRingEntry v2_write_ring[V2_WRITE_RING_SIZE] = {};
 static int v2_write_ring_head = 0;
 
-extern int v2_dbg_pre_vm_iter; // local forward decl (matches earlier C++ linkage)
 
 void v2_log_write_ring(uint16_t addr, uint16_t old_val, uint16_t new_val,
                        bool is_shadow, const char* src) {
@@ -2015,7 +1976,7 @@ void v2_hw_wp_drain() {
             static int _vb = -1;
             if (_vb < 0) _vb = getenv("V2_WP_VERBOSE") ? 1 : 0;
             if (_vb) {
-                // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+                // v2_dbg_pre_vm_iter: v2_vm.h
                 fprintf(stderr, "HW-WP-S[f%d]: %s = 0x%02X  store=0x%lX tid=%u\n",
                     v2_dbg_pre_vm_iter, v2_hw_wp_label, val,
                     (unsigned long)store_ip, stid);
@@ -2023,7 +1984,7 @@ void v2_hw_wp_drain() {
             if (_si >= 0) { seen_n[_si]++; }
             else if (seen_cnt < 64) {
                 seen_ip[seen_cnt] = store_ip; seen_n[seen_cnt] = 1; seen_cnt++;
-                // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+                // v2_dbg_pre_vm_iter: v2_vm.h
                 fprintf(stderr, "HW-WP-NEWIP[f%d]: %s = 0x%02X  store=0x%lX tid=%u\n",
                     v2_dbg_pre_vm_iter, v2_hw_wp_label, val,
                     (unsigned long)store_ip, stid);
@@ -2232,11 +2193,6 @@ static uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t d
 // ds_ctx: the DS image receiving the orig side effects (header at 0x2BB4,
 // plane size at 0x2BBC — orig sub_10982 freads them straight into DS).
 // Defaults to the live shadow; isolated units pass their test image.
-// Stage 5.2 open-asset reader (bodies in v2_assets.cpp).
-extern "C" int v2_assets_on();
-extern "C" uint32_t v2_assets_read(uint16_t chunk_id, uint8_t* hdr8,
-                                   uint16_t* dsize, uint8_t* payload,
-                                   uint32_t max_size);
 
 // Stage 5.0 trace channel body (shared by both readers and the 5.2 asset
 // path): V2_CHUNK_TRACE=<path> appends id, dest class+offset, size, caller.
@@ -2342,7 +2298,7 @@ static uint32_t v2_read_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_siz
 
 
 // ============================================================================
-// UX stage 2: SNES parallax layer — load / tick (render_v2.h V2ParallaxLayer).
+// UX stage 2: SNES parallax layer — load / tick (v2_vm.h V2ParallaxLayer).
 // The chunks are read through the open-asset store WITHOUT the archive
 // loader's DS side effects (no header mirror at 2BB4, no FS ring): the layer
 // is display-lane state, the DS of a mod level must stay what the canon
@@ -2858,8 +2814,7 @@ static void v2_load_chunk_10cd8(uint8_t* shadow, uint16_t ax, uint16_t di) {
     // shadow-VGA: replay the orig 4-plane VGA copy (read_and_display_raw_chunk,
     // seg000 eips 0xD50..0xD8A: OUT plane select + MOV A000:[di+i] ← chunk[p*ps+i]).
     {
-        extern void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val);
-        v2_vga_bg_writer = true;   // the background VGA (render_v2.h): a picture chunk is background too
+        v2_vga_bg_writer = true;   // the background VGA (v2_render_funcs.h): a picture chunk is background too
         for (uint32_t p = 0; p < 4; p++)
             for (uint32_t i = 0; i < plane_size; i++)
                 v2_vga_glyph_px((uint16_t)(di + i), p,
@@ -3097,23 +3052,19 @@ static void v2_save_game_1450b(uint8_t* s, uint8_t al, uint16_t si, uint16_t di)
 // byte-for-byte. Game pacing stays ~60 FPS because game code calls
 // sub_10130 at every page-flip site.
 // ============================================================================
-extern void v2_render_callback();  // v2 mirror of sub_1797b (defined below)
 static void v2_vsync_wait_10130(uint8_t* s) {
     v2_cc_v2_hit(0);   // M1 call-parity CC_10130 (#65)
-    extern bool need_quit;
     // #32 localization probe: entry counter value = deterministic iteration
     // count of this wait (v2_render_callback DECs once per loop pass).
     if (getenv("V2_FLIPTRACE")) {
         static long _wn = 0;
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         fprintf(stderr, "V2-WAIT[%ld] f=%d a39c=%04X\n",
                 ++_wn, v2_dbg_pre_vm_iter, v2gs(s).vsync_count());
     }
     {
         // #32 groove trap: always record (see the flip-site note).
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
-        extern void v2_flipring_push(uint8_t tag, uint16_t frame,
-                                     uint16_t a39c, uint16_t lv, void* ra);
+        // v2_dbg_pre_vm_iter: v2_vm.h
         v2_flipring_push(2, (uint16_t)v2_dbg_pre_vm_iter,
                          v2gs(s).vsync_count(), 0,
                          __builtin_return_address(0));
@@ -3156,8 +3107,6 @@ static void v2_vsync_wait_10130(uint8_t* s) {
 extern "C" void v2_fntest_set_current_ds(uint16_t v) { v2_current_ds_val = v; }
 // (#84) unit sub_12352: the shadow-side mirror is static — export a call
 // wrapper for the fn-test runner (same body the INPUT_UPDATE signal runs).
-extern "C" void v2_input_tick_12352(void);  // seq channel (V2_ONLY mirror site)
-extern "C" void v2_publish_dac_palette(void);  // #87: per-dispatch DAC publish (render_funcs)
 static void v2_read_input_12352_iter(uint8_t* shadow);
 extern "C" void v2_fntest_call_12352_iter(uint8_t* shadow) {
     v2_read_input_12352_iter(shadow);
@@ -3175,7 +3124,7 @@ static void v2_level_init_render_115d2(uint8_t* s);
 extern "C" void v2_fntest_call_115d2(uint8_t* shadow) {
 #ifdef V2_RENDER_FROM_SHADOW
     // unit world: the draw layer gates on v2_vm_in_frame (render thread
-    // frame bracket) — arm it for the mirrored call (declared in render_v2.h).
+    // frame bracket) — arm it for the mirrored call (declared in v2_render_funcs.h).
     bool save = v2_vm_in_frame; v2_vm_in_frame = true;
     v2_level_init_render_115d2(shadow);
     v2_vm_in_frame = save;
@@ -3185,7 +3134,6 @@ extern "C" void v2_fntest_call_115d2(uint8_t* shadow) {
 }
 // (#84 wave 5) pw-family pair: bare-entry + (input-iter + pw-iter)* + post.
 static void v2_pw_pre_loop(uint8_t* shadow);
-extern bool v2_pw_did_save_1450b;   // defined near the pw helpers below
 static bool v2_pw_iter_body(uint8_t* shadow);
 static void v2_pw_post_loop(uint8_t* shadow);
 extern "C" int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
@@ -3208,7 +3156,7 @@ extern "C" int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
     // orig exit path (eip 0x4F1): one more sub_12352 — the edge killer.
     // Post-exit the key is gone, so the latch feed for this call is 0.
     v2_input_snapshot = 0;
-    { extern uint16_t g_last_sub12352_new_keydowns; g_last_sub12352_new_keydowns = 0; }
+    g_last_sub12352_new_keydowns = 0;
     v2_read_input_12352_iter(shadow);
     v2_pw_post_loop(shadow);
     return it;
@@ -3483,7 +3431,6 @@ static void v2_vga_healthbar_117d0(uint8_t* s, uint16_t ax, uint16_t bx, uint16_
     //   4 passes: planes 1,2,3 at di; plane 0 at di+1 (INC di before last pass).
     //   Each pass: 0x18 rows × 4×MOVSW (8 bytes), row stride 0x4E+8 = 0x56;
     //   SI runs CONTIGUOUSLY through all passes (24×8 bytes per pass).
-    extern void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val);
     uint16_t bx2 = (uint16_t)((uint16_t)(bx + ax * 3) << 1);
     uint16_t si = *(uint16_t*)(s + (uint16_t)(bx2 - 0x7AB6));
     uint16_t dv = *(uint16_t*)(s + (uint16_t)((uint16_t)(di_idx << 1) - 0x7AA4));
@@ -3505,7 +3452,6 @@ static void v2_vga_healthbar_117d0(uint8_t* s, uint16_t ax, uint16_t bx, uint16_
 // 0x7A84]; passes (plane 3 @di), (0 @di+1), (1 @di+1), (2 @di+1); 7 rows ×
 // 4×MOVSW (8 bytes), stride 0x4E+8 = 0x56; SI contiguous (7×8 per pass).
 static void v2_vga_portrait_11aa4(uint8_t* s, uint16_t si_in, uint16_t di_in) {
-    extern void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val);
     uint16_t si = (uint16_t)(*(uint16_t*)(s + (uint16_t)(si_in - 0x7A7E)) + 0x497D);
     uint16_t dv = *(uint16_t*)(s + (uint16_t)(di_in - 0x7A84));
     static const int pp[4] = {3, 0, 1, 2};
@@ -3524,7 +3470,6 @@ static void v2_vga_portrait_11aa4(uint8_t* s, uint16_t si_in, uint16_t di_in) {
 // (4 bytes), stride 0x52+4 = 0x56; SI contiguous (16×4 per pass).
 static void v2_vga_hud_item_1183d(uint8_t* s, uint16_t di_in, uint16_t ax_item) {
     v2_cc_v2_hit(2);   // M1 call-parity CC_1183D (#65)
-    extern void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val);
     if (di_in == 0x18 && ax_item == 0) ax_item = 0x17;
     uint16_t si = (uint16_t)(0x507D + (ax_item << 8));
     uint16_t dv = *(uint16_t*)(s + (uint16_t)(di_in - 0x7A9E));
@@ -3543,7 +3488,6 @@ static void v2_vga_hud_item_1183d(uint8_t* s, uint16_t di_in, uint16_t ax_item) 
 // hooks of display_selector. si = 0x637D fixed; di = ds:[di_in − 0x7A9E].
 static void v2_vga_selector_118ad(uint8_t* s, uint16_t di_in) {
     v2_cc_v2_hit(3);   // M1 call-parity CC_118AD (#65)
-    extern void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val);
     static const struct { uint8_t pl; uint16_t so, dofs; uint8_t w; } T[] = {
         // generated from src inlines (56 entries, planes 3/0/1/2 groups of 14)
         #include "v2_selector_table.inc"
@@ -3981,7 +3925,6 @@ void v2_coop_cycle(uint8_t* s) {
 // 37564..), players 2..3 move their ownership. The lowest bit wins when two digits
 // land in one read.
 #ifdef V2_ONLY
-extern "C" int v2_viking_keys_on(void);   // v2_input_recorder.cpp (file scope: a block-scope extern inside a function mangles / links wrong)
 static void v2_viking_select(uint8_t* s) {
     if (v2gs(s).active_vk_sel_b() == 0) return;     // sub_12e79's gate
     for (int k = 0; k < g_v2_coop_players; k++) {
@@ -4378,13 +4321,11 @@ static void v2_dos_int24_restore_1292f(uint8_t* /*s*/) {
 // pixel x=4+p (b1); hflip swaps bytes and mirrors planes (3−p); vflip mirrors
 // the source row.
 static void v2_vga_tile_1689E(uint8_t* s, uint16_t tile_word, uint16_t di_vga) {
-    extern void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val);
     uint16_t tg_seg = v2gs(s).seg_tilegfx();
     if (!tg_seg) return;
-    extern uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds);
     uint8_t* tg = v2_resolve_segment(tg_seg, s);
     if (!tg) return;
-    v2_vga_bg_writer = true;   // the background VGA (render_v2.h): a tile paint reaches the background plane
+    v2_vga_bg_writer = true;   // the background VGA (v2_render_funcs.h): a tile paint reaches the background plane
     const uint8_t* tile = tg + (tile_word & 0xFFC0);
     bool hflip = (tile_word & 0x10) != 0;
     bool vflip = (tile_word & 0x20) != 0;
@@ -4446,11 +4387,11 @@ static void v2_tile_row_16dc1(uint8_t* s, uint16_t bx_fs, uint16_t /*unused*/) {
         uint16_t tw = (moff < V2_FS_SHADOW_SIZE - 1)
                     ? *(uint16_t*)(v2_vm_shadow_fs + moff) : 0;
         v2_vga_tile_1689E(s, tw, (uint16_t)(di_vga + c * 2));
-        v2_page_tile_set_all(moff, tw);   // the page lists (render_v2.h): the word every page now shows there
+        v2_page_tile_set_all(moff, tw);   // the page lists (v2_render_funcs.h): the word every page now shows there
     }
-    // The page lists (render_v2.h): the row's 43 cells are tiles again on the draw page
+    // The page lists (v2_render_funcs.h): the row's 43 cells are tiles again on the draw page
     // and, through sub_171DC right after, on the other two. On a wide level the row has
-    // the view's columns (render_v2.h v2_erase_cols): the cells of its wing are fresh tiles
+    // the view's columns (v2_vm.h v2_erase_cols): the cells of its wing are fresh tiles
     // as well — no record of a sprite drawn there on an earlier visit of the camera survives
     // the row's entry into the view (the page's own word stays unpainted there: the
     // composition shows the map's tile for a wing cell).
@@ -4475,7 +4416,6 @@ static void v2_page_copy_col_171dc(uint8_t* s) {
     // OUT(0x3CE, 0xFF08);            // reset bit mask — no-op
     // shadow-VGA: replay both copies into the shadow VGA (4 planes, latch semantics).
     {
-        extern void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes);
         uint16_t src = v2gs(s).page_vga_2();
         v2_vga_copy_span(v2gs(s).page_vga_3(), src, 0x2B0);
         v2_vga_copy_span(v2gs(s).page_vga_1(), src, 0x2B0);
@@ -4496,15 +4436,15 @@ static void v2_tile_col_16dd9(uint8_t* s, uint16_t bx_fs) {
     // band mirror stores it in DS_PAGE_COPY_SRC1 right before this call).
     uint16_t di_vga = v2gs(s).page_copy_src1();
     uint16_t stride = v2gs(s).fs_page_stride();
-    // The page lists (render_v2.h): the column's 25 cells are tiles again on the draw page
+    // The page lists (v2_render_funcs.h): the column's 25 cells are tiles again on the draw page
     // and, through sub_1712B right after, on the other two — 30 on an LVX_TALL224 level
-    // (render_v2.h v2_erase_rows; the VGA paint below keeps to the page's 25 rows).
+    // (v2_vm.h v2_erase_rows; the VGA paint below keeps to the page's 25 rows).
     v2_page_lists_erase_cells_all(bx_fs, v2_erase_rows(), stride, "16DD9");
     for (int r = 0; r < 0x19; r++) {
         uint16_t tw = (bx_fs < V2_FS_SHADOW_SIZE - 1)
                     ? *(uint16_t*)(v2_vm_shadow_fs + bx_fs) : 0;
         v2_vga_tile_1689E(s, tw, di_vga);
-        v2_page_tile_set_all(bx_fs, tw);   // the page lists (render_v2.h): the word every page now shows there
+        v2_page_tile_set_all(bx_fs, tw);   // the page lists (v2_render_funcs.h): the word every page now shows there
         bx_fs = (uint16_t)(bx_fs + stride);
         di_vga = (uint16_t)(di_vga + 0x2B0);
     }
@@ -4536,7 +4476,6 @@ static void v2_page_copy_row_1712b(uint8_t* s) {
     // writes at 931B_base + 8·0x56 with cl=8 — exactly the i==cx row.)
     // The real per-row copy order also matters for overlapping phases: the
     // hook copies row i fully before row i+1 — our span copy per row matches.
-    extern void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes);
     uint16_t si = v2gs(s).page_copy_src1();
     uint16_t di = v2gs(s).page_copy_dst1();
     uint16_t bx = 0;
@@ -4590,11 +4529,9 @@ static void v2_glyph_draw_1E16D(uint8_t* s, uint16_t si_glyph, uint16_t di_vga) 
     // y=bit_dy) of the 8x8 cell; VGA bytes: addr = di + y*0x56 + (bit_dx>>2),
     // plane pass order 0..3, strip halves at di and di+0x158 (4 rows down).
     {
-        (void)v2_vga;                       // file-scope extern above
         static const int bit_dx[8] = {0,4,0,4,0,4,0,4};
         static const int bit_dy[8] = {0,0,1,1,2,2,3,3};
         const uint8_t* glyph = v2_glyph_bytes(s, si_glyph);   // UX6: the language page for its codes
-        extern void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val);
         for (int plane = 0; plane < 4; plane++) {
             for (int strip = 0; strip < 2; strip++) {
                 uint8_t mask = glyph[0];
@@ -4662,8 +4599,6 @@ static void v2_glyph_draw_1E16D(uint8_t* s, uint16_t si_glyph, uint16_t di_vga) 
 // cascades): hflip → OUT planes 3..0 (write plane = 3−(k>>1)) + byte swap;
 // vflip → strips bottom-first (+0x158 first) + rows mirrored (3−bit_dy).
 static void v2_vga_masked_tile(uint8_t* s, uint16_t tile_word, uint16_t di_vga) {
-    extern void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val);
-    extern uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds);
     uint16_t mseg = v2gs(s).seg_gs();
     uint16_t tseg = v2gs(s).seg_tilegfx();
     if (!mseg || !tseg) return;
@@ -4813,7 +4748,7 @@ static void v2_pal_correct_10e99(uint8_t* s) {
 // FS writes: AND fs:[di], ax (clears dirty flag bit 0).
 static void v2_dirty_tile_scan_1C8F1(uint8_t* s, uint16_t ax_mask) {
     v2_cc_v2_hit(11);   // M1 call-parity CC_1C8F1 (#65)
-    uint16_t cx = (uint16_t)v2_erase_cols();                         // MOV cx, 2Bh (columns; the view's columns on a wide level — render_v2.h v2_erase_cols)
+    uint16_t cx = (uint16_t)v2_erase_cols();                         // MOV cx, 2Bh (columns; the view's columns on a wide level — v2_vm.h v2_erase_cols)
     uint16_t bx = (v2_view_h_cur == 0xB0) ? 0x19 : 0x1E;            // MOV bx, 19h (rows: the 200-line page; 30 for the 240-line page of an LVX_TALL224 level)
     // line 36-40: di = row_offset_table[ds:0x2581] + ds:0x257F, scaled
     uint16_t di_base = v2gs(s).scroll_row();                    // MOV di, ds:2581h
@@ -4841,7 +4776,7 @@ static void v2_dirty_tile_scan_1C8F1(uint8_t* s, uint16_t ax_mask) {
                     uint16_t post = (uint16_t)(fs_val & ax_mask);
                     if (post & 8) {
                         if (col < 0x2B && row < 0x19) v2_masked_tile_1C939(s, post, row, col);  // VGA flagged tile render (a wing cell, a row below 200 px of a TALL224 page has no VGA address)
-                        // The page lists (render_v2.h): this repaint is a command of page [92F9]
+                        // The page lists (v2_render_funcs.h): this repaint is a command of page [92F9]
                         v2_page_list_fgtile(v2gs(s).page_shown(), (int16_t)((v2gs(s).scroll_col() + col) * 8), (int16_t)((v2gs(s).scroll_row() + row) * 8), post);
                     }
                 }
@@ -5033,7 +4968,7 @@ static void v2_glyph_flush_1E0C7(uint8_t* s) {
             // line 3094-3095: TEST word ds:9569h; JNZ loc_1E158
             if (v2gs(s).text_fullscreen() == 0) {
                 v2_glyph_draw_1E16D(s, si_glyph, di);  // VGA glyph pixel render
-                // The page lists (render_v2.h): the glyph cell painted at map cell (pl_col, pl_row) of [92F9]
+                // The page lists (v2_render_funcs.h): the glyph cell painted at map cell (pl_col, pl_row) of [92F9]
                 v2_page_list_glyph(v2gs(s).page_shown(), (int16_t)(pl_col * 8), (int16_t)(pl_row * 8), si_glyph);
             }
             pl_col++;
@@ -5073,11 +5008,11 @@ static void v2_glyph_flush_1E0C7(uint8_t* s) {
 //   cleared and its pixel span (2 bytes/tile × 8 rows, pitch 0x56) copied
 //   from the BG page to the DRAW page (orig: 8× REP MOVSB at A000; here:
 //   v2_vga_copy_span into shadow VGA at the exact orig addresses). On a wide
-//   level the window has the view's columns (render_v2.h v2_erase_cols); the
+//   level the window has the view's columns (v2_vm.h v2_erase_cols); the
 //   VGA copy keeps to the page's 0x2B, the page-list copy takes the span.
 //
 // Exact replica of the orig DS/fs side effects; VGA OUTs commented in place.
-// debug (render_v2.h V2_PAGELIST_TRACE): the traced slot's DS fields as a pass mirror sees them
+// debug (v2_render_funcs.h V2_PAGELIST_TRACE): the traced slot's DS fields as a pass mirror sees them
 static void v2_pl_trace_ds(const char* where, const uint8_t* s, int slot) {
     if (!v2_pl_trace_on(slot)) return;
     fprintf(stderr, "V2-PL f%d %s slot=%02X 114D=%02X 114E=%02X fl=%04X cur=(%d,%d) old=(%d,%d) off=%04X force=%02X pages=%02X/%02X/%02X\n",
@@ -5093,7 +5028,7 @@ static void v2_bg_latch_1DE05(uint8_t* s) {
     // ---- Pass 1: per-object background restore (orig 38051-38086) ----
     for (int16_t slot = 0xFE; slot >= 0; slot -= 2) {
         if (s[slot + OBJ_DIRTY_CNT] == 0) continue;          // 38054 test byte [di+114Eh]
-        // The page lists (render_v2.h): nothing to record here — this pass only MARKS the
+        // The page lists (v2_render_funcs.h): nothing to record here — this pass only MARKS the
         // object's OLD rect (sub_1CD7D below, fs OR 3); the pixels go in pass 2, per cell.
         v2_pl_trace_ds("1DE05-mark", s, slot);
         // Redraw size class = strip_count/8 + 1; >5 means "large sprite"
@@ -5118,8 +5053,8 @@ static void v2_bg_latch_1DE05(uint8_t* s) {
     // OUT(0x3CE, 0x0008); — VGA graphics: bit mask (orig 38093, commented)
     {
         v2_page_cells_copy_begin(v2gs(s).page_draw(), v2gs(s).page_bg(), "1DE05p2");   // the page lists: this pass's span copies BG → [92F7]
-        const uint16_t cols = (uint16_t)v2_erase_cols();     // 0x2B; the view's columns on a wide level (render_v2.h v2_erase_cols)
-        const uint16_t rows = (uint16_t)v2_erase_rows();     // 0x19; 0x1E on an LVX_TALL224 level (render_v2.h v2_erase_rows)
+        const uint16_t cols = (uint16_t)v2_erase_cols();     // 0x2B; the view's columns on a wide level (v2_vm.h v2_erase_cols)
+        const uint16_t rows = (uint16_t)v2_erase_rows();     // 0x19; 0x1E on an LVX_TALL224 level (v2_vm.h v2_erase_rows)
         uint16_t cols_left = cols;                           // 38096 mov cx, 2Bh
         uint16_t rows_left = rows;                           // 38097 mov bx, 19h
         // fs cursor at the window's top-left tile (orig 38098-38102):
@@ -5208,7 +5143,6 @@ static void v2_bg_latch_1DE05(uint8_t* s) {
                 uint16_t src_row = *(uint16_t*)(s + (uint16_t)((uint16_t)(tile_row * 2 + v2gs(s).page_bg())   - 0x7608)); // 38154/38156
                 uint16_t dst_row = *(uint16_t*)(s + (uint16_t)((uint16_t)(tile_row * 2 + v2gs(s).page_draw()) - 0x7608)); // 38155/38157
                 uint16_t byte_col = (uint16_t)((uint16_t)(tile_col * 2 + 8) & 0xFFFE);   // 38158-38160
-                extern void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes);
                 // the VGA bytes of the span's cells within the page's 0x2B columns and 0x19 rows
                 // (a wing cell of a wide view, a row below 200 px of a TALL224 level has no VGA
                 // address; at 320 x 200 the span is within them)
@@ -5216,7 +5150,7 @@ static void v2_bg_latch_1DE05(uint8_t* s) {
                 for (int r = 0; vga_bytes && r < 8; r++)
                     v2_vga_copy_span((uint16_t)(dst_row + byte_col + r * 0x56),
                                      (uint16_t)(src_row + byte_col + r * 0x56), vga_bytes);
-                // The page lists (render_v2.h): these cells of page [92F7] now show what the
+                // The page lists (v2_render_funcs.h): these cells of page [92F7] now show what the
                 // background page [92FB] shows there — its tile words, its (baked) sprites.
                 v2_page_cells_copy_span(span_fs0, (int)(span_bytes >> 1), (int)tile_col, (int)tile_row, v2_vm_shadow_fs);
             }
@@ -5295,7 +5229,7 @@ static bool v2_sprite_visible_1CDEF(uint8_t* s, int16_t slot) {
 // Type-1 sprite pass, orig seg003_648_proc @0E25:0648 (lines 36433-36451,
 // exit 36722): fixed 8×8 sprite. The early gates guarantee full visibility —
 // no partial clip exists for type 1 (word_1C830 stays FFFF → mask 0xFF).
-// The page lists (render_v2.h): what the type handler just painted — nothing (a window gate
+// The page lists (v2_render_funcs.h): what the type handler just painted — nothing (a window gate
 // returned), or the sprite with this column mask and these top/bottom strip clips. Filled
 // by the three handlers, read by the sub_1DD9C mirror right after the dispatch.
 static struct { uint8_t drawn, mand, clip_top, clip_bot; } g_draw_clip;
@@ -5331,10 +5265,8 @@ static void v2_draw_type1_1CE78(uint8_t* s, int16_t slot) {
     uint16_t spr_off = *(uint16_t*)(s + slot + OBJ_SPRITE_OFF);
     uint16_t cs3d = v2_m2c_base
         ? *(uint16_t*)(v2_m2c_base + (uint32_t)0x0E25 * 16 + 0x3D) : 0;
-    extern uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds);
     uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, s) : nullptr;
     if (sp) {
-        extern void v2_vga_sprite8(const uint8_t*, uint16_t, int, int, uint8_t);
         int hflip = (*(uint16_t*)(s + slot + OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0;
         // engine mask sits at [si-1]; [84D] is the 1-based data
         // offset (si), so the strip stream starts at si-1.
@@ -5424,10 +5356,8 @@ static void v2_draw_type2_1D8A8(uint8_t* s, int16_t slot) {
         uint16_t skip_tail = *(uint16_t*)(v2_m2c_base + cs3 + 0x3D
                         + (uint16_t)((clip_bot + clip_top) * 2));               // 37617-37620
         uint16_t spr_seg = *(uint16_t*)(s + slot + OBJ_SPRITE_SEG);
-        extern uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds);
         uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, s) : nullptr;
         if (sp && (int16_t)rows > 0) {
-            extern void v2_vga_sprite32_type2(const uint8_t*, uint16_t, int, int, uint8_t, int, uint16_t);
             int hflip = (*(uint16_t*)(s + slot + OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0; // 37582
             // normal engine: AND word_1C830, 0xFF (low byte);
             // hflip variant: SHR word_1C830, 8 (high byte holds the
@@ -5512,10 +5442,8 @@ static void v2_draw_type4_1D3B2(uint8_t* s, int16_t slot) {
         uint16_t skip_tail = *(uint16_t*)(v2_m2c_base + cs3 + 0x3D
                         + (uint16_t)((clip_bot + clip_top) * 2));                // 37095-37098
         uint16_t spr_seg = *(uint16_t*)(s + slot + OBJ_SPRITE_SEG);
-        extern uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds);
         uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, s) : nullptr;
         if (sp && (int16_t)units > 0) {
-            extern void v2_vga_sprite16_type4(const uint8_t*, uint16_t, int, int, uint8_t, int, uint16_t);
             int hflip = (*(uint16_t*)(s + slot + OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0; // 37060
             uint8_t mand = hflip ? (uint8_t)(col_mask >> 8) : (uint8_t)(col_mask & 0xFF);
             g_draw_clip.drawn = 1; g_draw_clip.mand = mand; g_draw_clip.clip_top = (uint8_t)clip_top; g_draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists (units)
@@ -5543,7 +5471,7 @@ static void v2_draw_type4_1D3B2(uint8_t* s, int16_t slot) {
 // renders into the shadow VGA.
 static void v2_late_sprites_1DD9C(uint8_t* s) {
     v2_cc_v2_hit(10);   // M1 call-parity CC_1DD9C (#65)
-    v2_late_list_begin();   // the display list: this pass's late set, reported as it is decided (render_v2.h)
+    v2_late_list_begin();   // the display list: this pass's late set, reported as it is decided (v2_render_funcs.h)
     for (int16_t slot = 0xFE; slot >= 0; slot -= 2) {              // 37999/38032-38033
         uint16_t flags = *(uint16_t*)(s + slot + OBJ_SPRITE_FLAGS);
         if (!(flags & 0x8000)) continue;                           // 38002-38003 not active
@@ -5575,7 +5503,7 @@ static void v2_late_sprites_1DD9C(uint8_t* s) {
             else if (handler == 0x1078) v2_draw_type2_1D8A8(s, slot);
             else if (handler == 0x0B82) v2_draw_type4_1D3B2(s, slot);
             if (g_draw_clip.drawn) {
-                // The page lists (render_v2.h): the handler painted this object on page
+                // The page lists (v2_render_funcs.h): the handler painted this object on page
                 // es=[92F9] — record the draw with the fields the layer's rasterizer uses
                 // and the handler's window clip (column mask, top/bottom strips).
                 V2DrawCmd c;
@@ -5599,7 +5527,7 @@ static void v2_late_sprites_1DD9C(uint8_t* s) {
                 // Unknown non-zero handler — not implemented, fatal
                 fprintf(stderr, "FATAL: unknown render handler 0x%04X for type %d slot %d flags=%04X\n",
                     handler, sprite_type, slot, *(uint16_t*)(s + slot + OBJ_SPRITE_FLAGS));
-                extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+                need_quit = true; SDL_Delay(50); _exit(1);
             }
             // handler=0 (types 0,3,5,6,7): NOP — no render, no DS writes
         }
@@ -5633,7 +5561,7 @@ static void v2_dirty_obj_pos_1DF6A(uint8_t* s) {
         ObjMem{s, (uint16_t)(di)}.w16(OBJ_SPRITE_OLD_X, *(uint16_t*)(s + di + OBJ_SPRITE_CUR_X));  // MOV [0F4Dh], cx
         ObjMem{s, (uint16_t)(di)}.w16(OBJ_SPRITE_OLD_Y, *(uint16_t*)(s + di + OBJ_SPRITE_CUR_Y));  // MOV [104Dh], dx
     }
-    // The page lists (render_v2.h): part 2 below copies the shown page's content into every
+    // The page lists (v2_render_funcs.h): part 2 below copies the shown page's content into every
     // bit-1 cell of the rotated-in background page [92FB] — hooked span by span in the loop
     // (v2_page_cells_copy): the cells lose the sprites drawn there and take what [92F9] shows.
     // Part 2: tile redraw from dirty page flags — VGA rendering only.
@@ -5641,12 +5569,11 @@ static void v2_dirty_obj_pos_1DF6A(uint8_t* s) {
     // visible 25x43 window for BIT1 cells, span-copy 8 rows × span bytes from the
     // SHOWN page (92F9) onto the BACKGROUND page (92FB) — fills the freshly
     // rotated-in BG page. (AND fs:[di],0xFFFF in orig is a value no-op.) On a wide
-    // level the window has the view's columns (render_v2.h v2_erase_cols): the VGA
+    // level the window has the view's columns (v2_vm.h v2_erase_cols): the VGA
     // copy keeps to the page's 0x2B, the page-list copy takes the span.
     {
-        extern void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes);
-        const uint16_t cols = (uint16_t)v2_erase_cols();   // 0x2B; the view's columns on a wide level (render_v2.h v2_erase_cols)
-        const uint16_t rows = (uint16_t)v2_erase_rows();   // 0x19; 0x1E on an LVX_TALL224 level (render_v2.h v2_erase_rows)
+        const uint16_t cols = (uint16_t)v2_erase_cols();   // 0x2B; the view's columns on a wide level (v2_vm.h v2_erase_cols)
+        const uint16_t rows = (uint16_t)v2_erase_rows();   // 0x19; 0x1E on an LVX_TALL224 level (v2_vm.h v2_erase_rows)
         uint16_t cx = cols, bx = rows;
         uint16_t di_fs = v2gs(s).scroll_row();
         di_fs <<= 1;
@@ -5704,7 +5631,7 @@ static void v2_dirty_obj_pos_1DF6A(uint8_t* s) {
             for (int r8 = 0; vga_bytes && r8 < 8; r8++)
                 v2_vga_copy_span((uint16_t)(dstrow + offb + r8 * 0x56),
                                  (uint16_t)(srcrow + offb + r8 * 0x56), vga_bytes);
-            // The page lists (render_v2.h): these cells of the rotated-in background page
+            // The page lists (v2_render_funcs.h): these cells of the rotated-in background page
             // [92FB] now show what the shown page [92F9] shows there.
             v2_page_cells_copy_span(span_fs0, (int)(dx_tl >> 1), (int)ax_col, (int)si_row, v2_vm_shadow_fs);
         }
@@ -5723,7 +5650,7 @@ static void v2_glyph_put_1241e(uint8_t* s, uint8_t ch, uint16_t& si_col, uint16_
     v2_gs_evac_mirror_b(s, addr, ch);
     s[addr] = ch;                                                     // MOV [si-6A94h], al
     if (addr >= 0x8200 && addr <= 0x82FF) {
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         fprintf(stderr, "V2-1241E-WRITE[f%d]: addr=%04X val=%02X si_col=%04X di_row=%04X row_off=%04X\n",
                 v2_dbg_pre_vm_iter, addr, (uint8_t)ch, si_col, di_row, row_off);
     }
@@ -6024,7 +5951,7 @@ extern "C" uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max)
 
 // sub_12816: clear UI glyph list — byte_31A4B=0, clear 0x1B8 words at ds:0x956C
 static void v2_glyph_list_clear_12816(uint8_t* s) {
-    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+    // v2_dbg_pre_vm_iter: v2_vm.h
     fprintf(stderr, "V2-DLG-CLR[f%d]: sub_12816 lvl=%04X 956B_before=%02X\n",
         v2_dbg_pre_vm_iter, v2gs(s).level(), v2gs(s).glyph_dirty_b());
     v2gs(s).glyph_dirty_b(0); // byte_31A4B
@@ -6297,8 +6224,8 @@ static void v2_vga_band_16ded(uint8_t* s) {
         v2gs(s).page_rowcur_3((uint16_t)(v2gs(s).page_rowcur_3() + (2)));                   // 0x6e68
         v2gs(s).page_rowcur_1((uint16_t)(v2gs(s).page_rowcur_1() + (2)));                   // 0x6e6d
     }
-    // The page lists (render_v2.h): on an LVX_TALL224 level the band has the tall page's rows
-    // (render_v2.h v2_erase_rows) — the rows below the 25 painted above are fresh tiles too,
+    // The page lists (v2_render_funcs.h): on an LVX_TALL224 level the band has the tall page's rows
+    // (v2_vm.h v2_erase_rows) — the rows below the 25 painted above are fresh tiles too,
     // their records die on every page (no VGA address to paint; the composition shows the
     // map's tile where no page word was painted).
     for (int r = 0x19; r < v2_erase_rows(); r++) {
@@ -6389,9 +6316,9 @@ static void v2_vga_scroll_col_right_16f5f(uint8_t* s) {
     v2gs(s).page_copy_src1(di_vga3);                   // -> 9315
     v2_tile_col_16dd9(s, bx_r);                                      // CALL sub_16DD9
     v2_page_copy_row_1712b(s);                                       // CALL sub_1712B
-    // The page lists (render_v2.h): on a wide level the column entering the VIEW at its right
+    // The page lists (v2_render_funcs.h): on a wide level the column entering the VIEW at its right
     // edge lies beyond the page's column painted above — [92EF] + 0x29 plus the wing's cells
-    // (render_v2.h v2_erase_cols) — and is fresh tiles too: its records die on every page
+    // (v2_vm.h v2_erase_cols) — and is fresh tiles too: its records die on every page
     // (a sprite drawn there on an earlier visit of the camera; the composition shows the
     // map's tile for a wing cell, there is nothing to paint).
     if (v2_erase_cols() > 0x2B) {
@@ -6452,9 +6379,9 @@ static void v2_vga_scroll_row_bottom_170b9(uint8_t* s) {
     v2gs(s).page_vga_2(*(uint16_t*)(s + (uint16_t)(pg3 - 0x7608)) + dx_col); // 930B
     v2_tile_row_16dc1(s, bx_r, 0);                                   // 0x7124 CALL sub_16DC1
     v2_page_copy_col_171dc(s);                                       // 0x7127 JMP sub_171DC
-    // The page lists (render_v2.h): on an LVX_TALL224 level the row entering the VIEW at its
+    // The page lists (v2_render_funcs.h): on an LVX_TALL224 level the row entering the VIEW at its
     // bottom lies below the page's row painted above — [92F1] + 0x17 plus the tall page's
-    // extra rows (render_v2.h v2_erase_rows) — and is fresh tiles too: its records die on
+    // extra rows (v2_vm.h v2_erase_rows) — and is fresh tiles too: its records die on
     // every page (the composition shows the map's tile where no page word was painted).
     if (v2_erase_rows() > 0x19) {
         int32_t sum_t = (int32_t)(int16_t)v2gs(s).scroll_disp_y() + 0x17 + (v2_erase_rows() - 0x19);
@@ -6851,7 +6778,7 @@ static void v2_viking_blink_10813(uint8_t* shadow) {
         static int _bl = -1;
         if (_bl < 0) _bl = getenv("V2_10813_LOG") ? 1 : 0;
         if (_bl) {
-            // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+            // v2_dbg_pre_vm_iter: v2_vm.h
             fprintf(stderr, "V2-10813[f%d]: flag=%02X act=%04X vx=%04X wx=%04X wy=%04X 3B6=%04X 3B8=%04X\n",
                     v2_dbg_pre_vm_iter, flag_9a, active,
                     *(uint16_t*)(shadow + (uint16_t)(active + OBJ_WORLD_X)),
@@ -7038,7 +6965,7 @@ static void v2_game_mode_init_11446(uint8_t* s) {
         static int vd = -1;
         if (vd < 0) { const char* e = getenv("V2_VIK_DBG"); vd = (e && *e=='1') ? 1 : 0; }
         if (vd) {
-            // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+            // v2_dbg_pre_vm_iter: v2_vm.h
             fprintf(stderr, "VIKDBG f%d MODE-INIT level=%d mode=%02X spawn=(%d,%d) code=%04X anim=%04X pool0=%04X\n",
                     v2_dbg_pre_vm_iter, v2gs(s).level(), mode,
                     (int16_t)v2gs(s).spawn_x(), (int16_t)v2gs(s).spawn_y(),
@@ -7218,7 +7145,7 @@ static void v2_clear_pages_16880(uint8_t* s) {
     // REP STOSW ax=0, cx=0x8000 words (64KB) to es:0 (VGA 0xA000)
     memset(v2_render_buf, 0, 320 * 240);
     memset(v2_hud_buf, 0, 320 * 64);
-    v2_page_lists_black();       // the page lists (render_v2.h): the wiped pages are black, they hold no sprites
+    v2_page_lists_black();       // the page lists (v2_render_funcs.h): the wiped pages are black, they hold no sprites
     // shadow-VGA: mirror the m2c-port drawBuffer hook, NOT the DOS STOSW. The orig
     // REP STOSW (cx=0x8000 words) wipes the full 64K VGA segment, but the port
     // hook is `for (i=0; i<0x8000; i++) drawPixel(j, i, (dw)0)` — and the dw
@@ -7228,16 +7155,11 @@ static void v2_clear_pages_16880(uint8_t* s) {
     // binary (1712b `i <= cx` quirk class); bytes 0x8001..0xFFFF keep their
     // previous content across level init (band-scroll leftovers of the
     // previous scene survive there — verified vs real at 0x2B→0x2C).
-    {
-        extern void v2_vga_fill_span(uint16_t dst, uint32_t nbytes, uint8_t val);
-        v2_vga_fill_span(0, 0x8001u, 0);
-    }
+    v2_vga_fill_span(0, 0x8001u, 0);
     // Invalidate chunk_bg backup — old level's static pixels (with old palette)
     // must NOT be restored against new level's palette → would cause wrong colors
     // (green/red flicker). New chunk_bg saved later by v2_draw_viewport_chunk if
     // the new level is intro-type.
-    [[maybe_unused]] extern uint8_t v2_chunk_bg_backup[320*176];
-    extern bool v2_chunk_bg_valid;
     v2_chunk_bg_valid = false;
 }
 
@@ -7649,7 +7571,7 @@ int32_t v2_spawn_object_13809(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spa
     v2_cc_v2_hit(CC_13809);   // M1 wave-2 (#65)
     // V2_VIK_DBG=1: scene-spawn forensics (viking trio disappearing after the
     // vortex, user report) — log every spawn call with its args and outcome.
-    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+    // v2_dbg_pre_vm_iter: v2_vm.h
     static int vik_dbg = -1;
     if (vik_dbg < 0) { const char* e = getenv("V2_VIK_DBG"); vik_dbg = (e && *e=='1') ? 1 : 0; }
     v2gs(s).scratch_34(code_seg_idx);                    // 0x3809
@@ -7770,7 +7692,6 @@ static std::string v2_dos_string(const uint8_t* s, uint16_t off) {   // a '$'-te
 }
 static std::string v2_fatal_box_text;                                 // the pending message box of a fatal exit (set by the game thread, shown by the presenter)
 SDL_threadID v2_main_thread_id = 0;                                   // v2_main.cpp sets it at its start: the presenter's thread, the one a message box belongs to
-extern SDL_Window* myWindow_v2;                                       // render_v2.cpp: the game's window (NULL: none)
 void v2_fatal_box_at_exit(void);
 // 0E30: the console text has been printed; a windowed game shows it before the process leaves
 static void v2_dos_exit_fatal(const std::string& text) {
@@ -7779,12 +7700,12 @@ static void v2_dos_exit_fatal(const std::string& text) {
     if (myWindow_v2) {
         v2_fatal_box_text = text;
         if (v2_main_thread_id == 0 || SDL_ThreadID() == v2_main_thread_id) v2_fatal_box_at_exit();   // the main thread (the startup): the box now, then the exit — never returns
-        extern bool need_quit; need_quit = true;          // the game thread: the presenter leaves its loop and shows the box (v2_fatal_box_at_exit)
+        need_quit = true;          // the game thread: the presenter leaves its loop and shows the box (v2_fatal_box_at_exit)
         for (;;) SDL_Delay(1000);                          // this thread is done; the process ends from the main thread
     }
 #endif
     headless_golden_dump();                                // the DOS exits are clean exits (all builds), as at the quit sites
-    extern bool need_quit; need_quit = true; SDL_Delay(50);
+    need_quit = true; SDL_Delay(50);
     v2_midi_shutdown();
     _exit(0);                                              // INT 21h/4C00
 }
@@ -7832,7 +7753,7 @@ static void v2_quit_to_dos_10e35(uint8_t* s) {
             v2_dbg_pre_vm_iter, page_flag_before, v2gs(s).vga_page_flag_b(), v2gs(s).vga_mode_byte_b());
     headless_golden_dump();                                                    // direction V: a quit is a clean exit (all builds)
     fflush(stdout); fflush(stderr);
-    extern bool need_quit; need_quit = true; SDL_Delay(50);                    // 0E38's effect in the port: the sound stops, the threads finish
+    need_quit = true; SDL_Delay(50);                    // 0E38's effect in the port: the sound stops, the threads finish
     v2_midi_shutdown();                                                        // UX stage 11: V2_MIDI_DUMP (_exit skips atexit)
     _exit(0);                                                                  // 0E80 INT 21h/4C00
 }
@@ -8393,7 +8314,6 @@ static void v2_vga_modex_init_167ff(uint8_t* s) {
     // shadow-VGA: mirror the m2c-port drawBuffer hook (0x8000 BYTE addresses, not
     // the DOS STOSW's 0x8000 words) — same port quirk as v2_clear_pages_16880.
     {
-        extern void v2_vga_fill_span(uint16_t dst, uint32_t nbytes, uint8_t val);
         v2_vga_fill_span(0, 0x8000u, 0);
     }
 
@@ -8457,7 +8377,6 @@ static void v2_startup(uint8_t* s) {
     // --debug CLI flag: enable orig debug-build cheats (F4 INT 3, F5/F6 level
     // cheats). Orig conditional at eip 0xFE: TEST word_286E2, 0xFFFFh; JZ skip.
     // MUST be after ds_static.bin load (which would overwrite earlier writes).
-    extern bool g_debug_mode;
     if (g_debug_mode) {
         v2gs(s).flag_202(1);
         printf("V2-STARTUP: shadow word_286E2=1 (debug cheats enabled)\n");
@@ -8622,7 +8541,7 @@ static int16_t v2_delta_122f3(int16_t d) {
     return (int16_t)(d / 3);                            // CWD; IDIV
 }
 
-// render_v2.h (the presenter's MOTION EXACT): the catch-up delta of sub-frame `type` (0 / 1 / 2 =
+// v2_smooth.h (the presenter's MOTION EXACT): the catch-up delta of sub-frame `type` (0 / 1 / 2 =
 // render1 / 2 / 3) for a whole step d — the three sum to d
 int16_t v2_subsprite_delta_fn(int type, int16_t d) {
     return type == 0 ? v2_delta_1227e(d) : type == 1 ? v2_delta_122c0(d) : v2_delta_122f3(d);
@@ -8760,7 +8679,6 @@ extern "C" void v2_fntest_call_sub_14207(uint8_t* test_shadow) {
     // Same VM environment as v2_fntest_call_vm_exec: selftest bypasses game
     // init (optable), the accumulator lives in the case image, VM FATALs are
     // soft, and segment resolution is linear for oracle parity.
-    extern int v2_fntest_vm_soft;
     v2_vm_init_table();
     uint8_t* saved_acc_base = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -8966,7 +8884,7 @@ static void v2_load_level_11080(uint8_t* s) {
     // frame's main loop becomes invalid for comparison against v2_level_init_render_115d2 internal
     // state. Without this, _postvm_diverge_trap(\"entry\") fires false-positive diffs
     // (e.g. addr=0x14E4 cross-scenario). Re-enabled when next main-loop sub_1386b runs.
-    extern void v2_invalidate_postvm_snaps(); v2_invalidate_postvm_snaps();
+    v2_invalidate_postvm_snaps();
     // Clear game state variables (20+ words)
     v2gs(s).transition(0); // word_2880F
     v2gs(s).scroll_lock_x(0); // word_28874
@@ -8993,8 +8911,6 @@ static void v2_load_level_11080(uint8_t* s) {
     // transition leaks into v2_read_input_12352_iter via input_keys → dialog cmd 4 wait
     // sees ax=0x8000 → edge fires on first iter → dialog auto-dismiss.
     {
-        extern uint16_t input_keys;
-        extern uint16_t input_keys_v2;
         __atomic_store_n(&input_keys, (uint16_t)0, __ATOMIC_RELAXED);
         __atomic_store_n(&input_keys_v2, (uint16_t)0, __ATOMIC_RELAXED);
     }
@@ -9006,7 +8922,7 @@ static void v2_load_level_11080(uint8_t* s) {
     // The old world's last flip was the fade-out's; every flip from here on (sub_115d2's five,
     // the fade-in's 71, the frame's own render1..3 — all under THIS frame's counter, since the
     // load runs inside PRE_VM and the loop returns to the VM of the same frame) shows the new
-    // one: the presenter's cross-flip history starts over (render_v2.h v2_world_gen; no page
+    // one: the presenter's cross-flip history starts over (v2_vm.h v2_world_gen; no page
     // flip lies between this point and sub_115d2's PF1). Without it the exact logical camera of
     // the new level's first sub-frames was the line from the previous screen's camera (the ring
     // entry of frame N-1) to the new one — the picture jumped and slid back at every level start.
@@ -9148,7 +9064,7 @@ static void v2_load_level_11080(uint8_t* s) {
     // JMP sub_12345 (orig eip 0x118F, tail): input state clear (extracted).
     v2_input_clear_12345(s);
 
-    { extern int v2_pageflip_count;
+    {
     fprintf(stderr, "V2: sub_11080 level init complete for level %d, pageflip_count=%d, 92F7=%04X 92F9=%04X 92FB=%04X\n",
         new_level, v2_pageflip_count,
         v2gs(s).page_draw(), v2gs(s).page_shown(), v2gs(s).page_bg()); }
@@ -9162,7 +9078,6 @@ static void v2_load_level_11080(uint8_t* s) {
     //   (c) m2c-port-specific SDL adapter held trackers:
     //       input_keys, input_keys_v2 → must be 0 (v2_load_level_11080 explicit sync)
     {
-        extern uint16_t input_keys, input_keys_v2;
         struct { uint16_t off; const char* name; } cleared[] = {
             {0x86DE, "shadow_30bbe"},
             {0x03B6, "current_input"},
@@ -9508,7 +9423,6 @@ static void v2_load_level_data(uint8_t* shadow) {
         // showing the PREVIOUS intro chunk's bottom rows — seen live.
         // Black the band; dead branch on canonical data.
         if (!(v2gs(shadow).level_flags_b() & 1)) {
-            extern uint8_t v2_hud_buf[320 * 64];
             memset(v2_hud_buf, 0, sizeof(uint8_t) * 320 * 64);
         }
     }
@@ -9545,16 +9459,10 @@ static bool v2_shadow_initialized = false;
 // (loading just the shadow under verify would split the twin worlds).
 // ============================================================================
 struct V2StateBlock { const char* tag; void* ptr; uint32_t len; bool optional; };   // optional: an older image may lack it
-extern "C" uint8_t* v2_ailnat_data();                 // v2_ail_native.cpp: the driver's resident memory (code + live data)
-extern "C" uint8_t* v2_ail_cache_data(uint32_t* size); // v2_ail.cpp: the timbre cache the driver was handed
-extern "C" uint8_t* v2_nopl_regs_data(uint32_t* size); // v2_native_opl.cpp: the OPL register file the driver wrote
-extern "C" void     v2_nopl_regs_replay(void);         // ... sent to the chip after a restore
 // The sound driver's lock (v2_ail_interp.cpp, recursive): in the game build its
 // timer ticks run on the audio thread (v2_native_opl.cpp, 2026-10-07) and write
 // the DS state blocks, the driver memory, the cache and the register file —
 // an image is copied, in either direction, with the lock held.
-extern "C" void*    v2_ail_interp_lock(void);
-extern "C" void     v2_ail_interp_unlock(void);
 static bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     int k = 0;
     b[k++] = { "DS  ", ds_img,                   0x10000, false };
@@ -9567,14 +9475,13 @@ static bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     b[k++] = { "CHNK", v2_vm_shadow_chunk,       V2_CHUNK_SHADOW_SIZE, false };
     b[k++] = { "FS  ", v2_vm_shadow_fs,          V2_FS_SHADOW_SIZE, false };
     b[k++] = { "SPRT", v2_sprite_shadow,         V2_SPRITE_SHADOW_SIZE, false };
-    { extern uint8_t v2_vga[65536 * 4];
-      extern uint8_t v2_vga_cov[65536 * 4];
+    {
       b[k++] = { "VGA ", v2_vga,     65536u * 4, false };
       b[k++] = { "VCOV", v2_vga_cov, 65536u * 4, false }; }
     b[k++] = { "DAC ", v2_dac_shadow, 768, false };
     // The page as the presenter composes it (2026-10-08): the background VGA plane — the tile
-    // layer the window is read out of (render_v2.h v2_vga_bg) — the three pages' tile words and
-    // their cells' erase epochs (render_v2.h page lists; the records themselves follow as the
+    // layer the window is read out of (v2_render_funcs.h v2_vga_bg) — the three pages' tile words and
+    // their cells' erase epochs (v2_render_funcs.h page lists; the records themselves follow as the
     // variable-length PGLS block of the image). Without them a restored world showed the pages
     // of the world before the restore until the camera had repainted them (a debug LOAD, a
     // rewind step, a joining client's image). Optional: an older image loads as before.
@@ -9609,7 +9516,7 @@ void v2_state_serialize(std::vector<uint8_t>& out) {
     v2_state_blocks(b, &n, ds_img);
     std::vector<uint8_t> coop, pgls;
     v2_coop_state_write(coop);
-    v2_page_lists_serialize(pgls);         // the pages' records (render_v2.h; 2026-10-08): variable-length, beside the fixed blocks
+    v2_page_lists_serialize(pgls);         // the pages' records (v2_render_funcs.h; 2026-10-08): variable-length, beside the fixed blocks
     out.clear();
     out.insert(out.end(), (const uint8_t*)"V2S1", (const uint8_t*)"V2S1" + 4);
     wr32(out, (uint32_t)n + 2);
@@ -9661,7 +9568,7 @@ static int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_fr
                 if (pass == 1 && !v2_coop_state_read(img + off, len, restore_frame)) { fprintf(stderr, "V2-STATE: %s: bad COOP block\n", what); v2_ail_interp_unlock(); return 1; }
                 coop_seen = true;
             } else if (memcmp(tag, "PGLS", 4) == 0) {
-                // the pages' records (render_v2.h): checked in pass 0 (nothing is written on a bad block), copied in pass 1
+                // the pages' records (v2_render_funcs.h): checked in pass 0 (nothing is written on a bad block), copied in pass 1
                 if (pass == 0 && !v2_page_lists_check(img + off, len)) { fprintf(stderr, "V2-STATE: %s: bad PGLS block\n", what); return 1; }
                 if (pass == 1) v2_page_lists_deserialize(img + off, len);
                 pgls_seen = true;
@@ -9678,16 +9585,16 @@ static int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_fr
     v2_gs_deserialize(&st_gs, ds_img);
     v2_gs_serialize(&st_gs, v2_vm_shadow_ds);
     v2_gs_evac_refresh(v2_vm_shadow_ds);   // UX stage 3: a mid-game load (debug LOAD slot) must re-sync the evacuated members
-    if (!pgls_seen) v2_page_lists_drop_records();   // an older image: the pages' sprite images are the old world's (render_v2.h)
+    if (!pgls_seen) v2_page_lists_drop_records();   // an older image: the pages' sprite images are the old world's (v2_render_funcs.h)
     // Post-load fixups: world bookkeeping that lives outside the DS.
     v2_vm_acc_base = v2_vm_shadow_ds;
     v2_shadow_initialized = true;
     v2_current_level = v2gs(v2_vm_shadow_ds).level();
     v2_input_snapshot = 0;
-    { extern uint16_t g_last_sub12352_new_keydowns; g_last_sub12352_new_keydowns = 0; }
+    g_last_sub12352_new_keydowns = 0;
     v2_nopl_regs_replay();                 // the audible chip takes the image's register file
     v2_ail_interp_unlock();
-    v2_world_gen++;                        // a whole new world for the presenter (render_v2.h v2_world_gen)
+    v2_world_gen++;                        // a whole new world for the presenter (v2_vm.h v2_world_gen)
     fprintf(stderr, "V2-STATE: %s: %u blocks%s (level=%u, frame %d)\n", what, nn, coop_seen ? " incl. COOP" : "",
             (unsigned)v2_current_level, v2_dbg_pre_vm_iter);
     return 0;
@@ -9736,7 +9643,7 @@ int v2_state_apply_image(const uint8_t* img, size_t size) {
 }
 
 // rewind ring: raw copies of the state blocks (debug only, lazily allocated); the pages'
-// records (render_v2.h, variable-length) beside every slot
+// records (v2_render_funcs.h, variable-length) beside every slot
 static uint8_t* v2_rw_mem = nullptr;
 static uint32_t v2_rw_stride = 0;
 static int v2_rw_cap = 96, v2_rw_head = 0, v2_rw_count = 0;
@@ -9783,14 +9690,14 @@ static bool v2_rw_restore(uint8_t* s) {
     v2_gs_deserialize(&v2_rw_st, slot);
     v2_gs_serialize(&v2_rw_st, v2_vm_shadow_ds);
     v2_gs_evac_refresh(v2_vm_shadow_ds);          // members <- the restored image (stage-4 evac)
-    if (!v2_page_lists_deserialize(v2_rw_pgls[v2_rw_head].data(), (uint32_t)v2_rw_pgls[v2_rw_head].size())) v2_page_lists_drop_records();   // the pages' records of that frame (render_v2.h)
+    if (!v2_page_lists_deserialize(v2_rw_pgls[v2_rw_head].data(), (uint32_t)v2_rw_pgls[v2_rw_head].size())) v2_page_lists_drop_records();   // the pages' records of that frame (v2_render_funcs.h)
     v2_nopl_regs_replay();                        // the chip follows the restored register file too
     v2_ail_interp_unlock();
     v2_vm_acc_base = v2_vm_shadow_ds; v2_shadow_initialized = true;
     v2_current_level = v2gs(s).level();
-    { extern uint16_t v2_input_snapshot; v2_input_snapshot = 0; }
-    { extern uint16_t g_last_sub12352_new_keydowns; g_last_sub12352_new_keydowns = 0; }
-    v2_world_gen++;                               // the presenter's history does not run backwards (render_v2.h v2_world_gen)
+    v2_input_snapshot = 0;
+    g_last_sub12352_new_keydowns = 0;
+    v2_world_gen++;                               // the presenter's history does not run backwards (v2_vm.h v2_world_gen)
     return true;
 }
 static void v2_ui_fill_levels(uint8_t* s) {
@@ -9810,7 +9717,6 @@ static void v2_ui_fill_levels(uint8_t* s) {
     v2_ui_nlevels = n;
 }
 static void v2_ui_service(uint8_t* s) {
-    extern bool need_quit; extern bool g_debug_mode;
     v2_options_ensure_loaded();
     if (v2_ui_nlevels.load() == 0 && v2_shadow_initialized) v2_ui_fill_levels(s);
     // the menu pauses the game at the tick boundary (the presenter keeps running) —
@@ -9895,7 +9801,6 @@ static void v2_ui_service(uint8_t* s) {
         static int last_lang = 0;
         if (!scanned) {
             v2_locale_scan();
-            extern char v2_options_lang_code[8];
             int idx = v2_locale_index_of(v2_options_lang_code);
             v2_options.language.store(idx);
             if (idx) v2_locale_activate(idx);
@@ -9991,7 +9896,6 @@ static bool v2_load_exe_ds() {
     // the render mutex (which render thread takes for its own DEC). After
     // enable, both DEC tick-for-tick atomically.
     if (v2_vm_real_ds_ptr) {
-        extern std::mutex v2_ds_modify_mutex;
         std::lock_guard<std::mutex> _lk(v2_ds_modify_mutex);
         uint16_t r_a39c = *(uint16_t*)(v2_vm_real_ds_ptr + DS_VSYNC_COUNT);
         uint16_t r_7efe = *(uint16_t*)(v2_vm_real_ds_ptr + DS_PAL_REQ);
@@ -10062,8 +9966,7 @@ void v2_render_callback() {
     // #87: publish the DAC to the presenter on every dispatch tick — the DOS
     // DAC legitimately changes mid-frame (red full-upload phase vs slot-0
     // burst phase on the level-2 lift); one-snap-per-frame publishing turned
-    // that into hard 35 Hz flicker. See v2_publish_dac_palette (decl at
-    // file scope — the block-scope extern "C" trap).
+    // that into hard 35 Hz flicker. See v2_publish_dac_palette (v2_render_funcs.cpp).
     if (pal_mode == 2 || pal_mode == 4) v2_publish_dac_palette();
 }
 
@@ -10144,13 +10047,12 @@ static void v2_run_transition_chain(uint8_t* shadow) {
     // 5. JMP sub_11080: level loader. Loads new level, clears state, runs sub_12345.
     v2_load_level_11080(shadow);
     // Update v2_current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
-    extern uint16_t v2_current_level;
     v2_current_level = v2gs(shadow).level();
 }
 
 // Content diagnostics, the dynamic half (tests/content_smoke.sh; the static judge is
 // tools/assets/content_check.py): V2_SPAWN_SWEEP=1 spawns every entry of the level's spawn
-// table once, one entry per frame, SWEEP_SETTLE frames after each new world (render_v2.h
+// table once, one entry per frame, SWEEP_SETTLE frames after each new world (v2_vm.h
 // v2_world_gen). An entry goes through the game's own path — sub_13ae0 under a spawn window
 // ds:34..3A closed on that entry, [42] = FFFF as loc_13a94 holds it — so a sprite bank the
 // level does not load prints V2-SPAWN-FAIL from sub_13e52, and an anim chunk it does not load
@@ -10265,7 +10167,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     {
         static int vd = -1;
         if (vd < 0) { const char* e = getenv("V2_VIK_DBG"); vd = e ? atoi(e) : 0; }
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         if (vd && (vd >= 2 || (v2_dbg_pre_vm_iter % 16) == 0)) {
             fprintf(stderr, "VIKDBG f%d SLOTS lvl=%d 25BA=%02X 3C2=%04X vp=(%d,%d) |",
                     v2_dbg_pre_vm_iter, v2gs(shadow).level(), shadow[0x25BA],
@@ -10298,7 +10200,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
             const char* e = getenv("V2_START_LEVEL");
             want = (e && *e) ? atoi(e) : -1;
         }
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         if (want >= 0 && v2_dbg_pre_vm_iter >= 2) {
             v2gs(shadow).level_load((uint16_t)want);
             // V2_START_PREV=<n>: also fake the CURRENT level so the loader
@@ -10349,7 +10251,6 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     {
         bool need_save = !(v2gs(shadow).pal_shade_r_b() | v2gs(shadow).pal_shade_g_b() | v2gs(shadow).pal_shade_b_b());
         v2_pw_pre_loop(shadow);
-        extern bool need_quit;
         for (int safety = 10000; safety > 0; safety--) {
             if (need_quit) break;                 // Ctrl-C / SIGTERM exits dialog
             if (v2_pw_iter_body(shadow)) break;
@@ -10393,7 +10294,6 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
         // Check bit 1 (also reached by bit 2 fall-through):
         if ((buttons & 3) && !(buttons & 4)) {
             { static int _vt = 0;
-              extern int v2_orig_post_vm_frame, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter;
               if (++_vt <= 10)
                 fprintf(stderr, "V2-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d buttons=%04X cur_lv=%04X next_lv=%04X\n",
                     _vt, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame, buttons,
@@ -10491,9 +10391,6 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     if ((v2gs(shadow).level_flags_b() & 1) && (v2gs(shadow).input_edges() & 0x2000)) {
         // Mirror orig sub_11ba5 entry: clear bit, plays pause SFX, init state, render block.
         v2gs(shadow).frame_flags(v2gs(shadow).frame_flags() & (0xFFFB));       // clear word_28814 bit 4 (analog viking switch)
-        extern void v2_run_pause_entry(uint8_t*);
-        extern bool v2_run_pause_loop_iter_exit(uint8_t*);
-        extern bool need_quit;
         v2_run_pause_entry(shadow);
         // Mirror orig sub_11ba5 loc_11c1f loop: continue while CF clear (no cbb_exit
         // and no transition+ESC). v2_run_pause_loop_iter_exit returns true on exit
@@ -10765,7 +10662,7 @@ void v2_invalidate_postvm_snaps() {
 // divergence in any watched address, dumps phase name + diff list + main VM
 // trace + collision ring → bisects exactly which phase introduced drift.
 // ============================================================================
-// V2PhaseSnapIdx enum forward-declared at top of file (line ~611).
+// V2PhaseSnapIdx: the enum is defined earlier in this file, with the forward declarations of this infrastructure.
 static const char* v2_psnap_names[V2_PSNAP_COUNT] = {
     "FRAME_BEGIN", "PRE_VM_END", "VM_END", "POST_VM_END",
     "RENDER1_END", "POST_FLIP1_END", "RENDER2_END", "POST_FLIP2_END",
@@ -10949,7 +10846,6 @@ static const uint16_t v2_psnap_watch[] = {
 };
 static const int v2_psnap_watch_count = (int)(sizeof(v2_psnap_watch)/sizeof(v2_psnap_watch[0]));
 
-extern int v2_orig_post_vm_frame; // already declared
 
 // Called by orig at each phase boundary (from seg000 hooks).
 // ---- M1 call-parity channel (task #65, docs2/VERIFICATION_GAPS_ANALYSIS) ----
@@ -11021,7 +10917,6 @@ void v2_record_orig_phase_snap(int phase_idx) {
     // Soft watchpoint (task #21 letter classes): report which phase window
     // rewrote the watched page byte (armed by v2_a2_snapshot_page, V2_A2_WP).
     {
-        extern uint8_t* v2_a2_softwp_ptr;
         static uint32_t prev_sum = 0;
         static uint8_t* prev_ptr = nullptr;
         static int hits = 0;
@@ -11037,8 +10932,6 @@ void v2_record_orig_phase_snap(int phase_idx) {
             prev_ptr = v2_a2_softwp_ptr;
         }
         // Real FS cell word dynamics at every phase point (letter cell).
-        extern uint8_t* v2_a2_softwp_fs_ptr;
-        extern uint16_t v2_a2_softwp_fs_moff;
         static uint16_t prev_fsw = 0xFFFF;
         static uint8_t* prev_fsp = nullptr;
         static int fs_hits = 0;
@@ -11054,7 +10947,6 @@ void v2_record_orig_phase_snap(int phase_idx) {
             // Tile-anim tick phase map: which snap window rewrites REAL tile
             // 0xC0's first bytes (the f459 flame class).
             {
-                extern uint8_t* v2_m2c_base;
                 static int t_hits = 0;
                 static uint32_t t_prev = 0xFFFFFFFF;
                 uint8_t* _rds2 = v2_m2c_base ? v2_m2c_base + v2_fntest_game_ds_linear() : nullptr;
@@ -11075,8 +10967,6 @@ void v2_record_orig_phase_snap(int phase_idx) {
             // sprite bytes at [obj+94D]:[obj+84D] of the traced object (f459
             // flame: segment data are ANIMATED in place, shadow copy frozen).
             {
-                extern uint8_t* v2_m2c_base;
-                extern int v2_objtrace_di;
                 static int s_hits = 0;
                 static uint32_t s_prev = 0xFFFFFFFF;
                 uint8_t* _rds3 = v2_m2c_base ? v2_m2c_base + v2_fntest_game_ds_linear() : nullptr;
@@ -11139,7 +11029,6 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
     {
         int age = v2_dbg_pre_vm_iter - v2_psnap_frame[prev_phase_idx];
         if (age > 2) {
-            extern uint64_t v2_psnap_stale_count;
             v2_psnap_stale_count++;
             static int stale_prints = 0;
             if (stale_prints < 4) {
@@ -11208,7 +11097,6 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
     // skips this pair in v2_ds_skip_ranges (#83/#105). PSNAP soft-skips it
     // SYMMETRICALLY but keeps the event VISIBLE (never-weaken-verify rule):
     // logged + counted in the summary, just not fatal.
-    extern uint64_t v2_psnap_async86_count;
     auto soft_skip_async = [&](uint16_t addr, uint16_t snap_v, uint16_t shadow_v) -> bool {
         if (addr != 0x86DC && addr != 0x86DE) return false;
         if (snap_v == shadow_v) return false;
@@ -11248,7 +11136,6 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
             fprintf(stderr, "  addr=0x%04X orig_snap=%04X shadow=%04X (diff=%+d)\n",
                 addr, snap_v, shadow_v, (int16_t)(shadow_v - snap_v));
 #ifdef HEADLESS
-            extern void headless_dump_divergence(const char*, int, const char*);
             char buf[200];
             snprintf(buf, sizeof(buf), "phase=%s addr=0x%04X orig=%04X v2=%04X (diff=%+d)",
                 v2_psnap_names[prev_phase_idx], addr, snap_v, shadow_v, (int16_t)(shadow_v - snap_v));
@@ -11285,7 +11172,7 @@ static bool v2_ds_hash_skip(uint32_t i); // forward
 // Counters incremented at v2 phase entries to disambiguate iter timing.
 int v2_dbg_pre_vm_iter = 0;
 int v2_dbg_post_vm_iter = 0;
-// The world generation (render_v2.h): bumped on the game thread wherever the world is rebuilt
+// The world generation (v2_vm.h): bumped on the game thread wherever the world is rebuilt
 // wholesale — a level load (sub_11080 mirror, after the fade-out of the old world; a transition,
 // a death restart of the same level number, the password / debug / START_LEVEL jumps all pass
 // there), a state image (debug LOAD, the lockstep's images), a rewind step. The presenter's
@@ -11304,7 +11191,6 @@ bool v2_in_phase_post_vm = false;
 // One-shot per idx to keep output clean — useful as "first divergence" tool.
 static void v2_postvm_check_hash(uint8_t* shadow, const char* label, int idx) {
     static bool first_seen[5] = {0};
-    extern bool v2_in_phase_post_vm;
     if (!v2_in_phase_post_vm) return; // skip when called from sub_11080 / init paths
     if (idx < 0 || idx >= 5) return;
     if (first_seen[idx]) return;
@@ -11313,7 +11199,6 @@ static void v2_postvm_check_hash(uint8_t* shadow, const char* label, int idx) {
     uint32_t h_v2 = v2_ds_hash(shadow);
     if (h_v2 == h_orig) return;
     first_seen[idx] = true;
-    extern int v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter;
     fprintf(stderr, "V2-POSTVM-HASH[%s pre=%d post=%d rec=%d]: v2=%08X orig=%08X DIVERGE\n",
         label, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame, h_v2, h_orig);
     // Timepoint-aligned byte diff: orig snapshot at idx vs shadow now (v2 finished
@@ -11329,9 +11214,7 @@ static void v2_postvm_check_hash(uint8_t* shadow, const char* label, int idx) {
         }
     }
     // Dump v2 collision-VM ring buffer for current and previous frame.
-    extern void v2_coll_ring_dump(int, const char*);
     v2_coll_ring_dump(v2_orig_post_vm_frame, "V2-COLL-RING-DUMP");
-    extern void orig_coll_ring_dump(int, const char*);
     orig_coll_ring_dump(v2_orig_post_vm_frame, "ORIG-COLL-RING-DUMP");
 }
 
@@ -11761,7 +11644,7 @@ static void v2_anim_queue_1406d(uint8_t* shadow) {
                         return (mo < V2_FS_SHADOW_SIZE - 1)
                              ? *(uint16_t*)(v2_vm_shadow_fs + mo) : 0;
                     };
-                    // The page lists (render_v2.h): each quadrant painted is a cell of this
+                    // The page lists (v2_render_funcs.h): each quadrant painted is a cell of this
                     // page that is a tile again (the page role value of this pass).
                     const uint16_t pl_page = *(uint16_t*)(shadow + pg_roles[pass]);
                     // (the page lists: the quadrant's cell shows this word now, its sprite pixels are gone)
@@ -12061,7 +11944,6 @@ static uint16_t v2_vm_dispatch_30C98(V2VM& vm, uint8_t mode,
 // channel itself (site-ret-ip write + byte consumption) HAS already been
 // applied by the dispatcher before this guard fires.
 static void v2_vm_ch67_ub_guard(V2VM& vm, const char* site) {
-    extern int v2_fntest_vm_soft;
     if (v2_fntest_vm_soft) {
         fprintf(stderr, "V2-CH67-SOFT: %s\n", site);
         v2_fntest_vm_soft = 3;   // fn-test: model-gap skip (runner counts separately)
@@ -12070,7 +11952,7 @@ static void v2_vm_ch67_ub_guard(V2VM& vm, const char* site) {
     fprintf(stderr, "FATAL: off_30C98 ch6/7 at %s — orig RETNs onto a data word "
             "(jump into arbitrary code / stale-register DS write), "
             "non-representable in v2\n", site);
-    extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+    need_quit = true; SDL_Delay(50); _exit(1);
 }
 static void v2_vm_setter_154bf(V2VM& vm, uint16_t ax_val, uint8_t mode);
 static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode);
@@ -12139,8 +12021,6 @@ static void v2_vm_subdispatch_unimpl(V2VM& vm, uint16_t cs_addr) {
 // 0x0F (sub_1431c): Exit VM + set flag ds:0x334 |= 1. Same as yield.
 // 0x0F = sub_1431c: [si+0x132D] = bx; OR [si+0x1585], 0x200; POP ax; RETN
 void v2_vm_op_exit_with_flag(V2VM& vm) {
-    extern int v2_orig_post_vm_frame;
-    extern int v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter;
     { static int _vc = 0; if (++_vc <= 10)
         fprintf(stderr, "V2-op_0F[%d]: pre=%d post=%d rec=%d obj=%d pc=%04X 334before=%04X\n",
             _vc, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame,
@@ -12172,8 +12052,7 @@ void v2_vm_op_sound(V2VM& vm) {
 }
 void v2_vm_sfx_core(V2VM& vm, uint16_t seq) {
     seq &= 0xFF; // AND ax, 0FFh
-    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
-    extern uint16_t v2_current_level;
+    // v2_dbg_pre_vm_iter: v2_vm.h
     uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
     if (vm.ds_read(DS_SFX_MUTE) != 0) {
         fprintf(stderr, "V2-SFX-REQ[f%d lv=%04X obj=%02X]: seq=%u SKIP (304 muted)\n",
@@ -12199,7 +12078,7 @@ void v2_vm_op_sound1(V2VM& vm) {
 }
 void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
     param &= 0xFF;
-    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+    // v2_dbg_pre_vm_iter: v2_vm.h
     uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
     bool muted = vm.ds_read(DS_SFX_MUTE) != 0;
     fprintf(stderr, "V2-OP-04[f%d obj=%02X]: stop_seq=%u muted_304=%d\n",
@@ -12245,7 +12124,6 @@ uint16_t v2_vm_tile_read_141ba(V2VM& vm, uint16_t si, uint16_t di) {
     // fn-test: a unit may point [2E63] at the game DS segment (see
     // v2_fntest_ds_seg_override) — read the scratch DS then, like the
     // oracle reads its own DS image through raddr.
-    extern uint16_t v2_fntest_ds_seg_override; extern uint8_t* v2_fntest_ds_seg_ptr;
     if (v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr &&
         vm.ds_read(DS_SEG_TILEMAP) == v2_fntest_ds_seg_override) {
         return *(uint16_t*)(v2_fntest_ds_seg_ptr + si2);
@@ -12292,7 +12170,6 @@ void v2_vm_tile_write_141e0(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
     si2 += vm.ds_read((uint16_t)(di2 - LUT_ROW_BASE));
     // fn-test: [2E63]→game-DS override (see 141ba) — mirror the write into
     // the scratch DS so it is compared byte-for-byte against the oracle's.
-    extern uint16_t v2_fntest_ds_seg_override; extern uint8_t* v2_fntest_ds_seg_ptr;
     if (v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr &&
         vm.ds_read(DS_SEG_TILEMAP) == v2_fntest_ds_seg_override) {
         *(uint16_t*)(v2_fntest_ds_seg_ptr + si2) = ax;
@@ -12528,7 +12405,7 @@ void v2_vm_op_D7(V2VM& vm) {
     v2_vm_sfx_stopslots_core(vm, seq);
 }
 void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq) {
-    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+    // v2_dbg_pre_vm_iter: v2_vm.h
     uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
     bool muted = vm.ds_read(DS_SFX_MUTE) != 0;
     int matched = 0;
@@ -14232,7 +14109,6 @@ static void v2_fntest_coll_pass_common(uint8_t* test_shadow, uint16_t si, bool f
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;   // VM FATALs become soft aborts
     bool saved_rv = v2_replay_verify_active;
@@ -14249,7 +14125,6 @@ static int v2_fntest_coll_check_common(uint8_t* test_shadow, uint16_t pc, bool d
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -14425,7 +14300,7 @@ extern "C" void v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint
     v2_vm_acc_base = saved_acc;
 }
 extern "C" uint8_t* v2_fntest_vga_ptr(void) {
-    return v2_vga;                          // file-scope extern above
+    return v2_vga;
 }
 // Units 128-130: sub_139ef (viewport bounds leaf) / sub_13a14 / sub_13a34
 // (scroll-band spawn scans).
@@ -14478,7 +14353,6 @@ extern "C" uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, 
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -14596,7 +14470,6 @@ extern "C" int32_t v2_fntest_call_sub_15788(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -14643,7 +14516,6 @@ extern "C" int32_t v2_fntest_call_setter(uint8_t* test_shadow, uint16_t pc, uint
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -14720,7 +14592,6 @@ extern "C" int v2_fntest_call_sub_1584e(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -14742,7 +14613,6 @@ extern "C" int v2_fntest_call_sub_157eb(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -14771,7 +14641,6 @@ extern "C" void v2_fntest_call_sub_15530(uint8_t* test_shadow) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -14785,7 +14654,6 @@ extern "C" void v2_fntest_call_sub_15546(uint8_t* test_shadow) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -14834,7 +14702,6 @@ extern "C" void v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int whic
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj; vm.pc = 0; vm.running = true; vm.carry = false;
     vm.slot = obj / 2;
-    extern int v2_fntest_vm_soft;
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
@@ -14944,7 +14811,6 @@ extern "C" void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc,
     vm.obj = 6; vm.pc = pc; vm.running = true; vm.slot = 3;
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
-    extern int v2_fntest_vm_soft;
     int soft_save = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     uint16_t ax = 0, si = si_in, di = di_in;
@@ -15113,7 +14979,6 @@ static void v2_load_template(uint8_t* shadow);
 extern "C" void v2_fntest_call_111b1(uint8_t* shadow) {
     v2_load_template(shadow);
 }
-extern uint8_t* v2_vm_get_shadow_animdata();
 static void v2_render_flag_init_11439(uint8_t* s);
 extern "C" void v2_fntest_call_11439(uint8_t* shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
@@ -15271,7 +15136,6 @@ extern "C" uint8_t* v2_fntest_dac_shadow_ptr(void) { return v2_dac_shadow; }
 // v2_vm_accumulator is a file-scope global carried across opcodes — reset it
 // so each synthetic case starts from the canonical zero accumulator.
 extern "C" void v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si) {
-    extern int v2_fntest_vm_soft;
     v2_vm_init_table();      // selftest bypasses the game init that fills the optable
     // The accumulator lives at DS:0x8A (macro over v2_vm_acc_base) — point it
     // at the case image for the call so acc is part of the compared DS state,
@@ -16545,7 +16409,7 @@ void v2_cmdq_log(const char* world, int cmd, uint16_t wr_before, int step) {
     static int _cq = -1;
     if (_cq < 0) _cq = getenv("V2_CMDQ_LOG") ? 1 : 0;
     if (_cq) {
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         fprintf(stderr, "CMDQ-%s[f%d]: cmd=%d wr=%04X+=%d\n",
                 world, v2_dbg_pre_vm_iter, cmd, wr_before, step);
     }
@@ -16664,16 +16528,10 @@ void v2_vm_op_13(V2VM& vm) {
         //   - Copy v2_hud_buf → v2_render_buf top 64 rows (viewport top gets HUD picture)
         //   - Clear v2_hud_buf (HUD area emptied)
         //   - Clear v2_render_buf rows 64..176 (rest of viewport cleared)
-        [[maybe_unused]] extern uint8_t v2_render_buf[V2_FB_MAX_W*240];
-        extern uint8_t v2_hud_buf[320*64];
         // Clear HUD area (= orig STOSB di=0..0x2ADC head part)
         memset(v2_hud_buf, 0, 320 * 64);
         // shadow-VGA: replay the orig 5-op VGA sequence into the shadow VGA verbatim.
         {
-            extern void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes);
-            extern void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val);
-            extern void v2_vga_fill_span(uint16_t dst, uint32_t nbytes, uint8_t val);
-            (void)v2_vga_glyph_px;
             v2_vga_copy_span(0x2ADC, 0x0000, 0x1600);
             v2_vga_copy_span(0x70BC, 0x0000, 0x1600);
             v2_vga_fill_span(0x0000, 0x2ADC, 0);
@@ -16687,7 +16545,6 @@ void v2_vm_op_13(V2VM& vm) {
         // from the menu.
         // fn-test: the oracle's INT 21h/4C escapes the isolator (UB-skip), so
         // a unit case never reaches the comparison — guard instead of the exit.
-        extern int v2_fntest_vm_soft;
         if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 3; return; }
         v2_quit_to_dos_10e35(vm.shadow);
     }
@@ -17590,7 +17447,7 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
     if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !v2_gen_tmpl_dirty) {
         fprintf(stderr, "FATAL: #96 anim bx 0x%04X outside the generated model "
                 "(obj=%d) — interpreter loop is retired\n", anim_bx, vm.obj);
-        extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+        need_quit = true; SDL_Delay(50); _exit(1);
     }
 #endif
     while (max-- > 0) {
@@ -18290,7 +18147,6 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
         }
 
         default: {
-            extern int v2_fntest_vm_soft;
             if (v2_fntest_vm_soft) {
                 fprintf(stderr, "V2-ANIM-SOFT: cmd=%02X handler=%04X bx=%04X\n",
                         cmd, handler, anim_bx);
@@ -18303,7 +18159,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             }
             fprintf(stderr, "FATAL: unimplemented anim cmd 0x%02X (handler=0x%04X) obj=%d pc=%04X\n",
                 cmd, handler, vm.obj, vm.pc);
-            extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+            need_quit = true; SDL_Delay(50); _exit(1);
         }
     } // end switch
     return true; // default: continue
@@ -18574,7 +18430,7 @@ void v2_vm_op_57(V2VM& vm) {
     // V2-OP57-302: trap writes to music mute flag (sound dispatch sees 0=play, 1=mute).
     // Anim script in cutscene levels writes 0 here to force-unmute music.
     if (addr == 0x302 || addr == 0x304) {
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         fprintf(stderr,
           "V2-OP57-302[f%d]: obj=%02X pc=%04X addr=%04X val=%04X lvl=%04X — writing music mute\n",
           v2_dbg_pre_vm_iter, vm.obj, (uint16_t)(vm.pc - 2), addr,
@@ -18883,7 +18739,6 @@ void v2_vm_op_41(V2VM& vm) {
     uint16_t si_pos = 0, di_pos = 0;
     bool escaped = v2_vm_ch_escape_125a3(vm, si_pos, di_pos);
     if (escaped) {
-        extern int v2_fntest_vm_soft;
         if (v2_fntest_vm_soft == 3) return;   // X-site orig-UB guard fired
         si_pos = vm.si_track;                  // live Y escape: stale registers
         di_pos = vm.di_track;
@@ -19960,7 +19815,6 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
     [[maybe_unused]] uint16_t y_in = (obj_si == 0) ? ObjMem{shadow, 0}.u16(OBJ_WORLD_Y) : 0;
     static int _coll0_trace = 0;
     [[maybe_unused]] bool trace_this = (obj_si == 0) && (_coll0_trace < 30);
-    extern int v2_orig_post_vm_frame;
     [[maybe_unused]] bool trace_36 = true;
     [[maybe_unused]] uint16_t initial_36 = v2gs(shadow).scratch_36();
     [[maybe_unused]] uint16_t pre_watch[v2_coll_watch_count];
@@ -19973,16 +19827,14 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
         opcode &= 0xFF;
         if (opcode == 0x01) break; // collision VM yield
         if (opcode > 0xD7) {
-            extern int v2_fntest_vm_soft;
             if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 2; return; }
             fprintf(stderr, "FATAL: collision VM opcode 0x%02X > 0xD7 at pc=%04X obj=%d\n", opcode, vm.pc-1, obj_si);
-            extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+            need_quit = true; SDL_Delay(50); _exit(1);
         }
         if (!v2_vm_optable[opcode]) {
-            extern int v2_fntest_vm_soft;
             if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 2; return; }
             fprintf(stderr, "FATAL: unimplemented collision VM opcode 0x%02X at pc=%04X obj=%d\n", opcode, vm.pc-1, obj_si);
-            extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+            need_quit = true; SDL_Delay(50); _exit(1);
         }
         v2_op_main_count[opcode]++;  // B5 coverage
         uint16_t y_pre = (obj_si == 0) ? ObjMem{shadow, 0}.u16(OBJ_WORLD_Y) : 0;
@@ -19994,7 +19846,6 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
         // #175: collision-VM trace coverage — record every collision opcode for
         // index-by-index compare against orig (v2_vm_coll_trace_compare).
         {
-            extern void v2_coll_trace_record_v2(uint16_t, uint8_t, uint16_t, uint16_t, uint8_t*);
             v2_coll_trace_record_v2(obj_si, opcode, pc_before, vm.pc, shadow);
         }
 #endif
@@ -20416,11 +20267,8 @@ static void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
 #ifndef V2_ONLY
     // Trace records are only consumed by trace_compare (needs orig side) —
     // skipped in V2_ONLY like the per-opcode record below (64KB memcpy each).
-    { extern void v2_vm_trace_record_v2(uint16_t, uint16_t, uint8_t, uint16_t, uint16_t, uint16_t, uint16_t, uint8_t*);
-      extern uint16_t v2_vm_step_per_obj[128];
-      v2_vm_trace_record_v2(obj_idx, v2_vm_step_per_obj[slot], 0xFE,
-                            0, 0, 0, 0, shadow); // opcode 0xFE = pre-anim marker
-    }
+    v2_vm_trace_record_v2(obj_idx, v2_vm_step_per_obj[slot], 0xFE,
+                          0, 0, 0, 0, shadow); // opcode 0xFE = pre-anim marker
 #endif
 
     // 4. Exact replica of sub_1424c loc_14270..loc_142a2
@@ -20478,7 +20326,7 @@ static void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
                 fprintf(stderr, "FATAL: #96 pc 0x%04X outside the generated model "
                         "(obj=%d tmpl=0x%04X) — interpreter loop is retired\n",
                         vm.pc, obj_idx, v2gs(shadow).template_chunk());
-                extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+                need_quit = true; SDL_Delay(50); _exit(1);
             }
             if (g_ok) return;   // gen path is complete
             // fn-test: fall through to the loop below (unit worlds may stitch
@@ -20493,7 +20341,7 @@ static void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
     if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !v2_gen_tmpl_dirty) {
         fprintf(stderr, "FATAL: #96 interpreter loop entered outside fn-test "
                 "(obj=%d es=%04X pc=%04X)\n", obj_idx, es_seg, init_pc);
-        extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+        need_quit = true; SDL_Delay(50); _exit(1);
     }
 #endif
     while (vm.running && max_ops-- > 0) {
@@ -20520,16 +20368,14 @@ static void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
         vm.si_track = (uint16_t)(opcode << 1);
 
         if (opcode > 0xD7) {
-            extern int v2_fntest_vm_soft;
             if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 2; return; }  // fn-test: soft abort → runner scores it
             fprintf(stderr, "FATAL: VM opcode 0x%02X > 0xD7 at pc=%04X obj=%d\n", opcode, pc_before, obj_idx);
-            extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+            need_quit = true; SDL_Delay(50); _exit(1);
         }
         if (!v2_vm_optable[opcode]) {
-            extern int v2_fntest_vm_soft;
             if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 2; return; }
             fprintf(stderr, "FATAL: unimplemented VM opcode 0x%02X at pc=%04X obj=%d\n", opcode, pc_before, obj_idx);
-            extern bool need_quit; need_quit = true; SDL_Delay(50); _exit(1);
+            need_quit = true; SDL_Delay(50); _exit(1);
         }
         v2_vm_optable[opcode](vm);
 
@@ -20546,8 +20392,6 @@ static void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
         // (~1600 ops/frame ≈ 100MB+hash work/frame). Skipped in V2_ONLY where orig
         // isn't running and traces are never compared.
         {
-        extern void v2_vm_trace_record_v2_ext(uint16_t, uint16_t, uint8_t, uint16_t, uint16_t, uint16_t, uint16_t, uint8_t*, uint32_t, uint32_t);
-          extern uint16_t v2_vm_step_per_obj[128];
           v2_vm_trace_record_v2_ext(obj_idx, v2_vm_step_per_obj[vm.slot]++, opcode,
                                 pc_before, vm.pc, acc_before, v2_vm_accumulator, shadow,
                                 ds_hash_before_snap, obj_hash_before_snap);
@@ -20790,7 +20634,6 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
                         *(uint16_t*)(real + a), *(uint16_t*)(shadow + a));
                 }
 #ifdef HEADLESS
-                extern void headless_dump_divergence(const char*, int, const char*);
                 char buf[160];
                 snprintf(buf, sizeof(buf), "addr=0x%04X real=%04X v2=%04X (level=0x%04X)",
                     (uint16_t)i, rv, sv, v2gs(shadow).level());
@@ -20805,7 +20648,6 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
     // Table-driven: all 7 segments use same helper (unified step 10).
     // log_zero_period: > 0 enables "0 diffs every N frames" log (for steady-state segs);
     // max_diffs: how many byte diffs to print before truncate; bound is shadow buffer size.
-    extern uint16_t v2_get_alloc_size_para(uint16_t seg_val);
     if (v2_m2c_base) {
         struct SegCmp {
             uint16_t ds_off; uint8_t* buf; uint32_t buf_size; const char* name;
@@ -20957,7 +20799,6 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
     uint8_t* real_tm = v2_m2c_base + (uint32_t)tile_seg * 16;
     // Bound by actual alloc size (not shadow buffer size) — reads past alloc hit
     // adjacent segment's MCB header / data, producing m2c flat-memory false positives.
-    extern uint16_t v2_get_alloc_size_para(uint16_t seg_val);
     uint16_t size_para = v2_get_alloc_size_para(tile_seg);
     uint32_t cmp_size = size_para ? (uint32_t)size_para * 16 : V2_TILEMAP_SHADOW_SIZE;
     if (cmp_size > V2_TILEMAP_SHADOW_SIZE) cmp_size = V2_TILEMAP_SHADOW_SIZE;
@@ -21060,7 +20901,6 @@ static void v2_vm_verify_tilegfx(uint8_t* real_ds) {
     uint16_t tgfx_seg = v2gs(real_ds).seg_tilegfx();
     if (tgfx_seg == 0) return;
     uint8_t* real_tg = v2_m2c_base + (uint32_t)tgfx_seg * 16;
-    extern uint16_t v2_get_alloc_size_para(uint16_t seg_val);
     uint16_t size_para = v2_get_alloc_size_para(tgfx_seg);
     uint32_t cmp_size = size_para ? (uint32_t)size_para * 16 : V2_TILEGFX_SHADOW_SIZE;
     if (cmp_size > V2_TILEGFX_SHADOW_SIZE) cmp_size = V2_TILEGFX_SHADOW_SIZE;
@@ -21101,7 +20941,6 @@ static void v2_vm_verify_animdata(uint8_t* real_ds) {
     uint16_t anim_seg = v2gs(real_ds).seg_anim();
     if (anim_seg == 0) return;
     uint8_t* real_ad = v2_m2c_base + (uint32_t)anim_seg * 16;
-    extern uint16_t v2_get_alloc_size_para(uint16_t seg_val);
     uint16_t size_para = v2_get_alloc_size_para(anim_seg);
     uint32_t cmp_size = size_para ? (uint32_t)size_para * 16 : V2_ANIMDATA_SHADOW_SIZE;
     if (cmp_size > V2_ANIMDATA_SHADOW_SIZE) cmp_size = V2_ANIMDATA_SHADOW_SIZE;
@@ -21121,7 +20960,6 @@ static void v2_vm_verify_gs(uint8_t* real_ds) {
     uint16_t gs_seg = v2gs(real_ds).seg_gs();
     if (gs_seg == 0) return;
     uint8_t* real_gs = v2_m2c_base + (uint32_t)gs_seg * 16;
-    extern uint16_t v2_get_alloc_size_para(uint16_t seg_val);
     uint16_t size_para = v2_get_alloc_size_para(gs_seg);
     uint32_t cmp_size = size_para ? (uint32_t)size_para * 16 : V2_GS_SHADOW_SIZE;
     if (cmp_size > V2_GS_SHADOW_SIZE) cmp_size = V2_GS_SHADOW_SIZE;
@@ -21141,7 +20979,6 @@ static void v2_vm_verify_chunk(uint8_t* real_ds) {
     uint16_t chunk_seg = v2gs(real_ds).seg_chunk();
     if (chunk_seg == 0) return;
     uint8_t* real_ch = v2_m2c_base + (uint32_t)chunk_seg * 16;
-    extern uint16_t v2_get_alloc_size_para(uint16_t seg_val);
     uint16_t size_para = v2_get_alloc_size_para(chunk_seg);
     uint32_t cmp_size = size_para ? (uint32_t)size_para * 16 : V2_CHUNK_SHADOW_SIZE;
     if (cmp_size > V2_CHUNK_SHADOW_SIZE) cmp_size = V2_CHUNK_SHADOW_SIZE;
@@ -21258,7 +21095,7 @@ static void v2_page_flip_16775(uint8_t* s) {
     // shift the timing-sensitive count (the printf variant does: 1625→1631).
     if (getenv("V2_FLIPTRACE")) {
         static long _ftn = 0;
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         fprintf(stderr, "V2-FLIP[%ld] f=%d a39c=%04X lv=%04X ra=%p\n",   // ra = the loop that flipped (addr2line -e vikings)
                 ++_ftn, v2_dbg_pre_vm_iter,
                 v2gs(s).vsync_count(), v2gs(s).level(), __builtin_return_address(0));
@@ -21266,9 +21103,7 @@ static void v2_page_flip_16775(uint8_t* s) {
     {
         // #32 groove trap: always record (user decision 2026-07-22 — keep the
         // trap armed so a rare anomalous run leaves its trace on disk).
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
-        extern void v2_flipring_push(uint8_t tag, uint16_t frame,
-                                     uint16_t a39c, uint16_t lv, void* ra);
+        // v2_dbg_pre_vm_iter: v2_vm.h
         v2_flipring_push(1, (uint16_t)v2_dbg_pre_vm_iter,
                          v2gs(s).vsync_count(), v2gs(s).level(),
                          __builtin_return_address(0));
@@ -21277,7 +21112,6 @@ static void v2_page_flip_16775(uint8_t* s) {
     // shadow-VGA: v2 CRTC — the exact sub_16775 computation on SHADOW DS at this
     // phase point (seg000 eips 0x6775..: y/x eff clamp, flat page LUT, +8).
     {
-        extern uint32_t v2_vga_crtc; extern uint8_t v2_vga_pan;
         uint16_t y_disp = v2gs(s).viewport_y(), y_some = v2gs(s).shake_y();
         uint16_t y_lvl  = v2gs(s).scroll_limit_y();
         uint16_t x_disp = v2gs(s).viewport_x(), x_some = v2gs(s).shake_x();
@@ -21319,7 +21153,7 @@ static void v2_page_flip_16775(uint8_t* s) {
     v2gs(s).scroll_disp_x(v2gs(s).scroll_col());             // scroll row state
     v2gs(s).scroll_disp_y(v2gs(s).scroll_row());             // scroll col state
     // The frame of this flip = the shown page [92F9]: tiles at the camera, the page's
-    // sprite list, flagged tiles, UI (render_v2.h, the page lists). Composed here, at the
+    // sprite list, flagged tiles, UI (v2_render_funcs.h, the page lists). Composed here, at the
     // orig's publish point, in both builds — the flips of the blocking loops included.
     { static int tr = -2; if (tr == -2) { const char* e = getenv("V2_PAGELIST_TRACE"); tr = e ? (int)strtol(e, nullptr, 16) : -1; }
       if (tr >= 0) v2_pl_trace_ds("16775-flip", s, tr); }
@@ -21593,7 +21427,6 @@ void v2_run_animation_vm(uint16_t ds_val) {
                     // wrong sub_14590 mirror and a direct sub_11080 call).
                     bool need_save = !(v2gs(s).pal_shade_r_b() | v2gs(s).pal_shade_g_b() | v2gs(s).pal_shade_b_b());
                     v2_pw_pre_loop(s);
-                    extern bool need_quit;
                     for (int safety = 100000; safety > 0; safety--) {
                         if (need_quit) break;
                         if (v2_pw_iter_body(s)) break;
@@ -21654,7 +21487,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
 // DIAG: polling watch for ds:0x302 divergence. Call from any phase to log
 // changes in real_ds[0x302] or shadow_ds[0x302]. Helper for hunting writer.
 void v2_watch_302(const char* tag) {
-    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+    // v2_dbg_pre_vm_iter: v2_vm.h
     static uint16_t prev_r = 0xDEAD, prev_s = 0xDEAD;
     static bool hw_armed = false;
     uint16_t r302 = 0xDEAD, s302 = v2gs(v2_vm_shadow_ds).music_mute();
@@ -21685,9 +21518,6 @@ void v2_watch_302(const char* tag) {
 // (per-frame list) and V2_SNAP_WAIT (inside the dialog/viking-switch wait,
 // where the per-frame counter stands still). Returns true when written.
 static bool v2_dbg_dump_frame_ppm(const char* fn) {
-    extern uint8_t v2_dac_shadow[768];
-    extern uint8_t v2_render_buf[V2_FB_MAX_W*240];
-    extern uint8_t v2_hud_buf[320 * 64];
     FILE* f = fopen(fn, "wb");
     if (!f) return false;
     // UX stage 9: the dump follows the view — 176 map rows + the HUD band on a
@@ -21810,7 +21640,6 @@ void v2_phase_frame_begin(uint16_t ds_val) {
         for (int i = 0; i < nsnap; i++)
             if (v2_dbg_pre_vm_iter == snapf[i] || v2_dbg_pre_vm_iter == snapf[i] + 1) snap_now = true;
         if (snap_now) {
-            extern uint8_t v2_render_buf[V2_FB_MAX_W*240];
             char fn[64]; snprintf(fn, sizeof(fn), "/tmp/ladder_f%d.ppm", v2_dbg_pre_vm_iter);
             if (v2_dbg_dump_frame_ppm(fn)) {
                 // raw index map alongside (visual index forensics)
@@ -21851,7 +21680,6 @@ void v2_phase_frame_begin(uint16_t ds_val) {
         static int _pc = -1;
         if (_pc < 0) _pc = getenv("V2_LADDER_TRACE") ? 1 : 0;
         if (_pc) {
-            extern uint8_t v2_render_buf[V2_FB_MAX_W*240];
             int n = 0;
             for (int i = 0; i < 320 * 200; i++)
                 if (v2_render_buf[i] >= 0x75 && v2_render_buf[i] <= 0x78) n++;
@@ -21867,7 +21695,6 @@ void v2_phase_frame_begin(uint16_t ds_val) {
         static int _ldt = -1;
         if (_ldt < 0) _ldt = getenv("V2_LADDER_TRACE") ? 1 : 0;
         if (_ldt) {
-            extern uint8_t v2_dac_shadow[768];
             static uint8_t prev[12];
             static int primed = 0;
             if (memcmp(prev, v2_dac_shadow + 0x75 * 3, 12) != 0) {
@@ -21908,7 +21735,6 @@ void v2_phase_frame_begin(uint16_t ds_val) {
 #ifdef HEADLESS
             // canon: a serializer identity break is a divergence, not a log line
             if (gs_diffs > 0) {
-                extern void headless_dump_divergence(const char*, int, const char*);
                 char buf[64]; snprintf(buf, sizeof(buf), "%d roundtrip byte diffs", gs_diffs);
                 headless_dump_divergence("gs-roundtrip", v2_dbg_pre_vm_iter, buf);
             }
@@ -21947,7 +21773,6 @@ void v2_phase_frame_begin(uint16_t ds_val) {
                     v2_dbg_pre_vm_iter, p1, p2, p3, pages_ok ? "" : " BAD",
                     crd, cwr, cmd_ok ? "" : " BAD");
 #ifdef HEADLESS
-            extern void headless_dump_divergence(const char*, int, const char*);
             headless_dump_divergence("gs-invariant", v2_dbg_pre_vm_iter,
                                      pages_ok ? "cmd cursor order" : "page role permutation");
 #endif
@@ -21957,7 +21782,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     // SDL spec-key snapshot — covers V2_ONLY where seg000 sub_12352 doesn't run.
     // In test mode seg000 also takes snapshot at sub_12352 line 5623; both
     // paths update the same buffer so worst case it's refreshed twice/frame.
-    { extern void sdl_spec_snapshot_take(); sdl_spec_snapshot_take(); }
+    sdl_spec_snapshot_take();
     // SFX stale-slot cleanup (fix #126 elevator sound regression).
     //
     // Orig DOS used AIL ISR callback to clear DS slot on natural-end immediately.
@@ -21981,7 +21806,6 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     // DS-vs-DS symmetry check remains in test mode.
 #ifndef V2_ONLY
     {
-        extern void v2_verify_audio_slots_symmetry(uint8_t*, uint8_t*, int);
         v2_verify_audio_slots_symmetry(v2_vm_real_ds_ptr, v2_vm_shadow_ds, v2_dbg_pre_vm_iter);
     }
 #endif
@@ -22135,7 +21959,6 @@ void v2_phase_vm(uint16_t ds_val) {
     // (= both have just finished pre-VM work). Catches divergence in pre-VM.
     v2_compare_phase_snap(V2_PSNAP_PRE_VM_END, "v2_phase_vm");
     memset(v2_vm_step_per_obj, 0, sizeof(v2_vm_step_per_obj));
-    extern int v2_trace_len;
     static int _vm_frame = 0; _vm_frame++;
     // Animdata compare at es:94D7 to find when it diverges
     if (v2_m2c_base && v2_vm_real_ds_ptr) {
@@ -22159,7 +21982,7 @@ void v2_phase_vm(uint16_t ds_val) {
         }
     }
     v2_trace_len = 0;
-    extern int v2_coll_trace_len; v2_coll_trace_len = 0;  // #175
+    v2_coll_trace_len = 0;  // #175
 
     // sub_14207 init: sub_15517 + clear priority + collision (eip 0x4207-0x4210)
     v2_vm_pass_14207_init(v2_vm_shadow_ds);
@@ -22179,7 +22002,6 @@ void v2_phase_vm(uint16_t ds_val) {
     }
     // Anim cmd count verify
     { static int _acf = 0; _acf++;
-      extern int v2_orig_anim_cmd_count;
       if (_acf <= 200 && v2_orig_anim_cmd_count != v2_v2_anim_cmd_count) {
           fprintf(stderr, "V2-ANIM-COUNT[f%d]: MISMATCH orig=%d v2=%d\n",
               _acf, v2_orig_anim_cmd_count, v2_v2_anim_cmd_count);
@@ -22354,8 +22176,8 @@ void v2_phase_post_vm(uint16_t ds_val) {
     // Called at frame boundary (post-VM) — by now both threads have processed VM ops.
     v2_audit_check_frame_end();
     v2_audit_periodic();  // L2 match every 60 frames
-    extern int v2_dbg_post_vm_iter; v2_dbg_post_vm_iter++;
-    extern bool v2_in_phase_post_vm; v2_in_phase_post_vm = true;
+    v2_dbg_post_vm_iter++;
+    v2_in_phase_post_vm = true;
     // PSNAP compare: v2 shadow should match orig VM_END (both just finished main VM).
     v2_compare_phase_snap(V2_PSNAP_VM_END, "v2_phase_post_vm");
     // #88 forensics (V2_CMDQ_LOG=1): post-VM cmd-queue pointers of BOTH worlds.
@@ -22380,9 +22202,6 @@ void v2_phase_post_vm(uint16_t ds_val) {
     // V2_ONLY: render.cpp doesn't run → tick never increments → wait always times
     // out at full 50ms → 50ms wasted per frame. No verify in V2_ONLY anyway.
     {
-        extern std::atomic<uint64_t> v2_render_tick;
-        extern std::condition_variable v2_render_tick_cv;
-        extern std::mutex v2_render_tick_mutex;
         uint64_t start_tick = v2_render_tick.load(std::memory_order_acquire);
         std::unique_lock<std::mutex> lk(v2_render_tick_mutex);
         v2_render_tick_cv.wait_for(lk, std::chrono::milliseconds(50), [&]{
@@ -22396,7 +22215,7 @@ void v2_phase_post_vm(uint16_t ds_val) {
     // because v2's collision VM (v2_run_collision_vm) runs inside it. orig's
     // collision ran earlier (before the post-VM barrier), so both traces are
     // populated here. First mismatch pinpoints the diverging collision op.
-    { extern void v2_vm_coll_trace_compare(); v2_vm_coll_trace_compare(); }
+    v2_vm_coll_trace_compare();
 #endif
     v2_vm_verify_subsprites(ds_val);
     v2_vm_verify_fs(ds_val);
@@ -22643,8 +22462,6 @@ void v2_phase_post_flip2(uint16_t ds_val) {
 // publishes). Event-based: prints the first probe events with details, keeps
 // per-run totals for the coverage report. No frame-number triggers.
 uint64_t v2_pal_probe_frames = 0, v2_pal_probe_diverged = 0, v2_pal_probe_colors = 0;
-extern "C" void v2_fetch_orig_dac(uint8_t* rgb768);
-extern "C" int  v2_fetch_orig_page(uint8_t* out, uint32_t count);
 // (The viewport pixel diff itself is the long-standing A2 sensor
 // v2_verify_render_buf at the END of render3 — after both sides painted the
 // frame's final page. An extra POST_FLIP2-entry probe here was a duplicate at
@@ -22731,7 +22548,6 @@ void v2_phase_render3(uint16_t ds_val) {
     // Catches render bugs (e.g., #120 dialog cut-off, #125 ladder palette anim)
     // that don't show as DS divergence — pixel-level only.
     {
-        extern void v2_verify_render_buf(int frame);
         v2_verify_render_buf(v2_dbg_pre_vm_iter);
     }
 }
@@ -22753,14 +22569,12 @@ void v2_phase_post_flip3(uint16_t ds_val) {
     if (!v2_frame_active) return;
 #ifdef HEADLESS
     // HEADLESS: enforce --max-frames timeout. Exit cleanly when reached.
-    extern int headless_check_exit(void);
     headless_check_exit();
 #elif defined(V2_ONLY)
     // The windowed game build stops at the same point as the headless builds — after the
     // third flip of frame N — instead of wherever the presenter thread's check happened
     // to catch the game thread (0..6 publishes of jitter in the tail of a replay).
-    { extern int g_v2only_max_frames; extern void v2_only_clean_exit(const char* why);
-      if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames) v2_only_clean_exit("max-frames"); }
+    if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames) v2_only_clean_exit("max-frames");
 #endif
     // PSNAP compare MOVED to end of body (line ~17929) — see comment below.
     // Previously compared RENDER3_END here, but produced false-positive PSNAP-DIVERGE
@@ -22835,7 +22649,6 @@ void v2_phase_post_flip3(uint16_t ds_val) {
                 // (palette clear, text/glyphs draw, password chars, prelude).
                 bool need_save = !(v2gs(s).pal_shade_r_b() | v2gs(s).pal_shade_g_b() | v2gs(s).pal_shade_b_b());
                 v2_pw_pre_loop(s);
-                extern bool need_quit;
                 for (int safety = 10000; safety > 0; safety--) {
                     if (need_quit) break;
                     if (v2_pw_iter_body(s)) break;
@@ -22877,8 +22690,6 @@ void v2_phase_post_flip3(uint16_t ds_val) {
     //   #ifdef V2_ONLY (loops v2_run_viking_switch_loop until input).
 #ifdef V2_ONLY
     {
-        extern void v2_cmd_loop_1086f(uint8_t*);  // forward decl (defined below)
-        extern bool need_quit;
         while (!need_quit) {
             uint16_t bx_read  = v2gs(s).cmd_read();
             uint16_t bx_write = v2gs(s).cmd_write();
@@ -22934,7 +22745,6 @@ void v2_phase_frame_end(uint16_t ds_val) {
         int16_t level = (int16_t)v2gs(s).level(); // word_2AA8D
         // Ensure shadow word_286E2 stays set in --debug mode after level reloads
         // (sub_11080 wipes it). Mirrors what orig startup did once at boot.
-        extern bool g_debug_mode;
         if (g_debug_mode) v2gs(s).flag_202(1);
         // #104 dev: the F5/F6 cheats also work on LVX extra slots (48+) —
         // they are regular gameplay levels past the 0x25 scene boundary.
@@ -23018,17 +22828,13 @@ static void v2_read_input_12352_iter(uint8_t* shadow) {
     // the edge fires in THIS call, and is OR'd into this call's ax below.
     uint16_t new_kd;
     {
-        extern uint16_t g_last_sub12352_new_keydowns;
 #ifdef V2_ONLY
         // Seq channel: in V2_ONLY this mirror IS the world's only 12352 read —
         // count it and drain/inject recorder events here, before the exchange
         // (test mode does this in orig sub_12352; doing it in both would
         // double-count). Also fixes V2_ONLY recording, which previously had
         // no drain site at all (pending events flushed only at shutdown).
-        // (file-scope extern "C" decl near v2_replay_drain_to_state — the
-        // block-scope extern mangling trap)
         v2_input_tick_12352();
-        extern std::atomic<uint16_t> sdl_input_press_edges;
         new_kd = sdl_input_press_edges.exchange(0, std::memory_order_relaxed);
         g_last_sub12352_new_keydowns = new_kd;
 #else
@@ -23055,7 +22861,6 @@ static void v2_read_input_12352_iter(uint8_t* shadow) {
     if (v2gs(shadow).joystick_present() != 0)
         ax = v2gs(shadow).input_joy();
     ax |= v2gs(shadow).input_accum();
-    extern uint16_t input_keys;
     uint16_t w288ac = v2gs(shadow).game_mode_ac();
     ax = v2_input_intro_mask(ax, w288ac, input_keys);
     // (#81) tap delivery — same OR as the orig call site (normal mode only).
@@ -23075,7 +22880,6 @@ static void v2_read_input_12352_iter(uint8_t* shadow) {
     // (#83/#105 input-layer race; surfaced as a flaky intro.inp PSNAP fail at
     // PRE_VM_END). word_30bbe is already inside v2_input_snapshot, so the re-read
     // was both redundant and racy.
-    extern uint16_t v2_input_snapshot;
     uint16_t ax = v2_input_snapshot;
 #endif
     v2gs(shadow).input_keys(ax);
@@ -23127,7 +22931,6 @@ static void v2_read_input_12352_iter(uint8_t* shadow) {
 // reached while blocked). Called by BOTH the test-mode phase handlers and the
 // V2_ONLY inline spins → record and replay step through menus with identical
 // per-iteration counts.
-extern "C" int v2_replay_drain_to_state(void);  // №52: drain in blocking loops
 static inline void v2_blocking_loop_tick(const char* site) {   // site: the loop mirror, for V2_DRAIN_LOG
     v2_dbg_pre_vm_iter++;
     // №52: replay events must keep flowing INSIDE blocking loops too. #59
@@ -23141,7 +22944,6 @@ static inline void v2_blocking_loop_tick(const char* site) {   // site: the loop
     // V2_DRAIN_LOG tags the events this tick delivers "loop" (v2_input_recorder.cpp): a
     // recording made by the game build before the read-then-tick order of these loops
     // lands such an event one iteration later now — the tag tells which ones to move.
-    extern bool v2_replay_drain_in_loop; extern const char* v2_replay_drain_site;
     { static int on = -1; if (on < 0) on = getenv("V2_DRAIN_LOG") ? 1 : 0;
       if (on) fprintf(stderr, "LOOPTICK f=%d %s\n", v2_dbg_pre_vm_iter, site); }   // the counter this tick produced
     v2_replay_drain_in_loop = true; v2_replay_drain_site = site;
@@ -23152,12 +22954,10 @@ static inline void v2_blocking_loop_tick(const char* site) {   // site: the loop
     // is the audible instance.
     v2_nopl_pump();
 #ifdef HEADLESS
-    extern int headless_check_exit(void);
     headless_check_exit();
 #elif defined(V2_ONLY)
     // the windowed game build: the same deterministic stop inside the blocking loops
-    { extern int g_v2only_max_frames; extern void v2_only_clean_exit(const char* why);
-      if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames) v2_only_clean_exit("max-frames"); }
+    if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames) v2_only_clean_exit("max-frames");
 #endif
 }
 
@@ -23436,7 +23236,6 @@ void v2_cmd_loop_1086f(uint8_t* s) {
         if (btns & 4) {
             v2gs(s).frame_flags(v2gs(s).frame_flags() & (0xFFFB));
 #ifdef V2_ONLY
-            extern bool need_quit;
             // V2_SNAP_WAIT=1: dump the frame shown during the FIRST dialog /
             // viking-switch wait to /tmp/ladder_wait.ppm (the password box at
             // a level start sits in this wait; V2_LADDER_SNAP cannot see it —
@@ -23760,7 +23559,6 @@ static void v2_pause_switch_viking(uint8_t* shadow, uint16_t viking) {
 //   item up (sub_121B9 + sub_120D1), Start/Select restart the blink and
 //   leave the menu.
 static bool v2_pause_items_11cbb(uint8_t* shadow) {
-    extern uint16_t v2_current_ds_val;
     bool cbb_exit = false;
     uint16_t new_input = v2gs(shadow).input_edges();
     uint16_t mode = v2gs(shadow).quit_mode();   // 3719 word_28927
@@ -23933,7 +23731,6 @@ static bool v2_pause_items_11cbb(uint8_t* shadow) {
 //             same dispatch but +0x16 (different sprite range).
 //   sub_1183d → v2_draw_hud_item (HUD slot render). sub_118ad → v2_draw_hud_selector.
 static void v2_selector_blink_11c52(uint8_t* s) {
-    extern uint16_t v2_current_ds_val;
     uint16_t mode = v2gs(s).quit_mode();    // word_28927
     if (mode != 1) {
         // Mode 0: regular item slot blink (sub_11c52 main path)
@@ -24000,7 +23797,6 @@ void v2_run_pause_entry(uint8_t* shadow) {
     //   sub_165aa, sub_16661, sub_1406d, sub_1dd9c, [v2_draw_flagged_tiles +]
     //   sub_1c8f1(0xFFFE), [v2_draw_ui +] sub_1e0c7, sub_16775.
     // Inline v2_draw_* calls mirror m2c-added inline render at orig lines 4897/4905/4908.
-    extern uint16_t v2_current_ds_val;
     v2_vsync_wait_10130(shadow);                         // vsync wait (DECs 0xA39C from prev sub_16775)
     v2_draw_tiles(v2_current_ds_val);             // m2c-inline at line 4897
     v2_draw_sprites(v2_current_ds_val);           // m2c-inline at line 4897
@@ -24230,7 +24026,6 @@ static void v2_pw_pre_loop(uint8_t* shadow) {
     // sub_103ca (0x3D5) / sub_1047c (0x487). Mirror into the shadow DAC.
     v2_dac_shadow[9] = 0x3F; v2_dac_shadow[10] = 0x3F; v2_dac_shadow[11] = 0x3F;
     // m2c-inline at orig 2739: v2_draw_ui before sub_1e0c7
-    extern uint16_t v2_current_ds_val;
     v2_draw_ui(v2_current_ds_val);
     v2_glyph_flush_1E0C7(shadow);
     v2_page_flip_16775(shadow);
@@ -24287,14 +24082,13 @@ static bool v2_pw_exit_check_105cb(uint8_t* shadow, uint16_t* out_ax) {
 }
 
 static bool v2_pw_iter_body(uint8_t* shadow) {
-    extern void v2_swap_render_buf();
     // (the frame-counter tick sits after this iteration's input read below: the orig
     // signals V2_PHASE_TRANSITION_TEXT after its sub_12352 — see v2_run_viking_switch_loop)
     v2gs(shadow).vsync_count(1);            // word_3287C
     v2_vsync_wait_10130(shadow);
     // The orig loc_104c3 iteration draws nothing and flips nothing: sub_16775 ran once before
     // the loop (the box is on the shown page — the sub_1E0C7 mirror recorded its glyph cells,
-    // the flip composed them, render_v2.h page lists) and runs again only inside the blink
+    // the flip composed them, v2_render_funcs.h page lists) and runs again only inside the blink
     // branch (sub_10555, every 16 iterations). The m2c-inline composition + per-iteration
     // publish that lived here painted a fresh "all active objects" frame every iteration —
     // objects the passes had not drawn appeared, the priority tiles were missing, and the
@@ -24345,7 +24139,6 @@ static void v2_pw_post_loop(uint8_t* shadow) {
     // loc_104FF: cleanup renders (orig lines 2779-2807, two iterations of full render block)
     v2gs(shadow).text_fullscreen(1);            // word_31A49 = 1
     v2gs(shadow).ui_throttle(0);            // word_31DBC = 0
-    extern uint16_t v2_current_ds_val;
     for (int i = 0; i < 2; i++) {
         v2_vsync_wait_10130(shadow);
         // m2c-inline at orig 2784/2797: v2_draw_tiles/sprites/ui before sub_1de05
@@ -24434,8 +24227,8 @@ static std::thread v2_game_thread;
 
 // Hang detector: tracks current phase + last progress timestamp
 static std::atomic<int> v2_current_phase{-1};       // phase v2 thread is processing right now
-static std::atomic<int> v2_last_render_sub{0};      // the last render phase entered: 1..3, 0 from FRAME_BEGIN to render1 (render_v2.h MOTION EXACT)
-// render_v2.h (the presenter's MOTION EXACT / CAMERA SMOOTH): the sub-frame of the flip being
+static std::atomic<int> v2_last_render_sub{0};      // the last render phase entered: 1..3, 0 from FRAME_BEGIN to render1 (v2_smooth.h MOTION EXACT)
+// v2_smooth.h (the presenter's MOTION EXACT / CAMERA SMOOTH): the sub-frame of the flip being
 // captured — the last render phase entered (1..3): a flip in render1..3 carries its own, a flip
 // after it (post_flip1..3 flips again for the HUD) the sub-frame whose catch-up step the
 // sub-sprites stand at; 0 from FRAME_BEGIN until render1 — a flip of the frame's PRE_VM / VM /
@@ -24466,16 +24259,6 @@ static void v2_run_phase(int phase, uint16_t ds) {
             "TRANSITION_TEXT", "PASSWORD_PROMPT", "PRE_SUB_1086F",
             "PW_ENTRY", "PW_EXIT"
         };
-        // Forward decls for blocking phase handlers (defined later in this file)
-        extern bool v2_run_viking_switch_loop(uint8_t* shadow);
-        extern void v2_run_pause_loop(uint8_t* shadow);
-        extern void v2_run_transition_text_loop(uint8_t* shadow);
-        extern void v2_run_password_prompt(uint8_t* shadow);
-        extern void v2_cmd_loop_1086f(uint8_t* shadow);
-        extern void v2_run_pw_entry(uint8_t* shadow);
-        extern void v2_run_pw_exit(uint8_t* shadow);
-        extern void v2_run_input_update(uint8_t* shadow);
-
         // Track for hang detector
         v2_current_phase.store(phase, std::memory_order_relaxed);
         if (phase == V2_PHASE_RENDER1) v2_last_render_sub.store(1, std::memory_order_relaxed);   // the sub-frame the flips report (v2_flip_subframe)
@@ -24493,7 +24276,7 @@ static void v2_run_phase(int phase, uint16_t ds) {
             case V2_PHASE_RENDER2:      v2_phase_render2(ds); break;
             case V2_PHASE_POST_FLIP2:   v2_phase_post_flip2(ds); break;
             case V2_PHASE_RENDER3:      v2_phase_render3(ds); break;
-            case V2_PHASE_AUDIO_TICK:   { extern void v2_phase_audio_tick(uint16_t); v2_phase_audio_tick(ds); break; }
+            case V2_PHASE_AUDIO_TICK:   { v2_phase_audio_tick(ds); break; }
             case V2_PHASE_POST_FLIP3:   v2_phase_post_flip3(ds); break;
             case V2_PHASE_FRAME_END:    v2_phase_frame_end(ds); break;
             // === Blocking phase handlers ===
@@ -24501,7 +24284,7 @@ static void v2_run_phase(int phase, uint16_t ds) {
             // blocking loop. Both spin reading input from shared SDL state, both
             // exit on same input. Verify clean (input_keys/input_keys_v2 atomic).
             case V2_PHASE_VIKING_SWITCH_LOOP: v2_run_viking_switch_loop(v2_vm_shadow_ds); break;
-            case V2_PHASE_PAUSE_ENTRY: { extern void v2_run_pause_entry(uint8_t*); v2_run_pause_entry(v2_vm_shadow_ds); break; }
+            case V2_PHASE_PAUSE_ENTRY: { v2_run_pause_entry(v2_vm_shadow_ds); break; }
             case V2_PHASE_PAUSE_LOOP:         v2_run_pause_loop(v2_vm_shadow_ds); break;
             case V2_PHASE_TRANSITION_TEXT:    v2_run_transition_text_loop(v2_vm_shadow_ds); break;
             case V2_PHASE_PASSWORD_PROMPT:    v2_run_password_prompt(v2_vm_shadow_ds); break;
@@ -24543,8 +24326,6 @@ static void v2_game_thread_func() {
     }
 }
 #else
-extern std::atomic<int64_t> v2_dbg_signal_phase_calls;
-extern std::atomic<int64_t> v2_dbg_phase_complete;
 std::atomic<bool> v2_game_thread_done{false};   // the frame loop has left (v2_game_thread_stop waits on it)
 // The game build (2026-09-15): the simulation thread runs the frame loop itself — the twelve
 // phases of one game frame in the orig's order, no barrier (nothing sits on the other side of
@@ -24558,7 +24339,6 @@ std::atomic<bool> v2_game_thread_done{false};   // the frame loop has left (v2_g
 // refresh) and a millisecond — counted from the last vsync wait's return. A wait that finds its
 // vsync already fired (v2_vs_pending) means the flip missed the refresh: the work estimate is
 // raised to what that frame took, times 1.5, and decays back through the average.
-extern bool need_quit;   // file scope: a block extern inside the anonymous namespace below would get internal linkage
 namespace {
 struct FrameDelay { double work1_ema = 0.0; double slept = 0.0; uint64_t start = 0; uint32_t pending_seen = 0; bool active = false; };
 FrameDelay g_fd;
@@ -24605,7 +24385,6 @@ static void v2_game_thread_func() {
     static const int seq[12] = { V2_PHASE_FRAME_BEGIN, V2_PHASE_PRE_VM, V2_PHASE_VM, V2_PHASE_POST_VM,
                                  V2_PHASE_RENDER1, V2_PHASE_POST_FLIP1, V2_PHASE_RENDER2, V2_PHASE_POST_FLIP2,
                                  V2_PHASE_RENDER3, V2_PHASE_AUDIO_TICK, V2_PHASE_POST_FLIP3, V2_PHASE_FRAME_END };
-    extern bool need_quit;
     const uint16_t ds = 0;
     uint32_t frame_target_ms = SDL_GetTicks();
     const uint32_t FRAME_PERIOD_MS = V2_FRAME_BUDGET_MS;   // v2_timing.h
@@ -24650,7 +24429,7 @@ static void v2_game_thread_func() {
         }
 #ifdef HEADLESS
         // V2_ONLY+HEADLESS: --max-frames from the loop too (the barrier hook never runs standalone)
-        { extern int headless_check_exit(void); headless_check_exit(); }
+        headless_check_exit();
 #endif
         // (V2_NOVSYNC: read once above the loop)
         frame_target_ms += FRAME_PERIOD_MS;
@@ -24665,8 +24444,6 @@ static void v2_game_thread_func() {
 // Hang detector — runs on separate thread, checks every 500ms.
 // If v2 thread hasn't progressed for >2 sec while in a phase OR 5 sec while
 // idle (orig hung), prints diagnostic info.
-extern std::atomic<int64_t> v2_dbg_signal_phase_calls;
-extern std::atomic<int64_t> v2_dbg_phase_complete;
 static void v2_hang_detector_func() {
     static const char* phase_names[] = {
         "FRAME_BEGIN", "PRE_VM", "VM", "POST_VM",
@@ -24736,7 +24513,7 @@ void v2_signal_phase(V2Phase phase, uint16_t ds_val) {
         static int _pl = -1;
         if (_pl < 0) _pl = getenv("V2_PHASE_LOG") ? 1 : 0;
         if (_pl) {
-            // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+            // v2_dbg_pre_vm_iter: v2_vm.h
             fprintf(stderr, "PHASE[f%d]: %d\n", v2_dbg_pre_vm_iter, (int)phase);
         }
     }
@@ -24791,7 +24568,7 @@ void v2_game_thread_stop() {
     // the frame loop leaves on need_quit at its next frame boundary, or the game thread exits
     // the process itself from inside a wait (v2_nopl_pump's choke → v2_only_clean_exit): give
     // it a moment, then let it go
-    extern bool need_quit; need_quit = true;
+    need_quit = true;
     for (int i = 0; i < 200 && !v2_game_thread_done.load(std::memory_order_acquire); i++) SDL_Delay(10);
     if (v2_game_thread_done.load(std::memory_order_acquire)) { if (v2_game_thread.joinable()) v2_game_thread.join(); }
     else if (v2_game_thread.joinable()) v2_game_thread.detach();
@@ -24927,7 +24704,6 @@ static uint32_t v2_es_hash(uint8_t* ds, uint16_t obj_idx) {
     if (!v2_m2c_base) return 0;
     uint16_t es_seg = *(uint16_t*)(ds + obj_idx + OBJ_CODE_SEG);
     if (!es_seg) return 0;
-    extern uint16_t v2_get_alloc_size_para(uint16_t seg_val);
     uint16_t size_para = v2_get_alloc_size_para(es_seg);
     if (size_para == 0) return 0;          // unknown size — skip (no bounds-safe access)
     uint32_t size_bytes = (uint32_t)size_para * 16;
@@ -24941,7 +24717,6 @@ static uint32_t v2_fs_hash(uint8_t* ds) {
     if (!v2_m2c_base) return 0;
     uint16_t fs_seg = v2gs(ds).seg_fs();
     if (!fs_seg) return 0;
-    extern uint16_t v2_get_alloc_size_para(uint16_t seg_val);
     uint16_t size_para = v2_get_alloc_size_para(fs_seg);
     if (size_para == 0) return 0;
     uint32_t size_bytes = (uint32_t)size_para * 16;
@@ -24951,9 +24726,7 @@ static uint32_t v2_fs_hash(uint8_t* ds) {
 }
 
 // V2 FS shadow buffer hash.
-extern uint8_t v2_vm_shadow_fs[];
 static uint32_t v2_fs_hash_shadow() {
-    extern uint16_t v2_get_alloc_size_para(uint16_t seg_val);
     uint16_t fs_seg = v2gs(v2_vm_shadow_ds).seg_fs();
     if (!fs_seg) return 0;
     uint16_t size_para = v2_get_alloc_size_para(fs_seg);
@@ -25031,7 +24804,7 @@ void v2_vm_coll_trace_compare() {
         if (v.obj != o.obj || v.opcode != o.opcode ||
             v.pc_before != o.pc_before || v.pc_after != o.pc_after || v.hash != o.hash) {
             reported = true;
-            // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+            // v2_dbg_pre_vm_iter: v2_vm.h
             fprintf(stderr,
                 "V2-COLL-TRACE: FIRST MISMATCH f=%d idx=%d/%d\n"
                 "  orig: obj=%04X op=%02X pc=%04X->%04X hash=%08X\n"
@@ -25047,7 +24820,6 @@ void v2_vm_coll_trace_compare() {
                     v2_coll_trace[j].obj, v2_coll_trace[j].opcode, v2_coll_trace[j].pc_before, v2_coll_trace[j].pc_after, v2_coll_trace[j].hash);
             }
 #ifdef HEADLESS
-            extern void headless_dump_divergence(const char*, int, const char*);
             char buf[200];
             snprintf(buf, sizeof(buf), "collision-VM op diverge: orig obj=%04X op=%02X pc=%04X | v2 obj=%04X op=%02X pc=%04X",
                 o.obj, o.opcode, o.pc_before, v.obj, v.opcode, v.pc_before);
@@ -25056,7 +24828,7 @@ void v2_vm_coll_trace_compare() {
         }
     }
     if (!reported && v2_coll_trace_len != orig_coll_trace_len) {
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         fprintf(stderr, "V2-COLL-TRACE: length mismatch f=%d v2=%d orig=%d (prefix matched)\n",
             v2_dbg_pre_vm_iter, v2_coll_trace_len, orig_coll_trace_len);
     }
@@ -25100,7 +24872,6 @@ void v2_vm_trace_record_v2_ext(uint16_t obj, uint16_t step, uint8_t opcode,
         // matching the lock that orig replay_verify takes for real_ds snapshot.
         // Without this, render thread's async clear of shadow[0x7EFE] lands between
         // orig snapshot (post-clear, =0) and v2 snapshot (pre-clear, =4) → DIFF.
-        extern std::mutex v2_ds_modify_mutex;
         std::lock_guard<std::mutex> _lk(v2_ds_modify_mutex);
         uint8_t* hash_src = ds;
         if (v2_fe_snap_count < FE_SNAP_MAX) {
@@ -25152,7 +24923,6 @@ void v2_vm_replay_verify(uint8_t* ds_before, uint8_t* ds_after,
         // snap and hash disagree. Use snapshot as single source for both.
         // Lock excludes orig render_callback (sub_1797b) from mutating real_ds
         // (0xA39C DEC + 0x7EFE palette dispatch) during memcpy.
-        extern std::mutex v2_ds_modify_mutex;
         std::lock_guard<std::mutex> _lk(v2_ds_modify_mutex);
         uint8_t* hash_src = ds_after;
         if (orig_fe_snap_count < FE_SNAP_MAX) {
@@ -25305,13 +25075,11 @@ void v2_vm_trace_compare() {
                 // Dump per-address write rings for instrumented diagnostic addresses
                 // (ds:0x91A4 ALT). Helps pinpoint which writer caused the divergence.
                 {
-                    extern void v2_dump_write_ring(const char*);
                     v2_dump_write_ring("FIRST MISMATCH at trace_compare");
                 }
                 fflush(stderr);
                 fflush(stdout);
 #ifdef HEADLESS
-                extern void headless_dump_divergence(const char*, int, const char*);
                 char buf[160];
                 snprintf(buf, sizeof(buf), "frame=%d index=%d (orig_len=%d v2_len=%d) why=%s",
                     frame, i, orig_trace_len, v2_trace_len, why);
@@ -25320,7 +25088,7 @@ void v2_vm_trace_compare() {
                 // Tell render threads to stop, give them a tick to finish their
                 // current Mesa call, then _exit to bypass static destructors.
                 // Without this, render thread mid-libgallium SEGVs during shutdown.
-                extern bool need_quit; need_quit = true; SDL_Delay(50);
+                need_quit = true; SDL_Delay(50);
                 _exit(1);
             }
             total_err++;
@@ -25378,13 +25146,12 @@ void v2_vm_trace_compare() {
         fflush(stderr);
         fflush(stdout);
 #ifdef HEADLESS
-        extern void headless_dump_divergence(const char*, int, const char*);
         char buf[160];
         snprintf(buf, sizeof(buf), "length mismatch: orig_len=%d v2_len=%d",
             orig_trace_len, v2_trace_len);
         headless_dump_divergence("trace-len", frame, buf);
 #endif
-        extern bool need_quit; need_quit = true; SDL_Delay(50);
+        need_quit = true; SDL_Delay(50);
         _exit(1);
     }
     v2_trace_len = 0;

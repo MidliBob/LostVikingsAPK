@@ -5,14 +5,13 @@
  */
 
                 #include "vikings.exe.h"
+#include "sdl/v2_ail.h"
+#include "sdl/v2_orig.h"
 
 #include <sys/time.h>
 
 // #61 native AIL bridge (v2_ail.cpp): sub_1bec2 redirects blob handler far
 // calls onto the real-world interpreter instance when the bridge is enabled.
-extern "C" int v2_ail_orig_enabled();
-extern "C" uint16_t v2_ail_orig_bridge(uint16_t, const uint16_t*, int);
-extern "C" uint16_t v2_ail_orig_last_dx();
 // The bridge needs the m2c DOS arena base BEFORE v2_set_m2c_base runs
 // (sub_17561 fires first thing in main): hand out the arena directly.
 extern "C" uint8_t* v2_m2c_arena(void) { return (uint8_t*)&m2c::m; }

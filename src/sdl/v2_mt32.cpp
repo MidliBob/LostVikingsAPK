@@ -19,21 +19,10 @@
 #include "FileStream.h"
 #include "MidiStreamParser.h"
 #include "SampleRateConverter.h"
+#include "v2_ail_interp.h"
+#include "v2_ail.h"
+#include "v2_vm.h"
 
-// the third interpreter instance (v2_ail_interp.cpp)
-extern "C" {
-void     v2_ail_mt32i_load(const uint8_t* blob, uint32_t bs, const uint8_t* bank, uint32_t ks);
-void     v2_ail_mt32i_map(uint16_t para, uint8_t* ptr, uint32_t size);
-void     v2_ail_mt32i_map_front(uint16_t para, uint8_t* ptr, uint32_t size);
-void     v2_ail_mt32i_set_io(void (*out_fn)(uint16_t, uint8_t), uint8_t (*in_fn)(uint16_t));
-void     v2_ail_mt32i_set_callback(uint16_t (*cb)());
-uint16_t v2_ail_mt32i_call(uint16_t fn_off, const uint16_t* args, int argc);
-uint16_t v2_ail_mt32i_last_dx(void);
-uint16_t v2_ail_mt32i_peek(uint16_t off);
-uint16_t v2_ail_mt32i_fn_lookup(uint16_t fn_code);
-uint16_t v2_ail_pit_cb_value(void);                 // v2_ail.cpp: what the AIL timer callback returns (the PIT divisor snapshot)
-uint32_t v2_chunk_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size);   // v2_vm.cpp: a DATA.DAT chunk without the loader's DS effects
-}
 
 static bool munt_mode() { return v2_options.sound_mode.load() == 3; }   // 3 = Munt renders; 2 = the stream goes to the SC-55
 

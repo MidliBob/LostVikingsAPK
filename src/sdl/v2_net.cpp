@@ -30,6 +30,9 @@
 #include <thread>
 #include <vector>
 
+#include "render.h"
+#include "v2_input_recorder.h"
+#include "v2_native_opl.h"
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -62,9 +65,6 @@ static void sock_nodelay(sock_t s) { int one = 1; setsockopt(s, IPPROTO_TCP, TCP
 static void sock_reuse(sock_t s) { int one = 1; setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one); }
 #endif
 
-extern bool need_quit;
-extern "C" void v2_input_recorder_net(int local_player, int synced);   // v2_input_recorder.cpp
-extern "C" void v2_nopl_force_frame_ticks(void);                       // v2_native_opl.cpp: the sequencer by frames (the audio clock is not shared)
 
 namespace {
 

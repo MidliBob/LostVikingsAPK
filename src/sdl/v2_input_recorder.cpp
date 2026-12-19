@@ -22,21 +22,13 @@
 #include <vector>
 #include <mutex>
 #include <atomic>
+#include "render.h"
+#include "render_v2.h"
+#include "v2_vm.h"
 
-// (#59) file-scope externs: an extern declaration INSIDE the anonymous
-// namespace binds to (anonymous namespace)::name — the classic trap.
-extern uint16_t input_keys, input_keys_v2;
-extern std::atomic<uint8_t> sdl_spec_state[256];
-extern std::atomic<uint8_t> sdl_spec_press_latch[256];
-extern std::atomic<uint16_t> sdl_input_press_edges;  // render.cpp (#81 tap accumulator)
-extern "C" void sdl_int9_note_keydown(int sdl_scancode);  // render.cpp (#62)
-extern "C" uint8_t sdl_int9_dos_scan(int sdl_scancode);   // render.cpp (#86): 0 = no [28C] effect
-
-// v2 game frame counter, defined in v2_vm.cpp; bumped in v2_phase_frame_begin.
-extern int v2_dbg_pre_vm_iter;
-// defined below the anonymous namespace (globals: v2_vm.cpp's blocking-loop tick sets them)
-extern bool v2_replay_drain_in_loop;
-extern const char* v2_replay_drain_site;   // the loop mirror doing the tick (V2_DRAIN_LOG)
+// (#59) What this file takes from the other modules comes from the headers above, at file scope:
+// an extern declaration INSIDE the anonymous namespace binds to (anonymous namespace)::name — the
+// classic trap.
 
 namespace {
 
@@ -718,7 +710,7 @@ extern "C" void v2_input_recorder_shutdown(void) {
         // replay can run for exactly the same number of frames (run to the last
         // frame reached during recording — not the last input event, not an
         // arbitrary tail). record.sh reads this for the .frames budget.
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // v2_dbg_pre_vm_iter: v2_vm.h
         fprintf(g_record_file, "# end-frame %d\n", v2_dbg_pre_vm_iter);
         fclose(g_record_file);
         g_record_file = nullptr;

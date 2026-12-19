@@ -8,9 +8,8 @@
 #include <cstring>
 #include <mutex>
 #include <vector>
+#include "v2_native_opl.h"
 
-extern "C" uint64_t v2_nopl_ticks_done(void);   // v2_native_opl.cpp: the driver ticks pumped so far
-extern "C" double   v2_nopl_get_tick_hz(void);
 
 namespace {
 std::mutex g_mtx;                                   // the verify build's audible driver (the sink) dispatches on the audio thread

@@ -6,6 +6,10 @@
 #include <cstring>
 #include <string>
 #include <cstdlib>
+#include "render_v2_test.h"
+#include "v2_input_recorder.h"
+#include "v2_main.h"
+#include "v2_timing.h"
 
 V2Options v2_options;
 std::atomic<bool> v2_ui_menu_open{false};
@@ -20,7 +24,6 @@ std::atomic<int>  v2_ui_net_delay{2};
 std::atomic<bool> v2_ui_rewind_hold{false};
 V2UiLevel v2_ui_levels[64];
 std::atomic<int> v2_ui_nlevels{0};
-extern bool g_debug_mode;
 
 // ---------------------------------------------------------------- options --
 static const char* OPT_PATH = "v2_options.cfg";
@@ -45,7 +48,7 @@ void v2_options_ensure_loaded() {
             else if (!strcmp(key, "smooth")) v2_options.smooth = (val >= 0 && val <= 2) ? val : 1;   // 0 NONE, 1 AUTO (an old cfg's ON = the new default), 2 ON
             else if (!strcmp(key, "console_finale")) v2_options.console_finale = val != 0;
             else if (!strcmp(key, "filter")) v2_options.filter = (val >= 0 && val <= 5) ? val : 1;   // out of range: the default, SHARP
-            else if (!strcmp(key, "subpixel")) v2_options.subpixel = val != 0;   // 2026-09-15: the sub-pixel presentation (render_v2.h V2PresentLayers)
+            else if (!strcmp(key, "subpixel")) v2_options.subpixel = val != 0;   // 2026-09-15: the sub-pixel presentation (v2_smooth.h V2PresentLayers)
             else if (!strcmp(key, "motion")) v2_options.motion = (val >= 0 && val <= 1) ? val : 1;   // 2026-09-15: MOTION < ORIGINAL | EXACT >
             else if (!strcmp(key, "camera")) v2_options.camera = (val >= 0 && val <= 1) ? val : 1;   // 2026-09-15: CAMERA < ORIGINAL | SMOOTH >
             else if (!strcmp(key, "frame_delay")) v2_options.frame_delay = val != 0;   // 2026-09-15: FRAME DLY (v2_timing.h)
@@ -177,7 +180,7 @@ static void darken_box(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x
 enum Item { IT_PARALLAX, IT_SCENES, IT_BALANCE,
             IT_VIKKEYS,                                                    // 2026-10-06: KEYS 123 [ON/OFF] — direct viking selection by 1 / 2 / 3 (not in the DOS game; the host's in a network game)
             IT_LANG, IT_SMOOTH, IT_FINALE, IT_FILTER,
-            IT_SUBPIXEL,                                                   // 2026-09-15: SUBPIXEL [ON/OFF] — the layers on the GPU at 1/k (render_v2.h V2PresentLayers)
+            IT_SUBPIXEL,                                                   // 2026-09-15: SUBPIXEL [ON/OFF] — the layers on the GPU at 1/k (v2_smooth.h V2PresentLayers)
             IT_MOTION,                                                     // 2026-09-15: MOTION < ORIGINAL | EXACT > — the sprites on their objects' exact trajectories
             IT_CAMERA,                                                     // 2026-09-15: CAMERA < ORIGINAL | SMOOTH > — the presenter's own camera (needs SUBPIXEL)
             IT_INTEGER, IT_BORDER, IT_WIDE, IT_SOUND,
@@ -211,7 +214,6 @@ static bool net_locked() {
 }
 // 2026-10-06: the same options are fixed while a recording or a replay runs — a recording
 // carries them in its header once, at its start, and a replay plays the recorded world
-extern "C" int v2_input_recorder_mode(void);   // v2_input_recorder.cpp (file scope: the block-scope extern trap)
 static bool sim_locked() {
     if (net_locked()) return true;
     const int m = v2_input_recorder_mode();
@@ -473,7 +475,6 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
     // STATS overlay (2026-09-11): the pacing, the sub-frame delivery and the audio health, top
     // right — painted first, so the options menu below draws over it when both are up
     if (v2_options.stats.load()) {
-        extern bool v2_smooth_effective(void);
         char st[8][48]; int m = 0;
         static const char* const SMOOTH_NAMES[3] = { "NONE", "AUTO", "ON" };
         // MEAS = the refresh measured over the long window (render_v2.cpp; -- until it settles)
@@ -489,7 +490,6 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
         snprintf(st[m++], 48, "PRESENTER %.2f MS AFTER LATCH", v2_stats.presenter_ms_x100.load() / 100.0);   // its own work before the present (sizes the latch margin)
         if (v2_options.frame_delay.load()) snprintf(st[m++], 48, "FRAME DELAY %.1f MS  LATE %u", v2_stats.frame_delay_ms_x100.load() / 100.0, (unsigned)v2_stats.frame_delay_late.load());   // the game's late frame start (v2_timing.h)
         snprintf(st[m++], 48, "AUDIO %d @ %d  UNDERRUNS %u  CLIP %u  CB OVER %u", v2_stats.audio_samples.load(), v2_stats.audio_rate.load(), (unsigned)v2_stats.audio_underruns.load(), (unsigned)v2_stats.audio_clips.load(), (unsigned)v2_stats.audio_cb_overruns.load());
-        extern int v2_present_w;   // render_v2_test.cpp: the frame's width (w is the buffer's stride)
         int maxlen = 0; for (int i = 0; i < m; i++) maxlen = maxlen > (int)strlen(st[i]) ? maxlen : (int)strlen(st[i]);
         const int bw = maxlen * 6 + 10, bh = m * 9 + 6, y0 = 4;
         int x0 = v2_present_w - bw - 4; if (x0 < 0) x0 = 0;
@@ -513,7 +513,6 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
           for (char* c = lc; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32;
           snprintf(lines[n++], 40, "LANGUAGE  < %s >", lc); }
         { static const char* const SMOOTH_NAMES[3] = { "NONE", "AUTO", "ON  " };
-          extern bool v2_smooth_effective(void); extern double v2_vsync_display_hz(void); extern bool v2_vsync_locked(void);
           const int sm = v2_options.smooth.load() % 3;
           // AUTO shows what it decided for this display; the refresh the game's vsync is locked to follows
           if (v2_vsync_locked()) snprintf(lines[n++], 44, "SMOOTH    < %s >%s %.0f HZ", SMOOTH_NAMES[sm], sm == 1 ? (v2_smooth_effective() ? " ON " : " OFF") : "", v2_vsync_display_hz());

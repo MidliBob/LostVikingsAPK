@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include "v2_assets.h"
 
 static const char* g_assets_dir = nullptr;
 static bool g_assets_dir_init = false;
