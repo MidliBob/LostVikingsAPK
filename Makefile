@@ -457,7 +457,9 @@ ifeq ($(CXX_IS_CLANG),)
 WARN += -Wno-format-truncation
 endif
 ifeq ($(WERROR),1)
-WARN += -Werror
+# (a `#warning` of a system header stays a warning: a toolchain wrapper that adds
+# -D_FORTIFY_SOURCE — nix's — makes glibc's features.h issue one in a -O0 build)
+WARN += -Werror -Wno-error=cpp
 endif
 OWN_CXX_SRCS := $(filter-out src/sdl/third_party/% src/vikings.exe% src/_data.cpp src/runtime/%,$(CXX_SRCS))
 OWN_OBJS     := $(patsubst %.cpp, $(OBJDIR)/%.o, $(OWN_CXX_SRCS))
