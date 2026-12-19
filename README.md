@@ -169,6 +169,13 @@ The language standards are pinned in the Makefile (`-std=gnu++17`,
 clang-tidy — the compile lines of the configuration its variables name
 (`TEST=1 HEADLESS=1 make compdb` for the canon judge).
 
+What a source file of `src/sdl/` gives the others is declared once, in the
+header named after it (`v2_vm.cpp` → `v2_vm.h`, with `v2_verify.h` for its
+verification layer and `v2_vm_fntest.h` for the function tests' wrappers);
+`v2_orig.h` declares what the original's side defines for the port. No source
+file declares another file's function or variable for itself — `make
+declarations-check` (`tests/declarations_check.py`, a text scan the CI runs).
+
 Example: full static, optimised, Windows release:
 
 ```sh

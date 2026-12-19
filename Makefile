@@ -468,7 +468,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check declarations-check compdb
 
 all: $(EXE_NAME)
 
@@ -506,6 +506,11 @@ camera-scene-check:
 # The per-object script trace (V2_TRACE_OBJECT) prints what the VM held (needs the game build).
 obj-trace-check:
 	bash tests/obj_trace_check.sh
+
+# What a module gives the others is declared once, in its header: no source file declares another
+# file's function or variable for itself (a text scan: no compiler, no game data).
+declarations-check:
+	python3 tests/declarations_check.py
 
 # compile_commands.json for clangd / clang-tidy: the compile lines of this
 # configuration as make itself would run them (the same variables as the build:
