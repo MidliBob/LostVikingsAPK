@@ -106,6 +106,15 @@ jobs:
         if: hashFiles('DATA.DAT') != ''
         run: ./tests/scenarios.sh
 
+      # The judge's own test. A sensor of the verification layer that a change of the code
+      # detached makes no noise — the replays above stay green because nothing looked. The
+      # judge prints how much every sensor compared (JUDGE-COUNTS); two clean runs must give
+      # the numbers held in tests/judge_counts.txt, and a difference planted in the mirror's
+      # DS must end a run as a divergence through the sensor that watches the byte.
+      - name: The judge still judges (sensor counts, planted differences)
+        if: hashFiles('DATA.DAT') != ''
+        run: ./tests/judge_alive.sh
+
   linux:
     # Every Linux bundle is the portable build (2026-09-10): SDL2 built from its
     # source with the default dlopen'ed backends — X11 / Wayland / PulseAudio /

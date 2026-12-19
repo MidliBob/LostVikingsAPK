@@ -16,6 +16,7 @@
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
 #include "verify/ds_verify.h"
+#include "verify/judge.h"
 #include "verify/vm_trace.h"
 
 extern uint64_t v2_psnap_async86_count;
@@ -346,6 +347,7 @@ void v2_record_orig_phase_snap(int phase_idx) {
         fprintf(stderr, "V2-PSNAP-RECORD-FIRST[%d %s]: recorded f=%d\n",
             phase_idx, v2_psnap_names[phase_idx], v2_orig_post_vm_frame);
     }
+    v2_judge_add(V2_JS_PSNAP_RECORD);
     memcpy(v2_psnap_ds[phase_idx], v2_vm_real_ds_ptr, 0x10000);
     v2_psnap_valid[phase_idx] = true;
     v2_psnap_frame[phase_idx] = v2_orig_post_vm_frame;
@@ -478,6 +480,7 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
         }
     }
     v2_psnap_compare_count[prev_phase_idx]++;
+    v2_judge_add(V2_JS_PSNAP_COMPARE);
     // M1 call-parity: v2's cumulative call vector must equal the orig vector
     // captured with this snap. A skew names the exact procedure whose call
     // count diverged — even when the call has no DS trace.
@@ -502,6 +505,7 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
                     off ? buf : " (all zero)");
         }
         static int cc_prints[CC_COUNT] = {0};
+        v2_judge_add(V2_JS_CALL_PARITY);
         for (int id = 0; id < CC_COUNT; id++) {
             int64_t o = (int64_t)v2_cc_snap[prev_phase_idx][id] - cc_base[id];
             int64_t v = (int64_t)v2_cc_v2[id];
@@ -603,6 +607,9 @@ void v2_dump_psnap_summary() {
         fprintf(stderr, "async INT9 0x86DC/DE soft-skips: %llu (visible, non-fatal)\n",
                 (unsigned long long)v2_psnap_async86_count);
     fprintf(stderr, "==============================================\n");
+#ifndef V2_ONLY
+    v2_judge_report();   // how much every sensor compared (tests/judge_alive.sh); the game build has no judge
+#endif
 }
 
 // Compare v2 shadow hash against orig snapshot at the same sub-function boundary.
@@ -615,6 +622,7 @@ void v2_postvm_check_hash(uint8_t* shadow, const char* label, int idx) {
     if (idx < 0 || idx >= 5) return;
     if (first_seen[idx]) return;
     if (!v2_orig_post_vm_ds_valid[idx]) return;
+    v2_judge_add(V2_JS_POSTVM_HASH);
     uint32_t h_orig = v2_orig_post_vm_ds_hash[idx];
     uint32_t h_v2 = v2_ds_hash(shadow);
     if (h_v2 == h_orig) return;

@@ -10,6 +10,7 @@
 #include "engine/loop.h"
 #include "headless/headless_dump.h"
 #include "verify/coverage.h"
+#include "verify/judge.h"
 #include "verify/psnap.h"
 
 // ============================================================================
@@ -165,6 +166,7 @@ void v2_audit_log_sfx(uint8_t source, uint16_t seq, uint16_t obj) {
     }
     if (source == 0) g_audit_orig_frame_count.fetch_add(1, std::memory_order_relaxed);
     else             g_audit_v2_frame_count.fetch_add(1, std::memory_order_relaxed);
+    v2_judge_add(V2_JS_AUDIT_EVENT);
 }
 
 // L1: per-frame count check. Called at v2_phase_post_vm end (frame boundary).
@@ -179,6 +181,7 @@ void v2_audit_check_frame_end() {
     (void)orig; (void)v2;
     return;
 #endif
+    v2_judge_add(V2_JS_AUDIT_FRAME);
     if (orig != v2) {
         // v2_dbg_pre_vm_iter: engine/loop.h
         int cur_frame = v2_dbg_pre_vm_iter;

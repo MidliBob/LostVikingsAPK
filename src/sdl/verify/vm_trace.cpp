@@ -21,6 +21,7 @@
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"
 #include "verify/ds_verify.h"
+#include "verify/judge.h"
 
 // Anim command counters for verification
 int v2_orig_anim_cmd_count = 0;  // incremented by original's anim cmd loop
@@ -113,6 +114,7 @@ void v2_vm_verify_init(uint16_t obj_idx, uint16_t orig_es, uint16_t orig_pc, uin
     }
 
     static int init_mismatch = 0;
+    v2_judge_add(V2_JS_INIT);
     if (orig_pc != v2_pc && init_mismatch < 10) {
         // Check if shadow differs from current real DS
         uint16_t real_pc = *(uint16_t*)(v2_vm_real_ds_ptr + obj_idx + OBJ_PC);
@@ -217,6 +219,7 @@ void v2_coll_trace_record_orig(uint16_t obj, uint8_t opcode, uint16_t pc_before,
 // collision op. Called at POST_VM next to v2_vm_trace_compare.
 void v2_vm_coll_trace_compare() {
     int len = (v2_coll_trace_len < orig_coll_trace_len) ? v2_coll_trace_len : orig_coll_trace_len;
+    v2_judge_add(V2_JS_TRACE_COLL, (uint64_t)len);
     static bool reported = false;
     for (int i = 0; i < len && !reported; i++) {
         auto& v = v2_coll_trace[i];
@@ -337,6 +340,7 @@ void v2_vm_replay_verify(uint8_t* ds_before, uint8_t* ds_after,
                          uint8_t* es_ptr, uint16_t obj_idx, int step,
                          uint8_t opcode, uint16_t pc_before, uint16_t acc_before,
                          uint16_t orig_pc_after, uint16_t orig_acc_after) {
+    v2_judge_add(V2_JS_REPLAY_OP);
     if (orig_trace_len < VM_TRACE_MAX) {
         // Snapshot orig DS first — same race fix as v2 side: render thread can mutate
         // ds_after (e.g. clear real[0x7EFE] async) between memcpy and v2_ds_hash, so
@@ -392,6 +396,7 @@ void v2_vm_trace_compare() {
     // Iterate up to MAX of both lengths so trailing extra entries are caught.
     int len_min = (v2_trace_len < orig_trace_len) ? v2_trace_len : orig_trace_len;
     int len_max = (v2_trace_len > orig_trace_len) ? v2_trace_len : orig_trace_len;
+    v2_judge_add(V2_JS_TRACE_MAIN, (uint64_t)len_min);
     // #88 forensics (V2_TRACE_LEN_LOG=1): per-frame trace lengths — a silent
     // compare with len 0/0 looks identical to a clean compare otherwise.
     {
@@ -586,6 +591,7 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
                            uint16_t obj_idx, uint8_t cmd, uint16_t bx_before, uint16_t bx_after) {
     if (!v2_vm_table_initialized || cmd > 0x1A) return;
     if (!v2_vm_real_ds_ptr) return;  // V2_ONLY or pre-init — skip replay verify
+    v2_judge_add(V2_JS_REPLAY_ANIM);
 
     // Set up temp VM with ds_before state
     static uint8_t anim_replay_shadow[0x10000];

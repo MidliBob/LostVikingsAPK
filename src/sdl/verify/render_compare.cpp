@@ -13,6 +13,7 @@
 #include "v2_gamestate.h"
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
+#include "verify/judge.h"
 
 // ============================================================================
 // Render buffer compare (A2): viewport region pixel-level orig vs v2 verify.
@@ -42,6 +43,7 @@ void v2_verify_render_buf(int frame) {
     // CRTC unfold of the visible page (pitch 0x56 bytes/row — task #19).
     static uint8_t orig_unfold[320 * 176];
     if (!v2_fetch_orig_page(orig_unfold, sizeof(orig_unfold))) return;
+    v2_judge_add(V2_JS_RENDER_A2);
     const uint8_t* orig_pixels = orig_unfold;
     // #39: is the myOffset(CRTC) vs ds:92F9(SHOWN-role) lag constant? Log per
     // frame: roles + myOffset + scroll_x. Env V2_PAGELOG.
@@ -559,6 +561,7 @@ void v2_palette_probe(uint8_t* s) {
     uint8_t dac[768];
     v2_fetch_orig_dac(dac);
     v2_pal_probe_frames++;
+    v2_judge_add(V2_JS_PALETTE);
     // v2 model = the shadow DAC (task #22): maintained by the v2 mirrors of
     // every orig OUT 3C8/3C9 site from shadow data — 1:1 with drawPalette's
     // construction on the orig side. (The old "0x8202 snapshot + color-3

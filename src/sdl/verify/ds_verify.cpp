@@ -14,6 +14,7 @@
 #include "v2_gamestate.h"
 #include "v2_hash_hot.h"   // (IV) -O2 island for the replay-verify hash kernels
 #include "v2_render_funcs.h"
+#include "verify/judge.h"
 #include "verify/psnap.h"
 
 // ============================================================================
@@ -111,6 +112,7 @@ static const uint16_t v2_audio_slot_s_off[4] = {0x9918, 0x991A, 0x991C, 0x991E};
 // pointers.
 void v2_verify_audio_slots_symmetry(uint8_t* real_ds, uint8_t* shadow_ds, int frame) {
     if (!real_ds || !shadow_ds) return;
+    v2_judge_add(V2_JS_AUDIO_SLOTS);
     for (int i = 0; i < 4; i++) {
         uint16_t r_h = *(uint16_t*)(real_ds   + v2_audio_slot_h_off[i]);
         uint16_t s_h = *(uint16_t*)(shadow_ds + v2_audio_slot_h_off[i]);
@@ -143,6 +145,7 @@ int v2_fntest_ds_skip(uint32_t addr) {
 // Post-init verification: compare ALL segments after init, before game loop.
 void v2_vm_verify_after_init(uint16_t ds_val) {
     if (!v2_vm_real_ds_ptr || !v2_shadow_initialized) return;
+    v2_judge_add(V2_JS_AFTER_INIT);
     uint8_t* real = v2_vm_real_ds_ptr;
     uint8_t* shadow = v2_vm_shadow_ds;
     printf("V2-INIT-VERIFY: shadow 92F7=%04X 92F9=%04X 92FB=%04X\n",
@@ -283,6 +286,7 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
                v2gs(real).frame_flags(), v2gs(shadow).frame_flags());
         return;
     }
+    v2_judge_add(V2_JS_GAMELOOP);
     for (uint32_t i = 0; i < 0x10000 && gl_err < 200; i += 2) {
         uint16_t rv = *(uint16_t*)(real + i);
         uint16_t sv = *(uint16_t*)(shadow + i);
@@ -379,6 +383,7 @@ void v2_vm_verify_subsprites(uint16_t ds_val) {
     // Only check when we have active objects
     uint16_t te = v2gs(s).obj_count();
     if (te == 0) return;
+    v2_judge_add(V2_JS_SUBSPRITES);
 
     static int ss_errs = 0;
     // Field offsets to check: flags, mode, sprite_base, X, Y
@@ -414,6 +419,7 @@ void v2_vm_verify_fs(uint16_t ds_val) {
 
     uint16_t fs_seg = *(uint16_t*)(v2_vm_real_ds_ptr + DS_SEG_FS);
     if (fs_seg == 0) return;
+    v2_judge_add(V2_JS_FS);
     uint8_t* real_fs = v2_m2c_base + ((uint32_t)fs_seg << 4);
     uint8_t* shad_fs = v2_vm_shadow_fs;
 
@@ -445,6 +451,7 @@ void v2_vm_verify_fs(uint16_t ds_val) {
 // #2: Collision bits verify after sub_15546
 void v2_vm_verify_collision(uint16_t ds_val) {
     if (!v2_vm_real_ds_ptr) return;
+    v2_judge_add(V2_JS_COLLISION);
     uint8_t* real = v2_vm_real_ds_ptr;
     uint8_t* shadow = v2_vm_shadow_ds;
     static int coll_err = 0;
@@ -464,6 +471,7 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
     if (!v2_vm_real_ds_ptr || !v2_m2c_base) return;
     uint16_t tile_seg = *(uint16_t*)(v2_vm_real_ds_ptr + DS_SEG_TILEMAP);
     if (tile_seg == 0) return;
+    v2_judge_add(V2_JS_TILEMAP);
     uint8_t* real_tm = v2_m2c_base + (uint32_t)tile_seg * 16;
     // Bound by actual alloc size (not shadow buffer size) — reads past alloc hit
     // adjacent segment's MCB header / data, producing m2c flat-memory false positives.
@@ -515,6 +523,7 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
 
 // #5: Object table consistency check
 void v2_vm_verify_object_consistency(uint8_t* shadow) {
+    v2_judge_add(V2_JS_OBJECTS);
     static int obj_err = 0;
     uint16_t table_end = v2gs(shadow).obj_count();
     for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && obj_err < 20; si += 2) {
@@ -550,6 +559,7 @@ void v2_vm_verify_object_consistency(uint8_t* shadow) {
 
 // #6: VGA page state consistency
 void v2_vm_verify_page_state(uint8_t* shadow) {
+    v2_judge_add(V2_JS_OBJECTS);
     uint16_t p1 = v2gs(shadow).page_shown();
     uint16_t p2 = v2gs(shadow).page_bg();
     static int page_err = 0;
@@ -670,6 +680,7 @@ static void v2_vm_verify_chunk(uint8_t* real_ds) {
 //     in v2). Coverage: v2_audit_* event-level SFX/music tracking.
 void v2_vm_verify_all_segments(uint16_t ds_val) {
     if (!v2_vm_real_ds_ptr) return;
+    v2_judge_add(V2_JS_SEGMENTS);
     v2_vm_verify_tilegfx(v2_vm_real_ds_ptr);
     v2_vm_verify_sprite_bases(v2_vm_shadow_ds);
     v2_vm_verify_animdata(v2_vm_real_ds_ptr);
@@ -679,6 +690,7 @@ void v2_vm_verify_all_segments(uint16_t ds_val) {
 
 // #9: Object cross-reference verify — parent/linked object pointers valid
 void v2_vm_verify_object_refs(uint8_t* shadow) {
+    v2_judge_add(V2_JS_OBJECTS);
     static int ref_err = 0;
     uint16_t table_end = v2gs(shadow).obj_count();
     for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && ref_err < 10; si += 2) {
@@ -713,6 +725,7 @@ void v2_phase_verify(const char* phase) {
     static bool found[sizeof(watch)/sizeof(watch[0])] = {0};
     char label[64];
     snprintf(label, sizeof(label), "PHASE-%s f%d", phase, v2_phase_verify_frame);
+    v2_judge_add(V2_JS_PHASE_TRAP);
     v2_phase_diverge_trap(v2_vm_shadow_ds, label,
                            watch, sizeof(watch)/sizeof(watch[0]), found);
 }
@@ -728,6 +741,7 @@ void v2_frame_end_verify() {
     static int _frame = 0; _frame++;
     if (_frame < 5) return; // skip boot transitions
     if (_frame > 5000) return; // wider cap to catch later events
+    v2_judge_add(V2_JS_FRAME_END);
 
     uint8_t* s = v2_vm_shadow_ds;
     uint8_t* r = v2_vm_real_ds_ptr;

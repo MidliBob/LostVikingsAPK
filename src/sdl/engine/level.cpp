@@ -37,6 +37,7 @@
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_ui.h"
 #include "verify/ds_verify.h"
+#include "verify/judge.h"
 #include "verify/psnap.h"
 
 // UX stage 9: the console-finale variant head is loaded (v2_load_template);
@@ -810,6 +811,7 @@ void v2_load_level_11080(uint8_t* s) {
     // FS compare with SNAPSHOT (taken right after orig sub_173c7, before game loop modifies it)
     if (v2_orig_fs_after_173c7_valid && new_level == 0x002B) {
         v2_orig_fs_after_173c7_valid = false;
+        v2_judge_add(V2_JS_LEVEL_LOAD);
         uint16_t cols = v2gs(s).map_bp();
         uint16_t rows = v2gs(s).map_height();
         uint32_t fs_size = (uint32_t)cols * rows * 8;
@@ -837,6 +839,7 @@ void v2_load_level_11080(uint8_t* s) {
     // Verify sub_115d2 output: compare v2 shadow with orig snapshot
     if (v2_115d2_snapshot_valid) {
         v2_115d2_snapshot_valid = false; // one-shot
+        v2_judge_add(V2_JS_LEVEL_LOAD);
         uint8_t* snap = v2_115d2_snapshot;
         int dc = 0;
         for (uint32_t i = 0; i < 0x10000 && dc < 20; i += 2) {

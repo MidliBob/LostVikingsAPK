@@ -95,6 +95,7 @@ diff text, context.txt → exit code 1.
 |--------|---------|---------|------|
 | `smoke.sh` | Quick sanity (empty input, 200 frames) | ~1 sec | Every commit |
 | `scenarios.sh` | Iterate all `replays/*.inp`, pass/fail each | ~10 sec × N replays | Every PR |
+| `judge_alive.sh` | The canon judge still judges. (1) How much it compared: the `JUDGE-COUNTS` line — a number per sensor of `src/sdl/verify/`, 25 of them — of two clean runs (the title chain, a level played by hand) against `tests/judge_counts.txt`; a sensor that a change of the code detached lowers its number while every replay stays green. (2) Whether a difference found still ends a run: one bit planted in the mirror's DS (`V2_JUDGE_FAULT=<frame>:<hex address>`) must end the run with the divergence exit through the sensor that watches the byte — the phase snapshots, the opcode trace's DS hash (also at frame 3000 of the played level), the sound slots, the page-role invariant. `JUDGE_ALIVE=update` retakes the counts (the reference archive only) | ~1.5 min | After changes to the verification layer or to the places that call it (CI, with the replays) |
 | `fuzz_harness.sh [N=100]` | N random-seed sessions | ~30 sec × N | Nightly |
 | `fuzz_coverage.py [iter=10000]` | Coverage-guided mutation, B5-driven | Hours | Weekly |
 | `quit_chain_check.sh` | The game build's quit to DOS runs the original's loc_10e35 chain: two canon replays (the title's F10, the prompt's "End game"), the state image's [92FF]/[9300] at the exit | ~20 sec | After changes to the exit paths |

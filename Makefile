@@ -249,6 +249,7 @@ ENGINE_SRCS := \
   src/sdl/verify/render_compare.cpp \
   src/sdl/verify/vm_trace.cpp \
   src/sdl/verify/coverage.cpp \
+  src/sdl/verify/judge.cpp \
   src/sdl/debug/probes.cpp
 ENGINE_OBJS := $(patsubst %.cpp, $(OBJDIR)/%.o, $(ENGINE_SRCS))
 

@@ -52,6 +52,7 @@
 #include "v2_timing.h"
 #include "v2_ui.h"
 #include "verify/ds_verify.h"
+#include "verify/judge.h"
 #include "verify/psnap.h"
 #include "verify/render_compare.h"
 #include "verify/sfx_audit.h"
@@ -1008,6 +1009,9 @@ void v2_run_animation_vm(uint16_t ds_val) {
 void v2_phase_frame_begin(uint16_t ds_val) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
     (void)ds_val;
+#ifndef V2_ONLY
+    v2_judge_fault_frame(v2_vm_shadow_ds);   // V2_JUDGE_FAULT: the judge's own test (tests/judge_alive.sh)
+#endif
     // (VI.1) generic HW-watchpoint channel: V2_WP_DS=<hex-offset> arms the
     // REAL DS byte once (writer hunt: samples log store IP + symbol); the
     // drain below prints them. One-shot tool, env-gated, zero cost when off.
