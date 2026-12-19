@@ -18565,7 +18565,7 @@ void v2_vm_op_57(V2VM& vm) {
             fprintf(stderr,
               "V2-OP57-3E4[%d]: obj=%02X pc=%04X addr=%04X(slot=%d) val=%04X lvl=%04X\n",
               _op57, vm.obj, (uint16_t)(vm.pc - 2), addr, (addr - (DS_HUD_ITEMS)) / 2,
-              v2_vm_accumulator,
+              (uint16_t)v2_vm_accumulator,   // the proxy read as its word: an object through the varargs prints garbage
               v2gs(vm.shadow).level());
     }
     // V2-OP57-302: trap writes to music mute flag (sound dispatch sees 0=play, 1=mute).
@@ -18575,7 +18575,7 @@ void v2_vm_op_57(V2VM& vm) {
         fprintf(stderr,
           "V2-OP57-302[f%d]: obj=%02X pc=%04X addr=%04X val=%04X lvl=%04X — writing music mute\n",
           v2_dbg_pre_vm_iter, vm.obj, (uint16_t)(vm.pc - 2), addr,
-          v2_vm_accumulator, v2gs(vm.shadow).level());
+          (uint16_t)v2_vm_accumulator, v2gs(vm.shadow).level());
     }
     vm.ds_write(addr, v2_vm_accumulator);
 }
@@ -20537,7 +20537,7 @@ static void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
         // Per-object detailed trace (configurable via v2_trace_object)
         if (obj_idx == v2_trace_object) {
             fprintf(stderr, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X→%04X acc=%04X→%04X es=%04X\n",
-                obj_idx, opcode, pc_before, vm.pc, acc_before, v2_vm_accumulator,
+                obj_idx, opcode, pc_before, vm.pc, acc_before, (uint16_t)v2_vm_accumulator,
                 *(uint16_t*)(shadow + obj_idx + OBJ_CODE_SEG));
         }
 

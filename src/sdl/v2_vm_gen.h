@@ -247,7 +247,7 @@ bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx, int& max);
           if (vm.obj == v2_trace_object) \
               fprintf(stderr, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X\xe2\x86\x92%04X " \
                       "acc=%04X\xe2\x86\x92%04X es=%04X\n", vm.obj, (OP), _pcb, vm.pc, \
-                      _accb, v2_vm_accumulator, \
+                      _accb, (uint16_t)v2_vm_accumulator, \
                       *(uint16_t*)(vm.shadow + vm.obj + OBJ_CODE_SEG)); \
           if (!vm.running) return true; }
 #endif // V2_GENCODE
