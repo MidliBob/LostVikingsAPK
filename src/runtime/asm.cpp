@@ -10,8 +10,12 @@
 #include "../sdl/v2_midi.h"
 #include "../sdl/v2_native_opl.h"
 #include "../sdl/v2_orig.h"
-#include "../sdl/v2_verify.h"
-#include "../sdl/v2_vm.h"
+#include "../sdl/debug/probes.h"
+#include "../sdl/engine/loop.h"
+#include "../sdl/engine/memory.h"
+#include "../sdl/verify/coverage.h"
+#include "../sdl/verify/psnap.h"
+#include "../sdl/verify/sfx_audit.h"
 
 #include <exception>
 #include <string>
@@ -748,7 +752,7 @@ int main(int argc, char *argv[]) {
     AFFECT_IF(0);
     cx = 0xff; // dummy size of executable
 
-    // (HW watchpoint moved to v2 shadow_ds[0x34] hunt — armed in v2_vm.cpp after
+    // (HW watchpoint moved to v2 shadow_ds[0x34] hunt — armed in engine/loop.cpp after
     //  shadow_ds becomes available.)
 
     try {

@@ -11,9 +11,13 @@
 #include <atomic>
 
 #include "../render.h"
-#include "../v2_vm.h"
+#include "../engine/loop.h"
+#include "../engine/memory.h"
+#include "../verify/coverage.h"
+#include "../verify/psnap.h"
+#include "../verify/render_compare.h"
+#include "../verify/sfx_audit.h"
 #include "../v2_render_funcs.h"
-#include "../v2_verify.h"
 #ifdef __linux__
 #include <execinfo.h>
 #endif

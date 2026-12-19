@@ -32,7 +32,7 @@ int v2_fetch_orig_page(uint8_t* out, uint32_t count);
 void v2_fetch_orig_dac(uint8_t* rgb768);
 
 // Task #21 writer hunt: a soft watch on a spot of the original's page (the 32 bytes from the pointer), and on the REAL
-// FS cell word with its map offset (the shadow drift compare). Armed by V2_A2_WP / V2_A2_WP_MOFF in v2_a2_snapshot_page; v2_vm.cpp polls them
+// FS cell word with its map offset (the shadow drift compare). Armed by V2_A2_WP / V2_A2_WP_MOFF in v2_a2_snapshot_page; verify/psnap.cpp polls them
 // at every phase point.
 extern uint8_t* v2_a2_softwp_ptr;
 extern uint8_t* v2_a2_softwp_fs_ptr;

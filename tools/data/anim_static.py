@@ -2,7 +2,7 @@
 """anim_static — static operand lengths of the anim-VM commands.
 
 The five VAR commands (01 08 0A 0C 13) consume bytes per sub-sprite slot
-(v2_vm.cpp v2_vm_exec_anim_cmd; every loop is a do-while over the object's
+(engine/vm_anim.cpp v2_vm_exec_anim_cmd; every loop is a do-while over the object's
 [OBJ_SUB_SLOT, OBJ_SUB_END) window, so n = max(1, sub-sprite count)):
   08 / 0A   : 2 bytes x n                                (mask ignored)
   01 / 13   : unmasked (ds:38C == 0): 1 byte x n

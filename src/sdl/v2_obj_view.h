@@ -57,7 +57,7 @@ struct ObjMem {
     void set_alt_pc(uint16_t v)   const { w16(OBJ_ALT_PC, v); }
 };
 
-// Defined in v2_vm.cpp where struct V2VM is visible; declared here so both
+// Defined in engine/vm_core.cpp where struct V2VM is visible; declared here so both
 // TUs share the vocabulary. Kept as a template-free thin adapter: the
 // implementation forwards to vm.ds_read / vm.ds_write (traps preserved).
 struct V2VM;

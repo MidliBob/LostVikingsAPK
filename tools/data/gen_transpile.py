@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Stage 3A: transpile a template chunk's object bytecode to C++.
 
-Emits src/sdl/gen/chunk_XXXX.gen.inc — included from v2_vm.cpp (same TU,
-so the static v2_vm_op_* handlers are directly callable). The generated
-function replaces ONLY the fetch-decode loop: every instruction becomes
+Emits src/sdl/gen/chunk_XXXX.gen.inc — compiled per chunk by
+src/sdl/gen/exec_01cN.cpp (the v2_vm_op_* handlers it calls have external
+linkage: tools/data/gen_vm_decls.py). The generated function replaces ONLY the fetch-decode loop: every instruction becomes
 a direct call to its verified handler with vm.pc pre-set past the opcode
 byte (handlers read their own operands from the chunk stream exactly as
 under the VM), followed by statically-known control flow:
@@ -19,7 +19,7 @@ Unknown pc (dead code the STRICT walker cannot see, future dyn) falls
 back to the interpreter loop: the function returns false and the caller
 resumes the classic while-loop seamlessly (vm state is always coherent).
 
-Verify parity: the G_PRE/G_POST macros in v2_vm.cpp reproduce the exact
+Verify parity: the G_PRE/G_POST macros (engine/vm_gen.h) reproduce the exact
 per-opcode side channels of the loop (si_track seed, hash-before snaps,
 trace_record_v2_ext, the per-slot trace ring) so a gencode binary stays
 comparable against the real side inside the standard headless canon.
@@ -1386,7 +1386,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         if u is None: return None
         o += u
         # UX stage 6: the text index and the record bytes go through the same
-        # accessors as the interpreter's sub_12515 / sub_12529 (v2_vm.cpp
+        # accessors as the interpreter's sub_12515 / sub_12529 (app/locale.cpp
         # v2_text_ptr_of / v2_text_byte): the active language bank first, the
         # canonical seg001 table otherwise — a direct read here left every
         # level dialogue English while the interpreted worlds translated.
@@ -1492,7 +1492,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
     return None
 
 def handler_map():
-    src = open('src/sdl/v2_vm.cpp').read()
+    src = open('src/sdl/engine/vm_ops.cpp').read()
     tbl = {}
     for m in re.finditer(r'v2_vm_optable\[0x([0-9A-Fa-f]{2})\]\s*=\s*(\w+);', src):
         tbl[int(m.group(1), 16)] = m.group(2)

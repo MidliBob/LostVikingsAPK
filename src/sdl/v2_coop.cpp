@@ -1,7 +1,7 @@
 // v2_coop.cpp — the shared co-op state, the SDL-side input accumulators and
 // the game controllers (see v2_coop.h). The game-side logic — the VM view,
-// the per-player input words, cycling and death — lives in v2_vm.cpp next to
-// the DOS mirrors it extends.
+// the per-player input words, cycling and death — lives in net/coop_engine.cpp;
+// it extends the DOS mirrors of the engine (engine/input.cpp, engine/hud.cpp).
 #include "v2_coop.h"
 #include <SDL2/SDL.h>
 #include <cstdio>

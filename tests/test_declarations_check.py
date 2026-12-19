@@ -110,9 +110,9 @@ class RulesTest(unittest.TestCase):
             'src/sdl/a.cpp': 'void f() { extern int v2_frame; v2_frame++; }\n',
             'src/orig.cpp': 'extern "C" void v2_hook(int);\nvoid g() { v2_hook(1); }\n',
         }
-        bad = self.run_check(files, ['src/sdl/a.cpp'], ['src/orig.cpp'], {'v2_frame': {'src/sdl/v2_vm.h'}, 'v2_hook': {'src/sdl/v2_vm.h'}})
+        bad = self.run_check(files, ['src/sdl/a.cpp'], ['src/orig.cpp'], {'v2_frame': {'src/sdl/engine/loop.h'}, 'v2_hook': {'src/sdl/engine/loop.h'}})
         self.assertEqual([(p, line) for p, line, _ in bad], [('src/sdl/a.cpp', 1), ('src/orig.cpp', 1)])
-        self.assertIn('v2_vm.h', bad[0][2])
+        self.assertIn('engine/loop.h', bad[0][2])
 
     def test_a_plain_prototype_of_a_header_symbol_is_reported(self):
         files = {'src/sdl/a.cpp': 'void v2_mt32_set_mix_rate(uint32_t);\nvoid f() { v2_mt32_set_mix_rate(1); }\n'}
@@ -162,7 +162,7 @@ class TreeTest(unittest.TestCase):
         names = dc.header_names()
         for name in ('v2_signal_phase', 'v2_dbg_pre_vm_iter', 'v2_draw_tiles', 'v2_ail_boot', 'myDrawInfo', 'v2_fntest_call_sub_14207'):
             self.assertIn(name, names)
-        self.assertEqual(names['v2_dbg_pre_vm_iter'], {'src/sdl/v2_vm.h'})
+        self.assertEqual(names['v2_dbg_pre_vm_iter'], {'src/sdl/engine/loop.h'})
 
 
 if __name__ == '__main__':

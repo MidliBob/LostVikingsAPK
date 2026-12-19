@@ -16,7 +16,8 @@
 #include <cstring>
 #include <cstdlib>
 #include <unistd.h>   // _exit — a barrier-parked peer thread deadlocks exit()
-#include "v2_vm.h"
+#include "app/state_image.h"
+#include "engine/memory.h"
 
 // Forward declaration (defined below, with v2_gs_evac_check): the frame checks of the evacuated members so far.
 extern long v2_gs_evac_check_calls;

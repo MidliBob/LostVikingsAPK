@@ -264,7 +264,7 @@ import json; json.dump({f'{k:02X}': {f'{sid:02X}': n for (sid, ok), n in v.items
 # sends the SPC music only — a Mesen APU log of the SNES boot/attract chain
 # (scratchpad apu_probe_intro.lua, 2026-09-06) shows 0 note-ons on tracks 1..3
 # during both 0x2C windows, while the village (0x2B) and the level demos do
-# carry track-1/2 effects. The engine keeps them silent (v2_vm.cpp play hook:
+# carry track-1/2 effects. The engine keeps them silent (engine/sound.cpp play hook:
 # no twin -> -1, never a song); this list documents that it is deliberate.
 SILENT_BY_CONSOLE = {0x3B: "ship scene 0x2C: console plays no effect (APU log)",
                      0x3F: "ship scene 0x2C: console plays no effect (APU log)",

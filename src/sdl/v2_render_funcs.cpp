@@ -14,9 +14,15 @@
 #include "v2_coop.h"        // UX stage 8 step 2: the player badges of the HUD portraits
 #include "v2_render_funcs.h"
 #include "render.h"
-#include "v2_vm.h"
+#include "app/locale.h"
+#include "app/lvx.h"
+#include "app/parallax.h"
+#include "debug/probes.h"
+#include "engine/camera.h"
+#include "engine/loop.h"
+#include "engine/memory.h"
+#include "verify/ds_verify.h"
 #include "v2_smooth.h"
-#include "v2_verify.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.
 // v2 decodes chunks itself via v2_draw_viewport_chunk (writes to v2_render_buf
@@ -136,7 +142,7 @@ static inline void v2_vga_w(uint32_t addr, uint32_t plane, uint8_t val) {
     v2_vga_cov[lin] = 1;
     if (v2_vga_bg_writer) v2_vga_bg[lin] = val;   // the background VGA (v2_render_funcs.h): tiles and picture chunks only
 }
-// non-static entry for writers living in other TUs (v2_vm.cpp glyph mirror)
+// non-static entry for writers living in other TUs (the engine's glyph mirrors)
 void v2_vga_glyph_px(uint32_t addr, uint32_t plane, uint8_t val) {
     v2_vga_w(addr, plane, val);
 }
@@ -269,7 +275,7 @@ void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes) {
         if (_t >= 0 && (uint32_t)_t >= dst && (uint32_t)_t < (uint32_t)dst + nbytes) {
             static int _n = 0;
             if (_n < 40) { _n++;
-                // v2_dbg_pre_vm_iter: v2_vm.h
+                // v2_dbg_pre_vm_iter: engine/loop.h
                 fprintf(stderr, "SPAN-TRAP f%d dst=%04X src=%04X n=%u srcval@t=%02X cov=%d ra=%p\n",
                         v2_dbg_pre_vm_iter, dst, src, nbytes,
                         v2_vga[(uint32_t)(uint16_t)(src + ((uint32_t)_t - dst)) * 4u],
@@ -417,7 +423,7 @@ void v2_swap_render_buf() {
             if (sh && on == 1) for (uint32_t i = 0; i < 0x10000u; i++) { h ^= sh[i]; h *= 16777619u; }
             // V2_DSHASH=2: the hash leaves out what legitimately differs between the test build
             // (segments and sound handles from the DOS world) and the game build (its own): the
-            // verify skip set (v2_vm.cpp v2_ds_skip_ranges: input words, VGA mode byte, AIL driver
+            // verify skip set (verify/ds_verify.cpp v2_ds_skip_ranges: input words, VGA mode byte, AIL driver
             // state 98E4..9950, vsync counter, sound segment pointers) plus the DosMemAlloc segment
             // values wherever they are stored — the registry 2E5D..2E7C, the sound base 992C, the
             // anim chunk far-pointer segments 128D (11 words), the object columns OBJ_SPRITE_SEG
@@ -1296,7 +1302,7 @@ static void v2_raster_sprite(uint8_t* buf, int type, uint16_t flags, int sx0, in
     bool hflip = (flags & 0x200) != 0;
 
     // Coarse bounds check — sprite pixel size. (Display lane only; the
-    // byte-exact page channel is the shadow VGA in v2_vm.cpp.)
+    // byte-exact page channel is the shadow VGA in engine/video.cpp.)
     int sprite_h = num_strips * rows_per_strip;
     int sprite_w = bytes_per_row * 4;  // 4 planes
     if (sx0 >= v2_fbw || sx0 < -sprite_w || sy0 >= v2_clip_h || sy0 < -sprite_h) return;
@@ -1604,7 +1610,7 @@ void v2_page_lists_black(void) {
     for (int p = 0; p < 3; p++) { g_page_list[p].n = 0; for (int i = 0; i < 32768; i++) g_page_tile[p][i] = 0xFFFE; }
     if (v2_ple_trace_on()) fprintf(stderr, "V2-PLE f%d 16880 black (all pages)\n", v2_dbg_pre_vm_iter);
 }
-// The state image (v2_render_funcs.h; v2_vm.cpp v2_state_blocks, 2026-10-08): the three pages' tile
+// The state image (v2_render_funcs.h; app/state_image.cpp v2_state_blocks, 2026-10-08): the three pages' tile
 // words travel with the background VGA plane, so a restored world shows the pages as they were;
 // the records (the sprites' images kept on the pages) are not in the image — a restore drops
 // them: the restored pages hold the tiles the words say, and nothing of the old world's sprites
@@ -1899,7 +1905,7 @@ static void v2_page_list_bake(uint16_t page, const uint8_t* s) {
     // 16:10, a garbled double viking in 16:9). Outside the window a record's cell stays alive
     // only while the record is its slot's newest — the object as it stands; a static sprite
     // drawn once keeps its cells, a moving one leaves nothing behind.
-    // 2026-10-07: on a wide level the erase passes scan the view's columns (v2_vm.h
+    // 2026-10-07: on a wide level the erase passes scan the view's columns (engine/camera.h
     // v2_erase_cols), so the window here is theirs — the wing rule is left for the cells
     // beyond the view, where an object removed is not seen either way.
     const int win_c0 = (int)(int16_t)v2gs(s).scroll_col(), win_r0 = (int)(int16_t)v2gs(s).scroll_row();
@@ -2621,7 +2627,7 @@ void v2_draw_ui(uint16_t ds_val) {
             }
         }
         if (nz != _last_nz) {
-            // v2_dbg_pre_vm_iter: v2_vm.h
+            // v2_dbg_pre_vm_iter: engine/loop.h
             fprintf(stderr, "V2-UI-COUNT[f%d render=%d lvl=%04X]: nz_cells=%d rows: ",
                 v2_dbg_pre_vm_iter, _frame, st.level(), nz);
             for (int r = 0; r < 22; r++)

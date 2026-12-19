@@ -1,6 +1,6 @@
 // UX stage 3: the options menu (every mode) and the debug tools (--debug only:
 // state save/load slots, rewind, level jump). Render-thread side = input +
-// overlay drawing; game-thread side = v2_ui_service in v2_vm.cpp, driven by the
+// overlay drawing; game-thread side = v2_ui_service in app/ui_service.cpp, driven by the
 // atomics below. Nothing here touches the DS except through the game thread.
 #pragma once
 #include <cstdint>
@@ -42,7 +42,7 @@ void v2_options_sim_apply(const char* s);
 extern char v2_options_lang_code[8];   // the cfg's language code until the banks are scanned
 extern char v2_options_sc55_roms[256]; // the cfg's sc55_roms=<dir> (empty = roms/sc55)
 extern char v2_options_mt32_roms[256]; // the cfg's mt32_roms=<dir> (empty = roms/mt32)
-int v2_locale_count();                 // v2_vm.cpp: 1 + the banks found
+int v2_locale_count();                 // app/locale.cpp: 1 + the banks found
 const char* v2_locale_code_at(int i);
 
 // render thread

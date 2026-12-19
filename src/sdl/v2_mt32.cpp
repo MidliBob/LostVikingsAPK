@@ -21,7 +21,7 @@
 #include "SampleRateConverter.h"
 #include "v2_ail_interp.h"
 #include "v2_ail.h"
-#include "v2_vm.h"
+#include "engine/resources.h"
 
 
 static bool munt_mode() { return v2_options.sound_mode.load() == 3; }   // 3 = Munt renders; 2 = the stream goes to the SC-55

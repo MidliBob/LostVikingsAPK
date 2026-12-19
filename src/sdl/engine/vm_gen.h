@@ -1,13 +1,14 @@
-// v2_vm_gen.h — the part of v2_vm.cpp that the generated executors share.
+// vm_gen.h — the script VM's state, which the engine's VM files (vm_core, vm_ops,
+// vm_collision, vm_anim) and the generated executors share.
 //
 // The transpiled world-script executors (src/sdl/gen/chunk_01cN.gen.inc, the
 // anim executors anim_01cN.gen.inc; tools/data/gen_transpile.py) used to be
-// #included into v2_vm.cpp. That single translation unit (54 MB of generated
-// source) needs more than 7 GB under gcc -O2 — the GitHub runners lost the
-// Windows builds to it, and a local gcc build was impossible. They now compile
+// #included into the engine's single translation unit. That unit (54 MB of
+// generated source) needs more than 7 GB under gcc -O2 — the GitHub runners lost
+// the Windows builds to it, and a local gcc build was impossible. They now compile
 // per chunk in src/sdl/gen/exec_01cN.cpp, which include this header: the VM
 // state (struct V2VM), the accumulator proxy, the trace rings, the executor
-// macros (G_PRE/G_POST) and the declarations of every v2_vm.cpp helper the
+// macros (G_PRE/G_POST) and the declarations of every engine helper the
 // generated code calls (v2_vm_gen_decls.gen.inc, kept by
 // tools/data/gen_vm_decls.py). Nothing here changes behaviour: the helpers
 // merely gained external linkage, the executors are the same instruction
@@ -20,17 +21,15 @@
 #include "v2_render_funcs.h"  // v2_m2c_base
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"     // v2gs, g_gs_evac, the evac mirror
-#include "v2_obj_view.h"      // ObjRef (its u16/w16 are defined in v2_vm.cpp)
-#include "v2_vm.h"            // v2_dbg_pre_vm_iter (the game-frame counter)
-#include "v2_verify.h"        // the trace recorder and the step counter of the macros below
+#include "v2_obj_view.h"      // ObjRef (its u16/w16 are defined in engine/vm_core.cpp)
+#include "engine/loop.h"      // v2_dbg_pre_vm_iter (the game-frame counter)
+#include "engine/memory.h"    // V2_VM_SHADOW_SIZE
+#include "verify/vm_trace.h"  // the trace recorder and the step counter of the macros below
 
 // (the text accessors v2_text_ptr_of / v2_text_byte the inlined op 41/44 call
 // are declared with the other helpers in v2_vm_gen_decls.gen.inc, generated
 // by tools/data/gen_vm_decls.py from the executors' calls)
-extern uint8_t* v2_vm_acc_base;       // the active shadow the accumulator lives in (v2_vm.cpp)
-
-// Shadow of DS segment (animation table + globals): the full 64KB DS segment.
-constexpr uint32_t V2_VM_SHADOW_SIZE = 0x10000;
+extern uint8_t* v2_vm_acc_base;       // the active shadow the accumulator lives in (engine/vm_core.cpp)
 
 // stage-4: the accumulator lives on the typed carrier. The proxy keeps the
 // 159 call sites reading/writing naturally while every store goes
@@ -147,7 +146,7 @@ struct V2VM {
                 static int trace = -1;
                 if (trace < 0) { const char* e = getenv("V2_NEXTLVL_TRACE"); trace = (e && e[0]=='1') ? 1 : 0; }
                 if (trace) {
-                    // v2_dbg_pre_vm_iter: v2_vm.h
+                    // v2_dbg_pre_vm_iter: engine/loop.h
                     fprintf(stderr, "V2-NEXTLVL: f%d obj=%02X pc=%04X val=%04X (level=%04X)\n",
                             v2_dbg_pre_vm_iter, obj, pc,
                             val, *(uint16_t*)(shadow + DS_LEVEL));
@@ -177,7 +176,7 @@ struct V2VM {
     void     global_w(uint16_t offset, uint16_t val) { ds_write(offset, val); }
 };
 
-// v2_vm.cpp helpers the generated code calls (external linkage; the list is
+// The engine's helpers the generated code calls (external linkage; the list is
 // derived from the generated files by tools/data/gen_vm_decls.py).
 #include "gen/v2_vm_gen_decls.gen.inc"
 

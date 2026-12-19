@@ -19,7 +19,7 @@ REC = 0x15
 
 # Hand-verified operand schemes (op -> (total_len, kind, note)).
 # kind: 'flow' ops also push extra targets via TARGETS handlers below.
-# Filled iteratively against v2_vm.cpp handlers; the walker refuses to
+# Filled iteratively against the engine's handlers (engine/vm_ops*.cpp); the walker refuses to
 # guess: unknown op => stop branch, report, extend here after reading
 # the handler.
 # scheme: op -> (length, kind) where kind in {'fall','jmp','br','stop'}
@@ -272,7 +272,7 @@ def walk(chunk_id, tmpl_indices, table, extra_entries=(), rec_scan=False):
     d = open(f'assets_raw/chunks/dec/{chunk_id:04d}.bin', 'rb').read()
     entries = {}
     # ALL template/anim records are entry points: objects live by switching
-    # animations, each record's +3 PC becomes OBJ_PC (v2_vm.cpp:17559).
+    # animations, each record's +3 PC becomes OBJ_PC (engine/objects.cpp v2_obj_template_init_13e52).
     # Record-table extent is unknown a priori — take every index whose PC
     # lands beyond the record area and inside the chunk; the walk itself
     # validates (bad PCs derail into unknown opcodes and are reported).

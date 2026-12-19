@@ -1,0 +1,199 @@
+// ui_service.cpp — the game-thread side of the options menu and the debug tools.
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+#include <SDL2/SDL.h>
+#include "app/ui_service.h"
+#include "app/locale.h"
+#include "app/lvx.h"
+#include "app/parallax.h"
+#include "app/state_image.h"
+#include "engine/loop.h"
+#include "engine/memory.h"
+#include "render.h"
+#include "v2_ail.h"
+#include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
+#include "v2_gamestate.h"
+#include "v2_input_recorder.h"
+#include "v2_main.h"
+#include "v2_mt32.h"   // UX stage 11: the MT-32 world (v2_ui_service)
+#include "v2_net.h"   // UX stage 8: the lobby (host / join), the state image to the peers
+#include "v2_sc55.h"   // UX stage 11: the SC-55 option (v2_ui_service)
+#include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
+#include "v2_ui.h"
+
+// ============================================================================
+// UX stage 3: the game-thread side of the options menu / debug tools
+// (v2_ui.h). Runs once per tick at the top of v2_game_loop_pre_vm.
+// ============================================================================
+static void v2_ui_fill_levels(uint8_t* s) {
+    int n = 0;
+    for (int lvl = 0; lvl < 37 && n < 64; lvl++) {          // the DS password table (sub_1287a)
+        V2UiLevel& e = v2_ui_levels[n++]; e.slot = lvl;
+        for (int k = 0; k < 4; k++) e.pw[k] = (char)(s[0x85A5 + lvl * 4 + k] & 0x7F);
+        e.pw[4] = 0;
+    }
+    for (int lvl = 48; lvl < 64 && n < 64; lvl++) {          // LVX slots (their own passwords)
+        const V2LvxEntry* lx = v2_lvx_find((uint16_t)lvl);
+        if (!lx) continue;
+        V2UiLevel& e = v2_ui_levels[n++]; e.slot = lvl;
+        for (int k = 0; k < 4; k++) e.pw[k] = lx->pw[k] ? (char)lx->pw[k] : ' ';
+        e.pw[4] = 0;
+    }
+    v2_ui_nlevels = n;
+}
+void v2_ui_service(uint8_t* s) {
+    v2_options_ensure_loaded();
+    if (v2_ui_nlevels.load() == 0 && v2_shadow_initialized) v2_ui_fill_levels(s);
+    // the menu pauses the game at the tick boundary (the presenter keeps running) —
+    // not in a network game (UX stage 8 tails): one player's menu must not stall everybody
+    while (v2_ui_menu_open.load() && !need_quit && !v2_net_active()) SDL_Delay(8);
+    // UX stage 8 tails: the menu's HOST GAME / JOIN — the lobby is the menu
+    { int port;
+      if ((port = v2_ui_req_net_host.exchange(-1)) > 0) {
+          const int np = v2_ui_net_players.load(), nd = v2_ui_net_delay.load();
+          if (v2_net_listen(port, np, nd)) {
+              v2_coop_set_players(np);
+              g_v2_local_player = 0;
+              v2_input_recorder_net(0, 1);
+              v2_ui_toast("HOSTING - PLAYERS MAY JOIN");
+          } else v2_ui_toast("HOST FAILED");
+      }
+      if (v2_ui_req_net_join.exchange(false)) {
+          if (v2_net_join_async(v2_ui_net_addr)) v2_ui_toast("CONNECTING...");
+          else v2_ui_toast("JOIN FAILED");
+      } }
+    // UX stage 11: the SC-55 option boots the module when chosen (a second of
+    // firmware start-up; the ROMs are the user's — no ROMs: a toast, the OPL stays)
+    {
+        static int last_snd = -1;
+        const int snd = v2_options.sound_mode.load();
+        if (snd != last_snd) {
+            if (snd == 2) { if (!v2_sc55_start()) { v2_ui_toast(v2_sc55_status()); v2_options.sound_mode = 0; } }
+            else if (last_snd == 2) v2_sc55_stop();
+            last_snd = v2_options.sound_mode.load();
+        }
+        v2_sc55_service();   // the boot gate: channel state replayed once the module's firmware is up
+        v2_mt32_service();   // the MT-32 world on/off
+        // MUSIC VOL (2026-09-11): a change of the setting reaches the music playing now — the
+        // AIL music handle is the slot-0 word [990C] (FFFF = no music registered; the driver
+        // no-ops that itself), the SNES engine gets a command for its music track. SFX VOL
+        // applies to every effect at its start (v2_ail_sfx_play, the SNES glue). The game build
+        // only: test mode keeps the AIL call parity of #85 (nothing beyond the original's calls).
+#ifdef V2_ONLY
+        { static int last_mv = -1;
+          const int mv = v2_options.music_volume.load();
+          if (mv != last_mv) {
+              if (last_mv >= 0) {
+                  const uint16_t h = *(const uint16_t*)(s + 0x990C);
+                  if (h != 0xFFFF) v2_ail_seq_set_volume(s, h, (uint16_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
+                  if (v2_snes_sound_enabled()) {
+                      v2_snes_snd_set_music_volume((uint8_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
+                      { static int tr = -1; if (tr < 0) { const char* e = getenv("V2_VOL_TRACE"); tr = (e && e[0] == '1') ? 1 : 0; }
+                        if (tr) fprintf(stderr, "V2-VOL: SNES music volume %d%% pushed at %u ms\n", mv, v2_snes_snd_wall_ms()); }
+                  }
+              }
+              last_mv = mv;
+          } }
+#endif
+    }
+    // options: parallax on/off at runtime (display lane), interludes on/off
+    static int last_par = -1;
+    int par = v2_options.parallax.load() ? 1 : 0;
+    if (par != last_par) {
+        if (last_par >= 0) { if (par) v2_parallax_load(s); else v2_parallax.on = false; }
+        last_par = par;
+    }
+    // Debug hook: V2_TEST_SOUND_MODE=<pre-VM frame>:<mode> switches the SOUND option
+    // at that frame as the F1 menu would (the late-arming worlds — MT32 / SC55
+    // turned on in the title or in a level — are testable without a keyboard).
+    {
+        static int t_frame = -2, t_mode = 0;
+        if (t_frame == -2) {
+            t_frame = -1;
+            const char* e = getenv("V2_TEST_SOUND_MODE");
+            if (e && *e) { int f = -1, m = -1; if (sscanf(e, "%d:%d", &f, &m) == 2 && m >= 0 && m <= 3) { t_frame = f; t_mode = m; } }
+        }
+        if (t_frame >= 0 && v2_dbg_pre_vm_iter >= t_frame) {
+            fprintf(stderr, "V2: TEST_SOUND_MODE hook -> sound_mode=%d (f%d)\n", t_mode, v2_dbg_pre_vm_iter);
+            v2_options.sound_mode = t_mode;
+            t_frame = -1;
+        }
+    }
+    // UX stage 6: the language (a bank swap on the game thread; the next text
+    // command reads the new strings/glyphs)
+    {
+        static bool scanned = false;
+        static int last_lang = 0;
+        if (!scanned) {
+            v2_locale_scan();
+            int idx = v2_locale_index_of(v2_options_lang_code);
+            v2_options.language.store(idx);
+            if (idx) v2_locale_activate(idx);
+            last_lang = idx; scanned = true;
+        }
+        int want = v2_options.language.load();
+        if (want != last_lang) { v2_locale_activate(want); last_lang = want; }
+    }
+    static uint16_t last_level = 0xFFFF;
+    uint16_t lv = v2gs(s).level();
+    if (lv != last_level) {
+        last_level = lv;
+        // a Genesis interlude slot that just started while scenes are off: hand
+        // over to its next level at once — the head copy already put +0x16
+        // into DS_LEVEL_LOAD, so arming the transition bit is the exact path
+        // a finished scene takes (v2_level_desc_init_116e3 resets the mode).
+        if (!v2_options.scenes.load() && v2_lvx_demo_cid(lv)) {
+            v2gs(s).frame_flags(v2gs(s).frame_flags() | 1);
+            v2_ui_toast("SCENE SKIPPED");
+        }
+    }
+    if (!g_debug_mode) return;
+    int k;
+    if ((k = v2_ui_req_save.exchange(-1)) >= 0) {
+        char p[64]; snprintf(p, sizeof p, "v2_save_%d.state", k);
+        v2_ui_toast(v2_state_save(p) == 0 ? "STATE SAVED" : "SAVE FAILED");
+    }
+    const bool net_game = v2_net_active() && v2_net_peer_count() > 0;   // UX stage 8 tails: peers share this state
+    if ((k = v2_ui_req_load.exchange(-1)) >= 0) {
+        char p[64]; snprintf(p, sizeof p, "v2_save_%d.state", k);
+        if (net_game) {
+            // a network game: the host's image goes to every peer and is applied by all at the same read; a client cannot load
+            std::vector<uint8_t> img;
+            if (!v2_net_is_host()) v2_ui_toast("ONLY THE HOST LOADS");
+            else if (v2_file_read_all(p, img)) { v2_net_send_image(g_sub12352_seq + 1, img, true); v2_ui_toast("STATE SENT TO ALL"); }
+            else v2_ui_toast("LOAD FAILED");
+        } else if (v2_state_load(p) == 0) { v2_parallax_load(s); v2_ui_toast("STATE LOADED"); }
+        else v2_ui_toast("LOAD FAILED");
+    }
+    if ((k = v2_ui_req_level.exchange(-1)) >= 0) {
+        if (net_game) v2_ui_toast("NOT IN A NETWORK GAME");
+        else {
+            v2gs(s).level_load((uint16_t)k);
+            v2gs(s).frame_flags(v2gs(s).frame_flags() | 1);   // sub_102ad's arming, as V2_START_LEVEL
+            v2_ui_toast("LEVEL JUMP");
+        }
+    }
+    // rewind: a snapshot every 8 ticks; while F8 is held, step back one
+    // snapshot every 4 ticks (the captures stop meanwhile)
+    static int tick = 0; tick++;
+    // debug: V2_UI_TESTREWIND=<tick> holds the rewind for 100 ticks from that
+    // tick (headless review of the ring: the VIKDBG positions run backwards)
+    { static int tr = -2; if (tr == -2) { const char* e = getenv("V2_UI_TESTREWIND"); tr = (e && *e) ? atoi(e) : -1; }
+      if (tr > 0) { if (tick == tr) v2_ui_rewind_hold = true; if (tick == tr + 100) v2_ui_rewind_hold = false; } }
+    // debug: V2_UI_TESTLOAD=<tick>:<slot> / V2_UI_TESTSAVE=<tick>:<slot> — the debug LOAD / SAVE of
+    // v2_save_<slot>.state requested at that tick (a stand loads a player's state at a known
+    // frame, or saves one for a round trip; the request is served at the next tick)
+    { static int tl = -2, tls = 1; if (tl == -2) { const char* e = getenv("V2_UI_TESTLOAD"); tl = -1; if (e && *e && sscanf(e, "%d:%d", &tl, &tls) < 1) tl = -1; }
+      if (tl > 0 && tick == tl) v2_ui_req_load = tls; }
+    { static int ts = -2, tss = 1; if (ts == -2) { const char* e = getenv("V2_UI_TESTSAVE"); ts = -1; if (e && *e && sscanf(e, "%d:%d", &ts, &tss) < 1) ts = -1; }
+      if (ts > 0 && tick == ts) v2_ui_req_save = tss; }
+    if (v2_ui_rewind_hold.load() && net_game) {
+        if ((tick & 31) == 0) v2_ui_toast("NOT IN A NETWORK GAME");
+    } else if (v2_ui_rewind_hold.load()) {
+        if ((tick & 3) == 0) { if (v2_rw_restore(s)) v2_parallax_load(s); else v2_ui_toast("REWIND: EMPTY"); }
+    } else if ((tick & 7) == 0) {
+        v2_rw_capture();
+    }
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tests/obj_trace_check.sh — the per-object trace of the world scripts. V2_TRACE_OBJECT=<hex slot>
 # prints one V2-OBJ-TRACE line per instruction that object executes (the executors' G_POST,
-# v2_vm_gen.h, and the interpreter loop of v2_vm.cpp): the opcode, the pc before and after it, the
+# engine/vm_gen.h, and the interpreter loop of engine/vm_core.cpp): the opcode, the pc before and after it, the
 # accumulator before and after it and the object's code segment. It is a debugging instrument: what
 # it prints has to be what the VM held.
 #

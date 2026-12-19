@@ -49,5 +49,5 @@ extern int v2_snes_sfx_vol_hint;
 // the call. Consumed by the next play.
 extern int v2_snes_sys_id_hint;
 
-// v2_vm.cpp: read a chunk without DS side effects (scratch ds_ctx)
+// engine/sound.cpp: read a chunk without DS side effects (scratch ds_ctx)
 uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max);

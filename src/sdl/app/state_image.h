@@ -1,0 +1,16 @@
+// state_image.h — what state_image.cpp gives the other files: the state image: a full snapshot of the world (save,
+// load, the lockstep's image, rewind).
+#pragma once
+#include <cstdint>
+#include <vector>
+
+// (direction V step 2) A full state snapshot of the world to / from a file; 0 = done.
+int v2_state_save(const char* path);
+int v2_state_load(const char* path);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Between the engine's files
+// ---------------------------------------------------------------------------------------------------------------------
+bool v2_file_read_all(const char* path, std::vector<uint8_t>& out);
+void v2_rw_capture();
+bool v2_rw_restore(uint8_t* s);

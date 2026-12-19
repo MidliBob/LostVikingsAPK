@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Stage 1.2 (ENGINE_REWRITE_ROADMAP): opcode-table draft generator.
 
-Parses src/sdl/v2_vm.cpp (the semantic source of truth for all 216 VM
-opcodes) and emits tools/data/optable_draft.json:
+Parses the opcode handlers of the engine — src/sdl/engine/vm_ops*.cpp and
+vm_collision.cpp, the semantic source of truth for all 216 VM opcodes (the
+table itself is in vm_ops.cpp) — and emits tools/data/optable_draft.json:
   op -> { handler, comment, pc_adds (fixed operand widths seen),
           pc_sets (jump-class writes to pc), exits (vm.running=false),
           operand_reads (vm.es+vm.pc fetches) }
@@ -13,7 +14,7 @@ disassembler itself, validated by walking all real scripts (chunks
 0x1C1..0x1C6) — any width mismatch derails the walk into garbage opcodes
 immediately, so the table is self-validating against the real data.
 """
-import re, json, sys
+import re, json, sys, glob
 
 
 # Operand-fetch helpers and how many bytecode bytes each consumes.
@@ -41,14 +42,14 @@ def _op_bytes(body):
     return n
 
 def main():
-    src = open('src/sdl/v2_vm.cpp').read()
+    src = '\n'.join(open(p).read() for p in sorted(glob.glob('src/sdl/engine/vm_ops*.cpp')) + ['src/sdl/engine/vm_collision.cpp'])
     assigns = {}
     for m in re.finditer(r'v2_vm_optable\[0x([0-9A-Fa-f]{2})\]\s*=\s*'
                          r'([a-zA-Z_0-9]+);(?:\s*//\s*(.*))?', src):
         assigns[int(m.group(1), 16)] = (m.group(2), (m.group(3) or '').strip())
     bodies = {}
     # the handlers the generated executors call have external linkage since the
-    # executors moved into their own translation units (v2_vm_gen.h): static is optional
+    # executors moved into their own translation units (engine/vm_gen.h): static is optional
     for m in re.finditer(r'(?:static )?void (v2_vm_op_[A-Za-z_0-9]+)\(V2VM& vm\)\s*\{', src):
         name = m.group(1); i = m.end(); depth = 1
         while depth and i < len(src):

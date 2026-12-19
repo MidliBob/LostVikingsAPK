@@ -13,7 +13,7 @@ Output:
                              role (derived from caller+dest facts), sizes.
 
 Role rules are FACTS from the engine sources (каждое правило — конкретный
-загрузчик в v2_vm.cpp), not guesses; unseen chunks stay role="unreferenced".
+загрузчик в src/sdl/engine/), not guesses; unseen chunks stay role="unreferenced".
 """
 import json, os, re, subprocess, sys, collections
 
@@ -87,7 +87,7 @@ for kind, cid, cls, off, size, ra in recs:
     e["roles"].add(role_of(caller, cls, off if off >= 0 else None, kind))
 
 # --- static layer: roles derivable from engine formulas (facts, not guesses)
-# sound driver: chunk = 0x1C7 + sound_card (v2_vm.cpp 6336 chain)
+# sound driver: chunk = 0x1C7 + sound_card (engine/memory.cpp v2_alloc_segments_12ab8)
 # music banks:  chunk = 0x20C + music_card and 0x207 + music_card
 # XMID tracks:  chunk = track_tbl[track] + music_card (v2_music_load_1775d);
 #   track_tbl @A384 (11 words) = 1EE 1E9 1D0 1D5 1DA 1DF 1F3 1E4 1F8 1FD 202

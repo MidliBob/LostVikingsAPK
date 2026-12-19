@@ -18,7 +18,7 @@
 struct V2hRange { uint16_t start, end; };   // end inclusive
 
 // Build the skip bitmap + the dword-grid non-skip interval list. Called once
-// (idempotent) from v2_vm.cpp with the v2_ds_skip_ranges table.
+// (idempotent) from verify/ds_verify.cpp with the v2_ds_skip_ranges table.
 void v2h_skip_build(const V2hRange* rs, int n);
 
 // Byte-granular skip predicate (the old v2_ds_hash_skip semantics; also used

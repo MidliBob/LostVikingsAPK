@@ -7,7 +7,7 @@
                 #include "vikings.exe.h"
 #include "sdl/render_v2.h"
 #include "sdl/v2_callcount.h"
-#include "sdl/v2_verify.h"
+#include "sdl/debug/probes.h"
 
 extern uint8_t getPixel(uint8_t plane, uint32_t plane_offset);
 extern void drawPixel(uint8_t plane, uint32_t plane_offset, uint32_t color);

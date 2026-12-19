@@ -79,7 +79,7 @@ smoke is the judge of those. A check that fails on a PC level for any other
 reason is a defect of the judge and is reported as such (exit 2).
 
 The dynamic half is tests/content_smoke.sh: the game binary with
-V2_SPAWN_SWEEP=1 spawns every entry of every level once (v2_vm.cpp
+V2_SPAWN_SWEEP=1 spawns every entry of every level once (debug/probes.cpp
 v2_content_sweep_tick) and the engine's V2-SPAWN-FAIL / V2-ANIM-RES-MISS lines
 are compared with --dormant.
 
@@ -118,7 +118,7 @@ sys.path.insert(0, HERE)
 import assetc as AC  # noqa: E402
 import level_render as LR  # noqa: E402
 
-# ---- the engine's model (verified facts, v2_vm.cpp / v2_ds_layout.h) --------
+# ---- the engine's model (verified facts, src/sdl/engine / v2_ds_layout.h) ---
 SPRITE_RES_MAX = 32          # ds:12AD id table, 0x40 bytes (sub_1167a fills, sub_12f82 looks up)
 ANIM_CHUNK_MAX = 16          # ds:124D id table, 0x20 bytes (sub_116ae fills, anim cmd 23 looks up)
 SPRITE_ARENA = 0x700 * 16    # sub_11080: seg_sprite = alloc(0x700 paragraphs)

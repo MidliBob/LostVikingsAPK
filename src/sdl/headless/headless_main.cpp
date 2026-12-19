@@ -29,12 +29,15 @@ extern "C" void __gcov_dump(void);   // libgcov: flush counters before _exit
 #include "headless_main.h"
 #include "../v2_fn_test.h"
 #include "../v2_gamestate.h"
-#include "../v2_vm.h"
-#include "../v2_verify.h"
+#include "../debug/probes.h"
+#include "../engine/loop.h"
+#include "../verify/coverage.h"
+#include "../verify/psnap.h"
+#include "../verify/sfx_audit.h"
 
 // (direction V) golden end-state snapshot: the named-field text dump of the
 // final shadow DS. Called from EVERY clean exit path — the max-frames exit
-// below and the v2 quit-path _exit(0) sites in v2_vm.cpp (F10/ALT+X quit
+// below and the v2 quit-path _exit(0) sites in engine/startup.cpp (F10/ALT+X quit
 // scenarios end there, not here). Idempotent: first call wins, so a quit
 // dump is not overwritten by a later max-frames dump. The per-scenario
 // exit point is deterministic, so this IS the checkpoint the

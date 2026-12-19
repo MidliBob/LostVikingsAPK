@@ -1,7 +1,13 @@
 // v2_orig.h — what the original's side (the m2c translation: src/vikings.exe*.cpp, src/_data.cpp, src/runtime/)
-// defines for the mirror. Test mode only: the game build links no original, and nothing here exists in it.
+// defines for the mirror. Test mode only: the game build links no original, and of what is declared here it has
+// one link-level stub (the first declaration below).
 #pragma once
 #include <cstdint>
+
+// The game's DS in the m2c image: its linear address. The verification code that reads the original's DS is compiled
+// into the game build as well — its paths are gated by the verify context and never taken there — so that build
+// defines a stub that returns 0 (engine/vm_core.cpp).
+extern "C" uint32_t v2_fntest_game_ds_linear(void);
 
 #ifndef V2_ONLY
 #include <setjmp.h>
@@ -45,8 +51,7 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
 // a known baseline before a case.
 extern "C" void v2_fntest_orig_call_pal(int which, uint8_t* ds_image);
 extern "C" void v2_fntest_reset_orig_dac(void);
-// The game's DS in the m2c image: its linear address, a 64K copy of it.
-extern "C" uint32_t v2_fntest_game_ds_linear(void);
+// A 64K copy of the game's DS in the m2c image (its linear address: v2_fntest_game_ds_linear above).
 extern "C" void v2_fntest_snap_game_ds(uint8_t* out64k);
 
 // The segment registers of the isolated call: an ES override (0 = es = ds), the ES value after the call (unit

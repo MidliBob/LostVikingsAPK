@@ -14,8 +14,15 @@
 #include "sdl/v2_main.h"
 #include "sdl/v2_orig.h"
 #include "sdl/v2_render_funcs.h"
-#include "sdl/v2_verify.h"
-#include "sdl/v2_vm.h"
+#include "sdl/debug/probes.h"
+#include "sdl/engine/input.h"
+#include "sdl/engine/loop.h"
+#include "sdl/engine/memory.h"
+#include "sdl/engine/startup.h"
+#include "sdl/verify/ds_verify.h"
+#include "sdl/verify/psnap.h"
+#include "sdl/verify/sfx_audit.h"
+#include "sdl/verify/vm_trace.h"
  #include <unistd.h>
  #include <errno.h>
 #ifndef _WIN32
@@ -6693,7 +6700,7 @@ cs=0x1a2;eip=0x002360; 	T(MOV(ax, word_30bbc));	// 4616 mov     ax, word_30BBC ;
 loc_12363:
 	// 4751
 cs=0x1a2;eip=0x002363; 	T(OR(ax, word_30bbe));	// 4619 or      ax, word_30BBE ;~ 01A2:2363 — orig fake input (cutscene injection)
-	// SDL replacement for orig int 9 ISR's word_30bbe update. Helper in v2_vm.cpp
+	// SDL replacement for orig int 9 ISR's word_30bbe update. Helper in engine/input.cpp
 	// applies normal-mode (OR keys → ax) or intro-mode (any-key edge → 0xFFFF)
 	// effect. Same helper called from v2_phase_pre_vm in V2_ONLY mode.
 	{

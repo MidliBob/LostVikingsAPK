@@ -86,7 +86,7 @@ struct V2PresentLayers {
 // SMOOTH interpolation and the 1/k positions of SUBPIXEL; the flat frame rounds them. The game
 // state, the flip dump (the oracle against the test build) and the canon are untouched; the camera
 // keeps the engine's steps until the presentation camera (the next step).
-// (The engine's side of it: v2_flip_subframe and v2_subsprite_delta_fn, v2_vm.h.)
+// (The engine's side of it: v2_flip_subframe, engine/loop.h, and v2_subsprite_delta_fn, engine/objects.h.)
 
 // CAMERA < ORIGINAL | SMOOTH > (2026-09-15, v2_smooth.cpp): the presenter's own camera. The engine
 // (sub_1064b, once per frame) keeps the active viking in a dead zone — x in [vp + W/2 - 16, vp +

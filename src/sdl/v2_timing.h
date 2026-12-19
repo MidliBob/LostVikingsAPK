@@ -51,7 +51,7 @@ bool   v2_vsync_wait_game(void);              // game thread: block until the ne
 bool   v2_vsync_locked(void);
 double v2_vsync_display_hz(void);             // the refresh the schedule runs on (0 = unknown / no lock)
 bool   v2_vsync_auto_smooth(void);            // SMOOTH AUTO's decision: the refresh is no multiple of 60
-// FRAME DELAY (2026-09-15, v2_vm.cpp v2_frame_delay_sleep): the game's frame start — the input read
+// FRAME DELAY (2026-09-15, engine/loop.cpp v2_frame_delay_sleep): the game's frame start — the input read
 // of pre-VM and the VM — moved as close to render1's vsync as the frame's work allows, so a key
 // pressed during the previous frame's waits is read later and shown at the same vsync (the
 // game reads input once per 50 ms frame and reacts in that frame: the read-to-flip part of the

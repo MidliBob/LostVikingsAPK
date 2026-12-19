@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage 1.2b: anim-VM (27 commands) stream walker.
 
-Grammar source: v2_vm_exec_anim_cmd (v2_vm.cpp) — handler table at
+Grammar source: v2_vm_exec_anim_cmd (src/sdl/engine/vm_anim.cpp) — handler table at
 ds:0x86E6, command byte indexes it. Fixed lengths below are from the
 handler bodies; VAR commands (per-sub-sprite loops, conditional
 payloads) take their consumed length from the live V2_ANIM_DUMP corpus

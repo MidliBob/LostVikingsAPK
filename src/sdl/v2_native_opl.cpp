@@ -66,7 +66,7 @@
 #include "render.h"
 #include "v2_ail.h"
 #include "v2_ail_interp.h"
-#include "v2_vm.h"
+#include "engine/loop.h"
 #include "v2_main.h"
 
 extern "C" {
@@ -459,7 +459,7 @@ void v2_nopl_pump(void) {
     // same point as the headless builds', so a replay's tail does not depend on where
     // this pump happened to run.
     {
-        // v2_dbg_pre_vm_iter: v2_vm.h
+        // v2_dbg_pre_vm_iter: engine/loop.h
         if (need_quit) v2_only_clean_exit("quit");
     }
 #endif
@@ -482,7 +482,7 @@ void v2_nopl_pump(void) {
         static int dbg = -1; static long pumps = 0;
         if (dbg < 0) dbg = getenv("V2_TICKDBG") ? 1 : 0;
         if (dbg && (++pumps % 1000) == 1) {
-            // v2_dbg_pre_vm_iter: v2_vm.h
+            // v2_dbg_pre_vm_iter: engine/loop.h
             fprintf(stderr, "TICKDBG pumps=%ld rframe=%d pvi=%d ticks=%llu acc=%.2f hz=%.1f\n",
                     pumps, cur, v2_dbg_pre_vm_iter,
                     (unsigned long long)g_ticks_done, g_tick_acc, g_tick_hz);

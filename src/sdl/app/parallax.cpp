@@ -1,0 +1,95 @@
+// parallax.cpp — the parallax layer of the console levels: load and tick.
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include "app/parallax.h"
+#include "engine/resources.h"
+#include "engine/sound.h"
+#include "v2_assets.h"
+#include "v2_gamestate.h"
+#include "v2_ui.h"
+
+// ============================================================================
+// UX stage 2: SNES parallax layer — load / tick (app/parallax.h V2ParallaxLayer).
+// The chunks are read through the open-asset store WITHOUT the archive
+// loader's DS side effects (no header mirror at 2BB4, no FS ring): the layer
+// is display-lane state, the DS of a mod level must stay what the canon
+// engine would hold.
+// ============================================================================
+V2ParallaxLayer v2_parallax = {};
+static uint8_t  v2_parallax_tilebuf[2 + 1024 * 64];
+static uint8_t  v2_parallax_mapbuf[4 + 128 * 128 * 2];
+
+bool v2_parallax_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size, uint32_t* out_len) {
+    static uint8_t rec[0x10000 + 16];
+    uint8_t hdr8[8]; uint16_t dsize = 0;
+    uint32_t clen = v2_assets_read(cid, hdr8, &dsize, rec, sizeof(rec));
+    // the lead u16 of a comp block is size-1 (the archive canon: the LZSS
+    // loop runs until the count underflows, i.e. size+1 iterations)
+    if (clen < 2 || (uint32_t)dsize + 1 > max_size) return false;
+    *out_len = v2_lzss_decompress(rec + 2, dest, dsize, nullptr);
+    return *out_len == (uint32_t)dsize + 1;
+}
+
+void v2_parallax_load(uint8_t* s) {
+    v2_parallax.on = false;
+    static int env = -1;
+    if (env < 0) { const char* e = getenv("V2_PARALLAX"); env = (e && *e == '0') ? 0 : 1; }
+    if (!env) return;
+    v2_options_ensure_loaded();
+    if (!v2_options.parallax.load()) return;      // UX stage 3: the options menu switch
+    uint16_t mc = *(uint16_t*)(s + 0x25EC);           // head +0x39
+    uint16_t tc = *(uint16_t*)(s + 0x25EE);           // head +0x3B
+    if (mc == 0xFFFF || tc == 0xFFFF || mc == 0 || tc == 0) return;
+    if (!v2_assets_on()) return;
+    uint32_t ml = 0, tl = 0;
+    if (!v2_parallax_read_private(mc, v2_parallax_mapbuf, sizeof(v2_parallax_mapbuf), &ml) ||
+        !v2_parallax_read_private(tc, v2_parallax_tilebuf, sizeof(v2_parallax_tilebuf), &tl)) {
+        fprintf(stderr, "V2-PARALLAX: level %d: chunks %04X/%04X unreadable\n", v2gs(s).level(), mc, tc);
+        return;
+    }
+    uint16_t w = v2_parallax_mapbuf[0] | (v2_parallax_mapbuf[1] << 8);
+    uint16_t h = v2_parallax_mapbuf[2] | (v2_parallax_mapbuf[3] << 8);
+    uint32_t n = v2_parallax_tilebuf[0] | (v2_parallax_tilebuf[1] << 8);
+    if (!w || !h || 4u + (uint32_t)w * h * 2u > ml || 2u + n * 64u > tl) {
+        fprintf(stderr, "V2-PARALLAX: level %d: bad chunk geometry w=%u h=%u n=%u (%u/%u B)\n",
+                v2gs(s).level(), w, h, n, ml, tl);
+        return;
+    }
+    v2_parallax.w = w; v2_parallax.h = h; v2_parallax.ntiles = n;
+    v2_parallax.fx = *(uint16_t*)(s + 0x25F2);        // head +0x3F
+    v2_parallax.fy = *(uint16_t*)(s + 0x25F4);        // head +0x41
+    v2_parallax.acc_x = v2_parallax.acc_y = 0;
+    // optional trailer after the cells: [off_x u16][off_y u16] phase offsets in px
+    // (smd2pc.genesis_plane_b_pair — the Starship scene's starfield starts where the
+    // console's plane stands at the scene's first frame; stage-2 SNES pairs have none)
+    v2_parallax.off_x = v2_parallax.off_y = 0;
+    {
+        const uint32_t cells_end = 4u + (uint32_t)w * h * 2u;
+        if (ml >= cells_end + 4u) {
+            v2_parallax.off_x = v2_parallax_mapbuf[cells_end] | (v2_parallax_mapbuf[cells_end + 1] << 8);
+            v2_parallax.off_y = v2_parallax_mapbuf[cells_end + 2] | (v2_parallax_mapbuf[cells_end + 3] << 8);
+        }
+    }
+    v2_parallax.tiles = v2_parallax_tilebuf + 2;
+    v2_parallax.map = (const uint16_t*)(v2_parallax_mapbuf + 4);
+    v2_parallax.on = true;
+    fprintf(stderr, "V2-PARALLAX: level %d: map %04X %ux%u tiles, tileset %04X %u tiles, fx=%04X fy=%04X off=(%u,%u)\n",
+            v2gs(s).level(), mc, w, h, tc, n, v2_parallax.fx, v2_parallax.fy,
+            v2_parallax.off_x, v2_parallax.off_y);
+}
+
+// One game tick: the autoscroll axes advance by f/256 px per CONSOLE frame
+// (60 Hz) — at the 70 Hz tick that is f*6/7 in 1/256 px, kept exact in an
+// accumulator of 1/1792 px, wrapped at the map period.
+void v2_parallax_tick() {
+    if (!v2_parallax.on) return;
+    if (v2_parallax.fx & 0x8000) {
+        uint32_t period = (uint32_t)v2_parallax.w * 8u * 1792u;
+        v2_parallax.acc_x = (v2_parallax.acc_x + (uint32_t)(v2_parallax.fx & 0x7FFF) * 6u) % period;
+    }
+    if (v2_parallax.fy & 0x8000) {
+        uint32_t period = (uint32_t)v2_parallax.h * 8u * 1792u;
+        v2_parallax.acc_y = (v2_parallax.acc_y + (uint32_t)(v2_parallax.fy & 0x7FFF) * 6u) % period;
+    }
+}

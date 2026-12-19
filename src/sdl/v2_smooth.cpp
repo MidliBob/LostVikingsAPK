@@ -78,7 +78,11 @@
 #include <mutex>
 #include "v2_smooth.h"
 #include "v2_render_funcs.h"
-#include "v2_vm.h"
+#include "app/lvx.h"
+#include "app/parallax.h"
+#include "engine/loop.h"
+#include "engine/memory.h"
+#include "engine/objects.h"
 
 
 namespace {
@@ -105,7 +109,7 @@ struct Snap {
     uint32_t par_acc_x, par_acc_y;
     int subframe;               // the flip's sub-frame: 1..3 from render1..3 to the frame's end, 0 from FRAME_BEGIN to render1 (v2_smooth.h MOTION EXACT; v2_flip_subframe)
     int frame;                  // the game frame (v2_dbg_pre_vm_iter) at capture — the presentation camera's history
-    uint32_t gen;               // the world generation at capture (v2_vm.h v2_world_gen): the history holds within one
+    uint32_t gen;               // the world generation at capture (engine/loop.h v2_world_gen): the history holds within one
     uint16_t coop_active[V2_COOP_MAX];   // each player's active viking (0xFFFF none) — the presentation camera's target in co-op
     uint64_t t;                 // SDL_GetPerformanceCounter at capture
     uint32_t seq;               // the fill's ordinal (the presenter's composition cache)
@@ -650,7 +654,7 @@ thread_local CamFrame g_cam_ring[4] = { { -1, 0, { 0, 0 } }, { -1, 0, { 0, 0 } }
 thread_local bool g_cam_valid = false;
 thread_local double g_cam_p[2] = { 0.0, 0.0 };
 thread_local uint64_t g_cam_last = 0;
-// the world generation the presenter's history belongs to (v2_vm.h v2_world_gen): a snapshot
+// the world generation the presenter's history belongs to (engine/loop.h v2_world_gen): a snapshot
 // of another one starts the presentation camera and the object motion history over — the
 // camera and the objects of a new world did not travel from where the old world left them
 thread_local uint32_t g_hist_gen = 0;
@@ -696,7 +700,7 @@ int cam_frame_total(const uint8_t* ds, int axis, bool own) {
 // the exact logical camera of a snapshot (v2_smooth.h): the line from the previous frame's end to
 // this frame's end, sampled at the flip's sub-frame; the ring keeps the ends of the frames seen
 // (the newest reconstruction of a frame wins). The previous frame is one of the SAME WORLD
-// (v2_vm.h v2_world_gen): the level load runs inside PRE_VM of a frame N and the loop returns
+// (engine/loop.h v2_world_gen): the level load runs inside PRE_VM of a frame N and the loop returns
 // to the VM of that frame, so the new level's first render1..3 flips carry N while the ring's
 // N-1 is the previous screen's last frame — its camera end is where the old world's camera
 // stood, not where this one's came from (2026-10-07: the new level's first sub-frames were
@@ -787,7 +791,7 @@ static bool compose_snapshot(const Snap& C, const Snap* P, double t, bool interp
     static thread_local double xfa[V2_DRAWLIST_MAX + V2_STRIP_MAX], yfa[V2_DRAWLIST_MAX + V2_STRIP_MAX];   // each command's exact world position for the layers (the records, then the strip sprites)
     // MOTION EXACT / CAMERA SMOOTH (v2_smooth.h): this composition's stamp for the object history, the trace
     if (exact || cam_smooth) g_mhist_comp++;
-    // a snapshot of another world generation (v2_vm.h v2_world_gen): the object histories and
+    // a snapshot of another world generation (engine/loop.h v2_world_gen): the object histories and
     // the presentation camera start over — nothing of this world came from where the old one stood
     if (!g_hist_gen_valid || g_hist_gen != C.gen) {
         for (MotionHist& h : g_mhist) h.n = 0;
@@ -1033,7 +1037,7 @@ bool v2_present_compose(V2PresentFrame* out) {
     double t = 1.0;
     bool interp = false;
     if (smooth_on && pi != ci) {
-        // a sub-frame pair: the same world (v2_vm.h v2_world_gen), level and width, both tile
+        // a sub-frame pair: the same world (engine/loop.h v2_world_gen), level and width, both tile
         // frames, 6..40 ms apart (the DOS game flips once per game frame on some screens: 50 ms,
         // not a sub-frame)
         const double freq = (double)SDL_GetPerformanceFrequency();

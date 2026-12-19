@@ -56,7 +56,7 @@ bool v2_present_vsync = false;   // UX stage 9: SDL_RenderPresent blocks on the 
 #include "v2_main.h"
 #include "v2_render_funcs.h"
 #include "v2_smooth.h"
-#include "v2_vm.h"
+#include "engine/loop.h"
 V2Stats v2_stats;                      // the STATS overlay's figures (v2_stats.h)
 std::atomic<uint64_t> v2_tick_wait_ticks{0};   // v2_timing.h: the game thread's time inside its vsync waits
 namespace {
@@ -1229,7 +1229,7 @@ void v2_presenter_iteration(void)
       // Frame counter in the window title (updated every ~10 frames) — handy
       // when recording replays: the number matches the .inp frame column.
       {
-          // v2_dbg_pre_vm_iter: v2_vm.h
+          // v2_dbg_pre_vm_iter: engine/loop.h
           static int last_shown = -1;
           int f = v2_dbg_pre_vm_iter;
           if (f - last_shown >= 10 || f < last_shown) {

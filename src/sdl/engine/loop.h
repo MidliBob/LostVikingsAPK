@@ -1,0 +1,124 @@
+// loop.h — what loop.cpp gives the other files: the frame loop: its phases, the blocking loops (viking switch, pause,
+// the prompts), the game thread.
+#pragma once
+#include <cstdint>
+#include <mutex>
+#include <condition_variable>
+#include <atomic>
+
+// V2 game loop — runs in separate thread, synchronized with original via barriers.
+// Each phase runs in parallel with the original's corresponding phase.
+// seg000 calls v2_signal_phase() at each eip to trigger the v2 phase + wait for completion.
+enum V2Phase {
+    V2_PHASE_FRAME_BEGIN = 0,  // level check + state init (eip 0x001E)
+    V2_PHASE_PRE_VM,           // sub_12352..sub_1673c (eip 0x001E..0x0036)
+    V2_PHASE_VM,               // sub_14207 (eip 0x0039)
+    V2_PHASE_POST_VM,          // sub_1386b..sub_1064b (eip 0x003C..0x004E)
+    V2_PHASE_RENDER1,          // render + rotation1 + pageflip1 (eip 0x0051..0x0071)
+    V2_PHASE_POST_FLIP1,       // sub_12e16..sub_12d2c (eip 0x0074..0x0083)
+    V2_PHASE_RENDER2,          // rotation2 + pageflip2 (eip 0x0086..0x00A6)
+    V2_PHASE_POST_FLIP2,       // sub_10753..sub_101be (eip 0x00A9..0x00B8)
+    V2_PHASE_RENDER3,          // rotation3 + pageflip3 (eip 0x00BB..0x00D8)
+    V2_PHASE_AUDIO_TICK,       // word_30C14=0 + sub_108c8 (eip 0x00DB..0x00E1) —
+                               // №59: signaled BEFORE sub_1086f so the 108c8
+                               // mirror runs in orig order (it used to ride
+                               // POST_FLIP3, i.e. after the 1086f flip+vsync)
+    V2_PHASE_POST_FLIP3,       // sub_10350 + sub_1086f epilogue (eip 0x00E4..0x00E7)
+    V2_PHASE_FRAME_END,        // verify + cleanup
+
+    // === Blocking phases (signaled around orig blocking loops) ===
+    // Each maps 1:1 to specific v2 mirror function. orig signals BEFORE entering
+    // its blocking loop, v2 dispatcher invokes corresponding mirror which has
+    // the FULL blocking loop logic. Both threads spin reading input in parallel,
+    // both exit when input matches. v2_render_buf shows v2's render (with palette
+    // anim, dialog text, etc). In V2_ONLY same mirror functions called inline.
+    V2_PHASE_VIKING_SWITCH_LOOP,  // sub_10138 loc_10169 — viking switch screen
+    V2_PHASE_PAUSE_ENTRY,         // sub_11ba5 BEFORE loc_11c1f (eip 0x1bbd..0x1c1c) —
+                                  // sets word_28925=0x11, word_28927=1 (mode=carrying),
+                                  // sprite mode 2, cursor pos, sub_11f47 proximity.
+                                  // Without it, v2 starts pause loop in mode 0 while
+                                  // orig is in mode 1 → diverging item handler paths.
+    V2_PHASE_PAUSE_LOOP,          // sub_11ba5 loc_11c1f — TAB pause
+    V2_PHASE_TRANSITION_TEXT,     // sub_104A1 loc_104C3 — quit-prompt iter body
+    V2_PHASE_PASSWORD_PROMPT,     // sub_1041c — password input
+    V2_PHASE_PRE_SUB_1086F,       // BEFORE orig sub_1086f at eip 0xE7 — v2 mirror
+                                  // processes shadow cmd buffer first so orig's
+                                  // m2c v2_draw_ui inside sub_1086f reads fresh
+                                  // shadow glyph buffer (dialog text).
+    V2_PHASE_PW_ENTRY,            // orig signals at sub_104A1 entry (line 2706)
+                                  // BEFORE pre-loop setup (sub_1450b/sub_1047c
+                                  // prelude, palette OUTs). v2 runs equivalent
+                                  // shadow setup so loop iters start aligned.
+    V2_PHASE_PW_EXIT,             // orig signals at sub_104A1 loc_104FF (line 2748)
+                                  // AFTER loop exit + post-loop sub_12352 + word_28814
+                                  // toggle. v2 runs equivalent shadow cleanup
+                                  // (sub_165aa/sub_1DD9C/sub_1C8F1/sub_1E0C7/sub_16775
+                                  // pair + sub_12816 glyph clear).
+    V2_PHASE_INPUT_UPDATE,        // orig signals from INSIDE sub_12352 (after ax is
+                                  // computed and v2_input_snapshot written, before
+                                  // word_28896/28898/2889A get set). v2 handler runs
+                                  // v2_read_input_12352_iter ONCE per orig sub_12352 call,
+                                  // so shadow input state tracks orig 1:1 across all
+                                  // call sites (main loop + sub_1086f recursion +
+                                  // VIKING_SWITCH/TRANSITION_TEXT/PAUSE_LOOP iters).
+                                  // Without this signal, orig calls sub_12352 multiple
+                                  // times per frame (sub_1086f recursion etc.) but v2
+                                  // only mirrors at PRE_VM → shadow_28896/2889A lag,
+                                  // PSNAP-DIVERGE at 0x03B6/0x03B8/0x03BA.
+};
+void v2_signal_phase(V2Phase phase, uint16_t ds_val);  // signal v2 thread + wait
+void v2_game_thread_start();   // launch v2 thread (called once at startup)
+void v2_game_thread_stop();    // stop v2 thread
+void v2_run_animation_vm(uint16_t ds_val);  // legacy: full frame (used during init)
+
+// The render thread's tick counter — bumped by render.cpp's render thread after each (orig + v2) render_callback pair;
+// v2_phase_post_vm waits for one tick so the palette flag is cleared before the trace compare.
+extern std::atomic<uint64_t> v2_render_tick;
+extern std::condition_variable v2_render_tick_cv;
+extern std::mutex v2_render_tick_mutex;
+
+// The game-frame counter: bumped at the FRAME_BEGIN barrier — the one sync point the original and the mirror cross
+// together — and once per iteration of a blocking loop (v2_blocking_loop_tick). The replays' frame coordinate.
+extern int v2_dbg_pre_vm_iter;
+extern int v2_dbg_post_vm_iter;   // its pair for the diagnostics: bumped at the post-VM phase's entry
+// (#32) The deterministic render-frame index: one per game frame, not inflated by the blocking loops.
+extern int v2_render_frame;
+
+// The world generation (loop.cpp): bumped on the game thread wherever the world is rebuilt
+// wholesale — the level load (the sub_11080 mirror, right after the fade-out of the old world:
+// a transition, a death restart of the same level number, the password / debug / START_LEVEL
+// jumps), a state image (debug LOAD, the lockstep's images), a rewind step — and carried by
+// every snapshot. The presenter's history across flips holds within one generation only: two
+// flips of different generations are no sub-frame pair, a frame's camera end is no predecessor
+// of a frame of another generation, the presentation camera and the object motion history
+// start over. (2026-10-07: the level load runs inside PRE_VM and the loop returns to the VM of
+// the same frame, so the new level's first sub-frames carried the frame counter of the old
+// screen's last frame + 1 — the exact logical camera was the line from the old camera to the
+// new one, and the picture jumped and slid back at every level start.)
+extern uint32_t v2_world_gen;
+
+// The engine's side of MOTION EXACT (v2_smooth.h): 1..3 inside render1..3, else 0 (the game thread, at the flip).
+int v2_flip_subframe(void);
+
+// The hang detector's blocking diagnostics, bumped by the original's sub_1797b and sub_10130 and by the render thread.
+extern std::atomic<int64_t> v2_dbg_render_callback_calls;
+extern std::atomic<int64_t> v2_dbg_word3287c_dec_calls;
+extern std::atomic<int64_t> v2_dbg_sub10130_spins;
+extern std::atomic<int64_t> v2_dbg_sub10130_exits;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Between the engine's files
+// ---------------------------------------------------------------------------------------------------------------------
+extern bool v2_frame_active;
+extern bool v2_in_115d2_transition_render;
+void v2_vsync_wait_10130(uint8_t* s);   // sub_10130: VGA vsync wait.
+extern std::atomic<bool> v2_render_cb_enabled;
+extern uint16_t v2_current_level;
+void v2_run_transition_chain(uint8_t* shadow);
+extern bool v2_in_phase_post_vm;
+void v2_game_loop_post_vm(uint8_t* shadow);
+void v2_game_loop_post_render(uint8_t* shadow, bool include_anim_queue = true);
+bool v2_run_viking_switch_loop(uint8_t* shadow);
+void v2_transition_kick_102ad(uint8_t* s);
+void v2_pw_blink_10555(uint8_t* shadow);
+void v2_pw_pre_loop(uint8_t* shadow);

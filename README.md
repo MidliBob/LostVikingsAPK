@@ -170,8 +170,10 @@ clang-tidy — the compile lines of the configuration its variables name
 (`TEST=1 HEADLESS=1 make compdb` for the canon judge).
 
 What a source file of `src/sdl/` gives the others is declared once, in the
-header named after it (`v2_vm.cpp` → `v2_vm.h`, with `v2_verify.h` for its
-verification layer and `v2_vm_fntest.h` for the function tests' wrappers);
+header named after it (`engine/loop.cpp` → `engine/loop.h`; `engine/fntest.h`
+lists the function tests' wrappers, which stand in the files of the replicas
+they call, and `engine/vm_gen.h` holds the VM state the generated executors
+share with the engine);
 `v2_orig.h` declares what the original's side defines for the port. No source
 file declares another file's function or variable for itself — `make
 declarations-check` (`tests/declarations_check.py`, a text scan the CI runs).
@@ -637,7 +639,15 @@ src/
   vikings.exe*.cpp        m2c-decompiled DOS executable (do not hand-edit)
   _data.cpp               m2c-decompiled DS image
   sdl/v2_main.cpp         entry point of the game (the default build)
-  sdl/v2_vm.cpp           v2 mirror VM — the reimplementation
+  sdl/engine/             the engine — the replicas of the original's game code: the script VM
+                          (vm_core, vm_ops, vm_collision, vm_anim), objects, level, camera, video,
+                          palette, hud, text, input, sound, the frame loop, startup, memory, resources
+  sdl/app/                the port's services around the engine: state image, options service,
+                          language banks, parallax layer, LVX level slots
+  sdl/net/                the engine's side of co-op
+  sdl/verify/             test mode's verification layer: DS / segment compares, phase snapshots,
+                          VM traces, the SFX audit
+  sdl/debug/              debug probes
   sdl/v2_hash_hot.cpp     verify hash kernels (per-file -O2 island)
   sdl/v2_gamestate.{h,cpp} phase-D typed DS model + serializer (golden/teleport)
   sdl/v2_render_funcs.cpp v2 render path (tiles, sprites, HUD, glyphs)

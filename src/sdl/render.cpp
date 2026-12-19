@@ -14,9 +14,10 @@
 #include "render_v2.h"
 #include "v2_ail.h"
 #include "v2_orig.h"
-#include "v2_vm.h"
+#include "debug/probes.h"
+#include "engine/input.h"
+#include "engine/loop.h"
 #include "v2_render_funcs.h"
-#include "v2_verify.h"
 
 const int SCREEN_SCALE = 4;
 const int SCREEN_WIDTH = 320;
@@ -442,7 +443,7 @@ void sdl_spec_snapshot_take() {
             static int _il = -1;
             if (_il < 0) _il = getenv("V2_INT9_LOG") ? 1 : 0;
             if (_il) {
-                // v2_dbg_pre_vm_iter: v2_vm.h
+                // v2_dbg_pre_vm_iter: engine/loop.h
                 fprintf(stderr, "INT9-DRAIN[f%d]: scan=%02X\n",
                         v2_dbg_pre_vm_iter, pend & 0xFF);
             }
@@ -742,7 +743,7 @@ void updateDraw()
 						 if (!spec_off && !event.key.repeat) {
 							 // Non-special key in intro → orig writes word_30bbe = 0xFFFF.
 							 // shadow update mirrors. V2_ONLY: v2_input_or now reads shadow
-							 // directly (see v2_vm.cpp), no input_keys overwrite needed.
+							 // directly (see engine/input.cpp), no input_keys overwrite needed.
 #ifndef V2_ONLY
 							 __atomic_store_n(&word_30bbe, (uint16_t)0xFFFF, __ATOMIC_RELAXED);
 #endif
@@ -877,7 +878,7 @@ void updateDraw()
 			   // Frame counter in the orig-window title (every ~10 frames) —
 			   // matches the .inp frame column when recording replays.
 			   {
-			       // v2_dbg_pre_vm_iter: v2_vm.h
+			       // v2_dbg_pre_vm_iter: engine/loop.h
 			       static int last_shown = -1;
 			       int f = v2_dbg_pre_vm_iter;
 			       if (f - last_shown >= 10 || f < last_shown) {

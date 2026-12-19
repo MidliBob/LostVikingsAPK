@@ -85,13 +85,13 @@ struct V2CoopExecGuard {
     ~V2CoopExecGuard() { g_v2_exec_obj = prev; }
 };
 
-// game side (v2_vm.cpp)
+// game side (net/coop_engine.cpp)
 uint16_t v2_coop_view(uint16_t off, uint16_t real, const uint8_t* ds);
 void v2_coop_read_inputs(uint8_t* s);   // after sub_12352: the words of players 2..3 for this read
 void v2_coop_cycle(uint8_t* s);         // instead of sub_12e79 in co-op: viking cycling per player, held vikings skipped
 void v2_coop_death(uint8_t* s);         // after sub_12e16: reassign the vikings of dead players
 void v2_coop_blink(uint8_t* s);         // after sub_10813: the switch blink of players 2..3
-// UX stage 8 tails — the state image (v2_vm.cpp): the V2S1 blocks plus the
+// UX stage 8 tails — the state image (app/state_image.cpp): the V2S1 blocks plus the
 // "COOP" block (the players' words/ownership/cameras, the frame counter, the
 // view). v2_state_save/load wrap these for files; the lockstep sends them.
 void v2_state_serialize(std::vector<uint8_t>& out);

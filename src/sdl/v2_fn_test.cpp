@@ -31,7 +31,7 @@
 #include <unistd.h>
 #include "v2_ds_layout.h"
 
-// What the units call comes from two headers: v2_vm_fntest.h — the thin exports of v2_vm.cpp
+// What the units call comes from two headers: engine/fntest.h — the thin exports of the engine's files
 // (wrappers over file-static v2 functions/tables) — and v2_orig.h — the exports of
 // vikings.exe_seg000.cpp: isolated orig-function execution (SYNTHETIC_DIFF_ANALYSIS.md), no
 // game/SDL/threads required.
@@ -44,9 +44,11 @@
 #include "render.h"
 #include "v2_ail.h"
 #include "v2_orig.h"
-#include "v2_vm.h"
+#include "engine/fntest.h"
+#include "engine/input.h"
+#include "engine/loop.h"
+#include "engine/memory.h"
 #include "v2_render_funcs.h"
-#include "v2_vm_fntest.h"
 #ifdef _WIN32
 // (VI.4) fn-test is a POSIX-only dev tool (the fork isolator refuses on Windows before any escape can fire), but
 // the file must COMPILE there: the signal-jump shim comes with v2_orig.h, mkdir takes one argument.

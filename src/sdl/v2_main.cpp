@@ -29,7 +29,11 @@
 #include "play.h"
 #include "render.h"
 #include "v2_assets.h"
-#include "v2_vm.h"
+#include "app/lvx.h"
+#include "app/state_image.h"
+#include "engine/loop.h"
+#include "engine/memory.h"
+#include "engine/startup.h"
 #include "v2_render_funcs.h"
 #ifdef _WIN32
 // The console's output code page (main): SetConsoleOutputCP, and GetConsoleMode/GetStdHandle for the test
@@ -48,7 +52,7 @@ static void sigint_handler(int) {
     need_quit = true;
 }
 
-// Stubs for missing m2c globals (referenced by v2_vm.cpp / render.cpp etc).
+// Stubs for missing m2c globals (referenced by the engine / render.cpp etc).
 namespace m2c {
     struct _STATE {};
     static _STATE _the_state;
@@ -136,7 +140,7 @@ bool g_debug_mode = false;
 
 // №59: --max-frames limit for plain V2_ONLY builds (0 = unlimited). The
 // HEADLESS hook keeps its own enforcement; this one stops the main loop.
-int g_v2only_max_frames = 0;   // read by the frame-boundary stop (v2_vm.cpp) and the presenter's fallback (render_v2.cpp)
+int g_v2only_max_frames = 0;   // read by the frame-boundary stop (engine/loop.cpp) and the presenter's fallback (render_v2.cpp)
 
 
 #if defined(V2_ONLY) && !defined(HEADLESS)
@@ -303,7 +307,7 @@ int main(int argc, char* argv[]) {
       } }
 
     // The simulation runs in its own thread (2026-09-15): the frame loop itself lives there
-    // (v2_game_thread_func in v2_vm.cpp — the twelve phases of a game frame in the orig's order,
+    // (v2_game_thread_func in engine/loop.cpp — the twelve phases of a game frame in the orig's order,
     // the FPS instrumentation, the pacing); this thread is the SDL events and the presenter.
     v2_game_thread_start();
 
@@ -311,7 +315,7 @@ int main(int argc, char* argv[]) {
     // composed from the newest snapshots, the present — until the quit. The frame loop that
     // used to be here (the phases signalled one by one through the barrier, with the FPS
     // instrumentation and the --max-frames fallback) runs in the game thread now
-    // (v2_game_thread_func, v2_vm.cpp); the fallback sits in v2_presenter_iteration.
+    // (v2_game_thread_func, engine/loop.cpp); the fallback sits in v2_presenter_iteration.
     // Orig timing note kept from that loop (measured on Linux ARM64 by adding a tick counter
     // to render.cpp): the render thread ticked at ≈ 57 Hz (SDL_Delay(15) → ~17.5 ms on the
     // Linux scheduler), one word_3287c DEC per tick → ~17.5 ms per sub_10130 wait, three

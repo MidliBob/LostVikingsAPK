@@ -485,7 +485,7 @@
   V2_GS_FIELDS_B_NOEVAC(B1, BN)
 
 // Chunk-loaded DS data zones (bounds = decompressed sizes in DATA.DAT,
-// verified against the loader ladder in v2_vm.cpp:6294):
+// verified against the loader ladder of v2_alloc_segments_12ab8, engine/memory.cpp):
 //   level_pal_chunks: chunks 4..0xC, 9 x 0x300 at 2E7D..497D (level tables)
 //   chunk_d_tbl:      chunk 0xD, 0x620 at 497D (raw gap E0 to 507D follows)
 //   hud_item_gfx + hud_sel_gfx + hud_gfx_tail: chunk 0xE, 0x1800 at 507D

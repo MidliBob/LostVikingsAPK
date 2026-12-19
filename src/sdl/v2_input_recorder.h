@@ -64,7 +64,7 @@ void v2_input_recorder_shutdown(void);
 // (#59) Replay determinism: apply every replay event due by now on the calling (game) thread — at the snapshot of
 // the spec keys, and (№52) inside the blocking loops.
 int v2_replay_drain_to_state(void);
-// Set by v2_blocking_loop_tick (v2_vm.cpp) around its drain, with the loop mirror doing the tick: V2_DRAIN_LOG tags
+// Set by v2_blocking_loop_tick (engine/loop.cpp) around its drain, with the loop mirror doing the tick: V2_DRAIN_LOG tags
 // the events such a drain delivers "loop".
 extern bool v2_replay_drain_in_loop;
 extern const char* v2_replay_drain_site;

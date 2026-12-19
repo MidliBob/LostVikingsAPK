@@ -5,7 +5,7 @@
 #
 # Every level the pack defines is started in the game binary under SDL's dummy drivers
 # (V2_START_LEVEL) with V2_SPAWN_SWEEP=1: the engine spawns every entry of the level's
-# spawn table once, one entry per frame, through the game's own spawn path (v2_vm.cpp
+# spawn table once, one entry per frame, through the game's own spawn path (debug/probes.cpp
 # v2_content_sweep_tick) and reports on stderr
 #   V2-SPAWN-FAIL        a class's sprite bank the level does not load (sub_12f82 miss
 #                        under sub_13e52: the object never spawns)

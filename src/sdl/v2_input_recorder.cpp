@@ -24,7 +24,7 @@
 #include <atomic>
 #include "render.h"
 #include "render_v2.h"
-#include "v2_vm.h"
+#include "engine/loop.h"
 
 // (#59) What this file takes from the other modules comes from the headers above, at file scope:
 // an extern declaration INSIDE the anonymous namespace binds to (anonymous namespace)::name — the
@@ -438,7 +438,7 @@ int v2_replay_drain_impl(void) {
 // The bridge OUTSIDE the anonymous namespace: a function declared inside it has
 // internal linkage — the symbol never exports.
 int v2_replay_drain_to_state(void) { return v2_replay_drain_impl(); }
-// Set by v2_blocking_loop_tick around its drain (v2_vm.cpp): the events it delivers are
+// Set by v2_blocking_loop_tick around its drain (engine/loop.cpp): the events it delivers are
 // read by the loop's NEXT iteration (the read precedes the tick, as in the original), so
 // a game-build recording made before that order lands them one iteration later than the
 // live session did — the "loop" tag in V2_DRAIN_LOG names the events to move back a frame.
@@ -710,7 +710,7 @@ void v2_input_recorder_shutdown(void) {
         // replay can run for exactly the same number of frames (run to the last
         // frame reached during recording — not the last input event, not an
         // arbitrary tail). record.sh reads this for the .frames budget.
-        // v2_dbg_pre_vm_iter: v2_vm.h
+        // v2_dbg_pre_vm_iter: engine/loop.h
         fprintf(g_record_file, "# end-frame %d\n", v2_dbg_pre_vm_iter);
         fclose(g_record_file);
         g_record_file = nullptr;

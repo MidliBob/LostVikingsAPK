@@ -1,5 +1,5 @@
 // v2_fn_test.h — what v2_fn_test.cpp gives the other modules: the function tests' report and the flag the engine
-// reads while a unit runs. Test mode only (the game build has a link-level stub of the flag in v2_vm.cpp).
+// reads while a unit runs. Test mode only (the game build has a link-level stub of the flag in engine/vm_core.cpp).
 #pragma once
 #include <cstdint>
 

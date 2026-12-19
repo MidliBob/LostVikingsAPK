@@ -14,7 +14,7 @@
 #include "render.h"
 #include "v2_render_funcs.h"
 #include "v2_smooth.h"
-#include "v2_vm.h"
+#include "engine/loop.h"
 
 // Функция callback вызывается каждый кадр рендер-потоком
 int v2_present_w = 320;   // UX stage 9 step 4: the width of the frame in stableBuffer (read by v2_present_frame)
@@ -110,7 +110,7 @@ void render_callback_v2(void* state)
         static int dump = -1; static const char* dd = nullptr; static int n = 0; static int from = 100;
         if (dump < 0) { dd = getenv("V2_SMOOTH_DUMP"); dump = (dd && *dd) ? 1 : 0;
                         const char* f0 = getenv("V2_SMOOTH_DUMP_FROM"); if (f0 && *f0) from = atoi(f0); }
-        // v2_dbg_pre_vm_iter: v2_vm.h
+        // v2_dbg_pre_vm_iter: engine/loop.h
         if (dump == 1 && frame_src && v2_dbg_pre_vm_iter >= from && n < 48) {
             char path[512]; snprintf(path, sizeof path, "%s/pf_%02d_f%d_t%.2f_%s%d_%u.ppm", dd, n, v2_dbg_pre_vm_iter,
                                      smooth ? v2_smooth_last_t : -1.0f, smooth ? "sm" : "tick", v2_smooth_last_reason,

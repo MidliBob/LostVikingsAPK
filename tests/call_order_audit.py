@@ -30,7 +30,8 @@ from difflib import SequenceMatcher
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORIG_FILES = ['src/vikings.exe_seg000.cpp', 'src/vikings.exe_seg003.cpp']
-V2_FILES   = ['src/sdl/v2_vm.cpp', 'src/sdl/v2_render_funcs.cpp']
+V2_FILES   = sorted('src/sdl/engine/' + f for f in os.listdir(os.path.join(ROOT, 'src/sdl/engine')) if f.endswith('.cpp')) \
+             + ['src/sdl/v2_render_funcs.cpp']
 
 def load(p):
     with open(os.path.join(ROOT, p), encoding='latin-1') as f:

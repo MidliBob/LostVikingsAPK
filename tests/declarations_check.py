@@ -37,8 +37,12 @@ def listing(sub, suffix):
     return sorted(os.path.join(sub, f) for f in os.listdir(d) if f.endswith(suffix))
 
 
+# the port's own code: src/sdl and its directories (gen/ holds the generated executors, third_party/ others' code)
+OWN_DIRS = ('src/sdl', 'src/sdl/engine', 'src/sdl/app', 'src/sdl/net', 'src/sdl/verify', 'src/sdl/debug', 'src/sdl/headless')
+
+
 def own_sources():
-    return listing('src/sdl', '.cpp') + listing('src/sdl/headless', '.cpp')
+    return [p for d in OWN_DIRS for p in listing(d, '.cpp')]
 
 
 def orig_sources():
@@ -46,7 +50,7 @@ def orig_sources():
 
 
 def headers():
-    return listing('src/sdl', '.h') + listing('src/sdl/headless', '.h')
+    return [p for d in OWN_DIRS for p in listing(d, '.h')]
 
 
 def read(path):
@@ -237,7 +241,8 @@ def check(own=None, orig=None, hdr_names=None):
     bad = []
     for path in own + orig:
         src = read(path)
-        where = lambda name: ', '.join(sorted(os.path.basename(h) for h in hdr_names[name]))
+        # (the header as an include names it: its path under src/sdl)
+        where = lambda name: ', '.join(sorted(h[len('src/sdl/'):] if h.startswith('src/sdl/') else h for h in hdr_names[name]))
         for line, name, text in extern_declarations(src):
             if name in hdr_names:
                 bad.append((path, line, '`%s` is declared in %s: include it instead of `extern %s;`' % (name, where(name), text)))

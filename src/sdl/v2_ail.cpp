@@ -1,6 +1,6 @@
 // v2_ail.cpp — #61: native AIL music path (interpreted Miles .ADV driver).
 //
-// The v2 startup mirror (v2_vm.cpp, seg000:6458-6480 replica) already loads
+// The v2 startup mirror (engine/memory.cpp, seg000:6458-6480 replica) already loads
 // the whole DOS sound arena into v2_vm_shadow_sound:
 //   offset 0                     — the .ADV driver blob   (chunk 0x1C7+[86B6])
 //   [DS_SEG_SOUND3]=ds:0x2E6F    — the timbre bank        (chunk 0x20C+[86B8])
@@ -58,7 +58,7 @@
 #include "v2_ail_native.h"
 #include "v2_native_opl.h"
 #include "v2_orig.h"
-#include "v2_vm.h"
+#include "engine/sound.h"
 #include "headless/headless_dump.h"
 #include "v2_render_funcs.h"
 

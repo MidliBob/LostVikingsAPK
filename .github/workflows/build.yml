@@ -50,8 +50,8 @@ jobs:
           python3 tests/test_scenarios_runner.py
           python3 tests/test_content_tools_bundle.py
       - name: Build the HEADLESS test-mode binary (the canon judge)
-        # clang: v2_vm.cpp (with the transpiled executors since stage 3A) needs
-        # > 8 GB under gcc and dies on the 16 GB runner; clang peaks at ~1.2 GB.
+        # clang: the engine as one unit with the transpiled executors (stage 3A) needed
+        # > 8 GB under gcc and died on the 16 GB runner; clang peaked at ~1.2 GB.
         # ulimit: clang's parser needs a deep stack for the 40k-line executor.
         run: |
           # the job log is not readable through the API without admin rights — on a
@@ -243,7 +243,7 @@ jobs:
           SDLP=/usr/x86_64-w64-mingw32
           # -j2: mingw gcc takes ~3.5 GB and 7 minutes per generated-executor unit
           # (src/sdl/gen/exec_01cN.cpp, measured -O2 -g1 on the largest chunk after the
-          # split described in v2_vm_gen.h) — two at a time fit the 16 GB runner, four
+          # split described in src/sdl/engine/vm_gen.h) — two at a time fit the 16 GB runner, four
           # would not. (The -j2 failures of 77ab302 were not memory: the annotations
           # below showed a Linux-only header in v2_gamestate.cpp, since guarded.)
           set -o pipefail

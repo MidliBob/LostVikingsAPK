@@ -87,7 +87,7 @@ EXPR = {
     0xA9: ('bit_fld', 'when acc == bit(self.{1} & {0})'),
     0xAB: ('bit_pfld_br', 'when acc == bit(partner.{1} & {0})'),
     0xAD: ('bit_lit', 'when acc == bit({1} & {0})'),
-    # wave 2 — every body read from v2_vm.cpp before entry:
+    # wave 2 — every body read from the engine's handlers before entry:
     0x08: ('none', 'hflip if self.flags&0x40'),       # sub_1367c
     0x0B: ('none', 'hflip'),                          # sub_1369c unconditional
     0x1C: ('none', 'when self.anim_timer == 0'),      # sub_1443d (br, 0 operand)

@@ -10,8 +10,9 @@ It is a readable layer over the free-form `.lvsf` (docs2/DSL_SPEC.md, v1.5):
   the text to `lvs_full.compile_free`, the only place that lays bytes out;
 * data blobs, aliases and palette anchors pass through verbatim.
 
-So the opcode logic is the verified one of the engine (`src/sdl/v2_vm.cpp`), the
-language only names things. `python3 tools/data/lvsd.py check` decompiles the
+So the opcode logic is the verified one of the engine
+(`src/sdl/engine/vm_ops*.cpp`, `vm_collision.cpp`), the language only names
+things. `python3 tools/data/lvsd.py check` decompiles the
 six scripts and compiles them back: every chunk must be byte-identical.
 
 ## File shape

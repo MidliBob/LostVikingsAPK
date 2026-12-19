@@ -4,7 +4,7 @@
 # the menu's Quit (sub_1434c), closes the archive, restores the VGA mode (sub_1686f: [92FF] = 0 unless
 # [9300] == FF) and the INT 24h vector (sub_1292f) before INT 21h/4C. The port's quit sites went
 # straight to the exit, so a quit's end state kept [92FF] = 1 (the VGA init's value) where the original
-# leaves 0; the port's chain is v2_quit_to_dos_10e35 (v2_vm.cpp), which prints a V2-QUIT line.
+# leaves 0; the port's chain is v2_quit_to_dos_10e35 (engine/startup.cpp), which prints a V2-QUIT line.
 #
 # Two replays of the canon on the game binary, each under SDL's dummy drivers with V2_SAVE_STATE, which
 # writes the full state image at the clean exit (headless_golden_dump):

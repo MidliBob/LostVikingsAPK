@@ -101,7 +101,7 @@ ADL_DEFINES := -DADLMIDI_DISABLE_DOSBOX_EMULATOR \
                -DADLMIDI_DISABLE_OPAL_EMULATOR \
                -DADLMIDI_DISABLE_JAVA_EMULATOR
 
-INCLUDES := -I ./src/runtime/ -I ./src/rendering/
+INCLUDES := -I ./src/runtime/ -I ./src/rendering/ -I ./src/sdl
 
 V2_DEFINES := -DV2_RENDER_FROM_SHADOW
 # The game — the standalone v2 build (-DV2_ONLY: the orig sub_* functions are
@@ -208,8 +208,52 @@ $(OBJDIR)/src/sdl/v2_mt32.o: CXXFLAGS += $(MT32EMU_INC) -DMT32EMU_WITH_INTERNAL_
 # UX stage 11 tail: the HQ scalers of the presenter (FILTER < XBRZ | HQX >) — optimised whatever the build
 $(OBJDIR)/src/sdl/third_party/xbrz/%.o: CXXFLAGS += -O2
 $(OBJDIR)/src/sdl/third_party/hqx/%.o: CFLAGS += -O2
+# The engine: the replicas of the original's game code (engine/), the port's
+# services around them (app/), the engine's side of co-op (net/), the
+# verification layer of test mode (verify/) and the debug probes (debug/) — one
+# unit, v2_vm.cpp, before it was split. The order of the objects is the order of their
+# static initialisers: verify/sfx_audit.cpp registers the exit reports before
+# the objects of sound, startup and loop register their destructors, as the
+# single unit did.
+ENGINE_SRCS := \
+  src/sdl/verify/sfx_audit.cpp \
+  src/sdl/engine/memory.cpp \
+  src/sdl/engine/resources.cpp \
+  src/sdl/engine/sound.cpp \
+  src/sdl/engine/startup.cpp \
+  src/sdl/engine/level.cpp \
+  src/sdl/engine/loop.cpp \
+  src/sdl/engine/input.cpp \
+  src/sdl/engine/camera.cpp \
+  src/sdl/engine/objects.cpp \
+  src/sdl/engine/vm_core.cpp \
+  src/sdl/engine/vm_ops.cpp \
+  src/sdl/engine/vm_ops_logic.cpp \
+  src/sdl/engine/vm_ops_compare.cpp \
+  src/sdl/engine/vm_ops_text.cpp \
+  src/sdl/engine/vm_ops_sound.cpp \
+  src/sdl/engine/vm_collision.cpp \
+  src/sdl/engine/vm_anim.cpp \
+  src/sdl/engine/video.cpp \
+  src/sdl/engine/palette.cpp \
+  src/sdl/engine/hud.cpp \
+  src/sdl/engine/text.cpp \
+  src/sdl/app/state_image.cpp \
+  src/sdl/app/ui_service.cpp \
+  src/sdl/app/locale.cpp \
+  src/sdl/app/parallax.cpp \
+  src/sdl/app/lvx.cpp \
+  src/sdl/net/coop_engine.cpp \
+  src/sdl/verify/ds_verify.cpp \
+  src/sdl/verify/psnap.cpp \
+  src/sdl/verify/render_compare.cpp \
+  src/sdl/verify/vm_trace.cpp \
+  src/sdl/verify/coverage.cpp \
+  src/sdl/debug/probes.cpp
+ENGINE_OBJS := $(patsubst %.cpp, $(OBJDIR)/%.o, $(ENGINE_SRCS))
+
 # The generated world-script executors (src/sdl/gen/exec_01cN.cpp, one unit per
-# chunk: piece functions + router, see v2_vm_gen.h) and v2_vm.cpp itself cap
+# chunk: piece functions + router, see engine/vm_gen.h) and the engine's files cap
 # the debug detail at -g1: with full -ggdb3 var-tracking the old single unit
 # (v2_vm.cpp with all twelve executors included) peaked >13G, and even at -g1
 # it needed more than 7 GB under gcc -O2 — the split keeps every unit in
@@ -218,10 +262,10 @@ $(OBJDIR)/src/sdl/third_party/hqx/%.o: CFLAGS += -O2
 # only.
 CXX_IS_CLANG := $(findstring clang,$(shell $(CXX) --version 2>/dev/null | head -1))
 ifeq ($(CXX_IS_CLANG),)
-$(OBJDIR)/src/sdl/v2_vm.o: CXXFLAGS += -g1 -fno-var-tracking-assignments
+$(ENGINE_OBJS): CXXFLAGS += -g1 -fno-var-tracking-assignments
 $(OBJDIR)/src/sdl/gen/exec_01c%.o: CXXFLAGS += -g1 -fno-var-tracking-assignments
 else
-$(OBJDIR)/src/sdl/v2_vm.o: CXXFLAGS += -g1
+$(ENGINE_OBJS): CXXFLAGS += -g1
 $(OBJDIR)/src/sdl/gen/exec_01c%.o: CXXFLAGS += -g1
 endif
 
@@ -263,7 +307,7 @@ CXX_SRCS := \
   src/sdl/render_v2_test.cpp \
   src/sdl/v2_render_funcs.cpp \
   src/sdl/v2_smooth.cpp \
-  src/sdl/v2_vm.cpp \
+  $(ENGINE_SRCS) \
   src/sdl/gen/exec_01c1.cpp \
   src/sdl/gen/exec_01c2.cpp \
   src/sdl/gen/exec_01c3.cpp \
@@ -346,7 +390,7 @@ CXX_SRCS := \
   src/sdl/render_v2_test.cpp \
   src/sdl/v2_render_funcs.cpp \
   src/sdl/v2_smooth.cpp \
-  src/sdl/v2_vm.cpp \
+  $(ENGINE_SRCS) \
   src/sdl/gen/exec_01c1.cpp \
   src/sdl/gen/exec_01c2.cpp \
   src/sdl/gen/exec_01c3.cpp \

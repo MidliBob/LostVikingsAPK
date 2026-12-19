@@ -280,7 +280,7 @@ void v2_page_cells_copy_end(void);
 void v2_page_tile_set(uint16_t page, uint16_t fs_off, uint16_t word);
 void v2_page_tile_set_all(uint16_t fs_off, uint16_t word);
 void v2_page_lists_black(void);
-// the state image (v2_vm.cpp v2_state_blocks, 2026-10-08): the three pages' tile words as one
+// the state image (app/state_image.cpp v2_state_blocks, 2026-10-08): the three pages' tile words as one
 // block, and the record drop a restore performs (the pages' sprite images are not in the image)
 uint8_t* v2_page_tile_words(uint32_t* size);
 uint8_t* v2_page_cell_epochs(uint32_t* size);   // the cells' erase epochs of the three pages ("PGCE")

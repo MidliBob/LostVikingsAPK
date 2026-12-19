@@ -1,6 +1,6 @@
-// v2_vm_fntest.h — what v2_vm.cpp gives the function tests (v2_fn_test.cpp): thin exports over its file-static
-// replicas and tables. A wrapper runs one mirror on a test image of DS (test_shadow) with the unit's register
-// inputs; the name carries the original function's address.
+// fntest.h — what the engine gives the function tests (v2_fn_test.cpp): thin exports over the static replicas and
+// tables of its files — each wrapper stands in the file of the replica it calls. A wrapper runs one mirror on a test
+// image of DS (test_shadow) with the unit's register inputs; the name carries the original function's address.
 #pragma once
 #include <cstdint>
 
