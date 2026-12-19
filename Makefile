@@ -175,11 +175,13 @@ endif
 # instrumenting 1.5 million generated lines costs more memory than a build has).
 # Separate objdir/binary, like the other instrumented variants. The alignment
 # check is off: the engine reads the 8086's unaligned words through pointer
-# casts in some nine hundred places, and each would report.
+# casts in some nine hundred places, and each would report. A report does not
+# end the run (-fsanitize-recover; ASAN_OPTIONS=halt_on_error=0 at run time):
+# one replay lists everything it meets.
 #   SAN=1 make -j$(nproc)            -> vikings_san
 #   SAN=1 HEADLESS=1 make -j$(nproc) -> vikings_headless_san
 ifdef SAN
-SAN_FLAGS := -fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer
+SAN_FLAGS := -fsanitize=address,undefined -fno-sanitize=alignment -fsanitize-recover=address,undefined -fno-omit-frame-pointer
 EXE_NAME := $(EXE_NAME)_san
 OBJDIR := $(OBJDIR)-san
 endif
