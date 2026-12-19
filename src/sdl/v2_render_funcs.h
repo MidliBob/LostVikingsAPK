@@ -380,7 +380,7 @@ extern uint32_t v2_vga_crtc;
 extern uint8_t v2_vga_pan;
 // The visible 320x176 window of the shadow VGA, unfolded like the real CRTC does (the pair of v2_fetch_orig_page):
 // rows from v2_vga_crtc, pitch 0x56, linear = (crtc + y * 0x56) * 4 + pan.
-extern "C" int v2_vga_fetch_page(uint8_t* out, uint32_t count);
+int v2_vga_fetch_page(uint8_t* out, uint32_t count);
 
 // the CRTC readout of a shadow-VGA plane (v2_vga_bg_readout's addressing: byte crtc + y * 0x56 +
 // ((pan + x) >> 2), plane (pan + x) & 3, the 64K wrap) into columns 0..319 of a buffer of stride fbw
@@ -388,12 +388,12 @@ void v2_vga_readout(uint8_t* buf, int fbw, int rows, const uint8_t* plane, uint3
 // The parity check against the real drawBuffer, covered bytes only (env V2_VGAPARITY, called from the verify):
 // returns the number of differing bytes and logs the first few; v2_vga_parity_hud = those in the HUD region
 // (addr < 0x1600).
-extern "C" int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit);
-extern "C" int v2_vga_parity_hud;
+int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit);
+extern int v2_vga_parity_hud;
 
 // v2 shadow DAC (task #22): exact VGA DAC state maintained by the v2 mirrors
 // of the orig OUT 3C8/3C9 sites (6-bit values; published <<2 by v2_swap_render_buf).
 extern uint8_t v2_dac_shadow[768];
 // (#87) The DAC published to the presenter: at the frame's swap and at every palette dispatch tick of
 // v2_render_callback — the DOS DAC changes mid-frame, and the presenter shows each phase.
-extern "C" void v2_publish_dac_palette(void);
+void v2_publish_dac_palette(void);

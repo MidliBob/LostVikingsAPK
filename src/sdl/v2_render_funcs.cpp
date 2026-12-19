@@ -319,7 +319,7 @@ uint8_t  v2_vga_pan  = 0;
 // Extract the visible 320×176 window from the shadow VGA exactly like the
 // real CRTC unfold (v2_fetch_orig_page): rows from v2_vga_crtc, pitch 0x56,
 // linear = (crtc + y*0x56)*4 + pan.
-extern "C" int v2_vga_fetch_page(uint8_t* out, uint32_t count) {
+int v2_vga_fetch_page(uint8_t* out, uint32_t count) {
     // debug: V2_VGA_PIXTRAP=<x>,<y>,<frame> — at every flip of that game frame, arm V2_VGAW_TRAP
     // with the shadow-VGA byte of screen pixel (x, y) of the page shown now (the writers of the
     // NEXT frames' passes to that pixel are then reported with their return addresses)
@@ -345,8 +345,8 @@ extern "C" int v2_vga_fetch_page(uint8_t* out, uint32_t count) {
 }
 // Parity check against the real drawBuffer — covered bytes only. Returns diff
 // count; logs the first few mismatches (env V2_VGAPARITY, called from verify).
-extern "C" { int v2_vga_parity_hud = 0; }   // diffs in the HUD region (addr < 0x1600)
-extern "C" int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit) {
+int v2_vga_parity_hud = 0;   // diffs in the HUD region (addr < 0x1600)
+int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit) {
     int diffs = 0;
     v2_vga_parity_hud = 0;
     for (uint32_t i = 0; i < sizeof(v2_vga); i++) {
@@ -687,7 +687,7 @@ void v2_swap_render_buf() {
 // them to one snap per game frame → hard 35 Hz flicker. Per-tick publish
 // lets the 60 fps presenter show each phase, like the real screen (and
 // like the m2c orig window, whose setPalette writes land immediately).
-extern "C" void v2_publish_dac_palette(void) {
+void v2_publish_dac_palette(void) {
     // V2_LADDER_TRACE: log each publish with the 0x77 window byte — proves
     // the per-tick publish carries BOTH intra-frame phases to the presenter.
     { static int _lp = -1;

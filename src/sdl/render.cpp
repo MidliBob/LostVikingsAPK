@@ -29,7 +29,7 @@ struct myDrawInfoS* myDrawInfo = nullptr;   // the layout: render.h
 // the selftest process never starts the game/render threads, so give it the
 // same buffer the game thread would calloc (#179 path). Contents are legacy
 // (myDrawInfo is outside the v2 contract) — only the NULL deref matters.
-extern "C" void v2_fntest_alloc_drawinfo(void) {
+void v2_fntest_alloc_drawinfo(void) {
     if (!myDrawInfo) myDrawInfo = (myDrawInfoS *)calloc(1, sizeof(myDrawInfoS));
 }
 // Class-C pixel probe: snapshot the orig VISIBLE page (drawBuffer at the
@@ -62,7 +62,7 @@ static int     v2_a2_page_snap_valid = 0;
 uint8_t* v2_a2_softwp_ptr = nullptr;   // soft watch byte (task #21 writer hunt)
 uint8_t* v2_a2_softwp_fs_ptr = nullptr; // soft watch on the REAL FS cell word
 uint16_t v2_a2_softwp_fs_moff = 0;      // its map offset (shadow drift compare)
-extern "C" void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan) {
+void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan) {
     if (!myDrawInfo) return;
     // Traced-object band probe (task #21): checksum the object's 32-row band
     // on ALL THREE REAL pages via their y_high subtables — tells whether the
@@ -94,7 +94,7 @@ extern "C" void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, ui
                 // snapshot so scene/segment changes keep the pointer fresh.
                 if (wp_armed != 2) {
                     if (const char* e2 = getenv("V2_A2_WP_MOFF")) {
-                        // v2_a2_softwp_fs_ptr: file-scope definition above (a block extern inside extern "C" takes C linkage — clang rejects it)
+                        // v2_a2_softwp_fs_ptr: file-scope definition above
                         uint16_t fsseg2 = v2gs(dsb).seg_fs();
                         uint16_t moff2 = (uint16_t)strtol(e2, 0, 0);
                         if (fsseg2 && v2_m2c_base) {
@@ -118,7 +118,7 @@ extern "C" void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, ui
                     // Also arm a soft watch on the REAL FS render-map word of
                     // the letter cell — real-vs-shadow bit dynamics comparison.
                     {
-                        // v2_a2_softwp_fs_ptr: file-scope definition above (a block extern inside extern "C" takes C linkage — clang rejects it)
+                        // v2_a2_softwp_fs_ptr: file-scope definition above
                         uint16_t fsseg = v2gs(dsb).seg_fs();
                         uint16_t row = (uint16_t)(y >> 3);
                         uint16_t rb = *(const uint16_t*)(dsb + (uint16_t)(row * 2 - 0x7098));
@@ -144,7 +144,7 @@ extern "C" void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, ui
     }
     v2_a2_page_snap_valid = 1;
 }
-extern "C" int v2_fetch_orig_page(uint8_t* out, uint32_t count) {
+int v2_fetch_orig_page(uint8_t* out, uint32_t count) {
     if (!myDrawInfo) return 0;
     uint32_t rows = count / 320;
     if (rows * 320 != count) return 0;
@@ -163,7 +163,7 @@ extern "C" int v2_fetch_orig_page(uint8_t* out, uint32_t count) {
 }
 // Class-C palette probe: snapshot the orig-DAC shadow (drawPalette, kept in
 // sync by the setPalette mirrors at every OUT 3C8/3C9 site) as flat RGB.
-extern "C" void v2_fetch_orig_dac(uint8_t* rgb768) {
+void v2_fetch_orig_dac(uint8_t* rgb768) {
     if (!myDrawInfo) { memset(rgb768, 0, 768); return; }
     for (int i = 0; i < 256; i++) {
         rgb768[i*3 + 0] = myDrawInfo->drawPalette[i].r;
@@ -287,7 +287,7 @@ std::atomic<uint16_t> sdl_int9_char_pending{0};
 // can ask "does a typematic repeat of this key have any game effect at all"
 // (the repeat's ONLY live effect is this channel — everything else is
 // !repeat-gated in both event loops).
-extern "C" uint8_t sdl_int9_dos_scan(int sdl_scancode) {
+uint8_t sdl_int9_dos_scan(int sdl_scancode) {
     static const struct { SDL_Scancode s; uint8_t dos; } k2dos[] = {
       {SDL_SCANCODE_ESCAPE,0x01},{SDL_SCANCODE_1,0x02},{SDL_SCANCODE_2,0x03},
       {SDL_SCANCODE_3,0x04},{SDL_SCANCODE_4,0x05},{SDL_SCANCODE_5,0x06},
@@ -316,7 +316,7 @@ extern "C" uint8_t sdl_int9_dos_scan(int sdl_scancode) {
     return 0;
 }
 
-extern "C" void sdl_int9_note_keydown(int sdl_scancode) {
+void sdl_int9_note_keydown(int sdl_scancode) {
     uint8_t dos = sdl_int9_dos_scan(sdl_scancode);
     if (dos)
         sdl_int9_char_pending.store((uint16_t)(0x100 | dos), std::memory_order_relaxed); // #37b: drained at frame begin
@@ -359,7 +359,7 @@ std::atomic<int>      g_enter_seq{0};         // total Enter KEYDOWNs seen
 std::atomic<uint32_t> g_enter_keydown_ms{0};  // ms of last KEYDOWN Enter
 
 // Called from sub_12352 right after word_28898 / word_2889a are set.
-extern "C" void enter_trace_sub12352() {
+void enter_trace_sub12352() {
 #ifndef V2_ONLY
     // fn-test: synthetic 0x8000-bit presets would print a line per case
     // (millions) — the diagnostic is for live runs only.

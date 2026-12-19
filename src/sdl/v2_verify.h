@@ -48,7 +48,7 @@ void orig_coll_ring_push(int frame, uint16_t obj, uint16_t addr, uint8_t op, uin
 // The per-address write ring of the instrumented diagnostic addresses, and the command-queue log's entry of the
 // original's side (the ADD word_2A66F sites).
 void v2_log_write_ring(uint16_t addr, uint16_t old_val, uint16_t new_val, bool is_shadow, const char* src);
-extern "C" void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step);
+void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step);
 // The hang detector's blocking diagnostics, bumped by the original's sub_1797b and sub_10130 and by the render thread.
 extern std::atomic<int64_t> v2_dbg_render_callback_calls;
 extern std::atomic<int64_t> v2_dbg_word3287c_dec_calls;
@@ -84,8 +84,8 @@ void v2_dump_psnap_summary();
 // =====================================================================================================================
 // (Task #21) the ring of one object's draw decisions on both sides — the traced object's index (env
 // V2_OBJTRACE_DI; 0xFFFF = off) and a record.
-extern "C" int v2_objtrace_di;
-extern "C" void v2_objtrace(const char* tag, int a, int b, int c, int d);
+extern int v2_objtrace_di;
+void v2_objtrace(const char* tag, int a, int b, int c, int d);
 // (#32) the flip ring's dump at exit: page flips and sub_10130 entries.
 void v2_flipring_dump(void);
 // The hardware watchpoint of the writer hunts (Linux; no-ops elsewhere): arm it on a byte, drain its samples.

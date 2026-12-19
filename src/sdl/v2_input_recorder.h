@@ -18,10 +18,6 @@
 // current frame counter reaches that value → bit-by-bit reproducibility
 // regardless of system clock / FPS variance.
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // Initialize: pass record_file != NULL for record mode, replay_file != NULL
 // for replay mode. Both NULL = pass-through. Mutually exclusive.
 // strict_replay: in replay mode, after queue exhausted, behavior:
@@ -65,12 +61,9 @@ void v2_input_record_drain(void);
 // Cleanup.
 void v2_input_recorder_shutdown(void);
 
-#ifdef __cplusplus
-}
-
 // (#59) Replay determinism: apply every replay event due by now on the calling (game) thread — at the snapshot of
 // the spec keys, and (№52) inside the blocking loops.
-extern "C" int v2_replay_drain_to_state(void);
+int v2_replay_drain_to_state(void);
 // Set by v2_blocking_loop_tick (v2_vm.cpp) around its drain, with the loop mirror doing the tick: V2_DRAIN_LOG tags
 // the events such a drain delivers "loop".
 extern bool v2_replay_drain_in_loop;
@@ -78,7 +71,5 @@ extern const char* v2_replay_drain_site;
 // The sub_12352 call counter — the seq-delivery coordinate (and the lockstep's read coordinate) — and its tick at the
 // single input-read point of the running world: a recording tags the pending events with it, a replay injects every
 // event tagged up to it right before the read.
-extern "C" long g_sub12352_seq;
-extern "C" void v2_input_tick_12352(void);
-
-#endif
+extern long g_sub12352_seq;
+void v2_input_tick_12352(void);

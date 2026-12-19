@@ -21,15 +21,15 @@ struct myDrawInfoS
 extern struct myDrawInfoS* myDrawInfo;
 // fn-test (unit 32+): the isolated oracle calls drawPixel; the selftest process never starts the game / render
 // threads, so it allocates the buffer the game thread would.
-extern "C" void v2_fntest_alloc_drawinfo(void);
+void v2_fntest_alloc_drawinfo(void);
 
 // The original's visible page as rows of 320 pixels: the phase-synchronised snapshot v2_a2_snapshot_page took right
 // after the third sub-frame's sub_16775 when there is one, else a live CRTC unfold (rows from myOffset, pitch 0x56
 // bytes). 0 = no draw info yet, or a count that is no multiple of 320.
-extern "C" int v2_fetch_orig_page(uint8_t* out, uint32_t count);
+int v2_fetch_orig_page(uint8_t* out, uint32_t count);
 // Class-C palette probe: the orig-DAC shadow (drawPalette, kept in sync by the setPalette mirrors at every
 // OUT 3C8/3C9 site) as flat RGB.
-extern "C" void v2_fetch_orig_dac(uint8_t* rgb768);
+void v2_fetch_orig_dac(uint8_t* rgb768);
 
 // Task #21 writer hunt: a soft watch on a spot of the original's page (the 32 bytes from the pointer), and on the REAL
 // FS cell word with its map offset (the shadow drift compare). Armed by V2_A2_WP / V2_A2_WP_MOFF in v2_a2_snapshot_page; v2_vm.cpp polls them
@@ -40,7 +40,7 @@ extern uint16_t v2_a2_softwp_fs_moff;
 
 // (Task #21) The A2 page snapshot: called by the original at the third sub-frame's sub_16775 with the CRTC start and
 // pan it just computed — the unfolded page v2_fetch_orig_page hands out, and the traced object's band probe.
-extern "C" void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan);
+void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan);
 
 extern std::atomic<bool> g_dump_pgm_request;   // set by F12: both render threads dump their frame
 
@@ -74,9 +74,9 @@ void sdl_spec_snapshot_take();
 
 // The Enter-key trace of the test build: called from the original's sub_12352 right after word_28898 / word_2889a
 // are set.
-extern "C" void enter_trace_sub12352();
+void enter_trace_sub12352();
 
 // (#62) The INT9 letter channel ([28C], the password screen's characters): the one writer both window event loops and
 // the replay drain use. (#86) The scancode → DOS scan lookup alone: 0 = the key has no [28C] effect.
-extern "C" void sdl_int9_note_keydown(int sdl_scancode);
-extern "C" uint8_t sdl_int9_dos_scan(int sdl_scancode);
+void sdl_int9_note_keydown(int sdl_scancode);
+uint8_t sdl_int9_dos_scan(int sdl_scancode);

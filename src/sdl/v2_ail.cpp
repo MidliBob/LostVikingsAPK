@@ -63,7 +63,7 @@
 #include "v2_render_funcs.h"
 
 // Forward declaration (defined below, with the sink): the test build's bridge publishes the sink's build parameters.
-extern "C" void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg, uint16_t bank_seg, uint16_t ds_val);
+void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg, uint16_t bank_seg, uint16_t ds_val);
 
 // stage 6.1 w3 increment 7: the NATIVE sequencer surface (v2_ail_native.cpp; its entry points: v2_ail_native.h).
 // V2_AIL_NATIVE=1 in a V2_ONLY build routes every driver call through the
@@ -170,7 +170,7 @@ static uint8_t g_cache[0x10000 + 16];
 // without it a loaded state (or a joining lockstep client) runs the sound
 // driver on another timbre cache than the world it copies and the driver's DS
 // words (slots, timbre offsets) drift apart.
-extern "C" uint8_t* v2_ail_cache_data(uint32_t* size) { if (size) *size = (uint32_t)sizeof(g_cache); return g_cache; }
+uint8_t* v2_ail_cache_data(uint32_t* size) { if (size) *size = (uint32_t)sizeof(g_cache); return g_cache; }
 
 static bool     g_booted = false;
 static double   g_tick_hz = 0.0;
@@ -258,9 +258,9 @@ static void wrw(uint8_t* s, uint16_t off, uint16_t v) {
 // ---------------------------------------------------------------------------
 // gate
 // ---------------------------------------------------------------------------
-extern "C" { int v2_fntest_running = 0; }   // set by v2_fn_test.cpp (absent in V2_ONLY builds)
+int v2_fntest_running = 0;   // set by v2_fn_test.cpp (absent in V2_ONLY builds)
 
-extern "C" int v2_ail_native_on() {
+int v2_ail_native_on() {
     // Native AIL is THE sound path (user-approved by ear on both flavours,
     // 2026-08-06). In V2_ONLY the shadow instance is the sole (audible)
     // world. In default/verify the shadow instance runs SILENT while the
@@ -294,7 +294,7 @@ static uint16_t v2_ail_pit_callback() { return 0x7FFF; }
 // ---------------------------------------------------------------------------
 // boot — exact sub_17561 tail over the interpreter
 // ---------------------------------------------------------------------------
-extern "C" int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
+int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
                            uint16_t ds_val, uint32_t blob_size, uint32_t bank_size) {
     if (g_booted) return 1;
     if (!blob_size) {
@@ -469,7 +469,7 @@ static int v2_ail_scan_bank_17512(uint8_t* s, const uint8_t* snd, uint32_t snd_s
 // si selects the slot family: 0 = music ([990C] handle, [9920]=0x9950 state),
 // 2/4/6/8 = SFX slots. Returns the driver handle (0xFFFF on failure).
 // ---------------------------------------------------------------------------
-extern "C" uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
+uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
                                      uint16_t ds_val, uint16_t bx_seg,
                                      uint16_t ax_seq, uint16_t si) {
     if (!g_booted) return 0xFFFF;
@@ -517,7 +517,7 @@ extern "C" uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size
 // clear [si-66F4]/[si-66EA]. The slot-loop policy (music protection via
 // [25B9]) stays with the caller — this is the single-slot primitive.
 // ---------------------------------------------------------------------------
-extern "C" void v2_ail_seq_stop_slot(uint8_t* s, uint16_t si) {
+void v2_ail_seq_stop_slot(uint8_t* s, uint16_t si) {
     if (!g_booted) return;
     uint16_t handle = rdw(s, (uint16_t)(si - 0x66F4));
     if (handle == 0xFFFF) return;
@@ -536,7 +536,7 @@ extern "C" void v2_ail_seq_stop_slot(uint8_t* s, uint16_t si) {
 // sequence volume from its current level ([state+0x2C] <- 0x64 on call) down
 // to 0 over 1000 ms and silences itself.
 // ---------------------------------------------------------------------------
-extern "C" void v2_ail_music_fade(uint8_t* s) {
+void v2_ail_music_fade(uint8_t* s) {
     if (!g_booted) return;
     // (#85 call-parity catch) NO handle gate: orig sub_178f1 tests only
     // [302] and always issues fnB1 with [990C] as-is — a stopped-music
@@ -569,7 +569,7 @@ extern "C" void v2_ail_music_fade(uint8_t* s) {
 // SC-55 and MT-32 outputs follow. Never in test mode (the call parity of #85).
 // ---------------------------------------------------------------------------
 static int vol_trace_on() { static int on = -1; if (on < 0) { const char* e = getenv("V2_VOL_TRACE"); on = (e && e[0] == '1') ? 1 : 0; } return on; }
-extern "C" void v2_ail_seq_set_volume(uint8_t* s, uint16_t handle, uint16_t pct) {
+void v2_ail_seq_set_volume(uint8_t* s, uint16_t handle, uint16_t pct) {
     if (!g_booted || handle == 0xFFFF) return;
     uint16_t a[4] = { rdw(s, DS_98E6_DRV), handle, pct, 0 };
     sh_call(0xB1, a, 4);    // sub_1C7BD, instant (ms = 0)
@@ -584,7 +584,7 @@ static uint16_t v2_ail_sfx_started(uint8_t* s, uint16_t h) {
 #endif
     return h;
 }
-extern "C" uint16_t v2_ail_sfx_play(uint8_t* s, uint8_t* snd, uint32_t snd_size,
+uint16_t v2_ail_sfx_play(uint8_t* s, uint8_t* snd, uint32_t snd_size,
                                     uint16_t ds_val, uint16_t ax_seq) {
     if (!g_booted) return 0xFFFF;
     if (rdw(s, 0x304) != 0) return 0xFFFF;          // eip 0x77BD SFX muted
@@ -618,7 +618,7 @@ extern "C" uint16_t v2_ail_sfx_play(uint8_t* s, uint8_t* snd, uint32_t snd_size,
 // mute gate stays with the caller mirrors (both orig sites test it before
 // the scan).
 // ---------------------------------------------------------------------------
-extern "C" void v2_ail_sfx_stop_seq(uint8_t* s, uint16_t ax_seq) {
+void v2_ail_sfx_stop_seq(uint8_t* s, uint16_t ax_seq) {
     if (!g_booted) return;
     uint16_t drv = rdw(s, DS_98E6_DRV);
     for (int16_t si = 8; si > 0; si -= 2) {
@@ -638,7 +638,7 @@ extern "C" void v2_ail_sfx_stop_seq(uint8_t* s, uint16_t ax_seq) {
 // (unlike the 17912/1782a bodies — the orig mute path leaves them; the next
 // unmute start overwrites [990C] through the fn97 chain).
 // ---------------------------------------------------------------------------
-extern "C" void v2_ail_music_mute_stop(uint8_t* s) {
+void v2_ail_music_mute_stop(uint8_t* s) {
     if (!g_booted) return;
     uint16_t a[2] = { rdw(s, DS_98E6_DRV), rdw(s, (uint16_t)(0 - 0x66F4)) };
     sh_call(0xAB, a, 2);
@@ -657,7 +657,7 @@ extern "C" void v2_ail_music_mute_stop(uint8_t* s) {
 // ---------------------------------------------------------------------------
 static bool g_orig_inited = false;
 
-extern "C" int v2_ail_orig_enabled() {
+int v2_ail_orig_enabled() {
 #ifdef V2_ONLY
     return 0;                    // no m2c world in V2_ONLY builds
 #else
@@ -736,7 +736,7 @@ static std::atomic<uint8_t*> g_sink_base{nullptr};
 static std::atomic<uint32_t> g_sink_params{0};   // blob_seg<<16 | ds_val
 static std::atomic<uint16_t> g_sink_bank_seg{0};
 
-extern "C" void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg,
+void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg,
                                     uint16_t bank_seg, uint16_t ds_val) {
     g_sink_bank_seg.store(bank_seg, std::memory_order_relaxed);
     g_sink_params.store(((uint32_t)blob_seg << 16) | ds_val, std::memory_order_relaxed);
@@ -770,7 +770,7 @@ static uint8_t  g_sink_cache[sizeof(g_cache)];
 static uint16_t g_sink_fn9a_off = 0;     // resolved after build for the cache hook
 static uint64_t g_sink_ticks = 0;
 static uint64_t g_sink_tick_base = 0;    // sample position of the sink build
-extern "C" uint64_t v2_ail_sink_ticks(void) { return g_sink_ticks; }   // UX stage 11: the MIDI lane's clock in the verify build (audio thread, like the tap)
+uint64_t v2_ail_sink_ticks(void) { return g_sink_ticks; }   // UX stage 11: the MIDI lane's clock in the verify build (audio thread, like the tap)
 
 static void v2_ail_sink_build(uint64_t pos) {
     uint8_t* base = g_sink_base.load(std::memory_order_acquire);
@@ -798,7 +798,7 @@ static void v2_ail_sink_build(uint64_t pos) {
             blob_seg, ds_val, bank_seg);
 }
 
-extern "C" void v2_ail_sink_pump(uint64_t pos) {
+void v2_ail_sink_pump(uint64_t pos) {
     if (!g_sink_built) {
         if (!g_sink_base.load(std::memory_order_acquire)) return;
         v2_ail_sink_build(pos);
@@ -846,7 +846,7 @@ extern "C" void v2_ail_sink_pump(uint64_t pos) {
 // words ([sp+4]=drv, [sp+6..]=args — same frame the blob would have seen).
 // Returns ax; dx via v2_ail_orig_last_dx.
 static uint16_t g_orig_dx = 0;
-extern "C" uint16_t v2_ail_orig_bridge(uint16_t handler_off,
+uint16_t v2_ail_orig_bridge(uint16_t handler_off,
                                        const uint16_t* args, int argc) {
     if (!v2_ail_orig_enabled()) return 0;
     v2_ail_interp_lock();
@@ -871,8 +871,8 @@ extern "C" uint16_t v2_ail_orig_bridge(uint16_t handler_off,
 #endif
     return ax;
 }
-extern "C" uint16_t v2_ail_orig_last_dx() { return g_orig_dx; }
-extern "C" uint16_t v2_ail_pit_cb_value(void) { return v2_ail_pit_callback(); }   // UX stage 11: the MT-32 instance's timer callback
+uint16_t v2_ail_orig_last_dx() { return g_orig_dx; }
+uint16_t v2_ail_pit_cb_value(void) { return v2_ail_pit_callback(); }   // UX stage 11: the MT-32 instance's timer callback
 
 // ---------------------------------------------------------------------------
 // timer tick — the seg002 INT8 slot calls the blob's fn67 handler. Ticks BOTH
@@ -884,7 +884,7 @@ extern "C" uint16_t v2_ail_pit_cb_value(void) { return v2_ail_pit_callback(); } 
 // real-time mode — the trace statics below belong to whichever of the two
 // ticks, never both at once.
 // ---------------------------------------------------------------------------
-extern "C" void v2_ail_tick() {
+void v2_ail_tick() {
     uint16_t a[1] = { 0 };
     // Stage 6.1 w3: window the FULL interpreter trace to one fn67 tick.
     // V2_AIL_TRACE_TICK=N (+V2_AIL_TRACE_TICKF=path) arms the per-step
@@ -919,7 +919,7 @@ extern "C" void v2_ail_tick() {
     }
 }
 
-extern "C" int v2_ail_booted() { return (g_booted || g_orig_inited) ? 1 : 0; }
+int v2_ail_booted() { return (g_booted || g_orig_inited) ? 1 : 0; }
 
 // ---------------------------------------------------------------------------
 // (#85) FRAME_BEGIN barrier verify: AIL call parity + OPL stream parity.
@@ -927,7 +927,7 @@ extern "C" int v2_ail_booted() { return (g_booted || g_orig_inited) ? 1 : 0; }
 // the signal, so both worlds' counters are quiescent). Any mismatch is a
 // divergence: same fatality path as the DS verify in headless.
 // ---------------------------------------------------------------------------
-extern "C" void v2_ail_parity_verify(int frame) {
+void v2_ail_parity_verify(int frame) {
 #ifdef V2_ONLY
     (void)frame;    // single world — nothing to compare
 #else

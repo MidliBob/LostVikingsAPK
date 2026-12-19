@@ -62,12 +62,10 @@
 // dispatcher-default guards bail out of the group and bump the counter; the
 // hang watchdog (SIGALRM in v2_fntest_orig_isolated) bumps it too. Runners
 // treat a bumped counter as "orig-UB input — not a comparable case".
-extern "C" {
-int  v2_fntest_isolated_active = 0;
+extern "C" { int v2_fntest_isolated_active = 0; }   // C linkage: the C scaffolding of src/rendering holds a weak default of it
 long v2_fntest_start_escapes = 0;
 int  v2_fntest_watchdog_enable = 0;   // =1 in the selftest process only
 int  v2_fntest_vm_soft = 0;           // 1: v2 VM FATALs become soft aborts; 2: one fired
-}
 
 namespace {
 
@@ -685,7 +683,7 @@ struct FtBoot { FtBoot() { ft_init(); } } g_boot;
 
 } // namespace
 
-extern "C" void v2_fntest_report(void) {
+void v2_fntest_report(void) {
     for (int i = 0; i < FT_COUNT; i++) {
         if (!g_slot[i].enabled) continue;
         fprintf(stderr, "FNTEST-SUMMARY[%s]: calls=%ld pass=%ld fail=%ld%s\n",
@@ -699,7 +697,7 @@ extern "C" void v2_fntest_report(void) {
 }
 
 // Called from the orig function ENTRY (seg000 hook). ds_base = raddr(ds,0).
-extern "C" void v2_fntest_pre(int id, const uint8_t* ds_base,
+void v2_fntest_pre(int id, const uint8_t* ds_base,
                               uint16_t ax, uint16_t bx, uint16_t cx, uint16_t dx,
                               uint16_t si, uint16_t di, uint16_t bp)
 {
@@ -714,7 +712,7 @@ extern "C" void v2_fntest_pre(int id, const uint8_t* ds_base,
 
 // Called right before each RETN of the orig function (seg000 hook).
 // ds_base now holds the golden output state.
-extern "C" void v2_fntest_post(int id, const uint8_t* ds_base)
+void v2_fntest_post(int id, const uint8_t* ds_base)
 {
     if (id < 0 || id >= FT_COUNT) return;
     FtSlot& s = g_slot[id];
@@ -14494,7 +14492,7 @@ static long ft_selftest_1086f(uint32_t seed)
     return fails ? 1 : 0;
 }
 
-extern "C" int v2_fntest_selftest_env(void) {
+int v2_fntest_selftest_env(void) {
     const char* env = getenv("FNSELFTEST");
     if (!env || !env[0]) return -1;
     v2_fntest_running = 1;   // AIL native gate must stay closed in the unit

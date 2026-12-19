@@ -50,4 +50,4 @@ extern int v2_snes_sfx_vol_hint;
 extern int v2_snes_sys_id_hint;
 
 // v2_vm.cpp: read a chunk without DS side effects (scratch ds_ctx)
-extern "C" uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max);
+uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max);

@@ -8,8 +8,6 @@
 #pragma once
 #include <cstdint>
 
-extern "C" {   // C linkage: the drivers (extern "C" surfaces) call these
 void v2_midi_event(uint16_t status, uint16_t d1, uint16_t d2);   // the audible driver's thread (game thread in V2_ONLY, the sink's audio thread in the verify build)
 void v2_midi_shutdown(void);                                     // writes the dump, if any
 void v2_midi_set_clock(uint64_t (*ticks)(void));                 // the audible instance's tick counter (default: the native pump's)
-}

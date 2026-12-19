@@ -82,7 +82,7 @@ extern "C" {
 // no sample clock, and the ticks fall back to the frame mode (nopl_frame_mode).
 static uint32_t g_rate = 44100;
 static std::atomic<int> g_device{0};
-extern "C" void v2_nopl_set_mix_rate(uint32_t rate) { if (rate) g_rate = rate; g_device.store(1, std::memory_order_release); }
+void v2_nopl_set_mix_rate(uint32_t rate) { if (rate) g_rate = rate; g_device.store(1, std::memory_order_release); }
 
 // ---------------------------------------------------------------------------
 // state
@@ -107,7 +107,7 @@ alignas(8) static uint8_t g_oplr[2 + 2 * 256 + 1 + 256 + 5 + 8];
 #define g_mixer_index  (g_oplr[2 + 2 * 256])
 #define g_mixer        (g_oplr + 2 + 2 * 256 + 1)                          // [256]
 #define g_tick_acc     (*reinterpret_cast<double*>(g_oplr + 776))          // the frame-mode tick accumulator
-extern "C" uint8_t* v2_nopl_regs_data(uint32_t* size) { if (size) *size = (uint32_t)sizeof g_oplr; return g_oplr; }
+uint8_t* v2_nopl_regs_data(uint32_t* size) { if (size) *size = (uint32_t)sizeof g_oplr; return g_oplr; }
 static int          g_last_frame = -1;      // the render frame the accumulator was last advanced to (re-based after a restore)
 static std::atomic<int> g_force_frame{0};   // a lockstep game: the sequencer ticks by frames on every peer (v2_nopl_force_frame_ticks)
 
@@ -202,7 +202,7 @@ static void nopl_lazy_init() {
 // ---------------------------------------------------------------------------
 // SBPro port model — called from the interpreter's OUT/IN hooks (game thread)
 // ---------------------------------------------------------------------------
-extern "C" void v2_nopl_sbpro_out(uint16_t port, uint8_t val) {
+void v2_nopl_sbpro_out(uint16_t port, uint8_t val) {
     if (port >= 0x220 && port <= 0x223) {
         nopl_lazy_init();
         int chip = (port - 0x220) >> 1;   // 0 = bank 0, 1 = bank 1 (reg 0x1xx)
@@ -266,7 +266,7 @@ extern "C" void v2_nopl_sbpro_out(uint16_t port, uint8_t val) {
 // registers of the copied world — operators and timbres first, the key-on
 // registers B0..B8 last (a note starts on a configured operator pair), the
 // index latch restored at the end; the mixer's one live register (0x0A).
-extern "C" void v2_nopl_regs_replay(void) {
+void v2_nopl_regs_replay(void) {
     // under the driver lock: the port writes below enter the command ring,
     // whose producer side is the lock's (the audio thread's ticks write it too)
     v2_ail_interp_lock();
@@ -291,7 +291,7 @@ extern "C" void v2_nopl_regs_replay(void) {
     v2_ail_interp_unlock();
 }
 
-extern "C" void v2_nopl_force_frame_ticks(void) {
+void v2_nopl_force_frame_ticks(void) {
     if (!g_force_frame.load(std::memory_order_relaxed)) fprintf(stderr, "v2_native_opl: lockstep — frame-accumulator tick mode on every peer\n");
     g_force_frame.store(1, std::memory_order_release);
 }
@@ -308,7 +308,7 @@ static uint8_t g_sink_regs[2][256] = {{0}};
 static uint8_t g_sink_mixer_index = 0;
 static uint8_t g_sink_mixer[256] = {0};
 
-extern "C" void v2_nopl_sink_out(uint16_t port, uint8_t val) {
+void v2_nopl_sink_out(uint16_t port, uint8_t val) {
     if (port >= 0x220 && port <= 0x223) {
         nopl_lazy_init();
         int chip = (port - 0x220) >> 1;
@@ -338,7 +338,7 @@ extern "C" void v2_nopl_sink_out(uint16_t port, uint8_t val) {
     if (warn++ < 8) fprintf(stderr, "v2_native_opl: SINK OUT %04X <- %02X (unmodeled port)\n", port, val);
 }
 
-extern "C" uint8_t v2_nopl_sink_in(uint16_t port) {
+uint8_t v2_nopl_sink_in(uint16_t port) {
     if (port >= 0x220 && port <= 0x223) {
         uint8_t ctl = g_sink_regs[0][4];
         if (ctl & 0x80) return 0x00;
@@ -349,11 +349,11 @@ extern "C" uint8_t v2_nopl_sink_in(uint16_t port) {
     return 0xFF;
 }
 
-extern "C" double   v2_nopl_get_tick_hz(void) { return g_tick_hz; }
-extern "C" uint64_t v2_nopl_ticks_done(void)  { return g_ticks_done; }   // the MIDI lane's clock (v2_midi.cpp)
-extern "C" uint32_t v2_nopl_get_rate(void)    { return g_rate; }
+double   v2_nopl_get_tick_hz(void) { return g_tick_hz; }
+uint64_t v2_nopl_ticks_done(void)  { return g_ticks_done; }   // the MIDI lane's clock (v2_midi.cpp)
+uint32_t v2_nopl_get_rate(void)    { return g_rate; }
 
-extern "C" uint8_t v2_nopl_sbpro_in(uint16_t port) {
+uint8_t v2_nopl_sbpro_in(uint16_t port) {
     if (port >= 0x220 && port <= 0x223) {
         // AdLib detect model (validated by the smoke rig): after T1 start
         // (reg4 bit0, mask clear) status reads 0xC0|0x40; after reset (bit7)
@@ -386,7 +386,7 @@ static uint64_t nopl_tick_due(uint64_t n) {
 }
 static uint64_t nopl_next_tick_due(void) { return g_tick_hz > 0.0 ? nopl_tick_due(g_ticks_done) : ~0ull; }
 
-extern "C" void v2_nopl_set_tick_hz(double hz) {
+void v2_nopl_set_tick_hz(double hz) {
     // under the driver lock: the audio thread schedules its ticks from these two
     // (v2_ail_boot calls this between two driver calls, outside their locks)
     v2_ail_interp_lock();
@@ -402,7 +402,7 @@ extern "C" void v2_nopl_set_tick_hz(double hz) {
 // (v2_nopl_set_tick_hz above); this entry just logs the observation — the
 // pump only runs once the v2_ail glue boots, which never happens in the
 // modes where seg002 programs a PIT.
-extern "C" void v2_nopl_set_pit_divisor(uint32_t divisor) {
+void v2_nopl_set_pit_divisor(uint32_t divisor) {
     if (divisor == 0) divisor = 0x10000;
     fprintf(stderr, "v2_native_opl: PIT divisor=%u observed (%.2f Hz)\n",
             divisor, 1193182.0 / (double)divisor);
@@ -412,7 +412,7 @@ extern "C" void v2_nopl_set_pit_divisor(uint32_t divisor) {
 // OUT 0x388/0x389 when its (never-executed-here) OPL code runs. The
 // interpreted driver uses the SBPro ports above instead; keep the symbol as
 // an explicit no-op so the asm.cpp routing stays documented and linkable.
-extern "C" void v2_nopl_out(uint16_t port, uint8_t val) {
+void v2_nopl_out(uint16_t port, uint8_t val) {
     (void)port; (void)val;
 }
 
@@ -448,7 +448,7 @@ static uint64_t g_late_instants[2] = {0, 0};                                    
 static uint64_t g_late_ring_inv = 0, g_late_ring_prev = 0;                            // ring entries stamped before the entry drained ahead of them (the real-time mode: 0 — the call stamps are bounded by the next tick)
 static int late_on(void) { if (g_late_on < 0) { const char* e = getenv("V2_NOPL_LATE"); g_late_on = (e && e[0] == '1') ? 1 : 0; } return g_late_on; }
 
-extern "C" void v2_nopl_pump(void) {
+void v2_nopl_pump(void) {
 #if defined(V2_ONLY) && !defined(HEADLESS)
     // №59 windowed enforcement: when the presenter loop has already left on
     // need_quit (window close, or the max-frames fallback of v2_main.cpp for a game
@@ -571,7 +571,7 @@ static int nopl_frame_mode(void) {
 // audio-thread mix: apply queued writes at their timestamps, generate both
 // chips, ADD into the caller's stereo buffer (chip0 → L, chip1 → R).
 // ---------------------------------------------------------------------------
-extern "C" void v2_nopl_mix(int16_t* stereo, uint32_t frames) {
+void v2_nopl_mix(int16_t* stereo, uint32_t frames) {
     // (#83) audible sink: BEFORE the g_inited gate — the chip now comes up
     // via the sink's own OPL writes (fn65 probe during the drained init
     // chain), so the sink must get its first pump while the chip is still

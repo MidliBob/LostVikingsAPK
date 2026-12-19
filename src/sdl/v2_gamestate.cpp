@@ -19,7 +19,7 @@
 #include "v2_vm.h"
 
 // Forward declaration (defined below, with v2_gs_evac_check): the frame checks of the evacuated members so far.
-extern "C" long v2_gs_evac_check_calls;
+extern long v2_gs_evac_check_calls;
 
 static uint8_t g_cov[0x10000];      // 0 = raw, 1 = field-owned
 static bool    g_cov_built = false;
@@ -71,7 +71,7 @@ static inline void wr_w(uint8_t* ds, uint32_t off, uint16_t v) {
     ds[(uint16_t)(off + 1)] = (uint8_t)(v >> 8);
 }
 
-extern "C" void v2_gs_deserialize(V2GameState* gs, const uint8_t* ds) {
+void v2_gs_deserialize(V2GameState* gs, const uint8_t* ds) {
     cov_build();
 #define V2_GS_D1(name, off)      gs->name = rd_w(ds, (off));
 #define V2_GS_DN(name, off, n)   for (uint32_t i = 0; i < (n); i++) gs->name[i] = rd_w(ds, (off) + 2u * i);
@@ -91,7 +91,7 @@ extern "C" void v2_gs_deserialize(V2GameState* gs, const uint8_t* ds) {
     memcpy(gs->raw, ds, 0x10000);   // backing; covered bytes unused on serialize
 }
 
-extern "C" void v2_gs_serialize(const V2GameState* gs, uint8_t* ds_out) {
+void v2_gs_serialize(const V2GameState* gs, uint8_t* ds_out) {
     cov_build();
     // raw pass first: uncovered bytes verbatim; covered bytes are then
     // OVERWRITTEN from fields, so the backing never leaks into typed space.
@@ -116,7 +116,7 @@ extern "C" void v2_gs_serialize(const V2GameState* gs, uint8_t* ds_out) {
 // Named-field text dump — the phase-D state inspector. Every field the
 // serializer knows prints by name; big byte zones print as hex rows. Gated
 // by V2_GS_DUMP_TEXT=<path> at the same frame_begin hook as the roundtrip.
-extern "C" void v2_gs_dump_text(const uint8_t* ds, const char* path) {
+void v2_gs_dump_text(const uint8_t* ds, const char* path) {
     static V2GameState gs;
     v2_gs_deserialize(&gs, ds);
     FILE* f = fopen(path, "w");
@@ -154,7 +154,7 @@ extern "C" void v2_gs_dump_text(const uint8_t* ds, const char* path) {
 // value, so identity still proves the byte stream). The one hole would be a
 // field DEserialized from the wrong offset; kill it by scrambling covered
 // backing bytes before serialize in the check below.
-extern "C" int v2_gs_roundtrip_check(const uint8_t* ds, const char* tag) {
+int v2_gs_roundtrip_check(const uint8_t* ds, const char* tag) {
     static V2GameState gs;          // 192K+: keep off the stack
     static uint8_t out[0x10000];
     v2_gs_deserialize(&gs, ds);
@@ -184,7 +184,7 @@ extern "C" int v2_gs_roundtrip_check(const uint8_t* ds, const char* tag) {
 // Idempotent: first call wins (a quit dump is not overwritten by a later
 // max-frames dump).
 // ============================================================================
-extern "C" void headless_golden_dump(void) {
+void headless_golden_dump(void) {
     static int done = 0;
     const char* gp = getenv("V2_GOLDEN_DUMP");
     uint8_t* shd = v2_vm_get_shadow_ds();
@@ -225,7 +225,7 @@ extern "C" void headless_golden_dump(void) {
 // The map of survivors = the wrap classes the carrier swap must preserve.
 // ============================================================================
 #ifdef V2_GS_BOUNDS
-extern "C" void v2_gs_bounds_note(uint32_t base, uint32_t len, uint32_t off) {
+void v2_gs_bounds_note(uint32_t base, uint32_t len, uint32_t off) {
     static uint64_t seen[256];
     static int n_seen = 0;
     static uint64_t total = 0;
@@ -288,13 +288,13 @@ static void v2_gs_route_build(uint8_t* ds) {
 #undef V2_GS_RTBR
 }
 
-extern "C" void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val) {
+void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val) {
     if (!v2_gs_evac_on(ds)) return;
     uint8_t* t = v2_gs_route[addr];
     if (t != ds + addr) *t = val;   // evacuated byte: land in the member
 }
 
-extern "C" void v2_gs_evac_mirror_w(const uint8_t* ds, uint16_t addr, uint16_t val) {
+void v2_gs_evac_mirror_w(const uint8_t* ds, uint16_t addr, uint16_t val) {
     if (!v2_gs_evac_on(ds)) return;
     uint16_t a1 = (uint16_t)(addr + 1);
     uint8_t* lo = v2_gs_route[addr];
@@ -303,7 +303,7 @@ extern "C" void v2_gs_evac_mirror_w(const uint8_t* ds, uint16_t addr, uint16_t v
     if (hi != ds + a1) *hi = (uint8_t)(val >> 8);
 }
 
-extern "C" void v2_gs_evac_mirror_span(const uint8_t* ds, uint32_t addr, uint32_t len) {
+void v2_gs_evac_mirror_span(const uint8_t* ds, uint32_t addr, uint32_t len) {
     if (!v2_gs_evac_on(ds) || len == 0) return;
     uint32_t end = addr + len; if (end > 0x10000) end = 0x10000;
     for (uint32_t a = addr; a < end; a++) {
@@ -313,9 +313,9 @@ extern "C" void v2_gs_evac_mirror_span(const uint8_t* ds, uint32_t addr, uint32_
 }
 
 
-extern "C" { const uint8_t* v2_gs_evac_canonical = nullptr; }
+const uint8_t* v2_gs_evac_canonical = nullptr;
 
-extern "C" void v2_gs_evac_refresh(const uint8_t* ds) {
+void v2_gs_evac_refresh(const uint8_t* ds) {
 #define V2_GS_EV1(name, off) \
     g_gs_evac.name = *(const uint16_t*)(ds + (off));
 #define V2_GS_EVN(name, off, n) \
@@ -351,7 +351,7 @@ void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v) {
 
 // stage-4 wave 13: rebuild the flat image FROM the carrier members. The
 // router knows which bytes are carrier-owned; everything else stays as-is.
-extern "C" void v2_gs_image_render(uint8_t* ds) {
+void v2_gs_image_render(uint8_t* ds) {
     if (!v2_gs_evac_on(ds)) return;
     for (uint32_t a = 0; a < 0x10000; a++) {
         const uint8_t* t = v2_gs_route[a];
@@ -359,7 +359,7 @@ extern "C" void v2_gs_image_render(uint8_t* ds) {
     }
 }
 
-extern "C" void v2_gs_evac_set_canonical(const uint8_t* ds) {
+void v2_gs_evac_set_canonical(const uint8_t* ds) {
     v2_gs_evac_canonical = ds;
     if (ds) {
         v2_gs_evac_refresh(ds);
@@ -372,8 +372,8 @@ extern "C" void v2_gs_evac_set_canonical(const uint8_t* ds) {
 
 // Members vs image bytes. A diff means something wrote the image behind the
 // accessors (a bulk writer not yet routed through the view) — hard bug.
-extern "C" { long v2_gs_evac_check_calls = 0; }
-extern "C" int v2_gs_evac_check(const uint8_t* ds) {
+long v2_gs_evac_check_calls = 0;
+int v2_gs_evac_check(const uint8_t* ds) {
     if (!v2_gs_evac_on(ds)) return 0;
     v2_gs_evac_check_calls++;
     int diffs = 0;
@@ -449,7 +449,7 @@ extern "C" int v2_gs_evac_check(const uint8_t* ds) {
 #include <execinfo.h>
 #define V2_GS_HAVE_BACKTRACE 1
 #endif
-extern "C" void v2_gs_evac_read_desync(const char* fld, uint32_t off, uint16_t mem, uint16_t img) {
+void v2_gs_evac_read_desync(const char* fld, uint32_t off, uint16_t mem, uint16_t img) {
     static int n = 0;
     if (n >= 4) return;
     n++;

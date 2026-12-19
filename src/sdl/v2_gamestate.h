@@ -784,12 +784,10 @@ struct V2GameState {
   uint8_t raw[0x10000];
 };
 
-extern "C" {
 void v2_gs_deserialize(V2GameState* gs, const uint8_t* ds);
 void v2_gs_serialize(const V2GameState* gs, uint8_t* ds_out);
 // Returns diff count (0 = byte-identical roundtrip); logs first diffs.
 int  v2_gs_roundtrip_check(const uint8_t* ds, const char* tag);
-}
 
 // ---------------------------------------------------------------------------
 // V2StateView — typed accessors over the LIVE flat DS image. Same field
@@ -934,13 +932,11 @@ struct V2GsEvac {
 #undef V2_GS_EVBR
 };
 extern V2GsEvac g_gs_evac;
-extern "C" {
 extern const uint8_t* v2_gs_evac_canonical;   // the live shadow DS (or null)
 void v2_gs_evac_set_canonical(const uint8_t* ds);   // also refreshes members
 void v2_gs_evac_refresh(const uint8_t* ds);   // members <- image bytes
 int  v2_gs_evac_check(const uint8_t* ds);     // 0 ok; diffs logged + FATAL
 void v2_gs_evac_read_desync(const char* fld, uint32_t off, uint16_t mem, uint16_t img);
-}
 static inline bool v2_gs_evac_on(const uint8_t* ds) {
     return ds == v2_gs_evac_canonical && ds != nullptr;
 }
@@ -953,16 +949,16 @@ extern uint8_t* v2_gs_route[0x10000];
 // wave 13: rebuild the image from the members (router-guided). The members
 // are the authoritative carrier; the flat image is a derived read cache —
 // V2_GS_IMAGE_REBUILD=1 proves it by rebuilding the image every frame.
-extern "C" void v2_gs_image_render(uint8_t* ds);
-extern "C" void v2_gs_evac_mirror_w(const uint8_t* ds, uint16_t addr, uint16_t val);
-extern "C" void v2_gs_evac_mirror_span(const uint8_t* ds, uint32_t addr, uint32_t len);
-extern "C" void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val);
+void v2_gs_image_render(uint8_t* ds);
+void v2_gs_evac_mirror_w(const uint8_t* ds, uint16_t addr, uint16_t val);
+void v2_gs_evac_mirror_span(const uint8_t* ds, uint32_t addr, uint32_t len);
+void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val);
 
 // Stage 4 II.b: bounds sanitizer. Reports (dedup) every runtime-indexed
 // access that leaves its field's span — building the wrap map that decides
 // which fields may leave the flat layout in the carrier swap.
 #ifdef V2_GS_BOUNDS
-extern "C" void v2_gs_bounds_note(uint32_t base, uint32_t len, uint32_t off);
+void v2_gs_bounds_note(uint32_t base, uint32_t len, uint32_t off);
 #define V2_GS_BCHK(off, len, o) \
     do { if ((uint32_t)(o) + 2u > (uint32_t)(len)) \
              v2_gs_bounds_note((uint32_t)(off), (uint32_t)(len), (uint32_t)(o)); } while (0);
@@ -1192,10 +1188,10 @@ static inline V2StateViewC v2gs(const uint8_t* ds)  { return V2StateViewC(ds); }
 
 // The named-field text dump — the phase-D state inspector: every field the serializer knows by name, the big byte
 // zones as hex rows (V2_GS_DUMP_TEXT=<path>).
-extern "C" void v2_gs_dump_text(const uint8_t* ds, const char* path);
+void v2_gs_dump_text(const uint8_t* ds, const char* path);
 // (direction V) The golden end-state snapshot: the named-field dump of the final shadow DS, called from every clean
 // exit path of every build (V2_GOLDEN_DUMP=<path>). Idempotent: the first call wins.
-extern "C" void headless_golden_dump(void);
+void headless_golden_dump(void);
 // Stage-4 bridge for the AIL interpreter and the native driver: mirror a blob byte store that resolved into the
 // canonical shadow DS image.
 void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v);

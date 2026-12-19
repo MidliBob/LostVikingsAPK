@@ -818,35 +818,35 @@ static int g_ail_cur = 0;
 static std::recursive_mutex g_ail_mtx;
 #define g_ail (g_ails[g_ail_cur])
 
-extern "C" void v2_ail_interp_use(int idx) {
+void v2_ail_interp_use(int idx) {
     g_ail_cur = (idx == 1) ? 1 : 0;
 }
-extern "C" void* v2_ail_interp_lock() {           // CLI-model guard
+void* v2_ail_interp_lock() {           // CLI-model guard
     g_ail_mtx.lock(); return &g_ail_mtx;
 }
-extern "C" void v2_ail_interp_unlock() { g_ail_mtx.unlock(); }
+void v2_ail_interp_unlock() { g_ail_mtx.unlock(); }
 // (#85) which instance is currently selected (0=shadow, 1=real) — the
 // silent-IO hook uses it to attribute the OPL stream hash per world.
-extern "C" int v2_ail_interp_current(void) { return g_ail_cur; }
+int v2_ail_interp_current(void) { return g_ail_cur; }
 
-extern "C" int v2_ail_interp_enabled() {
+int v2_ail_interp_enabled() {
     static int en = -1;
     if (en < 0) { const char* e = getenv("V2_NATIVE_AIL"); en = (e && e[0] == '1') ? 1 : 0; }
     return en;
 }
 
-extern "C" void v2_ail_interp_load(const uint8_t* blob, uint32_t blob_size,
+void v2_ail_interp_load(const uint8_t* blob, uint32_t blob_size,
                                    const uint8_t* bank, uint32_t bank_size) {
     g_ail.load(blob, blob_size, bank, bank_size);
 }
 
-extern "C" void v2_ail_interp_set_io(void (*out_fn)(uint16_t, uint8_t),
+void v2_ail_interp_set_io(void (*out_fn)(uint16_t, uint8_t),
                                      uint8_t (*in_fn)(uint16_t)) {
     g_ail.out_hook = out_fn;
     g_ail.in_hook = in_fn;
 }
 
-extern "C" uint16_t v2_ail_interp_call(uint16_t fn_off, const uint16_t* args, int argc) {
+uint16_t v2_ail_interp_call(uint16_t fn_off, const uint16_t* args, int argc) {
     g_ail.trace = getenv("V2_AIL_TRACE") != nullptr;
     uint16_t ret = g_ail.call_fn(fn_off, args, argc);
     if (g_ail.fault) {
@@ -858,45 +858,45 @@ extern "C" uint16_t v2_ail_interp_call(uint16_t fn_off, const uint16_t* args, in
 
 // Peek a word inside the working blob (diagnostics/verify). Reads through
 // the instance's code paragraph so the REAL instance peeks the arena blob.
-extern "C" uint16_t v2_ail_interp_peek(uint16_t off) {
+uint16_t v2_ail_interp_peek(uint16_t off) {
     if (!g_ail.drv || (uint32_t)off + 1 >= g_ail.drv_size) return 0xDEAD;
     return g_ail.rd16(g_ail.code_para, off);
 }
 
 // (#82) Run the blob at its REAL paragraph (flat-arena resolve for code and
 // intra-blob data) instead of the fake DRV_PARA copy. Real instance only.
-extern "C" void v2_ail_interp_set_code_para(uint16_t para) {
+void v2_ail_interp_set_code_para(uint16_t para) {
     g_ail.code_para = para;
 }
 
 // dx of the last call (AIL fns return far values in dx:ax — fn64 returns the
 // driver descriptor far pointer this way).
-extern "C" uint16_t v2_ail_interp_last_dx() { return g_ail.r.dx; }
+uint16_t v2_ail_interp_last_dx() { return g_ail.r.dx; }
 
 // stage 6.1 w3: unit-check surface for the native sequencer port.
 // Raw pointer to the CURRENT instance's blob image (code+live data) and
 // swappable IO hooks so the unit judge can capture the OUT stream.
-extern "C" uint8_t* v2_ail_interp_data_raw(uint32_t* size_out) {
+uint8_t* v2_ail_interp_data_raw(uint32_t* size_out) {
     if (size_out) *size_out = g_ail.drv_size;
     return g_ail.drv;
 }
 // The shadow instance's fake blob paragraph — the native-port unit judge
 // plants far fixtures (timbre records) inside the same 64K arena so both
 // executors resolve identical bytes.
-extern "C" uint16_t v2_ail_interp_drv_para() { return AilInterp::DRV_PARA; }
+uint16_t v2_ail_interp_drv_para() { return AilInterp::DRV_PARA; }
 
-extern "C" void v2_ail_interp_set_io_hooks(void (*o)(uint16_t, uint8_t),
+void v2_ail_interp_set_io_hooks(void (*o)(uint16_t, uint8_t),
                                            uint8_t (*i)(uint16_t)) {
     g_ail.out_hook = o; g_ail.in_hook = i;
 }
-extern "C" void v2_ail_interp_get_io_hooks(void (**o)(uint16_t, uint8_t),
+void v2_ail_interp_get_io_hooks(void (**o)(uint16_t, uint8_t),
                                            uint8_t (**i)(uint16_t)) {
     if (o) *o = g_ail.out_hook;
     if (i) *i = g_ail.in_hook;
 }
 
-extern "C" void v2_ail_interp_set_callback(uint16_t (*cb)()) { g_ail.ail_callback_hook = cb; }
-extern "C" void v2_ail_interp_set_midi_tap(void (*fn)(uint16_t, uint16_t, uint16_t)) { g_ail.midi_tap = fn; }   // UX stage 11: the current instance
+void v2_ail_interp_set_callback(uint16_t (*cb)()) { g_ail.ail_callback_hook = cb; }
+void v2_ail_interp_set_midi_tap(void (*fn)(uint16_t, uint16_t, uint16_t)) { g_ail.midi_tap = fn; }   // UX stage 11: the current instance
 
 // ---------------------------------------------------------------------------
 // (#83) SINK instance — the audible "speaker" of the default/verify build.
@@ -908,18 +908,18 @@ extern "C" void v2_ail_interp_set_midi_tap(void (*fn)(uint16_t, uint16_t, uint16
 // ---------------------------------------------------------------------------
 static AilInterp g_sink_i;
 
-extern "C" void v2_ail_sinki_load(const uint8_t* blob, uint32_t bs,
+void v2_ail_sinki_load(const uint8_t* blob, uint32_t bs,
                                   const uint8_t* bank, uint32_t ks) {
     g_sink_i.load(blob, bs, bank, ks);
 }
 // Ordinary (append) mapping — used for the flat DOS arena.
-extern "C" void v2_ail_sinki_map(uint16_t para, uint8_t* ptr, uint32_t size) {
+void v2_ail_sinki_map(uint16_t para, uint8_t* ptr, uint32_t size) {
     g_sink_i.map_segment(para, ptr, size);
 }
 // Priority (prepend) mapping — narrow private windows (the DS copy, the
 // cache) that must shadow the flat arena: resolution scans extra[] in
 // order, so the narrow entry has to sit in front of the flat one.
-extern "C" void v2_ail_sinki_map_front(uint16_t para, uint8_t* ptr, uint32_t size) {
+void v2_ail_sinki_map_front(uint16_t para, uint8_t* ptr, uint32_t size) {
     for (int i = 0; i < g_sink_i.extra_n; i++)
         if (g_sink_i.extra[i].para == para) { g_sink_i.extra[i] = {para, ptr, size}; return; }
     if (g_sink_i.extra_n < 8) {
@@ -928,14 +928,14 @@ extern "C" void v2_ail_sinki_map_front(uint16_t para, uint8_t* ptr, uint32_t siz
         g_sink_i.extra_n++;
     }
 }
-extern "C" void v2_ail_sinki_set_io(void (*out_fn)(uint16_t, uint8_t),
+void v2_ail_sinki_set_io(void (*out_fn)(uint16_t, uint8_t),
                                     uint8_t (*in_fn)(uint16_t)) {
     g_sink_i.out_hook = out_fn;
     g_sink_i.in_hook = in_fn;
 }
-extern "C" void v2_ail_sinki_set_callback(uint16_t (*cb)()) { g_sink_i.ail_callback_hook = cb; }
-extern "C" void v2_ail_sinki_set_midi_tap(void (*fn)(uint16_t, uint16_t, uint16_t)) { g_sink_i.midi_tap = fn; }   // UX stage 11
-extern "C" uint16_t v2_ail_sinki_call(uint16_t fn_off, const uint16_t* args, int argc) {
+void v2_ail_sinki_set_callback(uint16_t (*cb)()) { g_sink_i.ail_callback_hook = cb; }
+void v2_ail_sinki_set_midi_tap(void (*fn)(uint16_t, uint16_t, uint16_t)) { g_sink_i.midi_tap = fn; }   // UX stage 11
+uint16_t v2_ail_sinki_call(uint16_t fn_off, const uint16_t* args, int argc) {
     uint16_t ret = g_sink_i.call_fn(fn_off, args, argc);
     if (g_sink_i.fault) {
         fprintf(stderr, "AIL-SINK: fn @%04X faulted: %s\n", fn_off, g_sink_i.fault_msg);
@@ -943,7 +943,7 @@ extern "C" uint16_t v2_ail_sinki_call(uint16_t fn_off, const uint16_t* args, int
     }
     return ret;
 }
-extern "C" uint16_t v2_ail_sinki_fn_lookup(uint16_t fn_code) {
+uint16_t v2_ail_sinki_fn_lookup(uint16_t fn_code) {
     if (!g_sink_i.drv) return 0;
     uint16_t tab = (uint16_t)(g_sink_i.drv[0] | (g_sink_i.drv[1] << 8));
     for (uint32_t p = tab; p + 4 <= g_sink_i.drv_size; p += 4) {
@@ -964,13 +964,13 @@ extern "C" uint16_t v2_ail_sinki_fn_lookup(uint16_t fn_code) {
 // ---------------------------------------------------------------------------
 static AilInterp g_mt32_i;
 
-extern "C" void v2_ail_mt32i_load(const uint8_t* blob, uint32_t bs, const uint8_t* bank, uint32_t ks) {
+void v2_ail_mt32i_load(const uint8_t* blob, uint32_t bs, const uint8_t* bank, uint32_t ks) {
     g_mt32_i.load(blob, bs, bank, ks);
     g_mt32_i.extra_n = 0;
     g_mt32_i.fault = 0;
 }
-extern "C" void v2_ail_mt32i_map(uint16_t para, uint8_t* ptr, uint32_t size) { g_mt32_i.map_segment(para, ptr, size); }
-extern "C" void v2_ail_mt32i_map_front(uint16_t para, uint8_t* ptr, uint32_t size) {
+void v2_ail_mt32i_map(uint16_t para, uint8_t* ptr, uint32_t size) { g_mt32_i.map_segment(para, ptr, size); }
+void v2_ail_mt32i_map_front(uint16_t para, uint8_t* ptr, uint32_t size) {
     for (int i = 0; i < g_mt32_i.extra_n; i++)
         if (g_mt32_i.extra[i].para == para) { g_mt32_i.extra[i] = {para, ptr, size}; return; }
     if (g_mt32_i.extra_n < 8) {
@@ -979,12 +979,12 @@ extern "C" void v2_ail_mt32i_map_front(uint16_t para, uint8_t* ptr, uint32_t siz
         g_mt32_i.extra_n++;
     }
 }
-extern "C" void v2_ail_mt32i_set_io(void (*out_fn)(uint16_t, uint8_t), uint8_t (*in_fn)(uint16_t)) {
+void v2_ail_mt32i_set_io(void (*out_fn)(uint16_t, uint8_t), uint8_t (*in_fn)(uint16_t)) {
     g_mt32_i.out_hook = out_fn;
     g_mt32_i.in_hook = in_fn;
 }
-extern "C" void v2_ail_mt32i_set_callback(uint16_t (*cb)()) { g_mt32_i.ail_callback_hook = cb; }
-extern "C" uint16_t v2_ail_mt32i_call(uint16_t fn_off, const uint16_t* args, int argc) {
+void v2_ail_mt32i_set_callback(uint16_t (*cb)()) { g_mt32_i.ail_callback_hook = cb; }
+uint16_t v2_ail_mt32i_call(uint16_t fn_off, const uint16_t* args, int argc) {
     uint16_t ret = g_mt32_i.call_fn(fn_off, args, argc);
     if (g_mt32_i.fault) {
         fprintf(stderr, "AIL-MT32: fn @%04X faulted: %s\n", fn_off, g_mt32_i.fault_msg);
@@ -992,12 +992,12 @@ extern "C" uint16_t v2_ail_mt32i_call(uint16_t fn_off, const uint16_t* args, int
     }
     return ret;
 }
-extern "C" uint16_t v2_ail_mt32i_last_dx(void) { return g_mt32_i.r.dx; }
-extern "C" uint16_t v2_ail_mt32i_peek(uint16_t off) {   // a word of the blob arena (descriptor fields)
+uint16_t v2_ail_mt32i_last_dx(void) { return g_mt32_i.r.dx; }
+uint16_t v2_ail_mt32i_peek(uint16_t off) {   // a word of the blob arena (descriptor fields)
     if (!g_mt32_i.drv || (uint32_t)off + 1 >= g_mt32_i.drv_size) return 0xFFFF;
     return (uint16_t)(g_mt32_i.drv[off] | (g_mt32_i.drv[off + 1] << 8));
 }
-extern "C" uint16_t v2_ail_mt32i_fn_lookup(uint16_t fn_code) {
+uint16_t v2_ail_mt32i_fn_lookup(uint16_t fn_code) {
     if (!g_mt32_i.drv) return 0;
     uint16_t tab = (uint16_t)(g_mt32_i.drv[0] | (g_mt32_i.drv[1] << 8));
     for (uint32_t p = tab; p + 4 <= g_mt32_i.drv_size; p += 4) {
@@ -1008,9 +1008,9 @@ extern "C" uint16_t v2_ail_mt32i_fn_lookup(uint16_t fn_code) {
     }
     return 0;
 }
-extern "C" uint16_t v2_ail_mt32i_drv_para(void) { return AilInterp::DRV_PARA; }
+uint16_t v2_ail_mt32i_drv_para(void) { return AilInterp::DRV_PARA; }
 
-extern "C" void v2_ail_interp_map_segment(uint16_t para, uint8_t* ptr, uint32_t size) {
+void v2_ail_interp_map_segment(uint16_t para, uint8_t* ptr, uint32_t size) {
     g_ail.map_segment(para, ptr, size);
 }
 
@@ -1019,7 +1019,7 @@ extern "C" void v2_ail_interp_map_segment(uint16_t para, uint8_t* ptr, uint32_t 
 // word handler_off} pairs terminated by fn_code == 0xFFFF. SBPFM carries 38
 // pairs (64..C2). Returns 0 when absent — 0 is never a valid handler (the
 // table itself lives at the segment start).
-extern "C" uint16_t v2_ail_fn_lookup(uint16_t fn_code) {
+uint16_t v2_ail_fn_lookup(uint16_t fn_code) {
     if (!g_ail.drv) return 0;
     uint16_t tab = (uint16_t)(g_ail.drv[0] | (g_ail.drv[1] << 8));
     for (uint32_t p = tab; p + 4 <= g_ail.drv_size; p += 4) {
@@ -1033,7 +1033,7 @@ extern "C" uint16_t v2_ail_fn_lookup(uint16_t fn_code) {
 
 // Convenience: call by AIL function code with the sub_1bec2 stack shape —
 // args[0] must be the driver id (0 in our single-blob model).
-extern "C" uint16_t v2_ail_call_fn_code(uint16_t fn_code, const uint16_t* args, int argc) {
+uint16_t v2_ail_call_fn_code(uint16_t fn_code, const uint16_t* args, int argc) {
     uint16_t off = v2_ail_fn_lookup(fn_code);
     if (!off) {
         fprintf(stderr, "AIL-INTERP: fn code %02X not in the blob table\n", fn_code);

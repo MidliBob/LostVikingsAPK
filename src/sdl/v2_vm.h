@@ -66,7 +66,7 @@ void v2_vm_init_shadow_early(uint16_t ds_val);
 void v2_vm_run_init(uint16_t ds_val);
 // A DATA.DAT chunk read without the loader's DS / FS effects on the game: the MT-32 world (v2_mt32.cpp) reads its
 // driver, bank, SFX set and tracks so.
-extern "C" uint32_t v2_chunk_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size);
+uint32_t v2_chunk_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size);
 // Glyph cell data: the language bank's page for its codes, ds:0x687D + idx * 72 otherwise.
 const uint8_t* v2_glyph_bytes(const uint8_t* s, uint16_t glyph_index);
 
@@ -181,23 +181,23 @@ int16_t v2_subsprite_delta_fn(int type, int16_t d); // v2_vm.cpp: the catch-up s
 extern uint16_t v2_input_snapshot;   // input_keys as the original's sub_12352 took it (test mode: seg000 stores it for the mirror's read)
 // The render thread writes word_30bbe (ds:0x86DE) directly — the DOS INT 9 ISR's semantics: an atomic OR / AND-NOT of
 // the shadow word, with every stored phase snapshot patched in lockstep.
-extern "C" void v2_shadow_input_or(uint16_t bit);
-extern "C" void v2_shadow_input_and_not(uint16_t bit);
+void v2_shadow_input_or(uint16_t bit);
+void v2_shadow_input_and_not(uint16_t bit);
 // The shadow word_288AC (the intro mode flag), read by the render thread's KEYDOWN handler for the mirror of the
 // INT 9 ISR's intro dispatch (eip 0x6458).
-extern "C" uint16_t v2_shadow_word_288ac();
+uint16_t v2_shadow_word_288ac();
 // (task #37) The INT 9 letter channel on the shadow: the character of a DOS scan code through the original's own
 // table in DS, into [28C].
-extern "C" void v2_mirror_int9_char(uint8_t dos_scan);
+void v2_mirror_int9_char(uint8_t dos_scan);
 // The SDL replacement for the orig int 9 ISR's effect on word_30bbe in INTRO mode (word_288ac == 0x8000: a non-spec
 // key sets the word to 0xFFFF, the any-key edge; movement keys do not leak into the game) — applied to the OR'd ax
 // at the read point, by the original's sub_12352 (test mode) and by the mirror's read (game build).
 uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t input);
 // The mirror of the spec-key OR-ins of the original's sub_10350 on the shadow, synchronously on the game thread
 // BEFORE the original's F10 detection runs (the prompt's entry signal inside the same frame reads them).
-extern "C" void v2_spec_ors_mirror_10350();
+void v2_spec_ors_mirror_10350();
 // (#61) bridge getter: the real-world AIL instance needs the m2c DS paragraph.
-extern "C" uint16_t v2_ail_get_real_ds(void);
+uint16_t v2_ail_get_real_ds(void);
 
 // =====================================================================================================================
 // The view of the loaded level
@@ -215,7 +215,7 @@ extern int v2_view_w;             // v2_vm.cpp: the loaded level's view width (0
 // VGA byte copies stay within the page's 0x56 bytes per row (a wing cell has no VGA address), the
 // page-list copies take the whole span. At 320 this is 0x2B, every path byte for byte the original.
 static inline int v2_erase_cols(void) { return 0x2B + (v2_view_w > 0x140 ? (v2_view_w - 0x140 + 7) >> 3 : 0); }
-extern "C" int v2_view_rows(void);           // v2_vm.cpp: 176 / 200 (LVX scene) / 224 (LVX_TALL224 level)
+int v2_view_rows(void);           // v2_vm.cpp: 176 / 200 (LVX scene) / 224 (LVX_TALL224 level)
 // The rows of the erase passes' window (the pair of v2_erase_cols above): the page's 0x19 rows,
 // 0x1E on an LVX_TALL224 level — what sub_1C8F1's mirror, the compositor's page-word window and
 // the bake already took; sub_1DE05 pass 2 and sub_1DF6A part 2 scanned 0x19 there until
@@ -249,16 +249,16 @@ extern V2ParallaxLayer v2_parallax;
 // The LVX trailer (extra level slots, scenes and their flags; v2_lvx.h): the parser of a loaded exe_static image,
 // the flags of a slot (0 = a canonical slot / no trailer), and whether the slot in the game state (ds:0x25AD) is an
 // LVX full-screen scene.
-extern "C" void v2_lvx_load(const uint8_t* img, uint32_t size);
-extern "C" uint16_t v2_lvx_flags(uint16_t level);
-extern "C" int v2_scene_fullscreen(void);
+void v2_lvx_load(const uint8_t* img, uint32_t size);
+uint16_t v2_lvx_flags(uint16_t level);
+int v2_scene_fullscreen(void);
 
 // =====================================================================================================================
 // The state image and the exit
 // =====================================================================================================================
 // (direction V step 2) A full state snapshot of the world to / from a file; 0 = done.
-extern "C" int v2_state_save(const char* path);
-extern "C" int v2_state_load(const char* path);
+int v2_state_save(const char* path);
+int v2_state_load(const char* path);
 // A fatal exit raised by the game thread (sub_10dba's mirror) shows its console text in a message box: v2_main.cpp
 // calls this after the presenter loop, on the thread a message box belongs to (v2_main.cpp sets the id at its start).
 void v2_fatal_box_at_exit(void);

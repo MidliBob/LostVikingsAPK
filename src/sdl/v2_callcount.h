@@ -44,11 +44,5 @@ enum V2CallCountId {
     CC_COUNT
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 void v2_cc_orig_hit(int id);
 void v2_cc_v2_hit(int id);
-#ifdef __cplusplus
-}
-#endif

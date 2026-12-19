@@ -435,9 +435,9 @@ int v2_replay_drain_impl(void) {
 
 } // namespace
 
-// C-linkage bridge OUTSIDE the anonymous namespace (the anon-ns extern "C"
-// trap: language linkage C but internal storage — the symbol never exports).
-extern "C" int v2_replay_drain_to_state(void) { return v2_replay_drain_impl(); }
+// The bridge OUTSIDE the anonymous namespace: a function declared inside it has
+// internal linkage — the symbol never exports.
+int v2_replay_drain_to_state(void) { return v2_replay_drain_impl(); }
 // Set by v2_blocking_loop_tick around its drain (v2_vm.cpp): the events it delivers are
 // read by the loop's NEXT iteration (the read precedes the tick, as in the original), so
 // a game-build recording made before that order lands them one iteration later than the
@@ -449,7 +449,7 @@ const char* v2_replay_drain_site = nullptr;
 // v2_input_tick_12352 at the single input-read point of the running world
 // (orig sub_12352 head in default/headless, the v2_read_input_12352_iter
 // V2_ONLY branch in standalone). Diagnostics (V2_12352_LOG) print it too.
-extern "C" { long g_sub12352_seq = 0; }
+long g_sub12352_seq = 0;
 
 // One call = one sub_12352 read. Placed at the TOP of the read, BEFORE the
 // press_edges exchange, so that:
@@ -459,7 +459,7 @@ extern "C" { long g_sub12352_seq = 0; }
 //    the read — each 12352 call then observes bit-for-bit what live saw,
 //    including which call an intra-frame tap lands on (the sub_1086f re-entry
 //    structure that made frame-tagged delivery too coarse).
-extern "C" void v2_input_tick_12352(void) {
+void v2_input_tick_12352(void) {
     g_sub12352_seq++;
     if (g_mode == MODE_RECORD) {
         v2_input_record_drain();
@@ -578,7 +578,7 @@ extern "C" void v2_input_tick_12352(void) {
 }
 
 // KEYS 1/2/3 (v2_input_recorder.h): on for this world?
-extern "C" int v2_viking_keys_on(void) {
+int v2_viking_keys_on(void) {
     if (g_mode == MODE_REPLAY) return g_replay_viking_keys > 0;   // the recording's header, never the option
 #ifdef V2_ONLY
     v2_options_ensure_loaded();
@@ -587,29 +587,29 @@ extern "C" int v2_viking_keys_on(void) {
     return 0;   // the test build: the orig half has no such selection, the mirror must not either
 #endif
 }
-extern "C" uint16_t v2_input_bits_mask(uint16_t bits) {
+uint16_t v2_input_bits_mask(uint16_t bits) {
     return v2_viking_keys_on() ? bits : (uint16_t)(bits & ~0x7u);
 }
 
-extern "C" void v2_input_recorder_net(int local_player, int synced) {
+void v2_input_recorder_net(int local_player, int synced) {
     g_net_local = local_player;
     g_net_synced = synced != 0;
     g_net = true;
     fprintf(stderr, "v2_input_recorder: LOCKSTEP mode — this client is player %d, input delay %d read(s)%s\n",
             local_player + 1, v2_net_delay(), synced ? "" : "; waiting for the host's state image");
 }
-extern "C" void v2_input_net_capture(const SDL_Event* e) {
+void v2_input_net_capture(const SDL_Event* e) {
     if (!g_net.load() || !e) return;
     if (e->type != SDL_KEYDOWN && e->type != SDL_KEYUP) return;
     net_capture_impl(e, false, 0);
 }
-extern "C" void v2_input_net_capture_bits(uint16_t bits, int down) {
+void v2_input_net_capture_bits(uint16_t bits, int down) {
     if (!g_net.load()) return;
     net_capture_bits(bits, down != 0);
 }
 // RECORD mode: a game controller's bits as `B<hex>` tokens, one per bit (`B0100@2` for
 // the pad of player 2) — a replay applies them as bits, exactly as the pad did
-extern "C" void v2_input_record_bits(int player, uint16_t bits, int down) {
+void v2_input_record_bits(int player, uint16_t bits, int down) {
     if (g_mode != MODE_RECORD || !g_record_file) return;
     for (int b = 0; b < 16; b++) {
         const uint16_t bit = (uint16_t)(1u << b);
@@ -619,9 +619,9 @@ extern "C" void v2_input_record_bits(int player, uint16_t bits, int down) {
     }
 }
 // the menu: the simulation options are locked while a recording or a replay runs
-extern "C" int v2_input_recorder_mode(void) { return g_mode == MODE_RECORD ? 1 : g_mode == MODE_REPLAY ? 2 : 0; }
+int v2_input_recorder_mode(void) { return g_mode == MODE_RECORD ? 1 : g_mode == MODE_REPLAY ? 2 : 0; }
 
-extern "C" void v2_input_recorder_init(const char* record_file, const char* replay_file, int strict_replay) {
+void v2_input_recorder_init(const char* record_file, const char* replay_file, int strict_replay) {
     g_strict_replay = (strict_replay != 0);
     bool have_rec = (record_file && record_file[0]);
     bool have_rep = (replay_file && replay_file[0]);
@@ -659,7 +659,7 @@ extern "C" void v2_input_recorder_init(const char* record_file, const char* repl
     }
 }
 
-extern "C" int v2_input_poll_event(SDL_Event* e) {
+int v2_input_poll_event(SDL_Event* e) {
     if (!e) return 0;
 
     if (g_mode == MODE_REPLAY) {
@@ -691,7 +691,7 @@ extern "C" int v2_input_poll_event(SDL_Event* e) {
 // thread, tagged with the frame (v2_dbg_pre_vm_iter, #180 wait-loop gating)
 // AND the 12352 call number (seq column — intra-frame delivery coordinate;
 // see g_sub12352_seq note). No-op outside RECORD mode.
-extern "C" void v2_input_record_drain(void) {
+void v2_input_record_drain(void) {
     if (g_mode != MODE_RECORD || !g_record_file) return;
     std::lock_guard<std::mutex> lk(g_pending_mutex);
     if (g_pending_record.empty()) return;
@@ -703,7 +703,7 @@ extern "C" void v2_input_record_drain(void) {
     g_pending_record.clear();
 }
 
-extern "C" void v2_input_recorder_shutdown(void) {
+void v2_input_recorder_shutdown(void) {
     if (g_record_file) {
         v2_input_record_drain();  // flush any key edges captured but not yet written
         // Persist the frame the recording session actually ended on, so the

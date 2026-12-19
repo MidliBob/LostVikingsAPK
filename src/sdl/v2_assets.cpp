@@ -30,20 +30,20 @@ static const char* v2_assets_dir_cached() {
 // the executable or in the working directory becomes the store when
 // V2_ASSETS_DIR is unset — the variable keeps precedence. Called before the
 // first chunk read; a later call still applies (the cache is a plain pointer).
-extern "C" void v2_assets_set_dir(const char* dir) {
+void v2_assets_set_dir(const char* dir) {
     const char* env = getenv("V2_ASSETS_DIR");
     if (env && *env) return;
     g_assets_dir = strdup(dir);
     g_assets_dir_init = true;
 }
 
-extern "C" int v2_assets_on() { return v2_assets_dir_cached() != nullptr; }
+int v2_assets_on() { return v2_assets_dir_cached() != nullptr; }
 
 // Reads the compiled record for a chunk. Returns payload length, fills the
 // 8-byte table header and the u16 size field. payload buffer must hold
 // max_size bytes; the record's payload is clamped to it (mirrors the
 // original dest window). Returns 0 on any miss (caller falls back).
-extern "C" uint32_t v2_assets_read(uint16_t chunk_id, uint8_t* hdr8,
+uint32_t v2_assets_read(uint16_t chunk_id, uint8_t* hdr8,
                                    uint16_t* dsize, uint8_t* payload,
                                    uint32_t max_size) {
     const char* dir = v2_assets_dir_cached();

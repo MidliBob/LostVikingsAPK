@@ -516,7 +516,7 @@ void v2_audit_dump_final() {
 // #96: the interpreter loops survive ONLY for fn-test units (bytecode in a
 // test segment outside the gen's domain). The unit runner raises this flag;
 // battle builds keep it 0 and FATAL on any loop entry / gen miss.
-extern "C" { int v2_fntest_loop_allowed = 0; }
+int v2_fntest_loop_allowed = 0;
 static int v2_gencode_enabled();   // defined with the gencode includes below
 
 // #96 probe: count every op/cmd the INTERPRETER loops still execute when the
@@ -676,7 +676,7 @@ static const uint16_t v2_audio_slot_s_off[4] = {0x9918, 0x991A, 0x991C, 0x991E};
 // fn-test infrastructure lives in v2_fn_test.cpp + the m2c seg files, which
 // are not part of the V2_ONLY build. The referencing paths are all gated by
 // the oracle/verify context (never taken standalone) — link-level stubs.
-extern "C" { int v2_fntest_vm_soft = 0; }
+int v2_fntest_vm_soft = 0;
 extern "C" uint32_t v2_fntest_game_ds_linear(void) { return 0; }
 #endif
 static uint16_t v2_current_ds_val; // DS segment value for rendering calls (defined here, used below)
@@ -690,8 +690,8 @@ struct V2ObjTrace { uint32_t seq; char tag[12]; int16_t a, b, c, d; };
 static V2ObjTrace v2_objtrace_ring[256];
 static uint32_t v2_objtrace_n = 0;
 // Traced object index (env V2_OBJTRACE_DI, default 0x48).
-extern "C" { int v2_objtrace_di = 0xFFFF; }  // #40 flag: default OFF (was 0x48); env V2_OBJTRACE_DI re-enables the per-object diagnostic trace
-extern "C" void v2_objtrace(const char* tag, int a, int b, int c, int d) {
+int v2_objtrace_di = 0xFFFF;  // #40 flag: default OFF (was 0x48); env V2_OBJTRACE_DI re-enables the per-object diagnostic trace
+void v2_objtrace(const char* tag, int a, int b, int c, int d) {
     static int _init = 0;
     if (!_init) {
         _init = 1;
@@ -1679,17 +1679,17 @@ static void v2_patch_all_snaps_input(uint16_t bit, bool press); // fwd decl
 // Render thread reads shadow word_288AC (intro mode flag) without locking —
 // brief read of single uint16_t is atomic on x86. Used by render thread KEYDOWN
 // handler to mirror orig INT9 ISR intro dispatch (eip 0x6458 CMP word_288AC, 0x8000).
-extern "C" uint16_t v2_shadow_word_288ac() {
+uint16_t v2_shadow_word_288ac() {
     return v2gs(v2_vm_shadow_ds).game_mode_ac();
 }
 
-extern "C" void v2_shadow_input_or(uint16_t bit) {
+void v2_shadow_input_or(uint16_t bit) {
     if (!bit) return;
     __atomic_or_fetch(reinterpret_cast<uint16_t*>(&v2gs(v2_vm_shadow_ds).input_accum_lobref()),
                       bit, __ATOMIC_RELAXED);
     v2_patch_all_snaps_input(bit, true);
 }
-extern "C" void v2_shadow_input_and_not(uint16_t bit) {
+void v2_shadow_input_and_not(uint16_t bit) {
     if (!bit) return;
     __atomic_and_fetch(reinterpret_cast<uint16_t*>(&v2gs(v2_vm_shadow_ds).input_accum_lobref()),
                       (uint16_t)~bit, __ATOMIC_RELAXED);
@@ -1759,7 +1759,7 @@ void v2_dump_write_ring(const char* reason) {
 // frame) reads correct shadow[0x91B0/A4/99/7C] state to pick F10 vs ESC path.
 // v2_phase_post_flip3's PART A also does this OR but fires too LATE
 // (after sub_104a1 → PW_ENTRY signal already happened).
-extern "C" void v2_spec_ors_mirror_10350() {
+void v2_spec_ors_mirror_10350() {
     // Read frame-frozen snapshot (sdl_spec_snap) — same value orig saw in
     // sub_10350. snap is now COPY semantics (sdl_spec_snapshot_take), so both
     // orig and v2 see identical frame-stable values — no race with render
@@ -2049,8 +2049,8 @@ static void v2_vm_init_table();
 // DS segment, the oracle writes into its own DS image (compared byte-for-
 // byte), and v2 must write into ITS scratch DS — not the m2c fallback zone
 // (which is the oracle's restored image). Zero = off.
-extern "C" { uint16_t v2_fntest_ds_seg_override = 0; }
-extern "C" { uint8_t* v2_fntest_ds_seg_ptr = nullptr; }
+uint16_t v2_fntest_ds_seg_override = 0;
+uint8_t* v2_fntest_ds_seg_ptr = nullptr;
 
 uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds) {
     if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr)
@@ -2356,7 +2356,7 @@ static FILE* v2_open_data_dat(void) {
 
 // UX stage 11: the MT-32 world (v2_mt32.cpp) reads its chunks — the MT-32 driver, bank, SFX set,
 // the tracks' MT-32 variants — through the same private path: no DS / FS effects on the game.
-extern "C" uint32_t v2_chunk_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size) {
+uint32_t v2_chunk_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size) {
     uint32_t len = 0;
     if (v2_assets_on()) return v2_parallax_read_private(cid, dest, max_size, &len) ? len : 0;
     // the archive, privately: table entry -> [u16 size-1][LZSS stream], decompressed here (no header
@@ -2687,7 +2687,7 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
 // v2 side effects the runner compares (ring = shadow FS window, the ds:0x2BB4
 // header mirror). v2_fntest_set_data_file_v2 switches the v2 file handle to a
 // synthetic fixture (paired with the oracle-side v2_fntest_set_data_file).
-extern "C" int v2_fntest_set_data_file_v2(const char* path) {
+int v2_fntest_set_data_file_v2(const char* path) {
     if (v2_data_handle) { fclose(v2_data_handle); v2_data_handle = nullptr; }
     v2_data_handle = fopen(path, "rb");
     return v2_data_handle ? 1 : 0;
@@ -2696,14 +2696,14 @@ extern "C" int v2_fntest_set_data_file_v2(const char* path) {
 // entry + plane_size; returns plane_size (0 on failure/0xFFFA).
 static uint16_t v2_read_raw_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
                                   uint8_t* hdr8_out);
-extern "C" uint32_t v2_fntest_call_raw_chunk(uint16_t chunk_id, uint8_t* dest,
+uint32_t v2_fntest_call_raw_chunk(uint16_t chunk_id, uint8_t* dest,
                                              uint8_t* hdr10_out) {
     memset(hdr10_out, 0, 10);
     uint16_t ps = v2_read_raw_chunk(chunk_id, dest, 0x40000, hdr10_out);
     *(uint16_t*)(hdr10_out + 8) = ps;
     return ps;
 }
-extern "C" uint32_t v2_fntest_call_read_chunk(uint16_t chunk_id, uint8_t* dest,
+uint32_t v2_fntest_call_read_chunk(uint16_t chunk_id, uint8_t* dest,
                                               uint8_t* ring_out, uint8_t* hdr10_out) {
     memset(v2_vm_shadow_fs, 0, 0x1000);          // deterministic ring baseline per case
     memset(v2_vm_shadow_ds + DS_CHUNK_HDR, 0, 10);     // header mirror baseline
@@ -3104,24 +3104,24 @@ static void v2_vsync_wait_10130(uint8_t* s) {
 // 0x81, non-character keys → 0), never hardcoded here.
 // fn-test (#62): the delivery unit runs without the barrier channel that
 // normally publishes the real-DS segment — expose a setter.
-extern "C" void v2_fntest_set_current_ds(uint16_t v) { v2_current_ds_val = v; }
+void v2_fntest_set_current_ds(uint16_t v) { v2_current_ds_val = v; }
 // (#84) unit sub_12352: the shadow-side mirror is static — export a call
 // wrapper for the fn-test runner (same body the INPUT_UPDATE signal runs).
 static void v2_read_input_12352_iter(uint8_t* shadow);
-extern "C" void v2_fntest_call_12352_iter(uint8_t* shadow) {
+void v2_fntest_call_12352_iter(uint8_t* shadow) {
     v2_read_input_12352_iter(shadow);
 }
 // (#84) unit sub_17749/sub_1774f pair-diff: the music dispatcher mirror is
 // static — export a call wrapper.
 static void v2_music_dispatch(uint8_t* s, uint16_t type_byte_offset);
-extern "C" void v2_fntest_call_music_dispatch(uint8_t* shadow, uint16_t off) {
+void v2_fntest_call_music_dispatch(uint8_t* shadow, uint16_t off) {
     v2_music_dispatch(shadow, off);
 }
 // (#84) units sub_10f5d/sub_10fa0 pair-diff: the fade mirrors are static.
 static void v2_pal_fade_in_10f5d(uint8_t* s);
 static void v2_pal_fade_seq_10fa0(uint8_t* s);
 static void v2_level_init_render_115d2(uint8_t* s);
-extern "C" void v2_fntest_call_115d2(uint8_t* shadow) {
+void v2_fntest_call_115d2(uint8_t* shadow) {
 #ifdef V2_RENDER_FROM_SHADOW
     // unit world: the draw layer gates on v2_vm_in_frame (render thread
     // frame bracket) — arm it for the mirrored call (declared in v2_render_funcs.h).
@@ -3136,7 +3136,7 @@ extern "C" void v2_fntest_call_115d2(uint8_t* shadow) {
 static void v2_pw_pre_loop(uint8_t* shadow);
 static bool v2_pw_iter_body(uint8_t* shadow);
 static void v2_pw_post_loop(uint8_t* shadow);
-extern "C" int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
+int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
     // BARE sub_104a1 entry (eip 0x4A1-0x4C0): blink=0x11, quit_active=1,
     // glyph-dirty=1, DAC color 3 = white (0x3F triplet). The full prelude
     // (1450b save + QUIT? prints) belongs to the 1047C/103CA callers —
@@ -3162,7 +3162,7 @@ extern "C" int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
     return it;
 }
 static void v2_cmd_loop_1086f(uint8_t* shadow);
-extern "C" void v2_fntest_call_1086f(uint8_t* shadow, int max_iters) {
+void v2_fntest_call_1086f(uint8_t* shadow, int max_iters) {
     // battle handler processes ONE cmd (or the empty-tail) per signal —
     // loop it the way the orig loop spins. Empty tail resets both cursors
     // to 0, so "processed the tail" == read==write afterwards.
@@ -3172,17 +3172,17 @@ extern "C" void v2_fntest_call_1086f(uint8_t* shadow, int max_iters) {
         if (was_empty) break;
     }
 }
-extern "C" void v2_fntest_call_fade(uint8_t* shadow, int fade_in) {
+void v2_fntest_call_fade(uint8_t* shadow, int fade_in) {
     if (fade_in) v2_pal_fade_in_10f5d(shadow);
     else         v2_pal_fade_seq_10fa0(shadow);
 }
 // #61 bridge getter: the real-world AIL instance needs the m2c DS paragraph.
-extern "C" uint16_t v2_ail_get_real_ds(void) { return v2_current_ds_val; }
+uint16_t v2_ail_get_real_ds(void) { return v2_current_ds_val; }
 
 // (#61) native AIL: the driver timer tick is v2_ail_tick() (fn67 on the
 // interpreted blob), pumped by v2_nopl_pump from frame_begin/blocking-loop.
 
-extern "C" void v2_mirror_int9_char(uint8_t dos_scan) {
+void v2_mirror_int9_char(uint8_t dos_scan) {
     uint16_t off = (uint16_t)((uint16_t)(dos_scan * 2) - 0x7198);
     {
         uint16_t val = *(uint16_t*)(v2_vm_shadow_ds + off);
@@ -5943,7 +5943,7 @@ static void v2_clear_viking_state_111df(uint8_t* s) {
 // UX stage 10: the SNES sound module reads its chunks through a scratch
 // ds_ctx — the loader's DS side effects (chunk header, decomp size, evac
 // mirror) land in a private 64 KB buffer, never in the game's DS.
-extern "C" uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max) {
+uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max) {
     static uint8_t* scratch = nullptr;
     if (!scratch) { scratch = (uint8_t*)calloc(1, 0x10000); if (!scratch) return 0; }
     return v2_read_chunk(cid, dest, max, scratch);
@@ -7094,15 +7094,15 @@ static void v2_flash_timers_12d2c(uint8_t* s) {
         v2gs(s).shake_y(0);
     }
 }
-extern "C" void v2_fntest_call_sub_12d2c(uint8_t* test_shadow) { v2_flash_timers_12d2c(test_shadow); }
-extern "C" uint16_t v2_fntest_call_sub_112ae(uint8_t* test_shadow, uint16_t di) {
+void v2_fntest_call_sub_12d2c(uint8_t* test_shadow) { v2_flash_timers_12d2c(test_shadow); }
+uint16_t v2_fntest_call_sub_112ae(uint8_t* test_shadow, uint16_t di) {
     return v2_load_viking_cfg_112ae(test_shadow, di);
 }
 
 // Units 70/71: sub_1167a / sub_116ae segment-loader loops. Unit images point
 // ds:0x2E73 at the FT dest zone — snapshot the sprite-shadow channel state so
 // a selftest run can't disturb live resolve state.
-extern "C" uint16_t v2_fntest_call_sub_1167a(uint8_t* test_shadow, uint16_t di) {
+uint16_t v2_fntest_call_sub_1167a(uint8_t* test_shadow, uint16_t di) {
     uint32_t save_base = v2_sprite_shadow_base;
     bool save_act = v2_sprite_shadow_active;
     uint16_t r = v2_load_sprites_1167a(test_shadow, di);
@@ -7110,21 +7110,21 @@ extern "C" uint16_t v2_fntest_call_sub_1167a(uint8_t* test_shadow, uint16_t di) 
     v2_sprite_shadow_active = save_act;
     return r;
 }
-extern "C" uint16_t v2_fntest_call_sub_116ae(uint8_t* test_shadow, uint16_t di) {
+uint16_t v2_fntest_call_sub_116ae(uint8_t* test_shadow, uint16_t di) {
     return v2_load_anims_116ae(test_shadow, di);
 }
 // Unit 72: sub_11b0b DS effects (render is a no-op in the selftest process —
 // v2_vm_in_frame=false gates v2_draw_hud_portrait; pixels are covered by A2).
-extern "C" void v2_fntest_call_sub_11b0b(uint8_t* test_shadow) {
+void v2_fntest_call_sub_11b0b(uint8_t* test_shadow) {
     v2_portrait_sync_11b0b(test_shadow);
 }
 // Unit 73: sub_10813 (+loc_107A2 tail) — viking blink, pure DS effects.
-extern "C" void v2_fntest_call_sub_10813(uint8_t* test_shadow) {
+void v2_fntest_call_sub_10813(uint8_t* test_shadow) {
     v2_viking_blink_10813(test_shadow);
 }
 // Sprite-shadow window for unit 70's dest-content compare (loop writes from
 // offset 0; also lets the runner 0xCC-baseline / porch-corrupt the window).
-extern "C" uint8_t* v2_fntest_sprite_shadow_win(uint32_t off) {
+uint8_t* v2_fntest_sprite_shadow_win(uint32_t off) {
     return (off < V2_SPRITE_SHADOW_SIZE) ? v2_sprite_shadow + off : nullptr;
 }
 
@@ -8675,7 +8675,7 @@ static void v2_vm_pass_14207(uint8_t* shadow) {
         }
     }
 }
-extern "C" void v2_fntest_call_sub_14207(uint8_t* test_shadow) {
+void v2_fntest_call_sub_14207(uint8_t* test_shadow) {
     // Same VM environment as v2_fntest_call_vm_exec: selftest bypasses game
     // init (optable), the accumulator lives in the case image, VM FATALs are
     // soft, and segment resolution is linear for oracle parity.
@@ -9191,7 +9191,7 @@ static uint16_t v2_lvx_demo_cid(uint16_t level) {
 }
 
 // UX stage 0: LVX flags of a slot (0 = canonical slot / no trailer).
-extern "C" uint16_t v2_lvx_flags(uint16_t level) {
+uint16_t v2_lvx_flags(uint16_t level) {
     const V2LvxEntry* lx = v2_lvx_find(level);
     return lx ? lx->flags : 0;
 }
@@ -9200,7 +9200,7 @@ extern "C" uint16_t v2_lvx_flags(uint16_t level) {
 // running level id) an LVX full-screen scene? Read from the shadow DS, the
 // same source every v2 mirror renders from; 0 on canonical slots and before
 // the VM has a shadow at all, so canonical behavior never changes.
-extern "C" int v2_scene_fullscreen(void) {
+int v2_scene_fullscreen(void) {
     uint8_t* s = v2_tls_ds ? (uint8_t*)v2_tls_ds : v2_vm_get_shadow_ds();   // UX stage 9: presenter snapshot
     if (!s) return 0;
     return (v2_lvx_flags(v2gs(s).level()) & LVX_FULLSCREEN) ? 1 : 0;
@@ -9208,13 +9208,13 @@ extern "C" int v2_scene_fullscreen(void) {
 // UX stage 9: rows of map the presenter shows for the running level — 176
 // (the orig VGA split: HUD band below), 200 on an LVX full-screen scene,
 // 224 on an LVX_TALL224 level (the console finale; no HUD band either).
-extern "C" int v2_view_rows(void) {
+int v2_view_rows(void) {
     if (v2_view_h_cur == 224) return 224;
     return v2_scene_fullscreen() ? 200 : 176;
 }
 
 // Parse the trailer from a loaded exe_static image (V2_ONLY main calls it).
-extern "C" void v2_lvx_load(const uint8_t* img, uint32_t size) {
+void v2_lvx_load(const uint8_t* img, uint32_t size) {
     v2_lvx_count = 0;
     if (size < 6) return;
     // the trailer sits at the very end: scan the last 4+2+36*32 bytes
@@ -9431,7 +9431,7 @@ static void v2_load_level_data(uint8_t* shadow) {
 // fn-test unit sub_11204: dispatcher mirror — 0xCC-baseline every v2 dest
 // buffer the four branches can touch, then run v2_load_level_data.
 uint8_t* v2_vm_get_shadow_gs_tiledata() { return v2_vm_shadow_gs_tiledata; }
-extern "C" void v2_fntest_call_11204(uint8_t* shadow) {
+void v2_fntest_call_11204(uint8_t* shadow) {
     v2_load_level_data(shadow);
 }
 
@@ -9599,7 +9599,7 @@ static int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_fr
             (unsigned)v2_current_level, v2_dbg_pre_vm_iter);
     return 0;
 }
-extern "C" int v2_state_save(const char* path) {
+int v2_state_save(const char* path) {
     std::vector<uint8_t> img;
     v2_state_serialize(img);
     FILE* f = fopen(path, "wb");
@@ -9619,7 +9619,7 @@ static bool v2_file_read_all(const char* path, std::vector<uint8_t>& out) {
     fclose(f);
     return ok;
 }
-extern "C" int v2_state_load(const char* path) {
+int v2_state_load(const char* path) {
     std::vector<uint8_t> img;
     if (!v2_file_read_all(path, img)) { fprintf(stderr, "V2-STATE: load: cannot open %s\n", path); return 1; }
     return v2_state_deserialize(img.data(), img.size(), false, path);
@@ -10882,7 +10882,7 @@ static FILE* v2_cc_trace_f() {
     }
     return f;
 }
-extern "C" void v2_cc_orig_hit(int id) {
+void v2_cc_orig_hit(int id) {
     if (id < 0 || id >= CC_COUNT) return;
     v2_cc_orig[id]++;
     int want = v2_cc_trace_id();
@@ -10891,7 +10891,7 @@ extern "C" void v2_cc_orig_hit(int id) {
     else if (want == CC_COUNT && v2_cc_trace_f())
         fprintf(v2_cc_trace_f(), "O%d %u f%d\n", id, v2_cc_orig[id], v2_dbg_pre_vm_iter);
 }
-extern "C" void v2_cc_v2_hit(int id) {
+void v2_cc_v2_hit(int id) {
     if (id < 0 || id >= CC_COUNT) return;
     v2_cc_v2[id]++;
     int want = v2_cc_trace_id();
@@ -13841,21 +13841,21 @@ static void v2_vm_y_snap_tile_15972(V2VM& vm, int16_t ax, uint16_t di) {
 // The V2VM built here points BOTH ds and shadow at the test scratch buffer:
 // sub_15972 touches only DS fields (all < shadow size), no es/cs access.
 // ============================================================================
-extern "C" void v2_fntest_call_sub_15972(uint8_t* test_shadow, uint16_t ax, uint16_t di) {
+void v2_fntest_call_sub_15972(uint8_t* test_shadow, uint16_t ax, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
     vm.obj = di;
     v2_vm_y_snap_tile_15972(vm, (int16_t)ax, di);
 }
-extern "C" int v2_fntest_ds_skip(uint32_t addr) {
+int v2_fntest_ds_skip(uint32_t addr) {
     return v2_ds_hash_skip(addr) ? 1 : 0;
 }
 // sub_161a1 bbox check: returns carry (1 = collision). Defined below
 // (v2_vm_bbox_check_161a1 follows sub_15972 in this file); declared here so all
 // fn-test wrappers stay in one block.
 static bool v2_vm_bbox_check_161a1(V2VM& vm, uint16_t di, uint16_t si);
-extern "C" int v2_fntest_call_sub_161a1(uint8_t* test_shadow, uint16_t di, uint16_t si) {
+int v2_fntest_call_sub_161a1(uint8_t* test_shadow, uint16_t di, uint16_t si) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
@@ -13865,14 +13865,14 @@ extern "C" int v2_fntest_call_sub_161a1(uint8_t* test_shadow, uint16_t di, uint1
 // sub_15DA8 / sub_15d6b: Y/X snap after object collision (defined below).
 static void v2_vm_y_snap_obj_15DA8(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t di);
 static void v2_vm_x_snap_obj_15d6b(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t di);
-extern "C" void v2_fntest_call_sub_15da8(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
+void v2_fntest_call_sub_15da8(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
     vm.obj = di;
     v2_vm_y_snap_obj_15DA8(vm, (int16_t)ax, si, di);
 }
-extern "C" void v2_fntest_call_sub_15d6b(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
+void v2_fntest_call_sub_15d6b(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
@@ -13880,63 +13880,63 @@ extern "C" void v2_fntest_call_sub_15d6b(uint8_t* test_shadow, uint16_t ax, uint
     v2_vm_x_snap_obj_15d6b(vm, (int16_t)ax, si, di);
 }
 // sub_13d68 family: extracted raw-shadow helpers (defined before v2_spawn_object_13809).
-extern "C" int v2_fntest_call_sub_13d68(uint8_t* test_shadow, uint16_t si) {
+int v2_fntest_call_sub_13d68(uint8_t* test_shadow, uint16_t si) {
     return v2_slot_alloc_13d68(test_shadow, si) ? 1 : 0;
 }
-extern "C" void v2_fntest_call_sub_13c0c(uint8_t* test_shadow) {
+void v2_fntest_call_sub_13c0c(uint8_t* test_shadow) {
     v2_despawn_bounds_13c0c(test_shadow);
 }
 // Camera/scroll cluster (functions defined near v2_camera_follow_1064b above).
-extern "C" void v2_fntest_call_sub_1064b(uint8_t* test_shadow) {
+void v2_fntest_call_sub_1064b(uint8_t* test_shadow) {
     v2_camera_follow_1064b(test_shadow);
 }
-extern "C" void v2_fntest_call_sub_10704(uint8_t* test_shadow) {
+void v2_fntest_call_sub_10704(uint8_t* test_shadow) {
     v2_scroll_step1_10704(test_shadow);
 }
-extern "C" void v2_fntest_call_sub_10753(uint8_t* test_shadow) {
+void v2_fntest_call_sub_10753(uint8_t* test_shadow) {
     v2_scroll_step2_10753(test_shadow);
 }
-extern "C" void v2_fntest_call_sub_17496(uint8_t* test_shadow, uint16_t si_speed) {
+void v2_fntest_call_sub_17496(uint8_t* test_shadow, uint16_t si_speed) {
     v2_scroll_left_17496(test_shadow, (int16_t)si_speed);
 }
-extern "C" void v2_fntest_call_sub_1746c(uint8_t* test_shadow, uint16_t si_speed) {
+void v2_fntest_call_sub_1746c(uint8_t* test_shadow, uint16_t si_speed) {
     v2_scroll_right_1746c(test_shadow, (int16_t)si_speed);
 }
-extern "C" void v2_fntest_call_sub_101be(uint8_t* test_shadow) {
+void v2_fntest_call_sub_101be(uint8_t* test_shadow) {
     v2_pal_ui_cycle_101be(test_shadow);
 }
-extern "C" void v2_fntest_call_sub_10255(uint8_t* test_shadow, uint16_t si, uint16_t dx) {
+void v2_fntest_call_sub_10255(uint8_t* test_shadow, uint16_t si, uint16_t dx) {
     v2_pal_rotate_fwd_10255(test_shadow, si, dx);
 }
-extern "C" void v2_fntest_call_sub_1020f(uint8_t* test_shadow, uint16_t si, uint16_t dx) {
+void v2_fntest_call_sub_1020f(uint8_t* test_shadow, uint16_t si, uint16_t dx) {
     v2_pal_rotate_back_1020f(test_shadow, si, dx);
 }
-extern "C" void v2_fntest_call_sub_12fc6(uint8_t* test_shadow) { v2_subsprite_walk_12fc6(test_shadow); }
-extern "C" void v2_fntest_call_sub_12fcb(uint8_t* test_shadow) { v2_subsprite_walk_12fcb(test_shadow); }
-extern "C" void v2_fntest_call_sub_12fd0(uint8_t* test_shadow) { v2_subsprite_walk_12fd0(test_shadow); }
+void v2_fntest_call_sub_12fc6(uint8_t* test_shadow) { v2_subsprite_walk_12fc6(test_shadow); }
+void v2_fntest_call_sub_12fcb(uint8_t* test_shadow) { v2_subsprite_walk_12fcb(test_shadow); }
+void v2_fntest_call_sub_12fd0(uint8_t* test_shadow) { v2_subsprite_walk_12fd0(test_shadow); }
 // K1 units (35-43): parameterless DS clear/init leaves of the sub_11080
 // level-load chain — full-DS contract, no input registers.
-extern "C" void v2_fntest_call_sub_11192(uint8_t* test_shadow) { v2_clear_bit_flags_11192(test_shadow); }
-extern "C" void v2_fntest_call_sub_111a1(uint8_t* test_shadow) { v2_clear_sprite_table_111a1(test_shadow); }
-extern "C" void v2_fntest_call_sub_111df(uint8_t* test_shadow) { v2_clear_viking_state_111df(test_shadow); }
-extern "C" void v2_fntest_call_sub_11784(uint8_t* test_shadow) { v2_active_viking_init_11784(test_shadow); }
-extern "C" void v2_fntest_call_sub_137f1(uint8_t* test_shadow) { v2_clear_obj_slots_137f1(test_shadow); }
-extern "C" void v2_fntest_call_sub_12fb3(uint8_t* test_shadow) { v2_clear_sprite_res_12fb3(test_shadow); }
-extern "C" void v2_fntest_call_sub_12ca3(uint8_t* test_shadow) { v2_game_state_init_12ca3(test_shadow); }
-extern "C" void v2_fntest_call_sub_12ce4(uint8_t* test_shadow) { v2_viking_health_init_12ce4(test_shadow); }
-extern "C" void v2_fntest_call_sub_108b8(uint8_t* test_shadow) { v2_start_level_set_108b8(test_shadow); }
-extern "C" void v2_fntest_call_sub_12816(uint8_t* test_shadow) { v2_glyph_list_clear_12816(test_shadow); }
+void v2_fntest_call_sub_11192(uint8_t* test_shadow) { v2_clear_bit_flags_11192(test_shadow); }
+void v2_fntest_call_sub_111a1(uint8_t* test_shadow) { v2_clear_sprite_table_111a1(test_shadow); }
+void v2_fntest_call_sub_111df(uint8_t* test_shadow) { v2_clear_viking_state_111df(test_shadow); }
+void v2_fntest_call_sub_11784(uint8_t* test_shadow) { v2_active_viking_init_11784(test_shadow); }
+void v2_fntest_call_sub_137f1(uint8_t* test_shadow) { v2_clear_obj_slots_137f1(test_shadow); }
+void v2_fntest_call_sub_12fb3(uint8_t* test_shadow) { v2_clear_sprite_res_12fb3(test_shadow); }
+void v2_fntest_call_sub_12ca3(uint8_t* test_shadow) { v2_game_state_init_12ca3(test_shadow); }
+void v2_fntest_call_sub_12ce4(uint8_t* test_shadow) { v2_viking_health_init_12ce4(test_shadow); }
+void v2_fntest_call_sub_108b8(uint8_t* test_shadow) { v2_start_level_set_108b8(test_shadow); }
+void v2_fntest_call_sub_12816(uint8_t* test_shadow) { v2_glyph_list_clear_12816(test_shadow); }
 // Unit 54 (spawn family): install a synthetic object-template block as the
 // v2 animdata shadow — pairs with the oracle reading the same bytes via
 // es=[2E67] pointed at the shared test segment.
-extern "C" void v2_fntest_call_sub_13ba5(uint8_t* test_shadow) { v2_spawn_table_13ba5(test_shadow); }
-extern "C" void v2_fntest_call_sub_12549(uint8_t* test_shadow, uint16_t ax) { v2_text_align_12549(test_shadow, ax); }
+void v2_fntest_call_sub_13ba5(uint8_t* test_shadow) { v2_spawn_table_13ba5(test_shadow); }
+void v2_fntest_call_sub_12549(uint8_t* test_shadow, uint16_t ax) { v2_text_align_12549(test_shadow, ax); }
 static bool v2_pause_items_11cbb(uint8_t* shadow);
-extern "C" int v2_fntest_call_sub_11cbb(uint8_t* test_shadow) { return v2_pause_items_11cbb(test_shadow) ? 1 : 0; }
+int v2_fntest_call_sub_11cbb(uint8_t* test_shadow) { return v2_pause_items_11cbb(test_shadow) ? 1 : 0; }
 // Unit 63: sub_15911 (Y-move search dispatcher). Return packs the three v2
 // outputs: bit0 = returned carry, bit1 = vm.carry, bits4+ = out_dir+1
 // (0 = untouched).
-extern "C" int v2_fntest_call_sub_15911(uint8_t* test_shadow, uint16_t di, uint16_t si) {
+int v2_fntest_call_sub_15911(uint8_t* test_shadow, uint16_t di, uint16_t si) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
@@ -13947,25 +13947,25 @@ extern "C" int v2_fntest_call_sub_15911(uint8_t* test_shadow, uint16_t di, uint1
     return (r ? 1 : 0) | (vm.carry ? 2 : 0) | (od_code << 4);
 }
 static void v2_game_mode_init_11446(uint8_t* s);
-extern "C" void v2_fntest_call_sub_11446(uint8_t* test_shadow) { v2_game_mode_init_11446(test_shadow); }
-extern "C" void v2_fntest_call_sub_11569(uint8_t* test_shadow, uint16_t di) { v2_spawn_vikings_11569(test_shadow, di); }
+void v2_fntest_call_sub_11446(uint8_t* test_shadow) { v2_game_mode_init_11446(test_shadow); }
+void v2_fntest_call_sub_11569(uint8_t* test_shadow, uint16_t di) { v2_spawn_vikings_11569(test_shadow, di); }
 // Unit 66 (sub_173c7 FS builder): shadow-zone helpers.
 static void v2_scroll_init_173c7(uint8_t* s);
-extern "C" void v2_fntest_call_sub_173c7(uint8_t* test_shadow) { v2_scroll_init_173c7(test_shadow); }
-extern "C" void v2_fntest_set_tilemap(const uint8_t* data, uint32_t len) {
+void v2_fntest_call_sub_173c7(uint8_t* test_shadow) { v2_scroll_init_173c7(test_shadow); }
+void v2_fntest_set_tilemap(const uint8_t* data, uint32_t len) {
     if (len > V2_TILEMAP_SHADOW_SIZE) len = V2_TILEMAP_SHADOW_SIZE;
     memset(v2_vm_shadow_tilemap, 0, V2_TILEMAP_SHADOW_SIZE);
     memcpy(v2_vm_shadow_tilemap, data, len);
 }
-extern "C" uint8_t* v2_fntest_tilemap_ptr(void) { return v2_vm_shadow_tilemap; }
-extern "C" void v2_fntest_set_gs_tiledata(const uint8_t* data, uint32_t len) {
+uint8_t* v2_fntest_tilemap_ptr(void) { return v2_vm_shadow_tilemap; }
+void v2_fntest_set_gs_tiledata(const uint8_t* data, uint32_t len) {
     if (len > V2_GS_TILEDATA_SIZE) len = V2_GS_TILEDATA_SIZE;
     memset(v2_vm_shadow_gs_tiledata, 0, V2_GS_TILEDATA_SIZE);
     memcpy(v2_vm_shadow_gs_tiledata, data, len);
 }
-extern "C" uint8_t* v2_fntest_fs_ptr(void) { return v2_vm_shadow_fs; }
-extern "C" void v2_fntest_clear_fs(uint8_t fill) { memset(v2_vm_shadow_fs, fill, 0x10000); }
-extern "C" void v2_fntest_set_animdata(const uint8_t* data, uint32_t len) {
+uint8_t* v2_fntest_fs_ptr(void) { return v2_vm_shadow_fs; }
+void v2_fntest_clear_fs(uint8_t fill) { memset(v2_vm_shadow_fs, fill, 0x10000); }
+void v2_fntest_set_animdata(const uint8_t* data, uint32_t len) {
     if (len > V2_ANIMDATA_SHADOW_SIZE) len = V2_ANIMDATA_SHADOW_SIZE;
     memset(v2_vm_shadow_animdata, 0, V2_ANIMDATA_SHADOW_SIZE);
     memcpy(v2_vm_shadow_animdata, data, len);
@@ -13973,23 +13973,23 @@ extern "C" void v2_fntest_set_animdata(const uint8_t* data, uint32_t len) {
 }
 // K3a units (54-59): viewport bounds, save-header+fade, DAC fade compare,
 // bbox CF twins, tab-blink.
-extern "C" void v2_fntest_call_sub_13a0e(uint8_t* test_shadow) { v2_spawn_visible_13a0e(test_shadow); }
-extern "C" void v2_fntest_call_sub_1450b(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di) {
+void v2_fntest_call_sub_13a0e(uint8_t* test_shadow) { v2_spawn_visible_13a0e(test_shadow); }
+void v2_fntest_call_sub_1450b(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di) {
     v2_save_game_1450b(test_shadow, (uint8_t)al, si, di);
 }
-extern "C" void v2_fntest_call_sub_10e99(uint8_t* test_shadow) { v2_pal_correct_10e99(test_shadow); }
+void v2_fntest_call_sub_10e99(uint8_t* test_shadow) { v2_pal_correct_10e99(test_shadow); }
 static void v2_selector_blink_11c52(uint8_t* s);   // defined below (tab-blink)
-extern "C" void v2_fntest_call_sub_11c52(uint8_t* test_shadow) { v2_selector_blink_11c52(test_shadow); }
+void v2_fntest_call_sub_11c52(uint8_t* test_shadow) { v2_selector_blink_11c52(test_shadow); }
 static bool v2_y_overlap_start_15d3c(V2VM& vm, uint16_t si, uint16_t di);
 static bool v2_y_overlap_end_15d42(V2VM& vm, uint16_t si, uint16_t di);
-extern "C" int v2_fntest_call_sub_15d3c(uint8_t* test_shadow, uint16_t si, uint16_t di) {
+int v2_fntest_call_sub_15d3c(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
     vm.obj = di;
     return v2_y_overlap_start_15d3c(vm, si, di) ? 1 : 0;
 }
-extern "C" int v2_fntest_call_sub_15d42(uint8_t* test_shadow, uint16_t si, uint16_t di) {
+int v2_fntest_call_sub_15d42(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
@@ -14003,21 +14003,21 @@ static bool v2_x_bbox_vel_15cef(V2VM& vm, uint16_t si, uint16_t di, bool use_x1)
 // loc_15dfd). DS: 0x34=filter, 0x36=probe X, 0x3A slot cursor, on hit
 // 0x3B2=[si+17DD] full word + 0x3B4=slot. CF.
 bool v2_vm_obj_scan_x_15dfd(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uint16_t x_search);
-extern "C" int v2_fntest_call_sub_15cef(uint8_t* test_shadow, uint16_t si, uint16_t di) {
+int v2_fntest_call_sub_15cef(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
     vm.obj = di;
     return v2_x_bbox_vel_15cef(vm, si, di, /*use_x1=*/false) ? 1 : 0;
 }
-extern "C" int v2_fntest_call_sub_15cf5(uint8_t* test_shadow, uint16_t si, uint16_t di) {
+int v2_fntest_call_sub_15cf5(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
     vm.obj = di;
     return v2_x_bbox_vel_15cef(vm, si, di, /*use_x1=*/true) ? 1 : 0;
 }
-extern "C" int v2_fntest_call_sub_15de5(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
+int v2_fntest_call_sub_15de5(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
@@ -14026,7 +14026,7 @@ extern "C" int v2_fntest_call_sub_15de5(uint8_t* test_shadow, uint16_t filter, u
     uint16_t x = (uint16_t)(*(uint16_t*)(test_shadow + (uint16_t)(di + OBJ_BBOX_X0)) - 1);
     return v2_vm_obj_scan_x_15dfd(vm, filter, di, x) ? 1 : 0;
 }
-extern "C" int v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
+int v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
@@ -14038,7 +14038,7 @@ extern "C" int v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, u
 // Units 79-80: sub_15fb1 / sub_15fbe — Y-axis object search (shared core
 // loc_15fc9; X overlap gates are the JS class — bit 15 of the wrapped diff).
 static bool v2_vm_obj_search(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uint16_t y_check);
-extern "C" int v2_fntest_call_sub_15fb1(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
+int v2_fntest_call_sub_15fb1(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
@@ -14047,7 +14047,7 @@ extern "C" int v2_fntest_call_sub_15fb1(uint8_t* test_shadow, uint16_t filter, u
     uint16_t y = (uint16_t)(*(uint16_t*)(test_shadow + (uint16_t)(di + OBJ_BBOX_Y0)) - 1);
     return v2_vm_obj_search(vm, filter, di, y) ? 1 : 0;
 }
-extern "C" int v2_fntest_call_sub_15fbe(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
+int v2_fntest_call_sub_15fbe(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
@@ -14058,7 +14058,7 @@ extern "C" int v2_fntest_call_sub_15fbe(uint8_t* test_shadow, uint16_t filter, u
 }
 // Unit 81: sub_1603e — flip-aware single-point object search (own prologue).
 static bool v2_vm_obj_probe_1603e(V2VM& vm, uint16_t filter_si, uint16_t obj_di);
-extern "C" int v2_fntest_call_sub_1603e(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
+int v2_fntest_call_sub_1603e(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
@@ -14068,7 +14068,7 @@ extern "C" int v2_fntest_call_sub_1603e(uint8_t* test_shadow, uint16_t filter, u
 // Units 90-91: sub_158f5 (X-dir tile-check dispatcher) / sub_1592d (X snap).
 static bool v2_vm_xdir_tile_check_158f5(V2VM& vm, uint16_t filter_si, uint16_t di, int16_t& out_dir);
 static void v2_vm_xsnap_1592d(V2VM& vm, uint16_t di, uint16_t ax);
-extern "C" int32_t v2_fntest_call_sub_158f5(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
+int32_t v2_fntest_call_sub_158f5(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow;
     vm.es = test_shadow;
@@ -14084,7 +14084,7 @@ extern "C" int32_t v2_fntest_call_sub_158f5(uint8_t* test_shadow, uint16_t filte
     v2_vm_acc_base = saved_acc;
     return ((int32_t)(uint16_t)dir << 1) | (cf ? 1 : 0);
 }
-extern "C" void v2_fntest_call_sub_1592d(uint8_t* test_shadow, uint16_t ax, uint16_t di) {
+void v2_fntest_call_sub_1592d(uint8_t* test_shadow, uint16_t ax, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow;
     vm.obj = di;
@@ -14093,12 +14093,12 @@ extern "C" void v2_fntest_call_sub_1592d(uint8_t* test_shadow, uint16_t ax, uint
 // Units 92-93: sub_15505 (resource deduct) / sub_15517 (velocity clear).
 void v2_vm_res_deduct_15505(V2VM& vm, uint16_t si, uint16_t di);
 static void v2_clear_velocities_15517(uint8_t* ds);
-extern "C" void v2_fntest_call_sub_15505(uint8_t* test_shadow, uint16_t si, uint16_t di) {
+void v2_fntest_call_sub_15505(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow;
     v2_vm_res_deduct_15505(vm, si, di);
 }
-extern "C" void v2_fntest_call_sub_15517(uint8_t* test_shadow) {
+void v2_fntest_call_sub_15517(uint8_t* test_shadow) {
     v2_clear_velocities_15517(test_shadow);
 }
 // Units 94-95: sub_1555c / sub_15569 — per-object collision-VM passes.
@@ -14152,29 +14152,29 @@ static int16_t v2_slope_diff_16390(uint8_t* shadow, uint16_t tile_ax, uint16_t x
     return (int16_t)((*(uint16_t*)(shadow + (uint16_t)(di + OBJ_BBOX_Y1)) & 0xF) - sv);
 }
 // Unit 104: sub_16390 wrapper.
-extern "C" int16_t v2_fntest_call_sub_16390(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
+int16_t v2_fntest_call_sub_16390(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
     return v2_slope_diff_16390(test_shadow, ax, si, di);
 }
 // Units 121-122: sub_13d30 (spawn gate) / sub_13d52 (free-slot probe).
 static bool v2_spawn_gate_13d30(uint8_t* s, uint16_t di_spawn);
 static int32_t v2_spawn_slot_13d52(uint8_t* s);
-extern "C" int v2_fntest_call_sub_13d30(uint8_t* test_shadow, uint16_t di) {
+int v2_fntest_call_sub_13d30(uint8_t* test_shadow, uint16_t di) {
     return v2_spawn_gate_13d30(test_shadow, di) ? 1 : 0;
 }
-extern "C" int32_t v2_fntest_call_sub_13d52(uint8_t* test_shadow) {
+int32_t v2_fntest_call_sub_13d52(uint8_t* test_shadow) {
     return v2_spawn_slot_13d52(test_shadow);
 }
 // Units 123-125: sub_12f82 (sprite res lookup) / sub_13e52 (template init) /
 // sub_13809 (spawn object).
 static bool v2_sprite_res_lookup_12f82(uint8_t* s, uint16_t chunk_id, uint16_t* base_out);
 static bool v2_obj_template_init_13e52(uint8_t* s, uint16_t si, uint16_t bx);
-extern "C" int32_t v2_fntest_call_sub_12f82(uint8_t* test_shadow, uint16_t ax) {
+int32_t v2_fntest_call_sub_12f82(uint8_t* test_shadow, uint16_t ax) {
     uint16_t base = 0;
     bool cf = v2_sprite_res_lookup_12f82(test_shadow, ax, &base);
     uint16_t ax_out = cf ? ax : base;   // orig keeps AX = chunk_id on the STC path
     return ((int32_t)ax_out << 1) | (cf ? 1 : 0);
 }
-extern "C" int v2_fntest_call_sub_13e52(uint8_t* test_shadow, uint16_t si, uint16_t bx) {
+int v2_fntest_call_sub_13e52(uint8_t* test_shadow, uint16_t si, uint16_t bx) {
     // Same segment channel as the oracle: verify-active resolve maps the
     // ds:2E67 word (FT_VM_TESTSEG) onto the shared m2c zone.
     uint8_t* saved_acc = v2_vm_acc_base;
@@ -14186,7 +14186,7 @@ extern "C" int v2_fntest_call_sub_13e52(uint8_t* test_shadow, uint16_t si, uint1
     v2_vm_acc_base = saved_acc;
     return cf;
 }
-extern "C" int32_t v2_fntest_call_sub_13809(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
+int32_t v2_fntest_call_sub_13809(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
@@ -14199,7 +14199,7 @@ extern "C" int32_t v2_fntest_call_sub_13809(uint8_t* test_shadow, uint16_t ax, u
 // Unit 127: sub_13fc2 — mark tile dirty (FS quad write + tracking arrays).
 // Returns (di_track << 16) | si_track for the #15 register channel.
 void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax);
-extern "C" uint32_t v2_fntest_call_sub_13fc2(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
+uint32_t v2_fntest_call_sub_13fc2(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow;
     v2_vm_tile_dirty_13fc2(vm, si, di, ax);
@@ -14207,12 +14207,12 @@ extern "C" uint32_t v2_fntest_call_sub_13fc2(uint8_t* test_shadow, uint16_t ax, 
 }
 // Unit 134: sub_1712b — VGA page copy (3+1 phases, port quirk i<=cl).
 static void v2_page_copy_row_1712b(uint8_t* s);
-extern "C" void v2_fntest_call_sub_1712b(uint8_t* test_shadow) {
+void v2_fntest_call_sub_1712b(uint8_t* test_shadow) {
     v2_page_copy_row_1712b(test_shadow);
 }
 // Unit 135: sub_171dc — column page copy (930B -> 930D and 930B -> 930F).
 static void v2_page_copy_col_171dc(uint8_t* s);
-extern "C" void v2_fntest_call_sub_171dc(uint8_t* test_shadow) {
+void v2_fntest_call_sub_171dc(uint8_t* test_shadow) {
     v2_page_copy_col_171dc(test_shadow);
 }
 // Units 137-140: scroll bands (column left/right, row top/bottom).
@@ -14220,7 +14220,7 @@ static void v2_vga_scroll_col_left_16e75(uint8_t* s);
 static void v2_vga_scroll_col_right_16f5f(uint8_t* s);
 static void v2_vga_scroll_row_top_17049(uint8_t* s);
 static void v2_vga_scroll_row_bottom_170b9(uint8_t* s);
-extern "C" void v2_fntest_call_sub_17049(uint8_t* test_shadow) {
+void v2_fntest_call_sub_17049(uint8_t* test_shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_tv = v2_tilegfx_shadow_valid;
@@ -14229,7 +14229,7 @@ extern "C" void v2_fntest_call_sub_17049(uint8_t* test_shadow) {
     v2_tilegfx_shadow_valid = saved_tv;
     v2_vm_acc_base = saved_acc;
 }
-extern "C" void v2_fntest_call_sub_170b9(uint8_t* test_shadow) {
+void v2_fntest_call_sub_170b9(uint8_t* test_shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_tv = v2_tilegfx_shadow_valid;
@@ -14238,7 +14238,7 @@ extern "C" void v2_fntest_call_sub_170b9(uint8_t* test_shadow) {
     v2_tilegfx_shadow_valid = saved_tv;
     v2_vm_acc_base = saved_acc;
 }
-extern "C" void v2_fntest_call_sub_16e75(uint8_t* test_shadow) {
+void v2_fntest_call_sub_16e75(uint8_t* test_shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_tv = v2_tilegfx_shadow_valid;
@@ -14247,7 +14247,7 @@ extern "C" void v2_fntest_call_sub_16e75(uint8_t* test_shadow) {
     v2_tilegfx_shadow_valid = saved_tv;
     v2_vm_acc_base = saved_acc;
 }
-extern "C" void v2_fntest_call_sub_16f5f(uint8_t* test_shadow) {
+void v2_fntest_call_sub_16f5f(uint8_t* test_shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_tv = v2_tilegfx_shadow_valid;
@@ -14258,7 +14258,7 @@ extern "C" void v2_fntest_call_sub_16f5f(uint8_t* test_shadow) {
 }
 // Unit 136: sub_16ded — full-viewport band render (25 rows x 43 tiles x 3 pages).
 static void v2_vga_band_16ded(uint8_t* s);
-extern "C" void v2_fntest_call_sub_16ded(uint8_t* test_shadow) {
+void v2_fntest_call_sub_16ded(uint8_t* test_shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_tv = v2_tilegfx_shadow_valid;
@@ -14270,7 +14270,7 @@ extern "C" void v2_fntest_call_sub_16ded(uint8_t* test_shadow) {
 // Units 132-133: sub_16dc1 (tile row ×43) / sub_16dd9 (tile column ×25).
 static void v2_tile_row_16dc1(uint8_t* s, uint16_t bx_fs, uint16_t unused);
 static void v2_tile_col_16dd9(uint8_t* s, uint16_t bx_fs);
-extern "C" void v2_fntest_call_sub_16dc1(uint8_t* test_shadow, uint16_t bx) {
+void v2_fntest_call_sub_16dc1(uint8_t* test_shadow, uint16_t bx) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_tv = v2_tilegfx_shadow_valid;
@@ -14279,7 +14279,7 @@ extern "C" void v2_fntest_call_sub_16dc1(uint8_t* test_shadow, uint16_t bx) {
     v2_tilegfx_shadow_valid = saved_tv;
     v2_vm_acc_base = saved_acc;
 }
-extern "C" void v2_fntest_call_sub_16dd9(uint8_t* test_shadow, uint16_t bx) {
+void v2_fntest_call_sub_16dd9(uint8_t* test_shadow, uint16_t bx) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_tv = v2_tilegfx_shadow_valid;
@@ -14290,7 +14290,7 @@ extern "C" void v2_fntest_call_sub_16dd9(uint8_t* test_shadow, uint16_t bx) {
 }
 // Unit 131: sub_1689e — VGA tile blit (shadow-VGA channel vs oracle drawBuffer).
 static void v2_vga_tile_1689E(uint8_t* s, uint16_t tile_word, uint16_t di_vga);
-extern "C" void v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint16_t di) {
+void v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
@@ -14299,7 +14299,7 @@ extern "C" void v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint
     v2_replay_verify_active = saved_rv;
     v2_vm_acc_base = saved_acc;
 }
-extern "C" uint8_t* v2_fntest_vga_ptr(void) {
+uint8_t* v2_fntest_vga_ptr(void) {
     return v2_vga;
 }
 // Units 128-130: sub_139ef (viewport bounds leaf) / sub_13a14 / sub_13a34
@@ -14307,13 +14307,13 @@ extern "C" uint8_t* v2_fntest_vga_ptr(void) {
 static void v2_viewport_bounds_139ef(uint8_t* s);
 static void v2_scroll_spawn_up_13a14(uint8_t* s);
 static void v2_scroll_spawn_down_13a34(uint8_t* s);
-extern "C" void v2_fntest_call_sub_139ef(uint8_t* test_shadow) {
+void v2_fntest_call_sub_139ef(uint8_t* test_shadow) {
     v2_viewport_bounds_139ef(test_shadow);
 }
-extern "C" void v2_fntest_call_sub_13a14(uint8_t* test_shadow) {
+void v2_fntest_call_sub_13a14(uint8_t* test_shadow) {
     v2_scroll_spawn_up_13a14(test_shadow);
 }
-extern "C" void v2_fntest_call_sub_13a34(uint8_t* test_shadow) {
+void v2_fntest_call_sub_13a34(uint8_t* test_shadow) {
     v2_scroll_spawn_down_13a34(test_shadow);
 }
 // Units 142-145: sub_141f7/sub_141fb/sub_141ff/sub_14203 — VM PC bumps
@@ -14321,7 +14321,7 @@ extern "C" void v2_fntest_call_sub_13a34(uint8_t* test_shadow) {
 // op handlers; the unit checks the constant against the oracle's BX delta.
 // Unit 146: sub_165aa — page-role rotate + loc_1664f change hook.
 static void v2_page_rotate_165aa(uint8_t* shadow);
-extern "C" void v2_fntest_call_sub_165aa(uint8_t* test_shadow) {
+void v2_fntest_call_sub_165aa(uint8_t* test_shadow) {
     v2_page_rotate_165aa(test_shadow);
 }
 // Units 147-150: sub_166e8 / sub_16710 (sprite dirty marks), sub_16661
@@ -14330,13 +14330,13 @@ static void v2_mark_dirty_left_166e8(uint8_t* s);
 static void v2_mark_dirty_right_16710(uint8_t* s);
 static void v2_scroll_tracker_16661(uint8_t* shadow);
 static void v2_scroll_spawn_tracker_1673c(uint8_t* s);
-extern "C" void v2_fntest_call_sub_166e8(uint8_t* test_shadow) {
+void v2_fntest_call_sub_166e8(uint8_t* test_shadow) {
     v2_mark_dirty_left_166e8(test_shadow);
 }
-extern "C" void v2_fntest_call_sub_16710(uint8_t* test_shadow) {
+void v2_fntest_call_sub_16710(uint8_t* test_shadow) {
     v2_mark_dirty_right_16710(test_shadow);
 }
-extern "C" void v2_fntest_call_sub_16661(uint8_t* test_shadow) {
+void v2_fntest_call_sub_16661(uint8_t* test_shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
@@ -14349,7 +14349,7 @@ extern "C" void v2_fntest_call_sub_16661(uint8_t* test_shadow) {
 // (anim velocity tail).
 static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx);
 void v2_vm_anim_tail_135cf(V2VM& vm);
-extern "C" uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, uint16_t obj) {
+uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, uint16_t obj) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -14368,7 +14368,7 @@ extern "C" uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, 
     v2_vm_acc_base = saved_acc;
     return anim_bx;
 }
-extern "C" void v2_fntest_call_sub_135cf(uint8_t* test_shadow, uint16_t di) {
+void v2_fntest_call_sub_135cf(uint8_t* test_shadow, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow;
     vm.obj = di;
@@ -14376,7 +14376,7 @@ extern "C" void v2_fntest_call_sub_135cf(uint8_t* test_shadow, uint16_t di) {
 }
 // Unit 151: sub_1406d — animation queue quadrant redraw.
 static void v2_anim_queue_1406d(uint8_t* shadow);
-extern "C" void v2_fntest_call_sub_1406d(uint8_t* test_shadow) {
+void v2_fntest_call_sub_1406d(uint8_t* test_shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
@@ -14385,7 +14385,7 @@ extern "C" void v2_fntest_call_sub_1406d(uint8_t* test_shadow) {
     v2_replay_verify_active = saved_rv;
     v2_vm_acc_base = saved_acc;
 }
-extern "C" void v2_fntest_call_sub_1673c(uint8_t* test_shadow) {
+void v2_fntest_call_sub_1673c(uint8_t* test_shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
@@ -14397,7 +14397,7 @@ extern "C" void v2_fntest_call_sub_1673c(uint8_t* test_shadow) {
 // Unit 141: sub_13ae0 (visible spawn entry) — direct unit for the former
 // transitive (13d68/13dd6/13e15 already have direct units 4-6).
 static bool v2_spawn_visible_entry_13ae0(uint8_t* s, uint16_t si_idx, uint16_t di_off);
-extern "C" int v2_fntest_call_sub_13ae0(uint8_t* test_shadow, uint16_t si, uint16_t di) {
+int v2_fntest_call_sub_13ae0(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
@@ -14409,7 +14409,7 @@ extern "C" int v2_fntest_call_sub_13ae0(uint8_t* test_shadow, uint16_t si, uint1
 }
 // Unit 126: sub_13bbd — spawn one permanent spawn-table entry.
 static bool v2_spawn_permanent_entry_13bbd(uint8_t* s, uint16_t si, uint16_t di);
-extern "C" int v2_fntest_call_sub_13bbd(uint8_t* test_shadow, uint16_t si, uint16_t di) {
+int v2_fntest_call_sub_13bbd(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
@@ -14422,7 +14422,7 @@ extern "C" int v2_fntest_call_sub_13bbd(uint8_t* test_shadow, uint16_t si, uint1
 
 // Unit 120: sub_13c93 — despawn (subs clear, unlink, 372 shrink, respawn tail).
 static void v2_despawn_13c93(V2VM& vm, uint16_t di);
-extern "C" void v2_fntest_call_sub_13c93(uint8_t* test_shadow, uint16_t di) {
+void v2_fntest_call_sub_13c93(uint8_t* test_shadow, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow; vm.obj = di;
     v2_despawn_13c93(vm, di);
@@ -14430,35 +14430,35 @@ extern "C" void v2_fntest_call_sub_13c93(uint8_t* test_shadow, uint16_t di) {
 
 // Unit 119: sub_12fe5 — per-object sub-sprite catch-up (delta-fn via bx).
 static void v2_subsprite_catchup_12fe5(uint8_t* s, uint16_t di, int type);
-extern "C" void v2_fntest_call_sub_12fe5(uint8_t* test_shadow, uint16_t di, uint16_t bx_type) {
+void v2_fntest_call_sub_12fe5(uint8_t* test_shadow, uint16_t di, uint16_t bx_type) {
     v2_subsprite_catchup_12fe5(test_shadow, di, (int)(bx_type / 2));
 }
 
 // Unit 118: sub_13916 — collision resolve sweep.
 static void v2_collision_resolve_13916(uint8_t* shadow);
-extern "C" void v2_fntest_call_sub_13916(uint8_t* test_shadow) {
+void v2_fntest_call_sub_13916(uint8_t* test_shadow) {
     v2_collision_resolve_13916(test_shadow);
 }
 
 // Units 116-117: sub_1386b (velocity apply sweep) / sub_1625d (ground snap).
 static void v2_apply_velocity_1386b(uint8_t* shadow);
 static void v2_ground_snap_1625d(uint8_t* shadow);
-extern "C" void v2_fntest_call_sub_1386b(uint8_t* test_shadow) {
+void v2_fntest_call_sub_1386b(uint8_t* test_shadow) {
     v2_apply_velocity_1386b(test_shadow);
 }
-extern "C" void v2_fntest_call_sub_1625d(uint8_t* test_shadow) {
+void v2_fntest_call_sub_1625d(uint8_t* test_shadow) {
     v2_ground_snap_1625d(test_shadow);
 }
 
 // Units 114-115: sub_136a0 / sub_13757 — h/v-flip bodies.
 void v2_vm_hflip_body_136a0(V2VM& vm, uint16_t si);
 void v2_vm_vflip_body_13757(V2VM& vm, uint16_t si);
-extern "C" void v2_fntest_call_sub_136a0(uint8_t* test_shadow, uint16_t si) {
+void v2_fntest_call_sub_136a0(uint8_t* test_shadow, uint16_t si) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow; vm.obj = si;
     v2_vm_hflip_body_136a0(vm, si);
 }
-extern "C" void v2_fntest_call_sub_13757(uint8_t* test_shadow, uint16_t si) {
+void v2_fntest_call_sub_13757(uint8_t* test_shadow, uint16_t si) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow; vm.obj = si;
     v2_vm_vflip_body_13757(vm, si);
@@ -14466,7 +14466,7 @@ extern "C" void v2_fntest_call_sub_13757(uint8_t* test_shadow, uint16_t si) {
 
 // Unit 113: sub_15788 — X-direction full collision op (triage skeleton).
 static bool v2_vm_collision_check_15788(V2VM& vm);
-extern "C" int32_t v2_fntest_call_sub_15788(uint8_t* test_shadow, uint16_t pc) {
+int32_t v2_fntest_call_sub_15788(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -14491,7 +14491,7 @@ extern "C" int32_t v2_fntest_call_sub_15788(uint8_t* test_shadow, uint16_t pc) {
 // Units 110-112: sub_15473 / sub_15470 (getter dispatch) / sub_154bf (setter).
 static uint16_t v2_vm_dispatch_30C98(V2VM& vm, uint8_t mode, uint16_t site_ret_ip, bool* out_interrupt);
 static void v2_vm_setter_154bf(V2VM& vm, uint16_t ax_val, uint8_t mode);
-extern "C" int32_t v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint16_t ax_mode, int shr3) {
+int32_t v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint16_t ax_mode, int shr3) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -14512,7 +14512,7 @@ extern "C" int32_t v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint
     v2_vm_acc_base = saved_acc;
     return out;
 }
-extern "C" int32_t v2_fntest_call_setter(uint8_t* test_shadow, uint16_t pc, uint16_t value, uint16_t ax_mode) {
+int32_t v2_fntest_call_setter(uint8_t* test_shadow, uint16_t pc, uint16_t value, uint16_t ax_mode) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -14558,13 +14558,13 @@ static int32_t v2_fntest_bittest_common(uint8_t* test_shadow, uint16_t pc, int w
     v2_vm_acc_base = saved_acc;
     return out;
 }
-extern "C" int32_t v2_fntest_call_bittest(uint8_t* test_shadow, uint16_t pc, int which) {
+int32_t v2_fntest_call_bittest(uint8_t* test_shadow, uint16_t pc, int which) {
     return v2_fntest_bittest_common(test_shadow, pc, which);
 }
 
 // Unit 105: sub_163ac — platform/step probe (three-level tile checks).
 bool v2_vm_platform_check_163ac(V2VM& vm);
-extern "C" int v2_fntest_call_sub_163ac(uint8_t* test_shadow) {
+int v2_fntest_call_sub_163ac(uint8_t* test_shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
@@ -14578,17 +14578,17 @@ extern "C" int v2_fntest_call_sub_163ac(uint8_t* test_shadow) {
     return cf ? 1 : 0;
 }
 // Units 102-103: sub_16235 (partner stash) / sub_16243 (partner fetch).
-extern "C" void v2_fntest_call_sub_16235(uint8_t* test_shadow, uint16_t si, uint16_t di) {
+void v2_fntest_call_sub_16235(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     uint16_t addr = (uint16_t)((uint16_t)(di << 4) + v2gs(test_shadow).coll_bit_idx() + 0x1B25);
     *(uint16_t*)(test_shadow + addr) = si;
 }
-extern "C" uint16_t v2_fntest_call_sub_16243(uint8_t* test_shadow, uint16_t di) {
+uint16_t v2_fntest_call_sub_16243(uint8_t* test_shadow, uint16_t di) {
     uint16_t addr = (uint16_t)((uint16_t)(di << 4) + v2gs(test_shadow).coll_bit_idx() + 0x1B25);
     return *(uint16_t*)(test_shadow + addr);
 }
 static bool v2_vm_collision_check_1584e(V2VM& vm);
 static bool v2_vm_collision_check_157eb(V2VM& vm);
-extern "C" int v2_fntest_call_sub_1584e(uint8_t* test_shadow, uint16_t pc) {
+int v2_fntest_call_sub_1584e(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -14609,7 +14609,7 @@ extern "C" int v2_fntest_call_sub_1584e(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_acc_base = saved_acc;
     return out;
 }
-extern "C" int v2_fntest_call_sub_157eb(uint8_t* test_shadow, uint16_t pc) {
+int v2_fntest_call_sub_157eb(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -14630,14 +14630,14 @@ extern "C" int v2_fntest_call_sub_157eb(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_acc_base = saved_acc;
     return out;
 }
-extern "C" int v2_fntest_call_sub_155d6(uint8_t* test_shadow, uint16_t pc) {
+int v2_fntest_call_sub_155d6(uint8_t* test_shadow, uint16_t pc) {
     return v2_fntest_coll_check_common(test_shadow, pc, true);
 }
-extern "C" int v2_fntest_call_sub_156c0(uint8_t* test_shadow, uint16_t pc) {
+int v2_fntest_call_sub_156c0(uint8_t* test_shadow, uint16_t pc) {
     return v2_fntest_coll_check_common(test_shadow, pc, false);
 }
 static void v2_clear_coll_run_vm_15546(uint8_t* shadow);
-extern "C" void v2_fntest_call_sub_15530(uint8_t* test_shadow) {
+void v2_fntest_call_sub_15530(uint8_t* test_shadow) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -14650,7 +14650,7 @@ extern "C" void v2_fntest_call_sub_15530(uint8_t* test_shadow) {
     v2_fntest_vm_soft = saved_soft;
     v2_vm_acc_base = saved_acc;
 }
-extern "C" void v2_fntest_call_sub_15546(uint8_t* test_shadow) {
+void v2_fntest_call_sub_15546(uint8_t* test_shadow) {
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -14663,37 +14663,37 @@ extern "C" void v2_fntest_call_sub_15546(uint8_t* test_shadow) {
     v2_fntest_vm_soft = saved_soft;
     v2_vm_acc_base = saved_acc;
 }
-extern "C" void v2_fntest_call_sub_1555c(uint8_t* test_shadow, uint16_t si) {
+void v2_fntest_call_sub_1555c(uint8_t* test_shadow, uint16_t si) {
     v2_fntest_coll_pass_common(test_shadow, si, true);
 }
-extern "C" void v2_fntest_call_sub_15569(uint8_t* test_shadow, uint16_t si) {
+void v2_fntest_call_sub_15569(uint8_t* test_shadow, uint16_t si) {
     v2_fntest_coll_pass_common(test_shadow, si, false);
 }
 // K2b units (48-53): spawn-table parsers, glyph writer, seg001 text config.
-extern "C" uint16_t v2_fntest_call_sub_11383(uint8_t* test_shadow) { return v2_spawn_table_end_11383(test_shadow); }
-extern "C" uint16_t v2_fntest_call_sub_1133a(uint8_t* test_shadow, uint16_t di) { return v2_hud_init_1133a(test_shadow, di); }
-extern "C" uint16_t v2_fntest_call_sub_1241e(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di) {
+uint16_t v2_fntest_call_sub_11383(uint8_t* test_shadow) { return v2_spawn_table_end_11383(test_shadow); }
+uint16_t v2_fntest_call_sub_1133a(uint8_t* test_shadow, uint16_t di) { return v2_hud_init_1133a(test_shadow, di); }
+uint16_t v2_fntest_call_sub_1241e(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di) {
     uint16_t si2 = si;
     v2_glyph_put_1241e(test_shadow, (uint8_t)al, si2, di);
     return si2;
 }
-extern "C" void v2_fntest_call_sub_12515(uint8_t* test_shadow, uint16_t ax) { v2_text_lookup_12515(test_shadow, ax); }
-extern "C" uint16_t v2_fntest_call_sub_12529(uint8_t* test_shadow, uint16_t bx) {
+void v2_fntest_call_sub_12515(uint8_t* test_shadow, uint16_t ax) { v2_text_lookup_12515(test_shadow, ax); }
+uint16_t v2_fntest_call_sub_12529(uint8_t* test_shadow, uint16_t bx) {
     uint16_t bx2 = bx;
     v2_text_dims_12529(test_shadow, bx2);
     return bx2;
 }
 // K2a units (44-47): level-init leaves with data-directed axes.
-extern "C" void v2_fntest_call_sub_11397(uint8_t* test_shadow) { v2_collision_lut_init_11397(test_shadow); }
-extern "C" void v2_fntest_call_sub_113b0(uint8_t* test_shadow) { v2_scroll_limits_113b0(test_shadow); }
-extern "C" void v2_fntest_call_sub_113d8(uint8_t* test_shadow) { v2_viewport_init_113d8(test_shadow); }
-extern "C" void v2_fntest_call_sub_116e3(uint8_t* test_shadow) { v2_level_desc_init_116e3(test_shadow); }
+void v2_fntest_call_sub_11397(uint8_t* test_shadow) { v2_collision_lut_init_11397(test_shadow); }
+void v2_fntest_call_sub_113b0(uint8_t* test_shadow) { v2_scroll_limits_113b0(test_shadow); }
+void v2_fntest_call_sub_113d8(uint8_t* test_shadow) { v2_viewport_init_113d8(test_shadow); }
+void v2_fntest_call_sub_116e3(uint8_t* test_shadow) { v2_level_desc_init_116e3(test_shadow); }
 // Anim frame interpreter units: sub_1303a (cmd loop core) / sub_13031
 // (+ sub_135cf tail). The anim script lives INSIDE the DS image (the
 // oracle enters with es==ds), so vm.es = the case image too.
 void v2_vm_anim_interp_1303a(V2VM& vm);   // defined below
 void v2_vm_anim_tail_135cf(V2VM& vm);   // defined below
-extern "C" void v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int which) {
+void v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int which) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow;
     vm.es = test_shadow;
@@ -14717,7 +14717,7 @@ extern "C" void v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int whic
 // which: 0=141ba word, 1=141b3 low10, 2=141a7 type, 3=14199 type@pixel,
 // 4=141e0 write (ax_in). Units point [2E63] at the game DS segment via
 // v2_fntest_ds_seg_override, so reads/writes hit the scratch image.
-extern "C" void v2_fntest_call_tile(int which, uint8_t* test_shadow,
+void v2_fntest_call_tile(int which, uint8_t* test_shadow,
                                     uint16_t si, uint16_t di, uint16_t ax_in,
                                     uint16_t* out_ax) {
     V2VM vm{};
@@ -14742,7 +14742,7 @@ extern "C" void v2_fntest_call_tile(int which, uint8_t* test_shadow,
 // Wave B1b: channel getters (sub_1547e/15485/1549a/154a3 mirrors). The unit
 // plants the byte stream in the FT_VM_TESTSEG zone of m2c::m; the oracle
 // reads it via v2_fntest_es_override, v2 via vm.es pointed at the same zone.
-extern "C" void v2_fntest_call_ch_getter(int ch, uint8_t* test_shadow,
+void v2_fntest_call_ch_getter(int ch, uint8_t* test_shadow,
                                          uint16_t pc, uint16_t testseg,
                                          uint16_t* out_val, uint16_t* out_pc) {
     V2VM vm{};
@@ -14800,7 +14800,7 @@ void v2_vm_glyph_clamp_12613(V2VM& vm, uint16_t& si_pos, uint16_t& di_pos) {
 // Wave B3b: text-engine channel wrappers. Each builds a minimal V2VM over
 // the scratch DS with vm.es at the FT_VM_TESTSEG zone (same bytes the oracle
 // reads via es_override) and returns the register outcomes for comparison.
-extern "C" void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc,
+void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc,
                                    uint16_t testseg, uint16_t si_in, uint16_t di_in,
                                    uint16_t* out_ax, uint16_t* out_pc,
                                    uint16_t* out_si, uint16_t* out_di) {
@@ -14861,7 +14861,7 @@ static void v2_transition_kick_102ad(uint8_t* s);
 static void v2_item_take_next_121f6(uint8_t* s, uint16_t di_in);
 static void v2_item_pop_121b9(uint8_t* s);
 
-extern "C" void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in,
+void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in,
                                    uint16_t* out_si) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -14892,7 +14892,7 @@ static void v2_hud_reset_1200a(uint8_t* s);
 static void v2_hud_reset_12034(uint8_t* s);
 static void v2_hud_full_reinit_117ad(uint8_t* s);
 
-extern "C" void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax,
+void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax,
                                       uint16_t bx, uint16_t si, uint16_t di) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = shadow;
@@ -14971,16 +14971,16 @@ static bool v2_hud_cat_probe_12250(uint8_t* s, uint16_t di_cat, uint16_t& ax_out
 // no DS writes). v2's loaders address linearly (64K-wrap canon), so the only
 // battle mirror is this formula; the unit diffs it against the oracle's ES-out.
 static bool v2_pw_exit_check_105cb(uint8_t* shadow, uint16_t* out_ax);
-extern "C" int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax) {
+int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax) {
     return v2_pw_exit_check_105cb(shadow, out_ax) ? 1 : 0;
 }
 
 static void v2_load_template(uint8_t* shadow);
-extern "C" void v2_fntest_call_111b1(uint8_t* shadow) {
+void v2_fntest_call_111b1(uint8_t* shadow) {
     v2_load_template(shadow);
 }
 static void v2_render_flag_init_11439(uint8_t* s);
-extern "C" void v2_fntest_call_11439(uint8_t* shadow) {
+void v2_fntest_call_11439(uint8_t* shadow) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = shadow;
     bool saved_tv = v2_tilegfx_shadow_valid;
@@ -14990,22 +14990,22 @@ extern "C" void v2_fntest_call_11439(uint8_t* shadow) {
     v2_vm_acc_base = saved_acc;
 }
 
-extern "C" int v2_fntest_call_pw_gate(const uint8_t* shadow) {
+int v2_fntest_call_pw_gate(const uint8_t* shadow) {
     return v2_pw_gate_1041c(shadow) ? 1 : 0;
 }
 
-extern "C" uint16_t v2_para_advance_10e85(uint16_t es_in, uint16_t di_in) {
+uint16_t v2_para_advance_10e85(uint16_t es_in, uint16_t di_in) {
     return (uint16_t)(es_in + (di_in >> 4) + 1);
 }
 
-extern "C" int v2_fntest_call_12250(uint8_t* shadow, uint16_t di, uint16_t* out_ax) {
+int v2_fntest_call_12250(uint8_t* shadow, uint16_t di, uint16_t* out_ax) {
     uint16_t ax = 0;
     bool cf = v2_hud_cat_probe_12250(shadow, di, ax);
     if (out_ax) *out_ax = ax;
     return cf ? 1 : 0;
 }
 
-extern "C" void v2_fntest_call_12388(uint8_t* shadow, uint16_t si, uint16_t di, uint16_t ax) {
+void v2_fntest_call_12388(uint8_t* shadow, uint16_t si, uint16_t di, uint16_t ax) {
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = shadow;
     v2_text_frame_12388(shadow, si, di, (uint8_t)ax);
@@ -15014,11 +15014,11 @@ extern "C" void v2_fntest_call_12388(uint8_t* shadow, uint16_t si, uint16_t di, 
 
 // Wave B3a: pure helpers. Delta scalers are plain int16 functions; RNG runs
 // over the scratch DS; sub_12345 is the input-pair clear ([3B6]/[3B8]).
-extern "C" int16_t v2_fntest_call_delta(int which, int16_t d) {
+int16_t v2_fntest_call_delta(int which, int16_t d) {
     return which == 0 ? v2_delta_1227e(d)
          : which == 1 ? v2_delta_122c0(d) : v2_delta_122f3(d);
 }
-extern "C" uint16_t v2_fntest_call_rng_12312(uint8_t* test_shadow) {
+uint16_t v2_fntest_call_rng_12312(uint8_t* test_shadow) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow; vm.es = test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
@@ -15030,7 +15030,7 @@ extern "C" uint16_t v2_fntest_call_rng_12312(uint8_t* test_shadow) {
     return v;
 }
 // sub_12345 mirror: clear the input accumulator pair (ds:0x3B6 / ds:0x3B8).
-extern "C" void v2_fntest_call_clear_12345(uint8_t* test_shadow) {
+void v2_fntest_call_clear_12345(uint8_t* test_shadow) {
     v2gs(test_shadow).input_keys(0);
     v2gs(test_shadow).input_edges(0);
 }
@@ -15039,7 +15039,7 @@ extern "C" void v2_fntest_call_clear_12345(uint8_t* test_shadow) {
 // case image; segment parity via v2_replay_verify_active (tile reads resolve
 // [ds:0x2E63] linearly into m2c::m, same as the oracle's raddr).
 // Returns carry (compared against the oracle's CF).
-extern "C" int v2_fntest_call_search(uint8_t* test_shadow, int which,
+int v2_fntest_call_search(uint8_t* test_shadow, int which,
                                      uint16_t filter, uint16_t obj) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow;
@@ -15081,7 +15081,7 @@ static bool v2_vm_xvel_obj_search_15c37(V2VM& vm, uint16_t filter_si, uint16_t d
                             int16_t& out_dir, uint16_t& out_partner);
 static bool v2_vm_tile_coll_down_15afd(V2VM& vm, uint16_t filter_si, uint16_t di,
                                        int16_t& out_tile_ax);
-extern "C" int32_t v2_fntest_call_scan(uint8_t* test_shadow, int which,
+int32_t v2_fntest_call_scan(uint8_t* test_shadow, int which,
                                        uint16_t filter, uint16_t obj) {
     V2VM vm{};
     vm.ds = test_shadow; vm.shadow = test_shadow;
@@ -15113,7 +15113,7 @@ extern "C" int32_t v2_fntest_call_scan(uint8_t* test_shadow, int which,
 // Units 33-36: spawn/despawn slot family — pure DS leaf mirrors, no VM state.
 // which: 0=sub_13c0c (despawn cull), 1=sub_13d68 (slot run alloc, returns CF),
 //        2=sub_13dd6 (slot init), 3=sub_13e15 (slot size/type init).
-extern "C" int32_t v2_fntest_call_snapfam(uint8_t* test_shadow, int which, uint16_t si) {
+int32_t v2_fntest_call_snapfam(uint8_t* test_shadow, int which, uint16_t si) {
     switch (which) {
     case 0: v2_despawn_bounds_13c0c(test_shadow); return -1;
     case 1: return v2_slot_alloc_13d68(test_shadow, si) ? 1 : 0;
@@ -15125,17 +15125,17 @@ extern "C" int32_t v2_fntest_call_snapfam(uint8_t* test_shadow, int which, uint1
 // expose the resulting shadow-DAC state. which: 0=sub_10fe6, 1=sub_10ffc.
 // The caller resets v2_dac_shadow to the same baseline as the oracle's
 // drawPalette before each case (both start equal; only call effects differ).
-extern "C" void v2_fntest_call_pal(uint8_t* test_shadow, int which, uint8_t* dac_out768) {
+void v2_fntest_call_pal(uint8_t* test_shadow, int which, uint8_t* dac_out768) {
     if (which == 0) v2_pal_dac_write_10fe6(test_shadow);
     else            v2_pal_anim_10ffc(test_shadow);
     memcpy(dac_out768, v2_dac_shadow, 768);
 }
-extern "C" void v2_fntest_reset_v2_dac(void) { memset(v2_dac_shadow, 0, 768); }
-extern "C" uint8_t* v2_fntest_dac_shadow_ptr(void) { return v2_dac_shadow; }
+void v2_fntest_reset_v2_dac(void) { memset(v2_dac_shadow, 0, 768); }
+uint8_t* v2_fntest_dac_shadow_ptr(void) { return v2_dac_shadow; }
 // Class-B: per-object VM exec (v2_vm_execute_object, fwd-declared at top).
 // v2_vm_accumulator is a file-scope global carried across opcodes — reset it
 // so each synthetic case starts from the canonical zero accumulator.
-extern "C" void v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si) {
+void v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si) {
     v2_vm_init_table();      // selftest bypasses the game init that fills the optable
     // The accumulator lives at DS:0x8A (macro over v2_vm_acc_base) — point it
     // at the case image for the call so acc is part of the compared DS state,
@@ -15155,10 +15155,10 @@ extern "C" void v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si) {
     v2_replay_verify_active = saved_rv;
     v2_vm_acc_base = saved_acc_base;
 }
-extern "C" void v2_fntest_call_sub_13dd6(uint8_t* test_shadow, uint16_t si) {
+void v2_fntest_call_sub_13dd6(uint8_t* test_shadow, uint16_t si) {
     v2_slot_init_13dd6(test_shadow, si);
 }
-extern "C" void v2_fntest_call_sub_13e15(uint8_t* test_shadow, uint16_t si) {
+void v2_fntest_call_sub_13e15(uint8_t* test_shadow, uint16_t si) {
     v2_slot_size_init_13e15(test_shadow, si);
 }
 
@@ -16415,7 +16415,7 @@ void v2_cmdq_log(const char* world, int cmd, uint16_t wr_before, int step) {
     }
 }
 // orig-side entry (called from the seg000 ADD word_2A66F sites).
-extern "C" void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step) {
+void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step) {
     v2_cmdq_log("orig", cmd, wr_before, step);
 }
 
