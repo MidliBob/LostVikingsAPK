@@ -35,6 +35,7 @@
 #include <cstdlib>
 #include <cstdarg>
 #include "v2_ail_interp.h"
+#include "debug/vars.h"
 #include "v2_gamestate.h"
 
 
@@ -388,7 +389,7 @@ void AilInterp::step() {
     {
         static FILE* _pt = nullptr; static long _ptn = -1;
         if (_ptn < 0) {
-            const char* e = getenv("V2_AIL_PCTRACE");
+            const char* e = dbg::var("V2_AIL_PCTRACE");
             _pt = (e && *e) ? fopen(e, "w") : nullptr;
             _ptn = 0;
         }
@@ -830,8 +831,7 @@ void v2_ail_interp_unlock() { g_ail_mtx.unlock(); }
 int v2_ail_interp_current(void) { return g_ail_cur; }
 
 int v2_ail_interp_enabled() {
-    static int en = -1;
-    if (en < 0) { const char* e = getenv("V2_NATIVE_AIL"); en = (e && e[0] == '1') ? 1 : 0; }
+    static const bool en = dbg::is_one("V2_NATIVE_AIL");
     return en;
 }
 
@@ -847,7 +847,8 @@ void v2_ail_interp_set_io(void (*out_fn)(uint16_t, uint8_t),
 }
 
 uint16_t v2_ail_interp_call(uint16_t fn_off, const uint16_t* args, int argc) {
-    g_ail.trace = getenv("V2_AIL_TRACE") != nullptr;
+    static const bool trace = dbg::is_set("V2_AIL_TRACE");
+    g_ail.trace = trace;
     uint16_t ret = g_ail.call_fn(fn_off, args, argc);
     if (g_ail.fault) {
         fprintf(stderr, "AIL-INTERP: fn @%04X faulted: %s\n", fn_off, g_ail.fault_msg);

@@ -10,6 +10,7 @@
 #include <SDL2/SDL.h>
 #include "debug/probes.h"
 #include "app/lvx.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/objects.h"
@@ -27,7 +28,7 @@ void v2_objtrace(const char* tag, int a, int b, int c, int d) {
     static int _init = 0;
     if (!_init) {
         _init = 1;
-        if (const char* e = getenv("V2_OBJTRACE_DI")) v2_objtrace_di = (int)strtol(e, 0, 0);
+        if (const char* e = dbg::var("V2_OBJTRACE_DI")) v2_objtrace_di = (int)strtol(e, 0, 0);
         fprintf(stderr, "OBJTRACE-DI=%02X\n", v2_objtrace_di);
     }
     V2ObjTrace& e = v2_objtrace_ring[v2_objtrace_n % 256];
@@ -40,7 +41,7 @@ void v2_objtrace(const char* tag, int a, int b, int c, int d) {
 void v2_pixwatch_stage(const char* stage) {
     static long _pw = -2;
     static uint8_t _pw_last = 0;
-    if (_pw == -2) { const char* e = getenv("V2_PIXWATCH"); _pw = e ? strtol(e, 0, 0) : -1; }
+    if (_pw == -2) { const char* e = dbg::var("V2_PIXWATCH"); _pw = e ? strtol(e, 0, 0) : -1; }
     if (_pw < 0) return;
     uint8_t cur = v2_render_buf[_pw];
     if (cur != _pw_last) {
@@ -53,7 +54,7 @@ void v2_trace_object_env_init() {
     static bool done = false;
     if (done) return;
     done = true;
-    const char* e = getenv("V2_TRACE_OBJECT");
+    const char* e = dbg::var("V2_TRACE_OBJECT");
     if (e) v2_trace_object = (uint16_t)strtoul(e, nullptr, 16);
 }
 
@@ -251,8 +252,7 @@ void v2_hw_wp_drain() {
             static uint64_t seen_ip[64]; static long seen_n[64]; static int seen_cnt = 0;
             int _si = -1;
             for (int _k = 0; _k < seen_cnt; _k++) if (seen_ip[_k] == store_ip) { _si = _k; break; }
-            static int _vb = -1;
-            if (_vb < 0) _vb = getenv("V2_WP_VERBOSE") ? 1 : 0;
+            static const bool _vb = dbg::is_set("V2_WP_VERBOSE");
             if (_vb) {
                 // v2_dbg_pre_vm_iter: engine/loop.h
                 fprintf(stderr, "HW-WP-S[f%d]: %s = 0x%02X  store=0x%lX tid=%u\n",
@@ -285,7 +285,7 @@ void v2_hw_wp_drain() {
 // stage-4 writer hunt: V2_WP_SHADOW_EARLY=<hex> arms BEFORE main() — catches
 // init-time writers that run before the first frame_begin arm point.
 __attribute__((constructor)) static void v2_hw_wp_early_arm() {
-    const char* e = getenv("V2_WP_SHADOW_EARLY");
+    const char* e = dbg::var("V2_WP_SHADOW_EARLY");
     if (e && *e) {
         unsigned off = (unsigned)strtoul(e, nullptr, 16) & 0xFFFF;
         static char lbl[40];
@@ -293,7 +293,7 @@ __attribute__((constructor)) static void v2_hw_wp_early_arm() {
         v2_hw_wp_arm(v2_vm_shadow_ds + off, lbl);
     }
     // member-side hunt: watch a carrier byte instead of the image byte.
-    const char* em = getenv("V2_WP_MEMBER_RT0354");
+    const char* em = dbg::var("V2_WP_MEMBER_RT0354");
     if (em && *em)
         v2_hw_wp_arm((uint8_t*)&g_gs_evac.rt_0354[2], "member:rt_0354[2]");
 }
@@ -317,7 +317,7 @@ void v2_chunk_trace_note(char kind, uint16_t chunk_id,
                                 const uint8_t* dest, uint32_t size,
                                 void* ra) {
     static FILE* _ct = nullptr; static int _cts = -1;
-    if (_cts < 0) { const char* e = getenv("V2_CHUNK_TRACE");
+    if (_cts < 0) { const char* e = dbg::var("V2_CHUNK_TRACE");
         _cts = (e && *e) ? 1 : 0; if (_cts) _ct = fopen(e, "a"); }
     if (!_cts || !_ct) return;
     const char* cls = "ext"; long off = -1;
@@ -420,7 +420,7 @@ void v2_flipring_dump(void) {
         fprintf(stderr, "V2-FLIPRING: %d entries -> /tmp/v2_flipring_last.txt\n",
                 v2_flipring_n);
     }
-    if (getenv("V2_FLIPRING")) {
+    if (dbg::is_set("V2_FLIPRING")) {
         for (int i = 0; i < v2_flipring_n; i++) {
             const V2FlipRingE& e = v2_flipring[i];
             fprintf(stderr, "RING[%d] %s f=%u a39c=%04X lv=%04X ra=%p\n", i,
@@ -445,8 +445,7 @@ void v2_flipring_dump(void) {
 // is set. The sweep ends with a V2-SWEEP done line; an entry that spawned nothing gets its
 // own line.
 void v2_content_sweep_tick(uint8_t* s) {
-    static int sweep = -1;
-    if (sweep < 0) { const char* e = getenv("V2_SPAWN_SWEEP"); sweep = (e && *e) ? atoi(e) : 0; }
+    static const int sweep = dbg::num_if_value("V2_SPAWN_SWEEP", 0);
     if (sweep <= 0) return;
     enum { SWEEP_SETTLE = 60, SWEEP_RETRY = 300 };
     static uint32_t gen = 0;
@@ -520,8 +519,7 @@ void v2_content_sweep_tick(uint8_t* s) {
 // repro shows one world enqueuing a 0x24-byte batch on the split frame while
 // the other enqueues nothing; this locates the writing op/site exactly.
 void v2_cmdq_log(const char* world, int cmd, uint16_t wr_before, int step) {
-    static int _cq = -1;
-    if (_cq < 0) _cq = getenv("V2_CMDQ_LOG") ? 1 : 0;
+    static const bool _cq = dbg::is_set("V2_CMDQ_LOG");
     if (_cq) {
         // v2_dbg_pre_vm_iter: engine/loop.h
         fprintf(stderr, "CMDQ-%s[f%d]: cmd=%d wr=%04X+=%d\n",
@@ -540,10 +538,8 @@ void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step) {
 // length oracle for the anim disassembler. Called from BOTH executors.
 void v2_animdump_note(uint8_t* shadow, uint16_t bx_before,
                              uint8_t cmd, uint16_t bx_after) {
-    static int _ad = -1;
-    static const char* _af = nullptr;
-    if (_ad < 0) { _af = getenv("V2_ANIM_DUMP"); _ad = _af ? 1 : 0; }
-    if (!_ad) return;
+    static const char* const _af = dbg::var("V2_ANIM_DUMP");
+    if (!_af) return;
     static std::set<uint64_t> _aseen;
     static int _adirty = 0;
     uint16_t tmpl = v2gs(shadow).template_chunk();
@@ -570,10 +566,8 @@ void v2_animdump_note(uint8_t* shadow, uint16_t bx_before,
 // walker is validated against this live stream. Called from BOTH
 // executors (interpreter loop and the gencode G_PRE macro).
 void v2_pcdump_note(uint8_t* shadow, uint16_t pc_before, uint8_t opcode) {
-    static int _pd = -1;
-    static const char* _pf = nullptr;
-    if (_pd < 0) { _pf = getenv("V2_PC_DUMP"); _pd = _pf ? 1 : 0; }
-    if (!_pd) return;
+    static const char* const _pf = dbg::var("V2_PC_DUMP");
+    if (!_pf) return;
     static std::set<uint64_t> _seen;
     static int _dirty = 0;
     uint16_t tmpl = v2gs(shadow).template_chunk();

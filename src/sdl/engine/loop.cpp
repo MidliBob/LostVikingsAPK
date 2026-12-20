@@ -14,6 +14,7 @@
 #include "app/parallax.h"
 #include "app/ui_service.h"
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/camera.h"
 #include "engine/ds_hash.h"
 #include "engine/fntest.h"
@@ -276,7 +277,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     {
         static int want = -2;
         if (want == -2) {
-            const char* e = getenv("V2_START_LEVEL");
+            const char* e = dbg::var("V2_START_LEVEL");
             want = (e && *e) ? atoi(e) : -1;
         }
         // v2_dbg_pre_vm_iter: engine/loop.h
@@ -286,7 +287,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
             // records it as word_2AA8B (prev) — the scene scripts dispatch
             // on prev (the S_8C00 world ladder), this hook lets a jump test
             // any transition edge.
-            { const char* pe = getenv("V2_START_PREV");
+            { const char* pe = dbg::var("V2_START_PREV");
               if (pe && *pe) {
                   v2gs(shadow).level((uint16_t)atoi(pe));
                   fprintf(stderr, "V2: START_PREV hook -> level=%s\n", pe);
@@ -302,8 +303,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
         // debug: V2_TEST_GAMEOVER=<frame> raises the all-dead flag ([334] bit 1,
         // sub_12e16's game-over signal) at that pre-VM frame — drives the real
         // game-over path (password shore 0x25 under the world template) headless
-        static int go = -2;
-        if (go == -2) { const char* e = getenv("V2_TEST_GAMEOVER"); go = (e && *e) ? atoi(e) : -1; }
+        static const int go = dbg::num_if_value("V2_TEST_GAMEOVER", -1);
         if (go > 0 && v2_dbg_pre_vm_iter == go) {
             v2gs(shadow).frame_flags(v2gs(shadow).frame_flags() | 2);
             fprintf(stderr, "V2: TEST_GAMEOVER hook -> [334] |= 2 (f%d)\n", v2_dbg_pre_vm_iter);
@@ -2212,7 +2212,7 @@ void v2_frame_delay_note_render1(void) {
     else g_fd.work1_ema = g_fd.work1_ema > 0.0 ? g_fd.work1_ema * 0.8 + work1 * 0.2 : work1;
     v2_stats.frame_delay_ms_x100.store((int)(g_fd.slept * 100.0 + 0.5), std::memory_order_relaxed);
     // debug: V2_FRAME_DELAY_TRACE=1 — one line per frame: the sleep, the work to the flip, its average, the miss
-    static int tr = -1; if (tr < 0) tr = getenv("V2_FRAME_DELAY_TRACE") ? 1 : 0;
+    static const bool tr = dbg::is_set("V2_FRAME_DELAY_TRACE");
     if (tr) fprintf(stderr, "V2-FDELAY f%d slept=%.2f work1=%.2f ema=%.2f period=%.2f latch=%.2f%s\n", v2_dbg_pre_vm_iter, g_fd.slept, work1, g_fd.work1_ema,
                     v2_vsync_game_period_ms(), v2_presenter_latch_margin_ms(), late ? " LATE" : "");
 }
@@ -2229,8 +2229,7 @@ static void v2_game_thread_func() {
     uint32_t fps_window_start_ms = SDL_GetTicks();
     int fps_frames_in_window = 0; uint32_t fps_work_total_us = 0; int fps_slow_frames = 0;
     // V2_NOVSYNC=1 (diagnostics): no real-time pacing, a replay runs at CPU speed
-    static int novsync = -1;
-    if (novsync < 0) { const char* e = getenv("V2_NOVSYNC"); novsync = (e && *e == '1') ? 1 : 0; }
+    static const bool novsync = dbg::is_one("V2_NOVSYNC");
     while (!need_quit) {
         v2_frame_delay_sleep(novsync != 0);   // FRAME DELAY: the frame's start close to render1's vsync
         const uint32_t frame_start_ms = SDL_GetTicks();
@@ -2339,8 +2338,7 @@ void v2_signal_phase(V2Phase phase, uint16_t ds_val) {
     // #88 forensics (V2_PHASE_LOG=1): exact signal order with the frame
     // counter — resolves which world-phase interleaving produced a split.
     {
-        static int _pl = -1;
-        if (_pl < 0) _pl = getenv("V2_PHASE_LOG") ? 1 : 0;
+        static const bool _pl = dbg::is_set("V2_PHASE_LOG");
         if (_pl) {
             // v2_dbg_pre_vm_iter: engine/loop.h
             fprintf(stderr, "PHASE[f%d]: %d\n", v2_dbg_pre_vm_iter, (int)phase);
@@ -2359,8 +2357,8 @@ void v2_signal_phase(V2Phase phase, uint16_t ds_val) {
     // If render_callback_calls or word3287c_dec stops growing → render thread blocked.
     // If signal_phase_calls > phase_complete by a lot → v2 thread blocked.
     // If sub10130_spins grows but exits doesn't → word_3287c not being DEC'd → render thread issue.
-    static int fe_count = 0, diag_en = -1;
-    if (diag_en < 0) diag_en = getenv("V2_BLOCK_DIAG") ? 1 : 0;
+    static int fe_count = 0;
+    static const bool diag_en = dbg::is_set("V2_BLOCK_DIAG");
     if (diag_en && phase == V2_PHASE_FRAME_END && ++fe_count % 60 == 0) {
         fprintf(stderr,
           "V2-BLOCK-DIAG[%d frame_ends]: render_callback=%lld word3287c_dec=%lld "

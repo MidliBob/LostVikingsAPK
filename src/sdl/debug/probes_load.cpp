@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "v2_ds_layout.h"
@@ -14,7 +15,7 @@
 
 // sub_10cd8: a raw picture chunk is read and is about to be shown.
 void v2_probe_chunk_blit(uint8_t* shadow, uint16_t ax, uint16_t di, uint16_t plane_size, uint16_t chunk_seg) {
-    { static int tr = -1; if (tr < 0) tr = getenv("V2_FLIP_DUMP") ? 1 : 0;   // debug: every raw picture chunk the game shows
+    { static const bool tr = dbg::is_set("V2_FLIP_DUMP");   // debug: every raw picture chunk the game shows
       if (tr) fprintf(stderr, "V2-CHUNKBLIT: chunk %04X di %04X plane_size %u level %d seg %04X\n", ax, di, plane_size, (int)v2gs(shadow).level(), chunk_seg); }
 }
 
@@ -32,7 +33,7 @@ void v2_probe_sprite_bank(uint16_t chunk_id, uint16_t bx, uint32_t dest_sz) {
     // Stage 5.1 tail: bank layout record for the sprite-usage trace.
     {
         static FILE* _st2 = nullptr; static int _st2s = -1;
-        if (_st2s < 0) { const char* e = getenv("V2_SPRITE_TRACE");
+        if (_st2s < 0) { const char* e = dbg::var("V2_SPRITE_TRACE");
             _st2s = (e && *e) ? 1 : 0; if (_st2s) _st2 = fopen(e, "a"); }
         if (_st2s && _st2) {
             fprintf(_st2, "T %04X %04X %u\n", chunk_id, (uint16_t)(bx + 1), dest_sz);

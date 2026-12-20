@@ -10,6 +10,7 @@
 #include <SDL2/SDL.h>
 #include "verify/vm_trace.h"
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/sound.h"
@@ -407,8 +408,7 @@ void v2_vm_trace_compare() {
     // #88 forensics (V2_TRACE_LEN_LOG=1): per-frame trace lengths — a silent
     // compare with len 0/0 looks identical to a clean compare otherwise.
     {
-        static int _tl = -1;
-        if (_tl < 0) _tl = getenv("V2_TRACE_LEN_LOG") ? 1 : 0;
+        static const bool _tl = dbg::is_set("V2_TRACE_LEN_LOG");
         if (_tl && (orig_trace_len || v2_trace_len))
             fprintf(stderr, "TRACE-LEN[f%d cmp#%d]: orig=%d v2=%d\n",
                     v2_dbg_pre_vm_iter, frame, orig_trace_len, v2_trace_len);

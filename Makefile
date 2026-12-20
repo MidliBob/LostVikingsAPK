@@ -273,6 +273,7 @@ ENGINE_SRCS := \
   src/sdl/debug/probes_video.cpp \
   src/sdl/debug/probes_vik.cpp \
   src/sdl/debug/probes_vm.cpp \
+  src/sdl/debug/vars.cpp \
   src/sdl/debug/watch.cpp
 ENGINE_OBJS := $(patsubst %.cpp, $(OBJDIR)/%.o, $(ENGINE_SRCS))
 
@@ -538,7 +539,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check declarations-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check debug-vars-check declarations-check compdb
 
 all: $(EXE_NAME)
 
@@ -581,6 +582,11 @@ obj-trace-check:
 # file's function or variable for itself (a text scan: no compiler, no game data).
 declarations-check:
 	python3 tests/declarations_check.py
+
+# The environment variables the sources read and the table `--debug-vars` prints (src/sdl/debug/vars.cpp)
+# agree: every read goes through debug/vars.h and has its row, with the builds that read it (a text scan).
+debug-vars-check:
+	python3 tests/debug_vars_check.py
 
 # compile_commands.json for clangd / clang-tidy: the compile lines of this
 # configuration as make itself would run them (the same variables as the build:

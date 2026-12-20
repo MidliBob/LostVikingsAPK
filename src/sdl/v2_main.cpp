@@ -35,6 +35,7 @@
 #include "engine/memory.h"
 #include "engine/startup.h"
 #include "v2_render_funcs.h"
+#include "debug/vars.h"
 #ifdef _WIN32
 // The console's output code page (main): SetConsoleOutputCP, and GetConsoleMode/GetStdHandle for the test
 // whether the log reaches a console at all. WIN32_LEAN_AND_MEAN leaves out the halves of <windows.h> nothing
@@ -86,11 +87,8 @@ static bool v2_content_dir_ok(const std::string& dir) {
 }
 
 static void v2_find_content() {
-    const char* a = getenv("V2_ASSETS_DIR");
-    const char* e = getenv("V2_EXE_STATIC");
-    const char* c = getenv("V2_CONTENT");
-    if ((a && *a) || (e && *e)) return;
-    if (c && *c == '0') return;
+    if (dbg::has_value("V2_ASSETS_DIR") || dbg::has_value("V2_EXE_STATIC")) return;
+    if (dbg::is_zero("V2_CONTENT")) return;
     std::vector<std::string> cands;
     cands.push_back("content");
     char* base = SDL_GetBasePath();
@@ -108,7 +106,7 @@ static void v2_load_static_data() {
     // V2_EXE_STATIC: alternate image path (task #108 — the dialog texts
     // live in seg001 of this image; the editor plays patched copies);
     // else the content pack's image, else exe_static.bin of the working directory.
-    const char* p = getenv("V2_EXE_STATIC");
+    const char* p = dbg::var("V2_EXE_STATIC");
     const std::string path = (p && *p) ? std::string(p)
                            : !g_content_dir.empty() ? g_content_dir + "/exe_static.bin"
                            : std::string("exe_static.bin");
@@ -176,6 +174,8 @@ int main(int argc, char* argv[]) {
             SetConsoleOutputCP(CP_UTF8); // output code page to UTF-8
     }
 #endif
+    // --debug-vars: the environment variables this build reads (debug/vars.cpp) — and nothing else is done
+    if (dbg::list_if_asked(argc, argv)) return 0;
     // stdout line-buffered in every build: a run log that captures stdout and stderr
     // together otherwise gets a stdout buffer chunk written in the middle of a line
     // ("sub_171dc: si=... dx=d4" + a stderr line + the rest), and a debug line falls
@@ -296,13 +296,13 @@ int main(int argc, char* argv[]) {
     // first frame (the game thread starts below, after the fill, so the fill is
     // single-threaded). With V2_SAVE_STATE also set, save back
     // immediately — the file pair is a byte-roundtrip channel for tests.
-    { const char* lp = getenv("V2_LOAD_STATE");
+    { const char* lp = dbg::var("V2_LOAD_STATE");
       if (lp) {
           if (v2_state_load(lp)) { fprintf(stderr, "V2: teleport load FAILED\n"); return 1; }
           // Stage 4 II.c: the load rewrote the image wholesale — refresh
           // the evacuated members before the first frame runs.
           v2_gs_evac_refresh(v2_vm_get_shadow_ds());
-          const char* sp = getenv("V2_SAVE_STATE");
+          const char* sp = dbg::var("V2_SAVE_STATE");
           if (sp) v2_state_save(sp);
       } }
 

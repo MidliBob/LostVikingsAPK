@@ -61,6 +61,7 @@
 #include "engine/sound.h"
 #include "headless/headless_dump.h"
 #include "v2_render_funcs.h"
+#include "debug/vars.h"
 
 // Forward declaration (defined below, with the sink): the test build's bridge publishes the sink's build parameters.
 void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg, uint16_t bank_seg, uint16_t ds_val);
@@ -79,7 +80,7 @@ static int v2_ailnat_mode(void) {
     // (58/58 byte-identical streams). V2_AIL_NATIVE=0 is the emergency
     // fallback to the interpreted driver.
     static int m = -1;
-    if (m < 0) { const char* e = getenv("V2_AIL_NATIVE"); m = (e && atoi(e) == 0) ? 0 : 1; }
+    if (m < 0) { const char* e = dbg::var("V2_AIL_NATIVE"); m = (e && atoi(e) == 0) ? 0 : 1; }
     return m;
 #else
     return 0;
@@ -430,7 +431,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
 #ifndef V2_ONLY
     // stage 6.1 w3: native-port self-test (unit sweeps vs the interpreter) — the test build's
     // (v2_ail_native_selftest.inc; tests/ailnat_selftest.sh runs it on the canon binary).
-    if (getenv("V2_AILNAT_SELFTEST")) {
+    if (dbg::is_set("V2_AILNAT_SELFTEST")) {
         v2_ail_interp_lock();
         v2_ail_interp_use(0);
         int ok = v2_ailnat_selftest();
@@ -571,7 +572,7 @@ void v2_ail_music_fade(uint8_t* s) {
 // byte for byte. The MT-32 world mirrors the call through its ring, so the
 // SC-55 and MT-32 outputs follow. Never in test mode (the call parity of #85).
 // ---------------------------------------------------------------------------
-static int vol_trace_on() { static int on = -1; if (on < 0) { const char* e = getenv("V2_VOL_TRACE"); on = (e && e[0] == '1') ? 1 : 0; } return on; }
+static int vol_trace_on() { static const bool on = dbg::is_one("V2_VOL_TRACE"); return on; }
 void v2_ail_seq_set_volume(uint8_t* s, uint16_t handle, uint16_t pct) {
     if (!g_booted || handle == 0xFFFF) return;
     uint16_t a[4] = { rdw(s, DS_98E6_DRV), handle, pct, 0 };
@@ -895,10 +896,10 @@ void v2_ail_tick() {
     {
         static long _tt = -2; static long _cnt = 0;
         if (_tt == -2) {
-            const char* e = getenv("V2_AIL_TRACE_TICK");
+            const char* e = dbg::var("V2_AIL_TRACE_TICK");
             _tt = (e && *e) ? strtol(e, 0, 0) : -1;
             if (_tt >= 0) {
-                const char* f = getenv("V2_AIL_TRACE_TICKF");
+                const char* f = dbg::var("V2_AIL_TRACE_TICKF");
                 v2_ail_pctrace_full_f = fopen(f && *f ? f : "/tmp/ail_tick.trace", "w");
             }
         }

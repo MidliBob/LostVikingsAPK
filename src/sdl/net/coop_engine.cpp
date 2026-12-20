@@ -5,6 +5,7 @@
 #include <atomic>
 #include <vector>
 #include "net/coop_engine.h"
+#include "debug/vars.h"
 #include "engine/camera.h"
 #include "engine/level.h"
 #include "engine/loop.h"
@@ -98,8 +99,7 @@ uint16_t v2_coop_view(uint16_t off, uint16_t real, const uint8_t* s) {
         v = (uint16_t)(real | (o & 0xCFC0));
     }
     // V2_COOP_TRACE=1: the first reads served per player and word
-    static int s_trace = -1;
-    if (s_trace < 0) s_trace = getenv("V2_COOP_TRACE") ? 1 : 0;
+    static const bool s_trace = dbg::is_set("V2_COOP_TRACE");
     if (s_trace && v != real) {
         static int seen[V2_COOP_MAX + 1][4] = {};
         int w = (off == DS_INPUT_KEYS) ? 0 : (off == DS_INPUT_EDGES) ? 1 : (off == DS_ACTIVE_VIKING) ? 2 : 3;
@@ -302,8 +302,7 @@ void v2_coop_read_inputs(uint8_t* s) {
         p.prev = ax;
         if (!play || p.active >= 6) { p.keys = 0; p.edges = 0; }
     }
-    static int s_trace = -1;
-    if (s_trace < 0) s_trace = getenv("V2_COOP_TRACE") ? 1 : 0;
+    static const bool s_trace = dbg::is_set("V2_COOP_TRACE");
     if (s_trace) {
         static V2CoopPlayer last[V2_COOP_MAX]; static uint16_t last_a1 = 0xFFFE; static int lines = 0;
         uint16_t a1 = coop_ds_u16(s, DS_ACTIVE_VIKING);

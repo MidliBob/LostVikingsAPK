@@ -5,6 +5,7 @@
 #include <map>
 #include "engine/sound.h"
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -115,7 +116,7 @@ static void v2_music_play_176bd_v2(uint8_t* s, uint16_t bx_seg) {
             // MUSIC VOL (2026-09-11): the sequence volume of the track just started;
             // nothing at 100 %, so the default keeps the original's call stream
             { const int p = v2_options.music_volume.load();
-              { static int tr = -1; if (tr < 0) { const char* e = getenv("V2_VOL_TRACE"); tr = (e && e[0] == '1') ? 1 : 0; }
+              { static const bool tr = dbg::is_one("V2_VOL_TRACE");
                 if (tr) fprintf(stderr, "V2-VOL: music start handle %04X, MUSIC VOL %d%%\n", h, p); }
               if (h != 0xFFFF && p != 100) v2_ail_seq_set_volume(s, h, (uint16_t)(p < 0 ? 0 : p > 100 ? 100 : p)); }
 #endif
@@ -207,7 +208,7 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
                 break; }
             }
         }
-        { static int _tr = -1; if (_tr < 0) { const char* e = getenv("V2_SNESSND_TRACE"); _tr = (e && e[0] == '1') ? 1 : 0; }
+        { static const bool _tr = dbg::is_one("V2_SNESSND_TRACE");
           if (_tr) fprintf(stderr, "V2-SNESSND-HOOK: f%d seq=%04X -> id=%d (hint %d, vol hint %d)\n",
                            v2_dbg_pre_vm_iter, ax_seq, id, v2_snes_sys_id_hint, v2_snes_sfx_vol_hint); }
         if (id >= 0 && id < 0x100) {

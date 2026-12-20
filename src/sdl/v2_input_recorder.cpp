@@ -25,6 +25,7 @@
 #include "render.h"
 #include "presenter.h"
 #include "engine/loop.h"
+#include "debug/vars.h"
 
 // (#59) What this file takes from the other modules comes from the headers above, at file scope:
 // an extern declaration INSIDE the anonymous namespace binds to (anonymous namespace)::name — the
@@ -329,7 +330,8 @@ bool dequeue_due_replay(SDL_Event* out, int* player, uint16_t* bits) {
 void apply_bits_event(uint16_t bits, bool down, int player, const char* via) {
     bits = v2_input_bits_mask(bits);
     if (!bits) return;
-    if (getenv("V2_DRAIN_LOG"))
+    static const bool drain_log = dbg::is_set("V2_DRAIN_LOG");
+    if (drain_log)
         fprintf(stderr, "DRAIN-%s[f%d]: %s bits=%04X player=%d\n", via, v2_dbg_pre_vm_iter, down ? "KD" : "KU", bits, player + 1);
     if (player > 0) {
         if (g_v2_coop_players > 1) v2_coop_key(player, bits, down, false);
@@ -361,7 +363,8 @@ void apply_replay_event(const SDL_Event& e, const char* via, int player) {
         if (g_v2_coop_players > 1 && key_val) v2_coop_key(player, key_val, e.type == SDL_KEYDOWN, e.key.repeat != 0);
         return;
     }
-    if (getenv("V2_DRAIN_LOG")) {
+    static const bool drain_log = dbg::is_set("V2_DRAIN_LOG");
+    if (drain_log) {
         const char* site = v2_replay_drain_in_loop ? v2_replay_drain_site : nullptr;
         fprintf(stderr, "DRAIN-%s%s%s%s[f%d]: %s sym=%d key=%04X spec=%04X ik=%04X\n",
                 via, site ? "(" : "", site ? site : "", site ? ")" : "",

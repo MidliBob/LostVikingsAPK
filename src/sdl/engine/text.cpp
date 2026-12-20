@@ -6,6 +6,7 @@
 #include "engine/text.h"
 #include "app/locale.h"
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/fntest.h"
 #include "engine/input.h"
 #include "engine/loop.h"
@@ -441,7 +442,7 @@ void v2_cmd_loop_1086f(uint8_t* s) {
             // the per-frame counter does not advance here).
             {
                 static int _sw = -1;
-                if (_sw < 0) { const char* e = getenv("V2_SNAP_WAIT"); _sw = (e && *e) ? 1 : 0; }
+                if (_sw < 0) _sw = dbg::has_value("V2_SNAP_WAIT") ? 1 : 0;
                 if (_sw == 1) { v2_do_render(); v2_dbg_dump_frame_ppm("/tmp/ladder_wait.ppm"); _sw = 2; }
             }
             // Mirror orig loc_10169 inner loop (eips 0x169..0x18F): loops calling

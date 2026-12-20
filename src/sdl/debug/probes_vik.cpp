@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "v2_ds_layout.h"
@@ -14,8 +15,7 @@
 // sub_11446: the game mode byte is read.
 void v2_probe_vik_mode_init(uint8_t* s, uint16_t mode) {
     { // V2_VIK_DBG forensics (scene trio)
-        static int vd = -1;
-        if (vd < 0) { const char* e = getenv("V2_VIK_DBG"); vd = (e && *e=='1') ? 1 : 0; }
+        static const bool vd = dbg::is_one("V2_VIK_DBG");
         if (vd) {
             // v2_dbg_pre_vm_iter: engine/loop.h
             fprintf(stderr, "VIKDBG f%d MODE-INIT level=%d mode=%02X spawn=(%d,%d) code=%04X anim=%04X pool0=%04X\n",
@@ -29,8 +29,7 @@ void v2_probe_vik_mode_init(uint8_t* s, uint16_t mode) {
 // sub_13809 (the spawn of an object): V2_VIK_DBG=1: scene-spawn forensics (viking trio disappearing after the
 // vortex, user report) — log every spawn call with its args and outcome. One flag for the five outcomes.
 static bool vik_spawn_dbg(void) {
-    static int vik_dbg = -1;
-    if (vik_dbg < 0) { const char* e = getenv("V2_VIK_DBG"); vik_dbg = (e && *e=='1') ? 1 : 0; }
+    static const bool vik_dbg = dbg::is_one("V2_VIK_DBG");
     return vik_dbg != 0;
 }
 // the gate of sub_13d30 denied the spawn, or the object table is full
@@ -58,8 +57,7 @@ void v2_probe_vik_slots(uint8_t* shadow) {
     // V2_VIK_DBG=2: the same line EVERY frame (UX stage 1: the walk-in
     // choreography is tuned on the per-tick trajectories of the trio).
     {
-        static int vd = -1;
-        if (vd < 0) { const char* e = getenv("V2_VIK_DBG"); vd = e ? atoi(e) : 0; }
+        static const int vd = dbg::num_if_set("V2_VIK_DBG", 0);
         // v2_dbg_pre_vm_iter: engine/loop.h
         if (vd && (vd >= 2 || (v2_dbg_pre_vm_iter % 16) == 0)) {
             fprintf(stderr, "VIKDBG f%d SLOTS lvl=%d 25BA=%02X 3C2=%04X vp=(%d,%d) |",

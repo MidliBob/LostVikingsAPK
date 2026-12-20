@@ -81,6 +81,7 @@
 #include "app/locale.h"     // the CJK text items: a flip's snapshot carries the list
 #include "app/lvx.h"
 #include "app/parallax.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/objects.h"
@@ -223,7 +224,7 @@ void v2_smooth_capture(void) {
     // viewport and the active viking's object / first sub-sprite positions, so the
     // motion WITHIN a game frame (the sub-frames) can be read
     { static FILE* ff = nullptr; static int init = 0; static int nflip = 0;
-      if (!init) { init = 1; const char* dd = getenv("V2_SMOOTH_DUMP");
+      if (!init) { init = 1; const char* dd = dbg::var("V2_SMOOTH_DUMP");
           if (dd && *dd) { char path[512]; snprintf(path, sizeof path, "%s/flip_log.txt", dd); ff = fopen(path, "w"); } }
       if (ff) { const uint16_t vk = (uint16_t)rd16(s, DS_ACTIVE_VIKING); const uint16_t sub = (uint16_t)rd16(s, vk + OBJ_SUB_SLOT);
           fprintf(ff, "FLIP #%d f%d t=%.1fms vp %d,%d | vik %02X obj %d,%d | sub %02X %d,%d\n", nflip++, v2_dbg_pre_vm_iter,
@@ -808,7 +809,7 @@ static bool compose_snapshot(const Snap& C, const Snap* P, double t, bool interp
         g_cam_valid = false;
         g_hist_gen = C.gen; g_hist_gen_valid = true;
     }
-    if (g_mtrace.load() < 0) g_mtrace = getenv("V2_MOTION_TRACE") ? 1 : 0;   // debug: the active viking's first sub-sprite per composition
+    if (g_mtrace.load() < 0) g_mtrace = dbg::is_set("V2_MOTION_TRACE") ? 1 : 0;   // debug: the active viking's first sub-sprite per composition
     const int mtrace = g_mtrace.load();
     const uint16_t trace_slot = mtrace ? (uint16_t)rd16(C.ds, (uint16_t)(rd16(C.ds, DS_ACTIVE_VIKING) + OBJ_SUB_SLOT)) : 0xFFFF;
     // the records of the flip's list, then (the layers only) the strip sprites past the engine's
@@ -908,7 +909,7 @@ static bool compose_snapshot(const Snap& C, const Snap* P, double t, bool interp
     // prev/cur/lerp
     if (interp) {
         static FILE* lf = nullptr; static int init = 0;
-        if (!init) { init = 1; const char* dd = getenv("V2_SMOOTH_DUMP");
+        if (!init) { init = 1; const char* dd = dbg::var("V2_SMOOTH_DUMP");
             if (dd && *dd) { char path[512]; snprintf(path, sizeof path, "%s/smooth_log.txt", dd); lf = fopen(path, "w"); } }
         if (lf) {
             const double freq = (double)SDL_GetPerformanceFrequency();
@@ -991,7 +992,7 @@ static bool compose_snapshot(const Snap& C, const Snap* P, double t, bool interp
             cam_moving = fabs(T[0] - pcam[0]) > 0.25 / (double)k || fabs(T[1] - pcam[1]) > 0.25 / (double)k;
             // debug: V2_CAMERA_TRACE=1 — one line per composition: the flip's viewport, the exact
             // logical camera, the target, the presentation camera, the leash, the step's dt
-            static int ctrace = -1; if (ctrace < 0) ctrace = getenv("V2_CAMERA_TRACE") ? 1 : 0;
+            static const bool ctrace = dbg::is_set("V2_CAMERA_TRACE");
             if (ctrace) fprintf(stderr, "V2-CAMERA f%d r%d g%u t=%.2f V=%d,%d L=%.3f,%.3f T=%.3f,%.3f P=%.3f,%.3f leash=%d dt=%.1fms\n", C.frame, C.subframe, C.gen, interp ? t : 1.0,
                                 Vr[0], Vr[1], Lt[0], Lt[1], T[0], T[1], pcam[0], pcam[1], leash, dt * 1000.0);
         }
@@ -1029,7 +1030,7 @@ bool v2_present_compose(V2PresentFrame* out) {
     static int s_w = 320, s_rows = 0;
     static uint32_t s_seq = 0; static bool s_interp = true, s_have = false; static int s_k = -1;
     // the stand V2_KX_SELFTEST: the flat frame composed beside the layers (presenter.cpp compares the two)
-    static int kx_test = -1; if (kx_test < 0) kx_test = getenv("V2_KX_SELFTEST") ? 1 : 0;
+    static const bool kx_test = dbg::is_set("V2_KX_SELFTEST");
     const int local = g_v2_local_player;   // UX stage 8 step 2: a client's own camera (players 2..3)
     const bool smooth_on = smooth_wanted();
     int ci = -1, pi = -1;

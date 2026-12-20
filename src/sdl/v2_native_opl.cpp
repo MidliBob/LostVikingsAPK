@@ -68,6 +68,7 @@
 #include "v2_ail_interp.h"
 #include "engine/loop.h"
 #include "v2_main.h"
+#include "debug/vars.h"
 
 extern "C" {
 #include "../adlmidi/src/chips/nuked/nukedopl3.h"
@@ -211,7 +212,7 @@ void v2_nopl_sbpro_out(uint16_t port, uint8_t val) {
         g_regs[chip][reg] = val;
         if (!g_trace_resolved) {
             g_trace_resolved = 1;
-            const char* t = getenv("V2_OPL_TRACE");
+            const char* t = dbg::var("V2_OPL_TRACE");
             if (t && t[0]) g_trace = fopen(t, "w");
         }
         if (g_trace)
@@ -317,7 +318,7 @@ void v2_nopl_sink_out(uint16_t port, uint8_t val) {
         g_sink_regs[chip][reg] = val;
         if (!g_trace_resolved) {
             g_trace_resolved = 1;
-            const char* t = getenv("V2_OPL_TRACE");
+            const char* t = dbg::var("V2_OPL_TRACE");
             if (t && t[0]) g_trace = fopen(t, "w");
         }
         if (g_trace)
@@ -440,13 +441,12 @@ static int nopl_frame_mode(void);
 // must be applied exactly at the tick's sample (late = 0, one tick per mixer instant); a call's
 // writes land in the next chunk drained (late by up to one device buffer). The audio thread
 // prints a summary line every 1000 callbacks.
-static int      g_late_on = -1;
 static uint64_t g_late_cbs = 0;
 static uint64_t g_late_tick_applied = 0, g_late_tick_late = 0, g_late_tick_max = 0;   // tick writes: applied, applied after their stamp, the worst lateness (samples)
 static uint64_t g_late_call_applied = 0, g_late_call_hist[8] = {0};                  // call writes, late: 0 | ≤4 | ≤8 | ≤12 | ≤16 | ≤24 | ≤32 | >32 ms
 static uint64_t g_late_instants[2] = {0, 0};                                         // mixer instants with tick writes of 1 | ≥2 distinct stamps
 static uint64_t g_late_ring_inv = 0, g_late_ring_prev = 0;                            // ring entries stamped before the entry drained ahead of them (the real-time mode: 0 — the call stamps are bounded by the next tick)
-static int late_on(void) { if (g_late_on < 0) { const char* e = getenv("V2_NOPL_LATE"); g_late_on = (e && e[0] == '1') ? 1 : 0; } return g_late_on; }
+static int late_on(void) { static const bool on = dbg::is_one("V2_NOPL_LATE"); return on; }
 
 void v2_nopl_pump(void) {
 #if defined(V2_ONLY) && !defined(HEADLESS)
@@ -479,9 +479,8 @@ void v2_nopl_pump(void) {
     int& last_frame = g_last_frame;
     int cur = v2_render_frame;
     {   // V2_TICKDBG=1: pump/counter forensics (one line per 1000 pumps)
-        static int dbg = -1; static long pumps = 0;
-        if (dbg < 0) dbg = getenv("V2_TICKDBG") ? 1 : 0;
-        if (dbg && (++pumps % 1000) == 1) {
+        static const bool tickdbg = dbg::is_set("V2_TICKDBG"); static long pumps = 0;
+        if (tickdbg && (++pumps % 1000) == 1) {
             // v2_dbg_pre_vm_iter: engine/loop.h
             fprintf(stderr, "TICKDBG pumps=%ld rframe=%d pvi=%d ticks=%llu acc=%.2f hz=%.1f\n",
                     pumps, cur, v2_dbg_pre_vm_iter,
@@ -555,8 +554,7 @@ static int nopl_frame_mode(void) {
     if (frame_mode < 0) {
         const char* why = "";
 #ifdef V2_ONLY
-        const char* e = getenv("V2_AIL_FRAME_TICKS");
-        frame_mode = (e && e[0] == '1') ? 1 : 0;
+        frame_mode = dbg::is_one("V2_AIL_FRAME_TICKS") ? 1 : 0;
         if (frame_mode) why = " (V2_AIL_FRAME_TICKS)";
         else if (!g_device.load(std::memory_order_acquire)) { frame_mode = 1; why = " (no audio device)"; }
 #else

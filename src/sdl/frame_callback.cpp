@@ -15,6 +15,7 @@
 #include "v2_render_funcs.h"
 #include "compose.h"
 #include "engine/loop.h"
+#include "debug/vars.h"
 
 // Функция callback вызывается каждый кадр рендер-потоком
 int v2_present_w = 320;   // UX stage 9 step 4: the width of the frame in stableBuffer (read by v2_present_frame)
@@ -50,7 +51,7 @@ void render_callback_v2(void* state)
     // published (v2_display_buf), as before.
     // debug: V2_SMOOTH_TIME=1 — the presenter's own composition cost per present
     // (v2_present_compose: the passes), avg/max ms every 2 s
-    static int sm_time = -1; if (sm_time < 0) sm_time = getenv("V2_SMOOTH_TIME") ? 1 : 0;
+    static const bool sm_time = dbg::is_set("V2_SMOOTH_TIME");
     const uint64_t sm_t0 = sm_time ? SDL_GetPerformanceCounter() : 0;
     const uint8_t* frame_src; int FW; int fs_rows; const uint8_t* hud_src; const V2DisplayBadge* badge_src; bool smooth;
 #ifdef V2_ONLY
@@ -86,7 +87,7 @@ void render_callback_v2(void* state)
     {
         static int dump = -1; static char dir[480]; static int from = 0, to = -1, n = 0;
         if (dump < 0) {
-            const char* e = getenv("V2_PRESENT_DUMP"); dump = 0;
+            const char* e = dbg::var("V2_PRESENT_DUMP"); dump = 0;
             if (e && *e) { snprintf(dir, sizeof dir, "%s", e); char* c = strrchr(dir, ':');
                            if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
         }
@@ -108,8 +109,8 @@ void render_callback_v2(void* state)
     // tick frame it interpolates towards) — proves the sub-tick positions.
     {
         static int dump = -1; static const char* dd = nullptr; static int n = 0; static int from = 100;
-        if (dump < 0) { dd = getenv("V2_SMOOTH_DUMP"); dump = (dd && *dd) ? 1 : 0;
-                        const char* f0 = getenv("V2_SMOOTH_DUMP_FROM"); if (f0 && *f0) from = atoi(f0); }
+        if (dump < 0) { dd = dbg::var("V2_SMOOTH_DUMP"); dump = (dd && *dd) ? 1 : 0;
+                        const char* f0 = dbg::var("V2_SMOOTH_DUMP_FROM"); if (f0 && *f0) from = atoi(f0); }
         // v2_dbg_pre_vm_iter: engine/loop.h
         if (dump == 1 && frame_src && v2_dbg_pre_vm_iter >= from && n < 48) {
             char path[512]; snprintf(path, sizeof path, "%s/pf_%02d_f%d_t%.2f_%s%d_%u.ppm", dd, n, v2_dbg_pre_vm_iter,

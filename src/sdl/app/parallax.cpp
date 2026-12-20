@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "app/parallax.h"
+#include "debug/vars.h"
 #include "engine/resources.h"
 #include "engine/sound.h"
 #include "v2_assets.h"
@@ -33,9 +34,8 @@ bool v2_parallax_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size, ui
 
 void v2_parallax_load(uint8_t* s) {
     v2_parallax.on = false;
-    static int env = -1;
-    if (env < 0) { const char* e = getenv("V2_PARALLAX"); env = (e && *e == '0') ? 0 : 1; }
-    if (!env) return;
+    static const bool off = dbg::is_zero("V2_PARALLAX");
+    if (off) return;
     v2_options_ensure_loaded();
     if (!v2_options.parallax.load()) return;      // UX stage 3: the options menu switch
     uint16_t mc = *(uint16_t*)(s + 0x25EC);           // head +0x39

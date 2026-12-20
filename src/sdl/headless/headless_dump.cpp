@@ -10,6 +10,7 @@
 #include <csignal>
 #include <atomic>
 
+#include "../debug/vars.h"
 #include "../render.h"
 #include "../engine/loop.h"
 #include "../engine/watch.h"
@@ -224,7 +225,7 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
     // keep the run alive so later verify channels (per-opcode trace_compare
     // after RENDER3) still fire and localize the split precisely. Default
     // behavior (exit 1 on first divergence) is unchanged.
-    if (getenv("HEADLESS_KEEP_GOING")) {
+    if (dbg::is_set("HEADLESS_KEEP_GOING")) {
         fprintf(stderr, "=== Dump complete. HEADLESS_KEEP_GOING=1 — continuing run. ===\n");
         fflush(stdout); fflush(stderr);
         return;

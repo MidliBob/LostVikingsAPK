@@ -15,6 +15,7 @@
 #include "v2_ail.h"
 #include "v2_orig.h"
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/input.h"
 #include "engine/loop.h"
 #include "v2_render_funcs.h"
@@ -90,11 +91,11 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
                 // point and reports the phase whose window changed the byte
                 // (env V2_A2_WP=1; perf HW breakpoints are not permitted here).
                 static int wp_armed = -1;
-                if (wp_armed == -1) wp_armed = getenv("V2_A2_WP") ? 0 : 2;
+                if (wp_armed == -1) wp_armed = dbg::is_set("V2_A2_WP") ? 0 : 2;
                 // Direct map-word watch (env V2_A2_WP_MOFF): rearm every
                 // snapshot so scene/segment changes keep the pointer fresh.
                 if (wp_armed != 2) {
-                    if (const char* e2 = getenv("V2_A2_WP_MOFF")) {
+                    if (const char* e2 = dbg::var("V2_A2_WP_MOFF")) {
                         // v2_a2_softwp_fs_ptr: file-scope definition above
                         uint16_t fsseg2 = v2gs(dsb).seg_fs();
                         uint16_t moff2 = (uint16_t)strtol(e2, 0, 0);
@@ -126,7 +127,7 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
                         uint16_t moff = (uint16_t)((rb + (uint16_t)(x >> 3)) * 2u);
                         // Direct override: env V2_A2_WP_MOFF=0xNNNN watches
                         // that exact map word instead of the derived cell.
-                        if (const char* e = getenv("V2_A2_WP_MOFF"))
+                        if (const char* e = dbg::var("V2_A2_WP_MOFF"))
                             moff = (uint16_t)strtol(e, 0, 0);
                         if (fsseg && v2_m2c_base) {
                             v2_a2_softwp_fs_ptr = v2_m2c_base + (uint32_t)fsseg * 16 + moff;
@@ -440,8 +441,7 @@ void sdl_spec_snapshot_take() {
         if (pend & 0x100) {
             // V2_INT9_LOG=1: per-drain forensics of the [28C] letter channel
             // (#86 KR verification) — which DOS scan lands at which frame.
-            static int _il = -1;
-            if (_il < 0) _il = getenv("V2_INT9_LOG") ? 1 : 0;
+            static const bool _il = dbg::is_set("V2_INT9_LOG");
             if (_il) {
                 // v2_dbg_pre_vm_iter: engine/loop.h
                 fprintf(stderr, "INT9-DRAIN[f%d]: scan=%02X\n",
@@ -886,8 +886,7 @@ void updateDraw()
 			           char t[64];
 			           snprintf(t, sizeof(t), "Lost Vikings orig - frame %d", f);
 			           if (myWindow) SDL_SetWindowTitle(myWindow, t);
-			           { static int _tl = -1;
-			             if (_tl < 0) _tl = getenv("V2_TITLE_DBG") ? 1 : 0;
+			           { static const bool _tl = dbg::is_set("V2_TITLE_DBG");
 			             if (_tl) fprintf(stderr, "TITLE-SET f=%d win=%p err=%s\n",
 			                              f, (void*)myWindow, SDL_GetError()); }
 			       }

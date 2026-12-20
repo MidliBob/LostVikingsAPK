@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "v2_callcount.h"
+#include "debug/vars.h"
 #include "engine/loop.h"   // v2_dbg_pre_vm_iter
 
 uint32_t v2_cc_orig[CC_COUNT] = {0};
@@ -18,7 +19,7 @@ uint32_t v2_cc_v2[CC_COUNT]   = {0};
 static int v2_cc_trace_id() {
     static int id = -2;
     if (id == -2) {
-        const char* e = getenv("V2_CC_TRACE");
+        const char* e = dbg::var("V2_CC_TRACE");
         id = e ? (strcmp(e, "all") == 0 ? CC_COUNT : atoi(e)) : -1;
     }
     return id;

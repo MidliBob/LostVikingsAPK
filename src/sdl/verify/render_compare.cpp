@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include "verify/render_compare.h"
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "headless/headless_dump.h"
@@ -49,7 +50,8 @@ void v2_verify_render_buf(int frame) {
     const uint8_t* orig_pixels = orig_unfold;
     // #39: is the myOffset(CRTC) vs ds:92F9(SHOWN-role) lag constant? Log per
     // frame: roles + myOffset + scroll_x. Env V2_PAGELOG.
-    if (getenv("V2_PAGELOG") && v2_vm_get_shadow_ds() && v2_m2c_base) {
+    static const bool pagelog = dbg::is_set("V2_PAGELOG");
+    if (pagelog && v2_vm_get_shadow_ds() && v2_m2c_base) {
         uint8_t* rds4 = v2_m2c_base + v2_fntest_game_ds_linear();
         uint16_t scx = *(uint16_t*)(rds4 + 0x2581);
         static int _pn = 0;
@@ -128,7 +130,8 @@ void v2_verify_render_buf(int frame) {
     // shadow-VGA: byte parity of the shadow VGA (covered bytes) vs the real
     // drawBuffer. Env V2_VGAPARITY. Zero diffs = every migrated writer is
     // byte-exact at its orig addresses.
-    if (getenv("V2_VGAPARITY")) {
+    static const bool vgaparity = dbg::is_set("V2_VGAPARITY");
+    if (vgaparity) {
         static uint64_t vp_sum = 0; static int vp_frames = 0, vp_bad = 0;
         int d = v2_vga_parity_check(myDrawInfo->drawBuffer, 6);
         vp_sum += (uint64_t)d; vp_frames++; if (d) vp_bad++;
@@ -139,7 +142,8 @@ void v2_verify_render_buf(int frame) {
     }
     // #39: compare render_buf (clean tiles, NO glyph/emu overlay) vs orig, to
     // measure whether the emu glyph/page layer helps or hurts. Env V2_RBUF_CMP.
-    if (getenv("V2_RBUF_CMP")) {
+    static const bool rbuf_cmp = dbg::is_set("V2_RBUF_CMP");
+    if (rbuf_cmp) {
         static uint64_t rbuf_sum = 0, emu_sum = 0; [[maybe_unused]] static int rbuf_frames = 0;
         int rd = 0;
         for (int i = 0; i < 320*176; i++) if (orig_pixels[i] != v2_render_buf[i]) rd++;
@@ -190,16 +194,9 @@ void v2_verify_render_buf(int frame) {
     // as PGM + raw drawBuffer + (orig,v2) pixel-pair histogram + Y-shift
     // autodetect — identifies the diverging layer (#39 methodology).
     {
-        static int _dump_on = -1;
-        static int _dump_hard = -2;   // env V2_A2_DUMP_HARD=N: dump the first frame whose hard==N (any layer, event-based)
-        static int _dump_hard_min = -2; // env V2_A2_DUMP_HARD_MIN=N: dump the first frame whose hard>=N
-        if (_dump_on == -1) {
-            _dump_on = getenv("V2_A2_DUMP") ? 1 : 0;
-            const char* h = getenv("V2_A2_DUMP_HARD");
-            _dump_hard = h ? atoi(h) : -1;
-            const char* hm = getenv("V2_A2_DUMP_HARD_MIN");
-            _dump_hard_min = hm ? atoi(hm) : -1;
-        }
+        static const bool _dump_on = dbg::is_set("V2_A2_DUMP");
+        static const int _dump_hard = dbg::num_if_set("V2_A2_DUMP_HARD", -1);   // env V2_A2_DUMP_HARD=N: dump the first frame whose hard==N (any layer, event-based)
+        static const int _dump_hard_min = dbg::num_if_set("V2_A2_DUMP_HARD_MIN", -1); // env V2_A2_DUMP_HARD_MIN=N: dump the first frame whose hard>=N
         static bool dumped = false;
         bool want = _dump_on && !dumped &&
                     (_dump_hard_min >= 0 ? hard_diff >= _dump_hard_min :
@@ -332,7 +329,7 @@ void v2_verify_render_buf(int frame) {
     // sides disagree on its position/sprite-phase fields at compare time.
     {
         static int _od = -1;
-        if (_od == -1) _od = getenv("V2_HARD_OBJDUMP") ? 8 : 0;
+        if (_od == -1) _od = dbg::is_set("V2_HARD_OBJDUMP") ? 8 : 0;
         if (_od > 0) {
             _od--;
             // Dump the obj-trace ring (writers: orig 1dd9c/renderer, v2 layers)
@@ -422,8 +419,7 @@ void v2_verify_render_buf(int frame) {
     // drastically closer), the residual classes are a page-selection lag of
     // the sensor (myOffset already advanced), not a render divergence.
     {
-        static int _alt = -1;
-        if (_alt == -1) _alt = getenv("V2_RENDER_ALT_PAGE") ? 1 : 0;
+        static const bool _alt = dbg::is_set("V2_RENDER_ALT_PAGE");
         if (_alt) {
             static uint32_t ring[3] = {0, 0, 0};   // last 3 distinct myOffset values
             uint32_t cur = myDrawInfo->myOffset;
@@ -456,11 +452,11 @@ void v2_verify_render_buf(int frame) {
     {
         static int _dumped = 0;
         static long _dump_at = -2;   // Nth divergence EVENT to dump (default 1st)
-        if (_dump_at == -2) { const char* e = getenv("V2_RENDER_DIFF_DUMP_AT"); _dump_at = e ? strtol(e, 0, 0) : 1; }
+        if (_dump_at == -2) { const char* e = dbg::var("V2_RENDER_DIFF_DUMP_AT"); _dump_at = e ? strtol(e, 0, 0) : 1; }
         // Multi-dump mode (V2_RENDER_DIFF_DUMP=multi): PPM pair for the first
         // event of up to 6 distinct divergent frames, filenames carry frame no.
         static int _multi = -1;
-        if (_multi == -1) { const char* e = getenv("V2_RENDER_DIFF_DUMP"); _multi = (e && !strcmp(e, "multi")) ? 1 : 0; }
+        if (_multi == -1) { const char* e = dbg::var("V2_RENDER_DIFF_DUMP"); _multi = (e && !strcmp(e, "multi")) ? 1 : 0; }
         if (_multi && _dumped < 6) {
             static int _last_f = -1;
             if (frame != _last_f) {
@@ -473,7 +469,7 @@ void v2_verify_render_buf(int frame) {
                 headless_write_ppm(pn, v2_frame, 320, 176, nullptr);
             }
         }
-        if (!_dumped && getenv("V2_RENDER_DIFF_DUMP") && _logged >= _dump_at) {
+        if (!_dumped && dbg::is_set("V2_RENDER_DIFF_DUMP") && _logged >= _dump_at) {
             _dumped = 1;
             headless_write_ppm("/tmp/v2_rdiff_orig.ppm", orig_pixels, 320, 176, nullptr);
             headless_write_ppm("/tmp/v2_rdiff_v2.ppm", v2_frame, 320, 176, nullptr);

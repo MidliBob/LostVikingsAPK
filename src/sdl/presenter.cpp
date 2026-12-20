@@ -56,6 +56,7 @@ bool v2_present_vsync = false;   // UX stage 9: SDL_RenderPresent blocks on the 
 #include "v2_main.h"
 #include "v2_render_funcs.h"
 #include "compose.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 V2Stats v2_stats;                      // the STATS overlay's figures (v2_stats.h)
 std::atomic<uint64_t> v2_tick_wait_ticks{0};   // v2_timing.h: the game thread's time inside its vsync waits
@@ -145,7 +146,7 @@ static void v2_vsync_on_present(void) {
         if (g_meas_hz > 0.0 && fabs(g_meas_hz - hz) < 0.35 * hz) hz = g_meas_hz;
         // debug: V2_VSYNC_HZ=<hz> pins the effective refresh (a stand on a timer-made vsync, whose
         // measured rate falls outside the divider's band, still exercises the exact-divider paths)
-        { static double forced = -1.0; if (forced < 0.0) { const char* e = getenv("V2_VSYNC_HZ"); forced = (e && *e) ? atof(e) : 0.0; }
+        { static double forced = -1.0; if (forced < 0.0) { const char* e = dbg::var("V2_VSYNC_HZ"); forced = (e && *e) ? atof(e) : 0.0; }
           if (forced > 0.0) hz = forced; }
     }
     const bool locked = v2_present_vsync && hz > 0.0;
@@ -220,7 +221,7 @@ double v2_presenter_latch_margin_ms(void) {
     if (margin < 3.0) margin = 3.0;
     if (margin > g_present_ema_ms * 0.6) margin = g_present_ema_ms * 0.6;
     { static double forced = -1.0;   // debug: V2_LATCH_MARGIN_MS=<ms> pins the margin (the former fixed 3 ms for an A/B)
-      if (forced < 0.0) { const char* e = getenv("V2_LATCH_MARGIN_MS"); forced = (e && *e) ? atof(e) : 0.0; }
+      if (forced < 0.0) { const char* e = dbg::var("V2_LATCH_MARGIN_MS"); forced = (e && *e) ? atof(e) : 0.0; }
       if (forced > 0.0) margin = forced; }
     return margin;
 }
@@ -276,8 +277,7 @@ static void v2_pacing_apply(SDL_Renderer* r) {
     if (want == g_pacing_applied || !r) return;
     g_pacing_applied = want;
 #if SDL_VERSION_ATLEAST(2, 0, 18)
-    { const char* e = getenv("V2_NO_PRESENT_VSYNC");
-      const int vs = (want == 1 || (e && *e == '1')) ? 0 : 1;
+    { const int vs = (want == 1 || dbg::is_one("V2_NO_PRESENT_VSYNC")) ? 0 : 1;
       if (SDL_RenderSetVSync(r, vs) == 0) {
           SDL_RendererInfo ri; v2_present_vsync = SDL_GetRendererInfo(r, &ri) == 0 && (ri.flags & SDL_RENDERER_PRESENTVSYNC);
       } else fprintf(stderr, "render_v2: SDL_RenderSetVSync(%d) failed: %s\n", vs, SDL_GetError()); }
@@ -428,7 +428,7 @@ static SDL_Rect v2_present_dst(int cw, int ch, int filter, bool integer, int* W,
 static void v2_present_shot(const SDL_Rect& dst, int filter, bool integer, int border, int H, int kx) {
     static int shot = -1, at = 1, at_frame = -1, calls = 0; static const char* path = nullptr; static char pbuf[512];
     if (shot < 0) {
-        const char* e = getenv("V2_PRESENT_SHOT");
+        const char* e = dbg::var("V2_PRESENT_SHOT");
         shot = (e && *e) ? 0 : 2;
         if (shot == 0) { snprintf(pbuf, sizeof pbuf, "%s", e); char* c = strrchr(pbuf, ':');
                          if (c && c[1]) { if (c[1] == 'f') at_frame = atoi(c + 2); else at = atoi(c + 1); *c = 0; } path = pbuf; }
@@ -636,10 +636,10 @@ void kx_palette_lut(Uint32 lut[256]) {
 // camera's sub-frame thirds leave a fraction (2026-10-08: the intro's village scene, f = 0x40,
 // the pan from f412 of level1.inp — the sky's dither 1 device px apart at r1 / r2 of every frame).
 void kx_debug(const V2PresentLayers& L, int TW, int TH, int k) {
-    static int selftest = -1; if (selftest < 0) selftest = getenv("V2_KX_SELFTEST") ? 1 : 0;
+    static const bool selftest = dbg::is_set("V2_KX_SELFTEST");
     static int dump = -1; static char dir[480]; static int from = 0, to = -1, dn = 0;
     if (dump < 0) {
-        const char* e = getenv("V2_PRESENT_DUMP"); dump = 0;
+        const char* e = dbg::var("V2_PRESENT_DUMP"); dump = 0;
         if (e && *e) { snprintf(dir, sizeof dir, "%s", e); char* c = strrchr(dir, ':');
                        if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
     }
@@ -676,7 +676,7 @@ void kx_debug(const V2PresentLayers& L, int TW, int TH, int k) {
             // debug: V2_KX_SELFTEST_DUMP=<dir> — the first 6 differing presents as PPM pairs, the
             // target (kx_<n>_got.ppm) and the reference scaled by k (kx_<n>_want.ppm)
             static int sdump = -1; static const char* sdir = nullptr; static int sdn = 0;
-            if (sdump < 0) { sdir = getenv("V2_KX_SELFTEST_DUMP"); sdump = (sdir && *sdir) ? 1 : 0; }
+            if (sdump < 0) { sdir = dbg::var("V2_KX_SELFTEST_DUMP"); sdump = (sdir && *sdir) ? 1 : 0; }
             if (sdump == 1 && sdn < 6) {
                 char path[560];
                 snprintf(path, sizeof path, "%s/kx_%d_f%d_got.ppm", sdir, n, v2_dbg_pre_vm_iter);
@@ -718,7 +718,7 @@ static void v2_present_layers(const V2PresentLayers& L) {
     // `target` (the palette, the layers into the atlas and the copies into the target; the
     // selftest's / dump's readback when on) and `window` (the target and the overlay into the
     // window) — the first is mostly this thread's own work, the second the renderer's
-    static int kx_time = -1; if (kx_time < 0) kx_time = getenv("V2_SMOOTH_TIME") ? 1 : 0;
+    static const bool kx_time = dbg::is_set("V2_SMOOTH_TIME");
     const uint64_t kx_t0 = kx_time ? SDL_GetPerformanceCounter() : 0;
     uint64_t kx_t1 = kx_t0;
     struct KxTime { uint64_t t0; const uint64_t* t1; int on; ~KxTime() { if (!on) return;
@@ -820,8 +820,7 @@ void updateDraw_v2()
   // window black): once a second sum the presented pixel bytes and the
   // palette — tells WHICH stage is dark (pixels vs palette vs blit).
   {
-    static int diag = -1;
-    if (diag < 0) diag = getenv("V2_PRESENT_DIAG") ? 1 : 0;
+    static const bool diag = dbg::is_set("V2_PRESENT_DIAG");
     static uint32_t last_ms = 0;
     uint32_t now = SDL_GetTicks();
     if (diag && now - last_ms >= 1000) {
@@ -872,7 +871,7 @@ void updateDraw_v2()
   // options menu is open (the overlay lives only in this 32-bit buffer)
   {
       static int shot = -1; static const char* sp = nullptr;
-      if (shot < 0) { sp = getenv("V2_UI_SHOT"); shot = (sp && *sp) ? 0 : 2; }
+      if (shot < 0) { sp = dbg::var("V2_UI_SHOT"); shot = (sp && *sp) ? 0 : 2; }
       if (shot == 0 && v2_ui_menu_open.load()) {
           FILE* f = fopen(sp, "wb");
           if (f) {
@@ -922,7 +921,7 @@ void v2_presenter_init(void* _state)
   SDL_DisplayMode display_mode;
   int window_width = SCREEN_WIDTH_V2 * SCREEN_SCALE_V2;
   int window_height = SCREEN_HEIGHT_V2 * SCREEN_SCALE_V2;
-  if (const char* e = getenv("V2_WINDOW_SIZE")) {          // UX stage 9: WxH (presenter layout tests)
+  if (const char* e = dbg::var("V2_WINDOW_SIZE")) {          // UX stage 9: WxH (presenter layout tests)
       int w = 0, h = 0;
       if (sscanf(e, "%dx%d", &w, &h) == 2 && w >= 320 && h >= 200) { window_width = w; window_height = h; }
   }
@@ -972,8 +971,7 @@ void v2_presenter_init(void* _state)
     // vsync-wait loop its own (v2_tick_sleep), so game speed is unchanged.
     // V2_NO_PRESENT_VSYNC=1 restores the free-running 15 ms presenter.
     {
-        const char* e = getenv("V2_NO_PRESENT_VSYNC");
-        Uint32 rf = SDL_RENDERER_ACCELERATED | ((e && *e == '1') ? 0 : SDL_RENDERER_PRESENTVSYNC);
+        Uint32 rf = SDL_RENDERER_ACCELERATED | (dbg::is_one("V2_NO_PRESENT_VSYNC") ? 0 : SDL_RENDERER_PRESENTVSYNC);
         myRenderer_v2 = SDL_CreateRenderer(myWindow_v2, -1, rf);
         SDL_RendererInfo ri;
         v2_present_vsync = myRenderer_v2 && SDL_GetRendererInfo(myRenderer_v2, &ri) == 0 &&
@@ -1018,7 +1016,7 @@ int g_pad_script_state = -1;   // -1 unread, 0 none, 1 running
 static void v2_pad_script_tick() {
     if (g_pad_script_state < 0) {
         g_pad_script_state = 0;
-        const char* path = getenv("V2_UI_PAD_SCRIPT");
+        const char* path = dbg::var("V2_UI_PAD_SCRIPT");
         if (!path || !*path) return;
         FILE* f = fopen(path, "r");
         if (!f) { fprintf(stderr, "V2-PAD-SCRIPT: cannot open %s\n", path); return; }
@@ -1167,7 +1165,7 @@ void v2_presenter_iteration(void)
               // the way the keyboard's are (an opened menu must leave nothing stuck under it).
               const bool menu_took = v2_ui_handle_pad(&event);
               V2CoopPadEv ev[4]; int n = v2_coop_pad_events(&event, ev, 4);
-              { static int tr = -1; if (tr < 0) tr = getenv("V2_UI_TRACE") ? 1 : 0;   // debug: every controller event and what became of it
+              { static const bool tr = dbg::is_set("V2_UI_TRACE");   // debug: every controller event and what became of it
                 if (tr) fprintf(stderr, "V2-PAD-EV f%d t=%u %s %d=%d -> menu_took=%d open=%d bits=%d\n", v2_dbg_pre_vm_iter, SDL_GetTicks(),
                                 event.type == SDL_CONTROLLERAXISMOTION ? "axis" : event.type == SDL_CONTROLLERBUTTONDOWN ? "down" : "up",
                                 event.type == SDL_CONTROLLERAXISMOTION ? event.caxis.axis : event.cbutton.button,

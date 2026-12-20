@@ -23,6 +23,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <cstdint>
+#include "debug/vars.h"
 
 // The VGA refresh of Mode X 320x240: the tick period when no display vsync is available.
 static const double V2_TICK_HZ = 60.0;
@@ -67,8 +68,7 @@ static inline void v2_tick_sleep(void) {
     // loop honors the same env in v2_main.cpp) — a windowed V2_ONLY replay
     // then runs at CPU speed for benchmarking/A-B trace runs. Frame-based
     // determinism (tick counters, V2_AIL_FRAME_TICKS) is pacing-independent.
-    static int novsync = -1;
-    if (novsync < 0) { const char* e = getenv("V2_NOVSYNC"); novsync = (e && *e == '1') ? 1 : 0; }
+    static const bool novsync = dbg::is_one("V2_NOVSYNC");
     if (novsync) return;
     struct WaitClock { uint64_t t0; WaitClock() : t0(SDL_GetPerformanceCounter()) {} ~WaitClock() { v2_tick_wait_ticks.fetch_add(SDL_GetPerformanceCounter() - t0, std::memory_order_relaxed); } } clock;
     if (v2_vsync_wait_game()) return;            // the display's vsync
@@ -93,8 +93,7 @@ static inline void v2_present_sleep(void) {
     // Same V2_NOVSYNC gate as the tick pacing (a CPU-speed replay needs the
     // presenter spinning too). UX stage 9: with a vsync presenter the present
     // call itself paces the loop at the display refresh — no extra sleep.
-    static int novsync = -1;
-    if (novsync < 0) { const char* e = getenv("V2_NOVSYNC"); novsync = (e && *e == '1') ? 1 : 0; }
+    static const bool novsync = dbg::is_one("V2_NOVSYNC");
     if (novsync) SDL_Delay(1);   // fast pacing, not a spin (shutdown races, contention)
     else if (!v2_present_vsync) SDL_Delay(V2_PRESENT_MS);
 }

@@ -24,6 +24,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "compose.h"
+#include "debug/vars.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.
 // v2 decodes chunks itself via v2_draw_viewport_chunk (writes to v2_render_buf
@@ -125,7 +126,7 @@ static inline void v2_vga_w(uint32_t addr, uint32_t plane, uint8_t val) {
     // address of that screen pixel of the shown page — see v2_vga_fetch_page.)
     {
         long& _t = g_vgaw_trap;
-        if (_t == -2) { const char* e = getenv("V2_VGAW_TRAP"); _t = e ? strtol(e, 0, 0) : -1; }
+        if (_t == -2) { const char* e = dbg::var("V2_VGAW_TRAP"); _t = e ? strtol(e, 0, 0) : -1; }
         if (_t >= 0 && (addr & 0xFFFFu) == (uint32_t)_t) {
             static int _n = 0;
             if (_n < 12) { _n++;
@@ -273,7 +274,7 @@ void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes) {
     }
     {
         static long _t = -2;
-        if (_t == -2) { const char* e = getenv("V2_VGAW_TRAP"); _t = e ? strtol(e, 0, 0) : -1; }
+        if (_t == -2) { const char* e = dbg::var("V2_VGAW_TRAP"); _t = e ? strtol(e, 0, 0) : -1; }
         if (_t >= 0 && (uint32_t)_t >= dst && (uint32_t)_t < (uint32_t)dst + nbytes) {
             static int _n = 0;
             if (_n < 40) { _n++;
@@ -333,7 +334,7 @@ int v2_vga_fetch_page(uint8_t* out, uint32_t count) {
     // NEXT frames' passes to that pixel are then reported with their return addresses)
     {
         static int on = -1, px = 0, py = 0, pf = -1, pg = -1;   // <x>,<y>,<frame>[,<page hex>]: only the flips showing that page arm it
-        if (on < 0) { const char* e = getenv("V2_VGA_PIXTRAP"); on = 0; if (e && sscanf(e, "%d,%d,%d,%x", &px, &py, &pf, &pg) >= 3) on = 1; }
+        if (on < 0) { const char* e = dbg::var("V2_VGA_PIXTRAP"); on = 0; if (e && sscanf(e, "%d,%d,%d,%x", &px, &py, &pf, &pg) >= 3) on = 1; }
         const uint8_t* sh = v2_vm_get_shadow_ds();
         if (on == 1 && v2_dbg_pre_vm_iter == pf && (pg < 0 || (sh && *(const uint16_t*)(sh + 0x92F9) == (uint16_t)pg))) {
             const uint32_t lin = (v2_vga_crtc + (uint32_t)py * 0x56u) * 4u + v2_vga_pan + (uint32_t)px;
@@ -370,7 +371,7 @@ int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit) {
     // env V2_VGAPARITY_DUMP: once, when diffs exceed the threshold, dump the
     // full diff address list for offline classification.
     static int _dumped = 0;
-    const char* dth = getenv("V2_VGAPARITY_DUMP");
+    static const char* const dth = dbg::var("V2_VGAPARITY_DUMP");
     int dump_always = dth && atoi(dth) == 0;   // =0: rewrite every call (final state survives)
     if (dth && (dump_always || (!_dumped && diffs >= atoi(dth)))) {
         _dumped = 1;
@@ -418,7 +419,7 @@ void v2_swap_render_buf() {
     // of one replay must be identical line for line (the DS timelines agree).
     {
         static int on = -1; static long n = 0;
-        if (on < 0) { const char* e = getenv("V2_DSHASH"); on = e ? ((*e == '2') ? 2 : 1) : 0; }
+        if (on < 0) { const char* e = dbg::var("V2_DSHASH"); on = e ? ((*e == '2') ? 2 : 1) : 0; }
         if (on >= 1) {
             const uint8_t* sh = v2_vm_get_shadow_ds();
             uint32_t h = 2166136261u;
@@ -442,7 +443,7 @@ void v2_swap_render_buf() {
                                                        {0x2E5D, 0x2E7C}, {0x86D0, 0x86D1}, {0x992C, 0x992D}, {0x9950, 0x9C90} };
                     for (uint32_t i = 0; i < 0x10000u; i++) if (v2_ds_verify_skip(i)) mask[i] = 1;
                     for (const auto& r : rng) for (uint32_t i = r[0]; i <= r[1]; i++) mask[i] = 1;
-                    if (const char* ml = getenv("V2_DSHASH_MASK")) {
+                    if (const char* ml = dbg::var("V2_DSHASH_MASK")) {
                         for (const char* p = ml; *p; ) {
                             char* e; long a = strtol(p, &e, 16); if (e == p) break; long b = a;
                             if (*e == '-') { p = e + 1; b = strtol(p, &e, 16); }
@@ -456,10 +457,11 @@ void v2_swap_render_buf() {
             fprintf(stderr, "V2-DSHASH f%d n=%ld %08X\n", v2_dbg_pre_vm_iter, n, h);
             // V2_DSHASH_DUMP=<dir>: the whole shadow DS as <dir>/ds_f<frame>_n<publish>.bin at the
             // first publish and at every publish of the frames listed in V2_DSHASH_FRAMES=a,b-c,d
-            static const char* dd = getenv("V2_DSHASH_DUMP");
+            static const char* dd = dbg::var("V2_DSHASH_DUMP");
             if (dd && sh) {
                 bool want = (n == 0);
-                if (const char* fl = getenv("V2_DSHASH_FRAMES")) {
+                static const char* const frames = dbg::var("V2_DSHASH_FRAMES");
+                if (const char* fl = frames) {
                     for (const char* p = fl; *p; ) {
                         char* e; long f0 = strtol(p, &e, 10); if (e == p) break; long f1 = f0;
                         if (*e == '-') { p = e + 1; f1 = strtol(p, &e, 10); }
@@ -503,8 +505,7 @@ void v2_swap_render_buf() {
         // a function of its snapshot and leaves the game's state alone: with this set a replay
         // must be the same game, shot for shot (tests/locale_box.sh).
         {
-            static int stale = -1;
-            if (stale < 0) { const char* e = getenv("V2_STALE_PASS"); stale = (e && *e == '1') ? 1 : 0; }
+            static const bool stale = dbg::is_one("V2_STALE_PASS");
             if (stale) {
                 static uint8_t map[V2_FB_MAX_W * 240], hud[320 * 64]; static V2DisplayBadge bd[3];
                 int W = 320, rows = 0;
@@ -524,7 +525,7 @@ void v2_swap_render_buf() {
         // 0..175; one line per differing flip, a summary at exit
         {
             static int on = -1; static long flips = 0, bad = 0, badpx = 0; static int lastf = -1;
-            if (on < 0) { on = getenv("V2_LINCMP") ? 1 : 0;
+            if (on < 0) { on = dbg::is_set("V2_LINCMP") ? 1 : 0;
                           if (on) atexit([]() { fprintf(stderr, "V2-LINCMP-SUMMARY flips=%ld differing=%ld px=%ld\n", flips, bad, badpx); }); }
             const uint8_t* sh = v2_vm_get_shadow_ds();
             // a chunk screen (byte_2AAAF & 0x42) is presented from this page by the game build too
@@ -558,7 +559,7 @@ void v2_swap_render_buf() {
         {
             static int dump = -1; static char dir[480]; static int from = 0, to = -1, n = 0;
             if (dump < 0) {
-                const char* e = getenv("V2_VGA_DUMP"); dump = 0;
+                const char* e = dbg::var("V2_VGA_DUMP"); dump = 0;
                 if (e && *e) { snprintf(dir, sizeof dir, "%s", e); char* c = strrchr(dir, ':');
                                if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
             }
@@ -578,7 +579,7 @@ void v2_swap_render_buf() {
                     uint16_t rb[3]; v2_dbg_role_bases(sh, rb);
                     char cells[640] = "";
                     { static int c0 = -1, r0 = 0, cw = 0, ch = 0; static int init = 0;
-                      if (!init) { init = 1; const char* e = getenv("V2_FLIP_CELLS"); if (e) sscanf(e, "%d,%d,%d,%d", &c0, &r0, &cw, &ch); }
+                      if (!init) { init = 1; const char* e = dbg::var("V2_FLIP_CELLS"); if (e) sscanf(e, "%d,%d,%d,%d", &c0, &r0, &cw, &ch); }
                       if (c0 >= 0) { int p = 0;
                           for (int rr = 0; rr < ch && p < 600; rr++) {
                               const uint16_t rowbase = *(const uint16_t*)(sh + (uint16_t)((r0 + rr) * 2 - LUT_ROW_BASE));
@@ -614,7 +615,7 @@ void v2_swap_render_buf() {
     {
         static int dump = -1; static char dir[480]; static int from = 0, to = -1, n = 0;
         if (dump < 0) {
-            const char* e = getenv("V2_FLIP_DUMP"); dump = 0;
+            const char* e = dbg::var("V2_FLIP_DUMP"); dump = 0;
             if (e && *e) { snprintf(dir, sizeof dir, "%s", e); char* c = strrchr(dir, ':');
                            if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
         }
@@ -623,7 +624,7 @@ void v2_swap_render_buf() {
             // erase byte [114E] / sprite position / the CUR ([D4D]) and OLD ([F4D]) rects of the dirty
             // logic at this flip — plus the camera (ds:44/46) and the tile-window origin (ds:257F/2581)
             { static int fo[4] = {-2, -1, -1, -1}; static int nfo = 0;
-              if (fo[0] == -2) { fo[0] = -1; const char* e = getenv("V2_FLIP_OBJ");
+              if (fo[0] == -2) { fo[0] = -1; const char* e = dbg::var("V2_FLIP_OBJ");
                   while (e && *e && nfo < 4) { fo[nfo++] = (int)strtol(e, 0, 0); const char* c = strchr(e, ','); e = c ? c + 1 : nullptr; } }
               if (nfo > 0) { const uint8_t* sh = v2_vm_get_shadow_ds();
                   if (sh) {
@@ -634,7 +635,7 @@ void v2_swap_render_buf() {
                               *(const int16_t*)(sh + 0x257F), *(const int16_t*)(sh + 0x2581),
                               *(const uint16_t*)(sh + DS_GAME_MODE_AC), sh[0x9568], hsh);
                       // V2_FLIP_DSDUMP=<dir>: the whole shadow DS of this flip as <dir>/ds_<n>_f<frame>.bin
-                      { static const char* dd = nullptr; static int ddi = -1; if (ddi < 0) { dd = getenv("V2_FLIP_DSDUMP"); ddi = (dd && *dd) ? 1 : 0; }
+                      { static const char* dd = nullptr; static int ddi = -1; if (ddi < 0) { dd = dbg::var("V2_FLIP_DSDUMP"); ddi = (dd && *dd) ? 1 : 0; }
                         if (ddi == 1) { char p2[560]; snprintf(p2, sizeof p2, "%s/ds_%04d_f%d.bin", dd, n, v2_dbg_pre_vm_iter);
                                         FILE* fd = fopen(p2, "wb"); if (fd) { fwrite(sh, 1, 0x10000, fd); fclose(fd); } } }
                       for (int k = 0; k < nfo; k++) { const int o = fo[k]; if (o < 0) continue;
@@ -920,8 +921,7 @@ void v2_draw_tiles(uint16_t ds_val) {
     // equivalent of orig page-flip + dirty-rect tile-redraw mechanism.
     uint8_t lvl_flags = v2gs(ds_base).level_flags_b();
     // debug (V2_FLIP_DUMP set): the path this level's frames take, once per level
-    { static int tr = -1; static int last_level = -2;
-      if (tr < 0) tr = getenv("V2_FLIP_DUMP") ? 1 : 0;
+    { static const bool tr = dbg::is_set("V2_FLIP_DUMP"); static int last_level = -2;
       if (tr && !v2_tls_presenter && (int)st.level() != last_level) {
           last_level = (int)st.level();
           fprintf(stderr, "V2-DRAWTILES: level %d flags %02X path %s chunk_bg_valid %d fbw %d at game frame %d\n", last_level, lvl_flags,
@@ -1004,7 +1004,7 @@ void v2_draw_tiles(uint16_t ds_val) {
             // row with -1): the visible column, the render-map cell index, the map word and the page's word
             {
                 static int rd = -1, rd_f = 0, rd_row = 11;
-                if (rd < 0) { const char* e = getenv("V2_MAP_ROWDUMP"); rd = 0; if (e && *e) { rd = 1; sscanf(e, "%d,%d", &rd_f, &rd_row); } }
+                if (rd < 0) { const char* e = dbg::var("V2_MAP_ROWDUMP"); rd = 0; if (e && *e) { rd = 1; sscanf(e, "%d,%d", &rd_f, &rd_row); } }
                 // (the game build composes on the presenter thread only: the dump runs there too — every pass
                 // of the frame, tagged with the thread, the lead and the tile pass's ordinal, so the passes
                 // of one frame can be told apart)
@@ -1040,7 +1040,7 @@ void v2_draw_tiles(uint16_t ds_val) {
                 // 16x8 block at the ladder's foot), so the page's word is trusted for columns 0..40.
                 // debug: V2_NO_BG_READOUT=2 — the map's tiles alone: neither the page's words here nor
                 // the background readout below (a reference frame against the page's picture)
-                static int no_page = -1; if (no_page < 0) { const char* e = getenv("V2_NO_BG_READOUT"); no_page = (e && atoi(e) >= 2) ? 1 : 0; }
+                static const bool no_page = dbg::num_if_set("V2_NO_BG_READOUT", 0) >= 2;
                 if (ovr && !no_page && cv >= 0 && cv < 0x29 && rv >= 0 && rv < (v2_view_rows() == 224 ? 0x1E : 0x19)) {
                     const uint16_t w = ovr[tile_map_off >> 1];
                     if (w == 0xFFFE) {
@@ -1115,7 +1115,7 @@ void v2_draw_tiles(uint16_t ds_val) {
     // of a wide frame beyond the window).
     {
         const uint8_t* bg = v2_tls_presenter ? v2_tls_vga_bg : v2_vga_bg;
-        static int no_readout = -1; if (no_readout < 0) no_readout = getenv("V2_NO_BG_READOUT") ? 1 : 0;   // debug: the map pass alone
+        static const bool no_readout = dbg::is_set("V2_NO_BG_READOUT");   // debug: the map pass alone
         if (bg && !no_readout) {
             uint32_t crtc = v2_vga_crtc; uint8_t pan = v2_vga_pan;
             if (v2_tls_presenter) v2_crtc_for_camera(ds_base, &crtc, &pan);   // the camera in the DS (the presenter: the flip's logical camera)
@@ -1422,7 +1422,7 @@ static void v2_draw_sprite_obj(uint8_t* buf, uint8_t* ds_base, const V2StateView
     // debug: V2_SPR_TRACE=<from>-<to> — every sprite draw of the game-frame range with its
     // pass (early = the sub_1de05 point, late = the sub_1dd9c repaint), in draw order
     { static int tr = -1; static int f0 = 0, f1 = -1;
-      if (tr < 0) { const char* e = getenv("V2_SPR_TRACE"); tr = 0; if (e && sscanf(e, "%d-%d", &f0, &f1) == 2) tr = 1; }
+      if (tr < 0) { const char* e = dbg::var("V2_SPR_TRACE"); tr = 0; if (e && sscanf(e, "%d-%d", &f0, &f1) == 2) tr = 1; }
       if (tr && !v2_tls_presenter && v2_dbg_pre_vm_iter >= f0 && v2_dbg_pre_vm_iter <= f1)
           fprintf(stderr, "V2-SPRDRAW f%d %s obj=%02X fl=%04X t=%d xy=(%d,%d) seg=%04X off=%04X\n", v2_dbg_pre_vm_iter,
                   late ? "late " : "early", obj, flags, type,
@@ -1613,7 +1613,7 @@ static long g_pl_cell_trace = -2;            // the traced render-map word index
 static int g_pl_cell_col = 0, g_pl_cell_row = 0;
 static inline bool v2_pl_cell_on(uint32_t wi) {
     if (g_pl_cell_trace == -2) {
-        const char* e = getenv("V2_PL_CELL_TRACE"); g_pl_cell_trace = -1;
+        const char* e = dbg::var("V2_PL_CELL_TRACE"); g_pl_cell_trace = -1;
         if (e && strchr(e, ',')) { if (sscanf(e, "%d,%d", &g_pl_cell_col, &g_pl_cell_row) == 2) g_pl_cell_trace = -3; }   // a map cell (col,row)
         else if (e) g_pl_cell_trace = strtol(e, nullptr, 16) >> 1;                                                        // a render-map offset (hex)
     }
@@ -1835,8 +1835,7 @@ void v2_page_cells_copy_span(uint16_t fs_off, int ncells, int map_col, int map_r
 }
 // debug: V2_PL_HIST=<n> — when a list reaches n records, once per page: the records by slot/kind
 static void v2_pl_hist(uint16_t page, const V2DrawList& L) {
-    static int thr = -2; static bool done[3] = {false, false, false};
-    if (thr == -2) { const char* e = getenv("V2_PL_HIST"); thr = e ? atoi(e) : -1; }
+    static const int thr = dbg::num_if_set("V2_PL_HIST", -1); static bool done[3] = {false, false, false};
     const int pi = v2_page_idx(page);
     if (thr < 0 || L.n < thr || done[pi]) return;
     done[pi] = true;
@@ -1911,7 +1910,7 @@ void v2_page_cells_copy_end(void) {
 // debug (v2_render_funcs.h): V2_PAGELIST_TRACE=<hex slot>
 static int g_pl_trace_slot = -2;
 bool v2_pl_trace_on(int slot) {
-    if (g_pl_trace_slot == -2) { const char* e = getenv("V2_PAGELIST_TRACE"); g_pl_trace_slot = e ? (int)strtol(e, nullptr, 16) : -1; }
+    if (g_pl_trace_slot == -2) { const char* e = dbg::var("V2_PAGELIST_TRACE"); g_pl_trace_slot = e ? (int)strtol(e, nullptr, 16) : -1; }
     return g_pl_trace_slot >= 0 && slot == g_pl_trace_slot;
 }
 // Bake the dead masks of a page's commands against the cell epochs (the map's row table
@@ -1982,7 +1981,7 @@ static void v2_page_list_bake(uint16_t page, const uint8_t* s) {
         // debug: V2_PL_WINGDUMP=<frame> — every record of the shown page that reaches beyond the
         // erased window at that frame (beyond its 0x2B columns or its 0x19 rows: the page's
         // own geometry, whatever the view), with the slot's current position in the DS
-        { static int wd = -1, wd_f = 0; if (wd < 0) { const char* e = getenv("V2_PL_WINGDUMP"); wd = 0; if (e && *e) { wd = 1; wd_f = atoi(e); } }
+        { static int wd = -1, wd_f = 0; if (wd < 0) { const char* e = dbg::var("V2_PL_WINGDUMP"); wd = 0; if (e && *e) { wd = 1; wd_f = atoi(e); } }
           if (wd == 1 && v2_dbg_pre_vm_iter == wd_f && (cx0 + ncols > win_c0 + 0x2B || cy0 + nrows > win_r0 + 0x19)) {
               const int sx = c.slot <= 0xFE ? (int)(int16_t)*(const uint16_t*)(s + (uint16_t)(c.slot + OBJ_SPRITE_X)) : -1;
               const int sy = c.slot <= 0xFE ? (int)(int16_t)*(const uint16_t*)(s + (uint16_t)(c.slot + OBJ_SPRITE_Y)) : -1;
@@ -1994,7 +1993,7 @@ static void v2_page_list_bake(uint16_t page, const uint8_t* s) {
         // (past the page's 0x2B columns, within the view) whose slot's object is gone (sprite flags
         // bit 15 clear) and whose erase countdown [114E] has run out: the image of an object no
         // longer there, which the view shows — with the slot's DS fields; at most 200 lines
-        { static int ws = -1, lines = 0; if (ws < 0) { const char* e = getenv("V2_PL_WINGSTALE"); ws = (e && e[0] == '1') ? 1 : 0; }
+        { static int lines = 0; static const bool ws = dbg::is_one("V2_PL_WINGSTALE");
           if (ws && v2_view_w > 0x140 && wing_vis && c.slot <= 0xFE && lines < 200) {
               const int sfl = (int)*(const uint16_t*)(s + (uint16_t)(c.slot + OBJ_SPRITE_FLAGS));
               if (!(sfl & 0x8000) && s[c.slot + OBJ_DIRTY_CNT] == 0) {
@@ -2046,7 +2045,7 @@ static void v2_page_list_bake(uint16_t page, const uint8_t* s) {
 // debug: V2_PL_ERASE_TRACE=<from>-<to> — every erase of the game-frame range, with its writer
 static bool v2_ple_trace_on(void) {
     static int on = -1, f0 = 0, f1 = -1;
-    if (on < 0) { const char* e = getenv("V2_PL_ERASE_TRACE"); on = 0; if (e && sscanf(e, "%d-%d", &f0, &f1) == 2) on = 1; }
+    if (on < 0) { const char* e = dbg::var("V2_PL_ERASE_TRACE"); on = 0; if (e && sscanf(e, "%d-%d", &f0, &f1) == 2) on = 1; }
     return on == 1 && v2_dbg_pre_vm_iter >= f0 && v2_dbg_pre_vm_iter <= f1;
 }
 void v2_page_list_erase_cells(uint16_t page, uint16_t fs_off, int ncells, const char* tag) {
@@ -2284,7 +2283,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
     // debug (V2_SPR_TRACE range): the layer's entry with its gates — a pass that draws nothing
     // shows here as in_frame=0 (the blocking loops of the game build) or base=0
     { static int tr = -1; static int f0 = 0, f1 = -1;
-      if (tr < 0) { const char* e = getenv("V2_SPR_TRACE"); tr = 0; if (e && sscanf(e, "%d-%d", &f0, &f1) == 2) tr = 1; }
+      if (tr < 0) { const char* e = dbg::var("V2_SPR_TRACE"); tr = 0; if (e && sscanf(e, "%d-%d", &f0, &f1) == 2) tr = 1; }
       if (tr && !v2_tls_presenter && v2_dbg_pre_vm_iter >= f0 && v2_dbg_pre_vm_iter <= f1)
           fprintf(stderr, "V2-SPRPASS f%d %s in_frame=%d base=%d late_list=%d/%d\n", v2_dbg_pre_vm_iter, late_gate ? "late " : "early",
                   (int)v2_vm_in_frame, (int)(v2_m2c_base != nullptr && myDrawInfo_v2 != nullptr), (int)g_late_valid, g_late_n); }
@@ -2330,7 +2329,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
         // Stage 5.1 tail: sprite-usage trace (offline PNG slicing map).
         {
             static FILE* _st = nullptr; static int _sts = -1;
-            if (_sts < 0) { const char* e = getenv("V2_SPRITE_TRACE");
+            if (_sts < 0) { const char* e = dbg::var("V2_SPRITE_TRACE");
                 _sts = (e && *e) ? 1 : 0; if (_sts) _st = fopen(e, "a"); }
             if (_sts && _st) {
                 uint16_t t_off = *(uint16_t*)(ds_base + obj + OBJ_SPRITE_OFF);
@@ -2763,7 +2762,7 @@ void v2_draw_ui(uint16_t ds_val) {
     {
         static const char* dir = nullptr; static int init = 0, shots = 0;
         static uint32_t last_sig = 0;
-        if (!init) { dir = getenv("V2_UI_BOXSHOT"); init = 1; }
+        if (!init) { dir = dbg::var("V2_UI_BOXSHOT"); init = 1; }
         if (dir && shots < 16 && !v2_tls_presenter) {
             uint32_t sig = 0; int nz = 0;
             for (int pos = 0; pos < 0x370; pos++) { if (ui_list[pos]) { nz++; sig = sig * 31 + ui_list[pos] + pos; } }
@@ -2852,7 +2851,7 @@ void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size) {
 #endif
 
     // Orig: VGA Mode X 4 planes at display_offset; v2: equivalent rectangle in v2_render_buf.
-    { static int tr = -1; if (tr < 0) tr = getenv("V2_FLIP_DUMP") ? 1 : 0;   // debug: every picture blit
+    { static const bool tr = dbg::is_set("V2_FLIP_DUMP");   // debug: every picture blit
       if (tr) fprintf(stderr, "V2-VPCHUNK: seg %04X plane_size %u resolved %s\n", chunk_seg, plane_size, chunk ? "yes" : "NO"); }
     v2_fbw = 320;   // UX stage 9 step 4: the planes below are written 320-stride — the frame is the 320-px raster from here on
     // Plane interleave x = (i % pitch) * 4 + plane, y = i / pitch. pitch=86 = 320/4 + slack.

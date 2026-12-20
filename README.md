@@ -180,6 +180,21 @@ the engine);
 file declares another file's function or variable for itself — `make
 declarations-check` (`tests/declarations_check.py`, a text scan the CI runs).
 
+The environment variables the sources read — debug traces and dumps, the
+test hooks, the switches of the function tests — are read through
+`src/sdl/debug/vars.h` (`dbg::is_set("V2_LADDER_TRACE")` and its kin) and
+listed in one table, `src/sdl/debug/vars.cpp`: the name, the form of the
+value, the builds that read it, what it does. Any binary prints the rows of
+its own build and exits:
+
+```sh
+./vikings --debug-vars
+```
+
+`make debug-vars-check` (`tests/debug_vars_check.py`, a text scan the CI
+runs) holds the table to the sources: every read has its row, every row is
+read, and a row's builds are the builds that compile the read.
+
 Example: full static, optimised, Windows release:
 
 ```sh
@@ -661,7 +676,9 @@ src/
   sdl/debug/              what every build carries beside the engine: debug probes (probes_*.cpp:
                           those taken out of the engine's functions, by subject), the mirror's own
                           invariants, the opcode coverage, the call counters; watch.cpp is what
-                          listens to the engine's points in every build
+                          listens to the engine's points in every build; vars.{h,cpp} are the
+                          environment variables the sources read — the functions every read goes
+                          through and the table `--debug-vars` prints
   sdl/v2_hash_hot.cpp     the hash kernels (per-file -O2 island)
   sdl/v2_gamestate.{h,cpp} phase-D typed DS model + serializer (golden/teleport)
   sdl/v2_render_funcs.cpp v2 render path (tiles, sprites, HUD, glyphs)

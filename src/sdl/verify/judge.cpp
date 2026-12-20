@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "verify/judge.h"
+#include "debug/vars.h"
 #include "v2_gamestate.h"
 
 static const char* const v2_judge_names[V2_JS_COUNT] = {
@@ -34,7 +35,7 @@ void v2_judge_fault(const char* point, uint8_t* shadow) {
     static int passes = 0;
     if (at == -2) {
         at = -1;
-        const char* e = getenv("V2_JUDGE_FAULT");
+        const char* e = dbg::var("V2_JUDGE_FAULT");
         char* end = nullptr;
         long n = (e && *e) ? strtol(e, &end, 10) : 0;
         if (n > 0 && end && *end == ':') {

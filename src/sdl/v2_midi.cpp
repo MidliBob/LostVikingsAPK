@@ -9,6 +9,7 @@
 #include <mutex>
 #include <vector>
 #include "v2_native_opl.h"
+#include "debug/vars.h"
 
 
 namespace {
@@ -32,7 +33,7 @@ void v2_midi_event(uint16_t status, uint16_t d1, uint16_t d2) {
     if (v2_sc55_enabled()) v2_sc55_midi(status, d1, d2);
     std::lock_guard<std::mutex> lk(g_mtx);
     if (g_dump_state < 0) {
-        g_dump_path = getenv("V2_MIDI_DUMP"); g_dump_state = (g_dump_path && *g_dump_path) ? 1 : 0;
+        g_dump_path = dbg::var("V2_MIDI_DUMP"); g_dump_state = (g_dump_path && *g_dump_path) ? 1 : 0;
         if (g_dump_state == 1) atexit(v2_midi_shutdown);   // every exit() path writes the file; the _exit paths call it explicitly
     }
     if (g_dump_state == 1) {

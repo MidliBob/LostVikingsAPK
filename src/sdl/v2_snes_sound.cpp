@@ -4,6 +4,7 @@
 #include "v2_snes_sound.h"
 #include "v2_ui.h"
 #include "third_party/snes_spc/Snes_Spc.h"
+#include "debug/vars.h"
 #include <atomic>
 #include <thread>
 #include <vector>
@@ -28,7 +29,7 @@ int v2_snes_sfx_vol_hint = -1;
 int v2_snes_sys_id_hint = -1;
 // V2_SNESSND_TRACE=1: every API function the manager issues (play / param / 07 / stop all)
 // and the menu glue, with the engine's tick — the console-side view of a run.
-static int snd_trace_on() { static int on = -1; if (on < 0) { const char* e = getenv("V2_SNESSND_TRACE"); on = (e && e[0] == '1') ? 1 : 0; } return on; }
+static int snd_trace_on() { static const bool on = dbg::is_one("V2_SNESSND_TRACE"); return on; }
 
 struct Block { uint8_t type, id; uint16_t len; uint32_t off; };
 static std::vector<uint8_t> g_driver, g_dir, g_data;
@@ -567,7 +568,7 @@ static void engine_init() {
     E->cur_set = -1; E->music_on = true; E->sfx_on = true; E->sound_on = true; E->last_music_id = 0;
     E->ambient_mask = 0; E->menu_depth = 0;
     E->tick_acc = 0; E->hs_pushed = 0; E->port_log = nullptr; E->frame_no = 0; E->dead = false;
-    if (const char* e = getenv("V2_SPC_PORT_LOG")) if (e[0]) E->port_log = fopen(e, "w");
+    if (const char* e = dbg::var("V2_SPC_PORT_LOG")) if (e[0]) E->port_log = fopen(e, "w");
     E->spc.init();
     fn_init();                                        // function 0
 }

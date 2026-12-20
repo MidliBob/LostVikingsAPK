@@ -11,6 +11,7 @@
 #include "engine/vm_core.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/camera.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
@@ -134,8 +135,7 @@ static void v2_vm_frame_update(uint8_t* ds) {
     // desync at 9980, member 0000 / image 0064, a volume ramp's word mid-store).
     v2_ail_interp_lock();
     {
-        static int _irb = -1;
-        if (_irb < 0) _irb = getenv("V2_GS_IMAGE_REBUILD") ? 1 : 0;
+        static const bool _irb = dbg::is_set("V2_GS_IMAGE_REBUILD");
         if (_irb) v2_gs_image_render(v2_vm_shadow_ds);
     }
     v2_gs_evac_check(v2_vm_shadow_ds);
@@ -348,11 +348,7 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
 // ============================================================================
 #ifdef V2_GENCODE
 int v2_gencode_enabled() {
-    static int on = -1;
-    if (on < 0) {
-        const char* e = getenv("V2_GENCODE");
-        on = (e && *e == '0') ? 0 : 1;
-    }
+    static const bool on = !dbg::is_zero("V2_GENCODE");
     return on;
 }
 // G_PRE / G_POST — the executor macros — live in

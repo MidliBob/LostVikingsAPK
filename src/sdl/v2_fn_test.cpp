@@ -49,6 +49,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "v2_render_funcs.h"
+#include "debug/vars.h"
 #ifdef _WIN32
 // (VI.4) fn-test is a POSIX-only dev tool (the fork isolator refuses on Windows before any escape can fire), but
 // the file must COMPILE there: the signal-jump shim comes with v2_orig.h, mkdir takes one argument.
@@ -625,7 +626,7 @@ long    g_xchk_diverge[FT_COUNT] = {};
 static uint32_t ft_seed(uint32_t def) {
     static long has = -1; static uint32_t v = 0;
     if (has < 0) {
-        const char* e = getenv("FT_FUZZ_SEED");
+        const char* e = dbg::var("FT_FUZZ_SEED");
         has = (e && e[0]) ? 1 : 0;
         if (has) v = (uint32_t)strtoul(e, nullptr, 0);
     }
@@ -663,7 +664,7 @@ void ft_run_v2(FtId id, uint8_t* shadow, const FtRegs& r) {
 
 void ft_init() {
     g_init_done = true;
-    const char* env = getenv("FNTEST");
+    const char* env = dbg::var("FNTEST");
     if (!env || !env[0]) return;
     bool all = (strcmp(env, "all") == 0);
     for (int i = 0; i < FT_COUNT; i++) {
@@ -753,8 +754,7 @@ void v2_fntest_post(int id, const uint8_t* ds_base)
     // address is in the verify skip table, so no false diffs; a lost input
     // edge during the swap window is theoretically possible, so keep XCHECK
     // off in precision replay runs.
-    static int xchk = -1;
-    if (xchk < 0) xchk = getenv("FNTEST_XCHECK") ? 1 : 0;
+    static const bool xchk = dbg::is_set("FNTEST_XCHECK");
     if (xchk) {
         void* fn = v2_fntest_orig_fnptr(id);
         if (fn) {
@@ -2091,7 +2091,7 @@ int ft_selftest_search(FtId id, uint32_t seed) {
     // TEMP diag: FNSELFTEST_FZ_ONLY=<i> runs just fuzz case #i of this shard
     // (skips grid/exhaustive) — for isolating a hung case under perf.
     long fz_only = -1;
-    if (const char* fo = getenv("FNSELFTEST_FZ_ONLY")) fz_only = atol(fo);
+    if (const char* fo = dbg::var("FNSELFTEST_FZ_ONLY")) fz_only = atol(fo);
     // 4x4 tile map: type = tile>>10. Row 0: types 0,1,2,3; row 1: 4,5,6,7...
     uint16_t T[16];
     for (int i = 0; i < 16; i++) T[i] = (uint16_t)((i & 0x3F) << 10);
@@ -3738,7 +3738,7 @@ bool ft_synth_case_vmop(uint8_t op, const uint8_t* args, int n_args,
         st.cases--;
         // Gated diag (V2_CH_TRACE): which case the oracle escaped on and how
         // many UB marks it left — the skip itself is otherwise silent.
-        if (getenv("V2_CH_TRACE"))
+        if (dbg::is_set("V2_CH_TRACE"))
             fprintf(stderr, "UBSKIP[%s]: op=%02X args=%02X%02X%02X%02X marks %ld→%ld\n",
                     group, op, n_args > 0 ? args[0] : 0, n_args > 1 ? args[1] : 0,
                     n_args > 2 ? args[2] : 0, n_args > 3 ? args[3] : 0,
@@ -14246,7 +14246,7 @@ static long ft_selftest_115d2(uint32_t seed)
             long vga_mm = 0;
             for (uint32_t a = 0; a < 65536u * 4; a++)
                 if (db[a] != vga[a]) { vga_mm++; if (vga_mm > 1) break; }
-            bool verbose = vga_mm || getenv("V2_115D2_VERBOSE");
+            bool verbose = vga_mm || dbg::is_set("V2_115D2_VERBOSE");
             long n_db = 0, n_vga = 0;
             uint32_t db_min = 0xFFFFFFFF, db_max = 0, vg_min = 0xFFFFFFFF, vg_max = 0;
             for (uint32_t a = 0; a < 65536u * 4; a++) {
@@ -14606,7 +14606,7 @@ static long ft_selftest_1086f(uint32_t seed)
 }
 
 int v2_fntest_selftest_env(void) {
-    const char* env = getenv("FNSELFTEST");
+    const char* env = dbg::var("FNSELFTEST");
     if (!env || !env[0]) return -1;
     v2_fntest_running = 1;   // AIL native gate must stay closed in the unit
                              // world: synthetic DS has garbage segment words,
@@ -14620,7 +14620,7 @@ int v2_fntest_selftest_env(void) {
     }
     fprintf(stderr, "FNSELFTEST: game DS at linear 0x%X (seg 0x%X), oracle = isolated m2c orig\n",
             ds_lin, ds_lin >> 4);
-    { v2_fntest_ss_trace = getenv("FT_SS_TRACE") ? 1 : 0; }
+    { v2_fntest_ss_trace = dbg::is_set("FT_SS_TRACE") ? 1 : 0; }
     v2_fntest_watchdog_enable = 1;   // single-threaded here: hang watchdog is safe
     v2_fntest_ensure_drawinfo();     // oracle HUD/VGA inlines need a draw target
     v2_set_m2c_base(v2_fntest_m2c_base());   // v2 const-data reads (seg001 text
@@ -14638,7 +14638,7 @@ int v2_fntest_selftest_env(void) {
     v2_fntest_fork_export(v2_fntest_drawinfo_ptr(), v2_fntest_drawinfo_size());
     v2_fntest_snap_game_ds(g_synth_base);
     ft_fill_tail(g_synth_base);      // out-of-window WORD reads at 0xFFFF (see tail note)
-    if (const char* sh = getenv("FNSELFTEST_SHARD")) {   // "i/N" exhaustive split
+    if (const char* sh = dbg::var("FNSELFTEST_SHARD")) {   // "i/N" exhaustive split
         int i = 0, n = 1;
         if (sscanf(sh, "%d/%d", &i, &n) == 2 && n > 0 && i >= 0 && i < n) {
             g_shard_i = i; g_shard_n = n;

@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/level.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -19,7 +20,8 @@
 
 // sub_16dc1 (a row of tiles to the DRAW page): the row base is read.
 void v2_probe_tile_row_base(uint8_t* s, uint16_t bx_fs, uint16_t di_vga) {
-    if (getenv("V2_VGAPARITY")) {
+    static const bool on = dbg::is_set("V2_VGAPARITY");
+    if (on) {
         static int _t1 = 0;
         static int _tcall = 0; _tcall++;
         if ((_tcall % 25) == 1 && _t1 < 12) { _t1++;   // 1 line per 11439-mirror invocation (25 rows)
@@ -43,7 +45,8 @@ void v2_probe_dirty_rect(int16_t cx_x, int16_t dx_y, int16_t si_off, int16_t bp_
 void v2_probe_glyph_cell(uint8_t* s, uint16_t bx, uint16_t di) {
     // #39 GROUND TRUTH: for the box top-left cell (buffer row 2, i.e. pos 82..),
     // log the EXACT orig di and back-convert to screen y via myOffset.
-    if (getenv("V2_DILOG")) {
+    static const bool on = dbg::is_set("V2_DILOG");
+    if (on) {
         uint16_t bpos = bx - DS_GLYPH_BUF;
         if (bpos >= 82 && bpos <= 125) {   // rows 2-3
             uint32_t moff = myDrawInfo ? myDrawInfo->myOffset : 0;
@@ -82,7 +85,8 @@ void v2_probe_frame_sum(void) {
     // Cross-mode pixel parity probe (task #25): env V2_FRAMESUM=1 prints a
     // CRC of the v2 frame at every page flip — the SAME call sites exist in
     // the default and V2_ONLY builds, so the two streams compare 1:1.
-    if (getenv("V2_FRAMESUM")) {
+    static const bool on = dbg::is_set("V2_FRAMESUM");
+    if (on) {
         static long _fsn = 0;
         uint32_t h = 2166136261u;
         for (uint32_t i = 0; i < 320u * 176u; i++)
@@ -93,7 +97,7 @@ void v2_probe_frame_sum(void) {
 
 // sub_16775: the page is about to be composed.
 void v2_probe_pagelist_flip(uint8_t* s) {
-    { static int tr = -2; if (tr == -2) { const char* e = getenv("V2_PAGELIST_TRACE"); tr = e ? (int)strtol(e, nullptr, 16) : -1; }
+    { static int tr = -2; if (tr == -2) { const char* e = dbg::var("V2_PAGELIST_TRACE"); tr = e ? (int)strtol(e, nullptr, 16) : -1; }
       if (tr >= 0) v2_pl_trace_ds("16775-flip", s, tr); }
 }
 
@@ -126,7 +130,8 @@ void v2_probe_flip(uint8_t* s, void* ra) {
     // Ring variant (V2_FLIPRING): env cached once, entries stored in memory,
     // dumped at exit — near-zero hot-path cost so the probe itself does not
     // shift the timing-sensitive count (the printf variant does: 1625→1631).
-    if (getenv("V2_FLIPTRACE")) {
+    static const bool on = dbg::is_set("V2_FLIPTRACE");
+    if (on) {
         static long _ftn = 0;
         // v2_dbg_pre_vm_iter: engine/loop.h
         fprintf(stderr, "V2-FLIP[%ld] f=%d a39c=%04X lv=%04X ra=%p\n",   // ra = the loop that flipped (addr2line -e vikings)

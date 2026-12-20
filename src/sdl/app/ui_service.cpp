@@ -9,6 +9,7 @@
 #include "app/lvx.h"
 #include "app/parallax.h"
 #include "app/state_image.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "render.h"
@@ -90,7 +91,7 @@ void v2_ui_service(uint8_t* s) {
                   if (h != 0xFFFF) v2_ail_seq_set_volume(s, h, (uint16_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
                   if (v2_snes_sound_enabled()) {
                       v2_snes_snd_set_music_volume((uint8_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
-                      { static int tr = -1; if (tr < 0) { const char* e = getenv("V2_VOL_TRACE"); tr = (e && e[0] == '1') ? 1 : 0; }
+                      { static const bool tr = dbg::is_one("V2_VOL_TRACE");
                         if (tr) fprintf(stderr, "V2-VOL: SNES music volume %d%% pushed at %u ms\n", mv, v2_snes_snd_wall_ms()); }
                   }
               }
@@ -112,7 +113,7 @@ void v2_ui_service(uint8_t* s) {
         static int t_frame = -2, t_mode = 0;
         if (t_frame == -2) {
             t_frame = -1;
-            const char* e = getenv("V2_TEST_SOUND_MODE");
+            const char* e = dbg::var("V2_TEST_SOUND_MODE");
             if (e && *e) { int f = -1, m = -1; if (sscanf(e, "%d:%d", &f, &m) == 2 && m >= 0 && m <= 3) { t_frame = f; t_mode = m; } }
         }
         if (t_frame >= 0 && v2_dbg_pre_vm_iter >= t_frame) {
@@ -180,14 +181,14 @@ void v2_ui_service(uint8_t* s) {
     static int tick = 0; tick++;
     // debug: V2_UI_TESTREWIND=<tick> holds the rewind for 100 ticks from that
     // tick (headless review of the ring: the VIKDBG positions run backwards)
-    { static int tr = -2; if (tr == -2) { const char* e = getenv("V2_UI_TESTREWIND"); tr = (e && *e) ? atoi(e) : -1; }
+    { static const int tr = dbg::num_if_value("V2_UI_TESTREWIND", -1);
       if (tr > 0) { if (tick == tr) v2_ui_rewind_hold = true; if (tick == tr + 100) v2_ui_rewind_hold = false; } }
     // debug: V2_UI_TESTLOAD=<tick>:<slot> / V2_UI_TESTSAVE=<tick>:<slot> — the debug LOAD / SAVE of
     // v2_save_<slot>.state requested at that tick (a stand loads a player's state at a known
     // frame, or saves one for a round trip; the request is served at the next tick)
-    { static int tl = -2, tls = 1; if (tl == -2) { const char* e = getenv("V2_UI_TESTLOAD"); tl = -1; if (e && *e && sscanf(e, "%d:%d", &tl, &tls) < 1) tl = -1; }
+    { static int tl = -2, tls = 1; if (tl == -2) { const char* e = dbg::var("V2_UI_TESTLOAD"); tl = -1; if (e && *e && sscanf(e, "%d:%d", &tl, &tls) < 1) tl = -1; }
       if (tl > 0 && tick == tl) v2_ui_req_load = tls; }
-    { static int ts = -2, tss = 1; if (ts == -2) { const char* e = getenv("V2_UI_TESTSAVE"); ts = -1; if (e && *e && sscanf(e, "%d:%d", &ts, &tss) < 1) ts = -1; }
+    { static int ts = -2, tss = 1; if (ts == -2) { const char* e = dbg::var("V2_UI_TESTSAVE"); ts = -1; if (e && *e && sscanf(e, "%d:%d", &ts, &tss) < 1) ts = -1; }
       if (ts > 0 && tick == ts) v2_ui_req_save = tss; }
     if (v2_ui_rewind_hold.load() && net_game) {
         if ((tick & 31) == 0) v2_ui_toast("NOT IN A NETWORK GAME");

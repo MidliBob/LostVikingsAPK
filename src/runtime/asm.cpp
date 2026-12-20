@@ -11,6 +11,7 @@
 #include "../sdl/v2_native_opl.h"
 #include "../sdl/v2_orig.h"
 #include "../sdl/debug/probes.h"
+#include "../sdl/debug/vars.h"
 #include "../sdl/engine/loop.h"
 #include "../sdl/engine/memory.h"
 #include "../sdl/debug/coverage.h"
@@ -674,6 +675,9 @@ int main(int argc, char *argv[]) {
     // debug line falls out of every grep; a line is now written whole at its newline.
     setvbuf(stdout, nullptr, _IOLBF, 1 << 16);
 
+    // --debug-vars: the environment variables this build reads (debug/vars.cpp) — and nothing else is done
+    if (dbg::list_if_asked(argc, argv)) return 0;
+
     // FN-TEST synthetic-diff selftest (SYNTHETIC_DIFF_ANALYSIS.md): env
     // FNSELFTEST=<fn|all> runs isolated orig<->v2 differential tests on
     // generated inputs and exits — no game, no SDL, no threads. The static
@@ -687,7 +691,7 @@ int main(int argc, char *argv[]) {
     // Task #19 aid: env V2_WP_LIN=<linear offset into m2c::m> — arm the HW
     // watchpoint on that byte from process start (catches level-load writers;
     // samples drain in the per-frame v2_hw_wp_drain calls).
-    if (const char* _wp = getenv("V2_WP_LIN")) {
+    if (const char* _wp = dbg::var("V2_WP_LIN")) {
         v2_hw_wp_arm((uint8_t*)&m2c::m + strtoul(_wp, nullptr, 0), "V2_WP_LIN");
     }
 

@@ -16,6 +16,7 @@
 #include <cstdint>
 
 #include "audio_device.h"
+#include "debug/vars.h"
 
 static auto _sound_t0 = std::chrono::steady_clock::now();
 static uint32_t _sound_now_ms() {
@@ -72,7 +73,7 @@ void my_audio_callback(void* argument, Uint8* stream, int len)
 
     static int _no_audio_work = -1;
     if (_no_audio_work == -1) {
-        _no_audio_work = (getenv("NO_AUDIO_WORK") != nullptr) ? 1 : 0;
+        _no_audio_work = dbg::is_set("NO_AUDIO_WORK") ? 1 : 0;
         if (_no_audio_work) printf("[%ums] SOUND-DEBUG: NO_AUDIO_WORK=1 — silence-only mode\n", _sound_now_ms());
     }
     (void)argument;
@@ -93,7 +94,7 @@ void my_audio_callback(void* argument, Uint8* stream, int len)
     // offline comparison against the register-trace render.
     { static FILE* _dump = nullptr; static int _dump_init = 0;
       if (!_dump_init) { _dump_init = 1;
-          const char* e = getenv("V2_AUDIO_DUMP");
+          const char* e = dbg::var("V2_AUDIO_DUMP");
           if (e && e[0]) _dump = fopen(e, "wb"); }
       if (_dump) fwrite(myBuffer, 1, len, _dump); }
 

@@ -22,6 +22,7 @@
 #include "v2_ail_interp.h"
 #include "v2_ail.h"
 #include "engine/resources.h"
+#include "debug/vars.h"
 
 
 static bool munt_mode() { return v2_options.sound_mode.load() == 3; }   // 3 = Munt renders; 2 = the stream goes to the SC-55
@@ -98,8 +99,7 @@ int32_t  g_fm_slot0 = 0x10000;   // the FM world's [990C] as last seen (sub_1791
 int16_t  g_hmap[256];            // FM-world handle -> instance handle (-1 = unknown)
 uint16_t g_off[0x100];           // fn code -> handler offset in the MT-32 blob
 uint64_t g_calls = 0, g_skipped = 0;
-int g_trace = -1;
-bool trace_on() { if (g_trace < 0) { const char* e = getenv("V2_MT32_TRACE"); g_trace = (e && *e) ? 1 : 0; } return g_trace == 1; }
+bool trace_on() { static const bool on = dbg::has_value("V2_MT32_TRACE"); return on; }
 char g_status[160] = "MT-32: off";
 
 uint16_t rdw(const uint8_t* m, uint16_t off) { return (uint16_t)(m[off] | (m[(uint16_t)(off + 1)] << 8)); }
@@ -429,7 +429,7 @@ void build(uint32_t rate) {
     g_mpu_in_n = 0; g_unk_n = 0;
     g_ticks = 0; g_tick_base = 0; g_preloaded = false; g_slot0 = -1; g_fm_slot0 = 0x10000; g_calls = 0; g_skipped = 0; g_desc_off = 0; g_cache_size = 0; g_tick_hz = 0.0;
     g_bytes_out = 0; g_sysex_out = 0; g_short_out = 0;
-    if (!g_dump.on) { const char* p = getenv("V2_MT32_DUMP"); if (p && *p) { g_dump.on = true; g_dump.path = p; } }
+    if (!g_dump.on) { const char* p = dbg::var("V2_MT32_DUMP"); if (p && *p) { g_dump.on = true; g_dump.path = p; } }
     g_munt_mode = munt_mode();
     if (g_munt_mode && !g_synth_open) g_toast.store(munt_open(rate) ? 1 : 2, std::memory_order_release);   // without ROMs the driver still runs (the dump); the mix falls through to the OPL. Already open: v2_mt32_prepare did it before the game booted
     else { snprintf(g_status, sizeof g_status, "MT-32 world -> SC-55"); g_toast.store(0, std::memory_order_release); }

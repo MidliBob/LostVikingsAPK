@@ -6,6 +6,7 @@
 #include "engine/camera.h"
 #include "app/lvx.h"
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -47,7 +48,7 @@ void v2_scroll_limits_113b0(uint8_t* s) {
     // V2_VIEW_W=<px>: force the view width (the deterministic wide canon runs a
     // HEADLESS+V2_ONLY binary — vikings_headless is the dual-run judge, which
     // stays 320 — with this set; tests/wide_canon.sh).
-    { static int env_w = -2; if (env_w == -2) { const char* e = getenv("V2_VIEW_W"); env_w = e ? atoi(e) : -1; }
+    { static const int env_w = dbg::num_if_set("V2_VIEW_W", -1);
       if (env_w > 0) v2_view_w_opt = env_w; }
 #endif
     v2_view_w = v2_view_w_opt;

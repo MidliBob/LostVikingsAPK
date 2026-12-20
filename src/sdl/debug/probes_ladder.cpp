@@ -7,6 +7,7 @@
 #include <cstring>
 #include "debug/probes.h"
 #include "app/lvx.h"           // v2_view_rows
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "v2_ds_layout.h"
@@ -18,7 +19,7 @@
 //   4 the password screen's exit in the frame's head, 5 the quit prompt of the init path's frame,
 //   6 the quit prompt of post_flip3, 7 the password screen's post-loop (engine/loop.cpp).
 void v2_probe_ladder_req4(int site) {
-    static int _lr=-1; if(_lr<0) _lr=getenv("V2_LADDER_TRACE")?1:0;
+    static const bool _lr = dbg::is_set("V2_LADDER_TRACE");
     if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site%d\n", v2_dbg_pre_vm_iter, site);}
 }
 
@@ -27,8 +28,7 @@ void v2_probe_ladder_vsync(uint8_t* s, uint16_t pal_mode) {
     // V2_LADDER_TRACE: which palette path serviced this vsync + the 0x75-0x78
     // window of BOTH source buffers (7F02 src / 8202 out) at that moment.
     {
-        static int _lt2 = -1;
-        if (_lt2 < 0) _lt2 = getenv("V2_LADDER_TRACE") ? 1 : 0;
+        static const bool _lt2 = dbg::is_set("V2_LADDER_TRACE");
         if (_lt2 && pal_mode != 0) {
             const uint8_t* p7 = s + DS_PAL_SRC + 0x75 * 3;
             const uint8_t* p8 = s + DS_PAL_OUT + 0x75 * 3;
@@ -44,8 +44,7 @@ void v2_probe_ladder_vsync(uint8_t* s, uint16_t pal_mode) {
 void v2_probe_ladder_publish(void) {
     // V2_LADDER_TRACE: log each publish with the 0x77 window byte — proves
     // the per-tick publish carries BOTH intra-frame phases to the presenter.
-    { static int _lp = -1;
-      if (_lp < 0) _lp = getenv("V2_LADDER_TRACE") ? 1 : 0;
+    { static const bool _lp = dbg::is_set("V2_LADDER_TRACE");
       if (_lp) { 
         fprintf(stderr, "LADDER[f%d] PUBLISH 77=%02X%02X%02X\n", v2_dbg_pre_vm_iter,
             v2_dac_shadow[0x77*3], v2_dac_shadow[0x77*3+1], v2_dac_shadow[0x77*3+2]); } }
@@ -55,8 +54,7 @@ void v2_probe_ladder_publish(void) {
 void v2_probe_ladder_cycle_enable(uint8_t* s) {
     // V2_LADDER_TRACE=1 (level2 ladder saga): log every pal_anim enable-mask
     // change + every slot rotation with frame numbers. Env-gated.
-    static int _lt = -1;
-    if (_lt < 0) _lt = getenv("V2_LADDER_TRACE") ? 1 : 0;
+    static const bool _lt = dbg::is_set("V2_LADDER_TRACE");
     if (_lt) {
         static uint8_t prev_en = 0xFF;
         uint8_t en = v2gs(s).pal_anim_en_b();
@@ -72,8 +70,7 @@ void v2_probe_ladder_cycle_enable(uint8_t* s) {
 
 // The palette cycle: slot si's timer has run out, its entries are about to rotate.
 void v2_probe_ladder_cycle_rot(uint8_t* s, int16_t si, uint8_t cur_idx, uint8_t end_idx) {
-    static int _lt = -1;
-    if (_lt < 0) _lt = getenv("V2_LADDER_TRACE") ? 1 : 0;
+    static const bool _lt = dbg::is_set("V2_LADDER_TRACE");
     if (_lt) {
         static int _rc[8] = {0};
         if (_rc[si] < 8 || si == 0)
@@ -94,7 +91,7 @@ void v2_probe_ladder_snap(void) {
         static int nsnap = -1;
         if (nsnap < 0) {
             nsnap = 0;
-            if (const char* e = getenv("V2_LADDER_SNAP")) {
+            if (const char* e = dbg::var("V2_LADDER_SNAP")) {
                 for (const char* p = e; *p && nsnap < 32; ) {
                     int v = atoi(p);
                     if (v > 0) snapf[nsnap++] = v;
@@ -132,8 +129,7 @@ void v2_probe_ladder_frame(void) {
     // per-slot gate byte ANDed with the enable mask; level data loads it and
     // the switch script is suspected to rewrite slot 0's byte.
     {
-        static int _lw = -1;
-        if (_lw < 0) _lw = getenv("V2_LADDER_TRACE") ? 1 : 0;
+        static const bool _lw = dbg::is_set("V2_LADDER_TRACE");
         if (_lw) {
             static uint8_t prev[8]; static int primed = 0;
             uint8_t* lut = v2_vm_shadow_ds + 0x93BC;
@@ -148,8 +144,7 @@ void v2_probe_ladder_frame(void) {
     // V2_LADDER_TRACE: per-frame count of on-screen pixels using indices
     // 0x75-0x78 — locates the object the slot-0 window actually paints.
     {
-        static int _pc = -1;
-        if (_pc < 0) _pc = getenv("V2_LADDER_TRACE") ? 1 : 0;
+        static const bool _pc = dbg::is_set("V2_LADDER_TRACE");
         if (_pc) {
             int n = 0;
             for (int i = 0; i < 320 * 200; i++)
@@ -163,8 +158,7 @@ void v2_probe_ladder_frame(void) {
     // V2_LADDER_TRACE: watch the DAC range 0x75..0x78 (the backward-rotating
     // slot-0 window suspected to be the level2 ladder) — log on change.
     {
-        static int _ldt = -1;
-        if (_ldt < 0) _ldt = getenv("V2_LADDER_TRACE") ? 1 : 0;
+        static const bool _ldt = dbg::is_set("V2_LADDER_TRACE");
         if (_ldt) {
             static uint8_t prev[12];
             static int primed = 0;

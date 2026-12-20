@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "app/lvx.h"
+#include "debug/vars.h"
 #include "engine/camera.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
@@ -48,7 +49,7 @@ void v2_lvx_pin_camera(uint8_t* s) {
     v2gs(s).scroll_disp_y2(py >> 4);   // word_317D5
     v2gs(s).scroll_lock_x(1);          // word_28874
     v2gs(s).scroll_lock_y(1);          // word_28876
-    if (getenv("V2_LVX_TRACE"))
+    if (dbg::is_set("V2_LVX_TRACE"))
         fprintf(stderr, "LVX-TRACE pin_camera: level=%u flags=%04X -> viewport (%u,%u), scroll locked\n",
                 v2gs(s).level(), fl, px, py);
 }

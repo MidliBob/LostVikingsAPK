@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "headless/headless_dump.h"
@@ -25,7 +26,7 @@ void v2_probe_hw_wp_channel(void) {
     {
         static int wp_state = -1;   // -1 unparsed, 0 off, 1 armed
         if (wp_state < 0) {
-            const char* e = getenv("V2_WP_DS");
+            const char* e = dbg::var("V2_WP_DS");
             wp_state = 0;
             if (e && *e && v2_vm_real_ds_ptr) {
                 unsigned off = (unsigned)strtoul(e, nullptr, 16) & 0xFFFF;
@@ -36,7 +37,7 @@ void v2_probe_hw_wp_channel(void) {
             }
             // stage-4 writer hunt: V2_WP_SHADOW=<hex-offset> — same channel,
             // SHADOW DS byte (the evac image). Reuses the single HW slot.
-            const char* e2 = getenv("V2_WP_SHADOW");
+            const char* e2 = dbg::var("V2_WP_SHADOW");
             if (!wp_state && e2 && *e2) {
                 unsigned off = (unsigned)strtoul(e2, nullptr, 16) & 0xFFFF;
                 v2_hw_wp_arm_ds((uint16_t)off);
@@ -53,8 +54,7 @@ void v2_probe_phase_log(void) {
     // frame counter + the phase-defining DS words every 50 frames, so a
     // synthetic .inp can target exact game phases instead of guessing.
     {
-        static int phase_log = -1;
-        if (phase_log < 0) { const char* e = getenv("V2_PHASE_LOG"); phase_log = (e && e[0] == '1') ? 1 : 0; }
+        static const bool phase_log = dbg::is_one("V2_PHASE_LOG");
         if (phase_log && (v2_dbg_pre_vm_iter % 50) == 0) {
             uint8_t* s_ = v2_vm_shadow_ds;
             fprintf(stderr,
@@ -72,21 +72,19 @@ void v2_probe_gs_roundtrip(void) {
     // (V2_GS_ROUNDTRIP=1). Every frame: DS -> typed struct -> DS' must be
     // byte-identical — proves field encodings + coverage on real data.
     {
-        static int gs_rt = -1;
-        if (gs_rt < 0) { const char* e = getenv("V2_GS_ROUNDTRIP"); gs_rt = (e && e[0]=='1') ? 1 : 0; }
+        static const bool gs_rt = dbg::is_one("V2_GS_ROUNDTRIP");
         if (gs_rt) {
             // one-shot live-DS dump for carve research (V2_GS_DUMP_DS=<path>)
             static int dumped = 0;
-            const char* df = getenv("V2_GS_DUMP_DS");
-            int dumpf = 300;
-            if (const char* fe = getenv("V2_GS_DUMP_FRAME")) dumpf = atoi(fe);
+            static const char* const df = dbg::var("V2_GS_DUMP_DS");
+            static const int dumpf = dbg::num_if_set("V2_GS_DUMP_FRAME", 300);
             if (df && !dumped && v2_dbg_pre_vm_iter >= dumpf) {
                 FILE* f = fopen(df, "wb");
                 if (f) { fwrite(v2_vm_shadow_ds, 1, 0x10000, f); fclose(f); dumped = 1; }
             }
             // named-field text snapshot (V2_GS_DUMP_TEXT=<path>), same pacing
             static int tdumped = 0;
-            const char* tf = getenv("V2_GS_DUMP_TEXT");
+            static const char* const tf = dbg::var("V2_GS_DUMP_TEXT");
             if (tf && !tdumped && v2_dbg_pre_vm_iter >= dumpf) {
                 v2_gs_dump_text(v2_vm_shadow_ds, tf);
                 tdumped = 1;
@@ -142,7 +140,8 @@ void v2_probe_gs_invariants(void) {
 void v2_probe_flip_wait(uint8_t* s) {
     // #32 localization probe: entry counter value = deterministic iteration
     // count of this wait (v2_render_callback DECs once per loop pass).
-    if (getenv("V2_FLIPTRACE")) {
+    static const bool on = dbg::is_set("V2_FLIPTRACE");
+    if (on) {
         static long _wn = 0;
         // v2_dbg_pre_vm_iter: engine/loop.h
         fprintf(stderr, "V2-WAIT[%ld] f=%d a39c=%04X\n",
@@ -164,8 +163,7 @@ void v2_probe_transition_entry(uint8_t* shadow, uint16_t buttons) {
 void v2_probe_cmdq_post_vm(void) {
     // #88 forensics (V2_CMDQ_LOG=1): post-VM cmd-queue pointers of BOTH worlds.
     {
-        static int _cq = -1;
-        if (_cq < 0) _cq = getenv("V2_CMDQ_LOG") ? 1 : 0;
+        static const bool _cq = dbg::is_set("V2_CMDQ_LOG");
         if (_cq && v2_m2c_base && v2_current_ds_val) {
             uint8_t* rds = v2_m2c_base + ((uint32_t)v2_current_ds_val << 4);
             fprintf(stderr, "CMDQ-POSTVM[f%d]: orig wr=%04X rd=%04X | v2 wr=%04X rd=%04X\n",
@@ -178,7 +176,7 @@ void v2_probe_cmdq_post_vm(void) {
 
 // A blocking loop's tick (v2_blocking_loop_tick), the frame counter bumped.
 void v2_probe_loop_tick(const char* site) {
-    { static int on = -1; if (on < 0) on = getenv("V2_DRAIN_LOG") ? 1 : 0;
+    { static const bool on = dbg::is_set("V2_DRAIN_LOG");
       if (on) fprintf(stderr, "LOOPTICK f=%d %s\n", v2_dbg_pre_vm_iter, site); }   // the counter this tick produced
 }
 

@@ -1,5 +1,6 @@
 // v2_sc55.cpp — see v2_sc55.h.
 #include "v2_sc55.h"
+#include "debug/vars.h"
 #include "v2_ui.h"
 #include <SDL2/SDL.h>
 #include <atomic>
@@ -25,10 +26,9 @@ const char* nsc55_last_error(void);
 static std::atomic<bool> g_on{false};     // the module runs (ROMs loaded, work thread up)
 static uint8_t g_fifo[0x10000]; static uint32_t g_fifo_wr = 0, g_fifo_rd = 0; static bool g_fifo_overflow = false;   // the MT-32 world's bytes while the firmware boots
 static std::atomic<bool> g_ready{false};  // its firmware has booted (lcd_stub's signal) and the channel state is replayed
-static int g_trace = -1;                 // V2_SC55_TRACE=1: boot / UART / ring diagnostics on stderr
 static uint32_t g_t0 = 0;                // SDL ticks at start
 [[maybe_unused]] static std::atomic<uint64_t> g_events{0}, g_frames_pulled{0};
-static bool trace_on() { if (g_trace < 0) { const char* e = getenv("V2_SC55_TRACE"); g_trace = (e && *e) ? 1 : 0; } return g_trace == 1; }
+static bool trace_on() { static const bool on = dbg::has_value("V2_SC55_TRACE"); return on; }   // V2_SC55_TRACE=1: boot / UART / ring diagnostics on stderr
 static std::mutex g_mix_mtx;             // start/stop (game thread) vs mix (audio thread): the ring lives only while running
 static bool g_loaded = false;
 static char g_status[160] = "SC-55: off";

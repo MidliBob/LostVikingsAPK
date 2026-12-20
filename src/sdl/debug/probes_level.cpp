@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "v2_ds_layout.h"
@@ -17,8 +18,7 @@ void v2_probe_pw_frame(void) {
     // log every change of the 4 password char words (ds:0x310..0x316) and the
     // N/P/Q selector word_28923 (ds:0x443) with the frame it landed on.
     {
-        static int pw_trace = -1;
-        if (pw_trace < 0) { const char* e = getenv("V2_PW_TRACE"); pw_trace = (e && e[0]=='1') ? 1 : 0; }
+        static const bool pw_trace = dbg::is_one("V2_PW_TRACE");
         if (pw_trace) {
             static uint16_t prev[5] = {0xFFFF,0xFFFF,0xFFFF,0xFFFF,0xFFFF};
             uint8_t* s_ = v2_vm_shadow_ds;
@@ -40,7 +40,7 @@ void v2_probe_pw_frame(void) {
 
 // Op D3 (sub_12829, the password verify) has read the four characters.
 void v2_probe_pw_verify(uint16_t pw0, uint16_t pw1, uint16_t pw2, uint16_t pw3) {
-    if (getenv("V2_PW_TRACE"))
+    if (dbg::is_set("V2_PW_TRACE"))
         fprintf(stderr, "V2-PW: f%d op_D3 verify '%c%c%c%c'\n", v2_dbg_pre_vm_iter,
             (char)(pw0 & 0x7F), (char)(pw1 & 0x7F), (char)(pw2 & 0x7F), (char)(pw3 & 0x7F));
 }
@@ -50,8 +50,7 @@ void v2_probe_pw_verify(uint16_t pw0, uint16_t pw1, uint16_t pw2, uint16_t pw3) 
 // "who sets the next level" forensics channel. The VM's write path reports its stores while this is armed
 // (engine/watch.h, v2_watch_ds_write).
 bool v2_probe_nextlvl_armed(void) {
-    const char* e = getenv("V2_NEXTLVL_TRACE");
-    return e && e[0]=='1';
+    return dbg::is_one("V2_NEXTLVL_TRACE");
 }
 void v2_probe_nextlvl_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const uint8_t* shadow) {
     if (addr == DS_LEVEL_LOAD) {
@@ -67,7 +66,7 @@ void v2_probe_pwd_table(uint8_t* s) {
     // V2_PWD_DUMP=1: dump the password table (37 levels × 4 bytes at
     // ds:0x85A5..0x8639; orig sub_12829 reads them with mask 0x7F → ASCII).
     // Handy when planning record.sh scenarios that need level passwords.
-    if (getenv("V2_PWD_DUMP")) {
+    if (dbg::is_set("V2_PWD_DUMP")) {
         fprintf(stderr, "V2-PWD-TABLE:\n");
         for (int lvl = 0; lvl < 37; lvl++) {
             uint16_t off = 0x85A5 + lvl * 4;

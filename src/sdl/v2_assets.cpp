@@ -13,13 +13,14 @@
 #include <cstdlib>
 #include <cstring>
 #include "v2_assets.h"
+#include "debug/vars.h"
 
 static const char* g_assets_dir = nullptr;
 static bool g_assets_dir_init = false;
 
 static const char* v2_assets_dir_cached() {
     if (!g_assets_dir_init) {
-        g_assets_dir = getenv("V2_ASSETS_DIR");
+        g_assets_dir = dbg::var("V2_ASSETS_DIR");
         if (g_assets_dir && !*g_assets_dir) g_assets_dir = nullptr;
         g_assets_dir_init = true;
     }
@@ -31,7 +32,7 @@ static const char* v2_assets_dir_cached() {
 // V2_ASSETS_DIR is unset — the variable keeps precedence. Called before the
 // first chunk read; a later call still applies (the cache is a plain pointer).
 void v2_assets_set_dir(const char* dir) {
-    const char* env = getenv("V2_ASSETS_DIR");
+    const char* env = dbg::var("V2_ASSETS_DIR");
     if (env && *env) return;
     g_assets_dir = strdup(dir);
     g_assets_dir_init = true;

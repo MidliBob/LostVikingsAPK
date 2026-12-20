@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "v2_ds_layout.h"
@@ -16,8 +17,7 @@ void v2_probe_blink_entry(uint8_t* shadow, uint8_t flag_9a, uint16_t active) {
     // #88 forensics (V2_10813_LOG=1): entry state of the SHADOW blink gate —
     // pairs with ORIG-10813 in seg000 to find where the verdicts split.
     {
-        static int _bl = -1;
-        if (_bl < 0) _bl = getenv("V2_10813_LOG") ? 1 : 0;
+        static const bool _bl = dbg::is_set("V2_10813_LOG");
         if (_bl) {
             // v2_dbg_pre_vm_iter: engine/loop.h
             fprintf(stderr, "V2-10813[f%d]: flag=%02X act=%04X vx=%04X wx=%04X wy=%04X 3B6=%04X 3B8=%04X\n",

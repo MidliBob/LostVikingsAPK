@@ -10,6 +10,7 @@
 #include "v2_input_recorder.h"
 #include "v2_main.h"
 #include "v2_timing.h"
+#include "debug/vars.h"
 
 V2Options v2_options;
 std::atomic<bool> v2_ui_menu_open{false};
@@ -339,7 +340,7 @@ const uint32_t NAV_REPEAT_DELAY_MS = 400, NAV_REPEAT_MS = 100;
 
 // V2_UI_TRACE=1: one line per menu action taken from a controller (the stands)
 void ui_trace(const char* what) {
-    static int on = -1; if (on < 0) on = getenv("V2_UI_TRACE") ? 1 : 0;
+    static const bool on = dbg::is_set("V2_UI_TRACE");
     if (on) fprintf(stderr, "V2-UI-PAD: %s -> menu=%d cursor=%d parallax=%d scenes=%d snes_balance=%d\n", what,
                     v2_ui_menu_open.load() ? 1 : 0, cursor, (int)v2_options.parallax.load(), (int)v2_options.scenes.load(), (int)v2_options.snes_balance.load());
 }
@@ -466,8 +467,8 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
     bool drew = false;
     // debug: V2_UI_TEST=<frame> opens the menu by itself after that many
     // presented frames (headless/dummy-video review of the overlay)
-    { static int test = -2, frames = 0; frames++;
-      if (test == -2) { const char* e = getenv("V2_UI_TEST"); test = (e && *e) ? atoi(e) : -1; }
+    { static int frames = 0; frames++;
+      static const int test = dbg::num_if_value("V2_UI_TEST", -1);
       if (test > 0 && frames == test) v2_ui_menu_open = true; }
     const uint32_t WHITE = SDL_MapRGBA(fmt, 255, 255, 255, 255);
     const uint32_t YELLOW = SDL_MapRGBA(fmt, 255, 230, 80, 255);

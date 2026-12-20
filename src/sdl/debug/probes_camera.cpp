@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include "debug/probes.h"
 #include "app/lvx.h"
+#include "debug/vars.h"
 #include "engine/camera.h"     // v2_view_w
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -16,7 +17,7 @@
 
 // sub_113b0: the scroll limits are set (and pinned on a camera-locked LVX slot).
 void v2_probe_lvx_scroll_limits(uint8_t* s, uint16_t fl, const V2LvxEntry* lx, uint16_t width, uint16_t height) {
-    if (getenv("V2_LVX_TRACE"))
+    if (dbg::is_set("V2_LVX_TRACE"))
         fprintf(stderr, "LVX-TRACE scroll_limits: level=%u (level_load=%u) flags=%04X pin %u,%u map %ux%u view %d -> limits %u,%u\n",
                 v2gs(s).level(), v2gs(s).level_load(), fl, lx ? lx->pin_x : 0, lx ? lx->pin_y : 0,
                 width, height, v2_view_w, v2gs(s).scroll_limit_x(), v2gs(s).scroll_limit_y());
@@ -35,20 +36,24 @@ void v2_probe_173c7_gscopy(uint16_t di_dest) {
 
 // sub_16661: the scroll tracker is about to call its mover (the mark names the mover's address).
 void v2_probe_scroll_mark_left(void) {
-    if (getenv("V2_VGAPARITY")) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V16E75 f%d\n", v2_dbg_pre_vm_iter);} }
+    static const bool on = dbg::is_set("V2_VGAPARITY");
+    if (on) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V16E75 f%d\n", v2_dbg_pre_vm_iter);} }
 }
 
 // sub_16661: the scroll tracker is about to call its mover (the mark names the mover's address).
 void v2_probe_scroll_mark_right(void) {
-    if (getenv("V2_VGAPARITY")) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V16F5F f%d\n", v2_dbg_pre_vm_iter);} }
+    static const bool on = dbg::is_set("V2_VGAPARITY");
+    if (on) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V16F5F f%d\n", v2_dbg_pre_vm_iter);} }
 }
 
 // sub_16661: the scroll tracker is about to call its mover (the mark names the mover's address).
 void v2_probe_scroll_mark_top(void) {
-    if (getenv("V2_VGAPARITY")) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V17049 f%d\n", v2_dbg_pre_vm_iter);} }
+    static const bool on = dbg::is_set("V2_VGAPARITY");
+    if (on) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V17049 f%d\n", v2_dbg_pre_vm_iter);} }
 }
 
 // sub_16661: the scroll tracker is about to call its mover (the mark names the mover's address).
 void v2_probe_scroll_mark_bottom(void) {
-    if (getenv("V2_VGAPARITY")) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V170B9 f%d\n", v2_dbg_pre_vm_iter);} }
+    static const bool on = dbg::is_set("V2_VGAPARITY");
+    if (on) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V170B9 f%d\n", v2_dbg_pre_vm_iter);} }
 }

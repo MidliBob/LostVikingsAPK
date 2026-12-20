@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/vm_gen.h"   // V2VM
@@ -32,7 +33,7 @@ void v2_probe_es_jump(V2VM& vm) {
 
 // sub_1250b (the channel dispatch of the text ops): word_2850A is written.
 void v2_probe_text_ptr(uint16_t out_mode, uint16_t result, uint16_t seg001_off, uint16_t text_ptr) {
-    { static int _t = -1; if (_t < 0) _t = getenv("V2_CH_TRACE") ? 1 : 0;
+    { static const bool _t = dbg::is_set("V2_CH_TRACE");
       if (_t) { 
       fprintf(stderr, "V2-2850A-VMOP[f%d]: mode=%02X dispatch_result=%04X seg001_off=%04X text_ptr=%04X\n",
               v2_dbg_pre_vm_iter, (uint8_t)out_mode, result, seg001_off, text_ptr); } }
@@ -42,7 +43,7 @@ void v2_probe_text_ptr(uint16_t out_mode, uint16_t result, uint16_t seg001_off, 
 void v2_probe_text_box(V2VM& vm, uint16_t text_ptr, uint16_t w, uint16_t h) {
     // diag (V2_CMDQ_LOG=1): which text record a box shows — the scene
     // review pipeline maps the seg001 pointer back to the SMD line
-    { static int _tl = -1; if (_tl < 0) _tl = getenv("V2_CMDQ_LOG") ? 1 : 0;
+    { static const bool _tl = dbg::is_set("V2_CMDQ_LOG");
       if (_tl) { 
         fprintf(stderr, "V2-TEXT41[f%d obj=%02X]: ptr=%04X w=%u h=%u\n",
                 v2_dbg_pre_vm_iter, vm.global_r(DS_CUR_OBJ), text_ptr, w, h); } }

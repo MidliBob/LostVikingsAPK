@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "render.h"            // input_keys
@@ -16,7 +17,7 @@ void v2_probe_input_read(uint8_t* shadow, uint16_t ax, uint16_t prev, uint16_t n
     // produced (held / edges / the previous word), what fed them (the tap
     // accumulator, the render thread's held word, the ISR word 0x86DE) and the
     // active viking's world position at the read (the previous tick's result)
-    { static int lg = -1; if (lg < 0) { const char* e = getenv("V2_INPUT_LOG"); lg = (e && *e == '1') ? 1 : 0; }
+    { static const bool lg = dbg::is_one("V2_INPUT_LOG");
       if (lg) { const uint16_t vk = v2gs(shadow).active_viking();
           fprintf(stderr, "INPUT f%d keys=%04X edges=%04X prev=%04X | new_kd=%04X held=%04X accum=%04X | vik %02X at %d,%d\n",
                   v2_dbg_pre_vm_iter, ax, (uint16_t)((ax ^ prev) & ax), prev, new_kd, input_keys, v2gs(shadow).input_accum(),

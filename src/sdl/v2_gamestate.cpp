@@ -18,6 +18,7 @@
 #include <unistd.h>   // _exit — a barrier-parked peer thread deadlocks exit()
 #include "app/state_image.h"
 #include "engine/memory.h"
+#include "debug/vars.h"
 
 // Forward declaration (defined below, with v2_gs_evac_check): the frame checks of the evacuated members so far.
 extern long v2_gs_evac_check_calls;
@@ -187,7 +188,7 @@ int v2_gs_roundtrip_check(const uint8_t* ds, const char* tag) {
 // ============================================================================
 void headless_golden_dump(void) {
     static int done = 0;
-    const char* gp = getenv("V2_GOLDEN_DUMP");
+    const char* gp = dbg::var("V2_GOLDEN_DUMP");
     uint8_t* shd = v2_vm_get_shadow_ds();
     if (gp) fprintf(stderr, "V2-GOLDEN: dump request (done=%d shadow=%s) -> %s\n", done, shd ? "yes" : "NULL", gp);
     if (done) return;
@@ -216,7 +217,7 @@ void headless_golden_dump(void) {
             }
         }
     }
-    const char* sp = getenv("V2_SAVE_STATE");
+    const char* sp = dbg::var("V2_SAVE_STATE");
     if (sp && shd) { v2_state_save(sp); done = 1; }
 }
 
@@ -427,11 +428,7 @@ int v2_gs_evac_check(const uint8_t* ds) {
         // wave 12 (stage-4 II.c final): STRICT is the default — the carrier
         // and the image must never diverge. V2_GS_EVAC_STRICT=0 downgrades
         // to report-only for debugging hunts.
-        static int strict = -1;
-        if (strict < 0) {
-            const char* e = getenv("V2_GS_EVAC_STRICT");
-            strict = (e && e[0] == '0') ? 0 : 1;
-        }
+        static const bool strict = !dbg::is_zero("V2_GS_EVAC_STRICT");
         if (strict) {
             fprintf(stderr, "FATAL: stage-4 evac desync — %d words changed "
                     "behind the view accessors\n", diffs);
