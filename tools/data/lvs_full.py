@@ -14,8 +14,19 @@ roundtrip: lvs_full.py roundtrip CHUNK_HEX             (both in one go)
   blob @0562 <hex>       # undecoded bytes (data, unreached code)
 Anchors (@addr) pin every element to its original offset — layout
 freedom comes later; identity comes first.
+
+The measured corpora — the rows a run writes under V2_PC_DUMP and
+V2_ANIM_DUMP — are read only when they are named: LV_PCDUMP and LV_ANIMDUMP
+each hold a glob of dump files (`LV_ANIMDUMP='/tmp/animdump/*.txt'`). Nothing
+of this module depends on what happens to lie in /tmp; the generated
+executors need no corpus at all (anim_exec_layer below).
 """
-import sys, struct, glob, importlib.util
+import sys, os, struct, glob, importlib.util
+
+def _corpus(var):
+    """The dump files the environment variable names (a glob), or none."""
+    pat = os.environ.get(var, '')
+    return sorted(glob.glob(pat)) if pat else []
 
 spec = importlib.util.spec_from_file_location('dz', 'tools/data/disasm.py')
 dz = importlib.util.module_from_spec(spec)
@@ -34,7 +45,7 @@ def full_walk(cid, with_entries=False, rec_scan=False):
     table = dz.load_draft()
     pt = dz.spawn_entries()
     dyn = set()
-    for path in glob.glob('/tmp/pcdump/*.txt'):
+    for path in _corpus('LV_PCDUMP'):
         for line in open(path):
             t, pc, op = (int(x, 16) for x in line.split())
             if t == cid:
@@ -144,8 +155,7 @@ def anim_layer(cid):
     sp = iu.spec_from_file_location('ad', 'tools/data/anim_disasm.py')
     ad = iu.module_from_spec(sp)
     sp.loader.exec_module(ad)
-    import glob as g
-    dynlens, dynpcs = ad.load_dyn(g.glob('/tmp/animdump/*.txt'))
+    dynlens, dynpcs = ad.load_dyn(_corpus('LV_ANIMDUMP'))
     # Level C (2026-09-06): the STATIC lengths of the VAR commands — the
     # abstract run of tools/data/anim_static.py over every anim stream with
     # the owner's sub-sprite count, the 0D mask and the 13 classes (checked
@@ -209,6 +219,36 @@ def anim_layer(cid):
             # superset of continuations.
             out[pc] = (cmd, None, 'var', None)
     return out
+
+def anim_exec_layer(cid):
+    """The anim commands the generated executor knows (gen_transpile.py
+    transpile_anim) — the GEN model. Where the listing's model above is
+    strict, this one is a superset, and it is static:
+      - every record's code seeds the anim entries (rec_scan: spawn codes are
+        runtime-retargeted data, any valid record can become an entry);
+      - a variable command continues at every length its sub-sprite window
+        could give (anim_disasm.walk_anim: one to twenty slots of two bytes,
+        nothing to twenty-four bytes), wherever a command byte stands there;
+      - and at the length the static run settles for it (anim_static.py: the
+        owner's sub-sprite count — a window of twenty-four sub-sprites lies
+        past the first bound).
+    A command the game never lands on costs nothing: on any bx the executor
+    does what the interpreter loop does. No measured corpus is read — the six
+    executors of src/sdl/gen are this function's output, command for command.
+    Returns {pc: cmd}."""
+    import importlib.util as iu
+    sp = iu.spec_from_file_location('ad', 'tools/data/anim_disasm.py')
+    ad = iu.module_from_spec(sp)
+    sp.loader.exec_module(ad)
+    sp3 = iu.spec_from_file_location('anim_static', 'tools/data/anim_static.py')
+    AS = iu.module_from_spec(sp3)
+    sp3.loader.exec_module(AS)
+    table = dz.load_draft()
+    pt = dz.spawn_entries()
+    anim_entries = dz.walk(cid, pt.get(cid, set()), table, rec_scan=True)[6]
+    lens = {pc: {pc + 1 + L} for pc, L in AS.resolved(cid, {}).items()}
+    d, seen, stops = ad.walk_anim(cid, set(anim_entries), lens)
+    return {pc: cmd for pc, cmd in seen.items() if cmd in ad.ANIM_SCHEME}
 
 def emit_structured(cid):
     import importlib.util as iu

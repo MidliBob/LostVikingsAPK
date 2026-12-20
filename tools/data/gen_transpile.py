@@ -26,6 +26,9 @@ trace_record_v2_ext and the per-slot trace ring) so a gencode binary stays
 comparable against the real side inside the standard headless canon.
 
 Usage: gen_transpile.py CHUNK_HEX [outdir]
+       gen_transpile.py --check [CHUNK_HEX ...]   the executors of src/sdl/gen
+           (all six chunks by default) against what the generator gives:
+           nothing is written, status 1 when a file differs
 """
 import sys, re, struct, importlib.util, os
 
@@ -1633,8 +1636,10 @@ def transpile_anim(cid, outdir='src/sdl/gen'):
     The handler word still comes from the DS table (runtime semantics —
     exec_anim_cmd dispatches on it exactly like the loop); operand
     consumption stays inside exec_anim_cmd. Unknown bx -> false ->
-    the caller resumes the interpreter loop."""
-    anims = lf.anim_layer(cid)
+    the caller resumes the interpreter loop.
+    The command set is lvs_full.anim_exec_layer's — the static superset, no
+    measured corpus."""
+    anims = lf.anim_exec_layer(cid)
     lines = []
     w = lines.append
     w(f'// AUTO-GENERATED anim executor for chunk 0x{cid:X} '
@@ -1647,7 +1652,7 @@ def transpile_anim(cid, outdir='src/sdl/gen'):
     w('        default: return false;   // unknown bx -> interpreter fallback')
     w('        }')
     for pc in sorted(anims):
-        cmd, ln, kind, tgt = anims[pc]
+        cmd = anims[pc]
         w(f'    A_{pc:04X}:')
         w('        max--;')
         w('        {')
@@ -1676,8 +1681,34 @@ def transpile_anim(cid, outdir='src/sdl/gen'):
     print(f'{path}: {len(lines)} lines, {len(anims)} commands')
     return path
 
+def check(cids):
+    """The executors of src/sdl/gen against what the generator gives now:
+    writes nothing there, status 1 when a file differs. They are generated
+    from the decoded chunks (assets_raw/chunks/dec — the game's data, not in
+    the repository): without them there is nothing to generate from."""
+    import tempfile, filecmp
+    if not os.path.isdir('assets_raw/chunks/dec'):
+        print('SKIP: no decoded chunks (assets_raw/chunks/dec) — the executors cannot be generated here')
+        return 0
+    stale = []
+    with tempfile.TemporaryDirectory() as td:
+        for cid in cids:
+            for path in (transpile(cid, td), transpile_anim(cid, td)):
+                name = os.path.basename(path)
+                if not filecmp.cmp(path, f'src/sdl/gen/{name}', shallow=False):
+                    stale.append(name)
+    if stale:
+        print('not what the generator gives: ' + ', '.join(stale) +
+              ' — write them anew with `python3 tools/data/gen_transpile.py <chunk>`')
+        return 1
+    print('the executors of ' + ', '.join(f'{c:X}' for c in cids) + ' are what the generator gives')
+    return 0
+
 if __name__ == '__main__':
-    cid = int(sys.argv[1], 16)
-    outdir = sys.argv[2] if len(sys.argv) > 2 else 'src/sdl/gen'
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if '--check' in sys.argv:
+        sys.exit(check([int(a, 16) for a in args] or list(range(0x1C1, 0x1C7))))
+    cid = int(args[0], 16)
+    outdir = args[1] if len(args) > 1 else 'src/sdl/gen'
     transpile(cid, outdir)
     transpile_anim(cid, outdir)
