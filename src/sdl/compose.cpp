@@ -746,9 +746,31 @@ void cam_exact(const Snap& snap, bool own, int local, double out[2]) {
 // commands at their exact positions; cam_smooth = CAMERA SMOOTH: the layers placed by the
 // presentation camera (both the presenter only; the flip dump keeps the engine's). Returns
 // whether the presentation camera is still on its way (the caller composes again next present).
-static bool compose_snapshot(const Snap& cur, const Snap* prev, double t, bool interp, int local,
-                             uint8_t* work, uint8_t* out, uint8_t* hud, V2DisplayBadge* badges, int* w, int* rows,
-                             V2PresentLayers* layers, int k, bool out_too, bool exact, bool cam_smooth) {
+// What compose_snapshot is asked for, beside the snapshot itself. The values a request starts with are the flip
+// dump's: no interpolation, the DS camera, the flat frame, the engine's own positions.
+struct ComposeRequest {
+    const Snap* prev = nullptr;            // the snapshot before: interpolated from when `interp`
+    double t = 1.0;                        // the fraction of the way from it
+    bool interp = false;
+    int local = -1;                        // the player whose own camera replaces the DS camera; -1: the DS camera
+    uint8_t* work = nullptr;               // the caller's buffers: a DS to work in,
+    uint8_t* out = nullptr;                //   the map rows (w x 240),
+    uint8_t* hud = nullptr;                //   the HUD art,
+    V2DisplayBadge* badges = nullptr;      //   the badges;
+    int* w = nullptr;                      // the width and
+    int* rows = nullptr;                   //   the full-screen row count (0 = the HUD layout) come back here
+    V2PresentLayers* layers = nullptr;     // the sub-pixel presentation: a tile frame composed as layers into it,
+    int k = 0;                             //   at this integer scale (0: the flat frame alone)
+    bool out_too = false;                  // the flat frame beside the layers (the stand V2_KX_SELFTEST)
+    bool exact = false;                    // MOTION EXACT: the sprite commands at their exact positions
+    bool cam_smooth = false;               // CAMERA SMOOTH: the layers placed by the presentation camera
+};
+static bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
+    const Snap* prev = rq.prev; const double t = rq.t; const bool interp = rq.interp; const int local = rq.local;
+    uint8_t* const work = rq.work; uint8_t* const out = rq.out; uint8_t* const hud = rq.hud; V2DisplayBadge* const badges = rq.badges;
+    int* const w = rq.w; int* const rows = rq.rows;
+    V2PresentLayers* const layers = rq.layers; const int k = rq.k;
+    const bool out_too = rq.out_too, exact = rq.exact, cam_smooth = rq.cam_smooth;
     memcpy(badges, cur.badge, sizeof cur.badge);
     if (layers) layers->k = 0;
     if (!cur.tile_frame) {
@@ -1071,8 +1093,11 @@ bool v2_present_compose(V2PresentFrame* out) {
     static bool s_exact = false, s_cam_moving = false; static int s_cam = -1;
     // (a presentation camera still on its way composes again although nothing else changed)
     if (!(s_have && !interp && !s_interp && cur.seq == s_seq && k == s_k && exact == s_exact && cam_mode == s_cam && !s_cam_moving)) {
-        s_cam_moving = compose_snapshot(cur, interp ? &prev : nullptr, t, interp, local, s_work, s_out, s_hud, s_badges, &s_w, &s_rows,
-                                        k > 0 ? &s_L : nullptr, k, kx_test != 0, exact, cam_smooth);
+        ComposeRequest rq;
+        rq.prev = interp ? &prev : nullptr; rq.t = t; rq.interp = interp; rq.local = local;
+        rq.work = s_work; rq.out = s_out; rq.hud = s_hud; rq.badges = s_badges; rq.w = &s_w; rq.rows = &s_rows;
+        rq.layers = k > 0 ? &s_L : nullptr; rq.k = k; rq.out_too = kx_test != 0; rq.exact = exact; rq.cam_smooth = cam_smooth;
+        s_cam_moving = compose_snapshot(cur, rq);
         s_seq = cur.seq; s_interp = interp; s_have = true; s_k = k; s_exact = exact; s_cam = cam_mode;
     }
     const bool layers = k > 0 && s_L.k > 0;
@@ -1094,6 +1119,8 @@ bool v2_flip_frame_for_dump(uint8_t* map, uint8_t* hud, V2DisplayBadge* badges, 
     int ci;
     { std::lock_guard<std::mutex> lock(g_mx); ci = g_cur_i; }
     if (ci < 0 || !g_pool[ci].valid) return false;
-    compose_snapshot(g_pool[ci], nullptr, 1.0, false, -1, work, map, hud, badges, w, rows, nullptr, 0, false, false, false);   // the engine's positions and camera: the oracle against the test build's page
+    ComposeRequest rq;   // as it starts: the engine's positions and camera, the flat frame — the oracle against the test build's page
+    rq.work = work; rq.out = map; rq.hud = hud; rq.badges = badges; rq.w = w; rq.rows = rows;
+    compose_snapshot(g_pool[ci], rq);
     return true;
 }

@@ -1286,11 +1286,27 @@ void v2_late_list_add(uint16_t slot) { if (g_late_valid && g_late_n < 128) g_lat
 // strips (type 2: rows, type 4: 2-row units) skipped at the top and the bottom.
 // data (page lists): the record's own copy of the strip bytes (V2DrawCmd::data_off in the
 // list's arena) — the pixels as painted, whatever the bank holds now; nullptr = the live bank
-static void v2_raster_sprite(uint8_t* buf, int type, uint16_t flags, int sx0, int sy0,
-                             uint16_t sprite_seg, uint16_t sprite_off, int strips, int obj, uint16_t cur_lvl,
-                             const uint64_t* dead = nullptr, int ox = 0, int oy = 0,
-                             uint8_t mand = 0xFF, int clip_top = 0, int clip_bot = 0,
-                             const uint8_t* rec_data = nullptr) {
+struct SpriteDraw {
+    int type = 0;                      // the handler: the sprite flags' low three bits at the draw
+    uint16_t flags = 0;                // the sprite flags
+    int sx0 = 0, sy0 = 0;              // the top-left corner on the buffer
+    uint16_t sprite_seg = 0, sprite_off = 0;   // the sprite's strips: segment and offset
+    int strips = 0;                    //   and how many
+    int obj = 0;                       // the object's slot
+    uint16_t cur_lvl = 0xFFFF;         // the level at the draw; FFFF: a page list's record
+    const uint64_t* dead = nullptr;    // page lists: the record's dead-cell mask,
+    int ox = 0, oy = 0;                //   the corner's pixel offset inside its cell,
+    uint8_t mand = 0xFF;               //   the handler's column mask at draw time,
+    int clip_top = 0, clip_bot = 0;    //   the strips skipped at the top and the bottom,
+    const uint8_t* rec_data = nullptr; //   the record's own copy of the strip bytes (nullptr: the live bank)
+};
+static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
+    const int type = draw.type; const uint16_t flags = draw.flags; const int sx0 = draw.sx0, sy0 = draw.sy0;
+    const uint16_t sprite_seg = draw.sprite_seg, sprite_off = draw.sprite_off; const int strips = draw.strips;
+    const int obj = draw.obj; const uint16_t cur_lvl = draw.cur_lvl;
+    const uint64_t* const dead = draw.dead; const int ox = draw.ox, oy = draw.oy;
+    const uint8_t mand = draw.mand; const int clip_top = draw.clip_top, clip_bot = draw.clip_bot;
+    const uint8_t* const rec_data = draw.rec_data;
     if (!sprite_seg && !rec_data) return;
     // the pixel writer of this rasterisation: the dead-cell test in front of the pixel put
     auto v2_put_pixel = [&](uint8_t* b, int x, int y, uint8_t v) {
@@ -1414,6 +1430,16 @@ static void v2_raster_sprite(uint8_t* buf, int type, uint16_t flags, int sx0, in
         }
     }
 }
+// A page list's record as a draw at (sx0, sy0): what the record keeps of the moment it was drawn — its dead-cell
+// mask, its clip, its own copy of the strip bytes (rec) — goes with it.
+static SpriteDraw v2_record_draw(const V2DrawCmd& c, int sx0, int sy0, const uint8_t* rec) {
+    SpriteDraw draw;
+    draw.type = c.type; draw.flags = c.flags; draw.sx0 = sx0; draw.sy0 = sy0;
+    draw.sprite_seg = c.seg; draw.sprite_off = c.off; draw.strips = (int)c.strips; draw.obj = c.slot;
+    draw.dead = c.dead; draw.ox = c.x & 7; draw.oy = c.y & 7;
+    draw.mand = c.mand; draw.clip_top = c.clip_top; draw.clip_bot = c.clip_bot; draw.rec_data = rec;
+    return draw;
+}
 
 // One object of a sprite layer: the trace, the display-list record, the rasterisation at
 // world - camera. late = which layer draws it (the record's tag, the trace's label).
@@ -1469,7 +1495,10 @@ static void v2_draw_sprite_obj(uint8_t* buf, uint8_t* ds_base, const V2StateView
         c.mand = 0xFF; c.clip_top = 0; c.clip_bot = 0; c.epoch = 0; memset(c.dead, 0, sizeof c.dead);   // the layers' record: no clip, no page history
         memset(c.keep, 0xFF, sizeof c.keep); c.data_len = 0; c.data_off = 0;                              // ... every cell, the live bank
     }
-    v2_raster_sprite(buf, type, flags, world_x - viewport_x, world_y - viewport_y, sprite_seg, sprite_off, (int)strips, obj, st.level());
+    SpriteDraw draw;
+    draw.type = type; draw.flags = flags; draw.sx0 = world_x - viewport_x; draw.sy0 = world_y - viewport_y;
+    draw.sprite_seg = sprite_seg; draw.sprite_off = sprite_off; draw.strips = (int)strips; draw.obj = obj; draw.cur_lvl = st.level();
+    v2_raster_sprite(buf, draw);
 }
 
 // the early layer opens the sub-frame's display list; the presenter never records
@@ -1544,8 +1573,7 @@ void v2_draw_list(const V2DrawList& L, const int16_t* pos_x, const int16_t* pos_
             continue;
         }
         if (glyph) { v2_raster_glyph(buf, ds_base, c.off, x - viewport_x, y - viewport_y, c.dead, c.x & 7, c.y & 7, rec); continue; }
-        v2_raster_sprite(buf, c.type, c.flags, x - viewport_x, y - viewport_y, c.seg, c.off, (int)c.strips, c.slot, 0xFFFF,
-                         c.dead, c.x & 7, c.y & 7, c.mand, c.clip_top, c.clip_bot, rec);
+        v2_raster_sprite(buf, v2_record_draw(c, x - viewport_x, y - viewport_y, rec));
     }
 }
 
@@ -1735,8 +1763,7 @@ void v2_raster_cmd_bitmap(const V2DrawCmd& c, const uint8_t* arena, uint8_t* px,
     } else if (c.type == V2_CMD_GLYPH) {
         v2_raster_glyph(px, ds_base, c.off, 0, 0, c.dead, c.x & 7, c.y & 7, rec);
     } else {
-        v2_raster_sprite(px, c.type, c.flags, 0, 0, c.seg, c.off, (int)c.strips, c.slot, 0xFFFF,
-                         c.dead, c.x & 7, c.y & 7, c.mand, c.clip_top, c.clip_bot, rec);
+        v2_raster_sprite(px, v2_record_draw(c, 0, 0, rec));
     }
     v2_tls_out = save_out; v2_tls_cov = save_cov; v2_fbw = save_w; v2_clip_h = save_clip;
 }
