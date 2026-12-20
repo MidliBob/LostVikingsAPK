@@ -342,7 +342,7 @@ OPS = {
     0xB2: ('mw', 'if acc == bit({1} & {0})', 'C'), 0xB3: ('mf', 'if acc == bit(self.{1} & {0})', 'C'),
     0xB4: ('mg', 'if acc == bit([{1}] & {0})', 'C'), 0xB5: ('mp', 'if acc == bit(partner.{1} & {0})', 'C'),   # v2_vm_op_B5_calle_bit_partner: ne -> skip, eq -> call
     0xB7: ('mw', 'if acc != bit({1} & {0})', 'C'), 0xBA: ('mp', 'if acc != bit(partner.{1} & {0})', 'C'),
-    0xB6: ('', 'if acc == rng17()&1', 'T'), 0xB8: ('mf', 'if acc != bit(self.{1} & {0})', 'C'),
+    0xB6: ('', 'if acc == random()&1', 'C'), 0xB8: ('mf', 'if acc != bit(self.{1} & {0})', 'C'),
     0xB9: ('mg', 'if acc != bit([{1}] & {0})', 'C'), 0xBB: ('', 'if acc != random()&1', 'C'),
     0xBC: ('f', 'self.{0} = (acc <<= 8)'), 0xBD: ('g', '[{0}] = (acc <<= 8)'), 0xBE: ('p', 'partner.{0} = (acc <<= 8)'),
     0xBF: ('b', 'if scan_up_vik(f={0})', 'T'), 0xC0: ('b', 'if scan_c0(f={0})', 'T'),

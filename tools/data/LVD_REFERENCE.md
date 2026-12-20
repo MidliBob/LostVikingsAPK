@@ -179,7 +179,7 @@ A branch statement (`if …`, `search_*`) ends in `goto L`; a call-branch in `ca
 | B3 | `if acc == bit(self.{1} & {0}) call L` | m f | call-branch |
 | B4 | `if acc == bit([{1}] & {0}) call L` | m g | call-branch |
 | B5 | `if acc == bit(partner.{1} & {0}) call L` | m p | call-branch |
-| B6 | `if acc == rng17()&1 goto L` | — | branch |
+| B6 | `if acc == random()&1 call L` | — | call-branch |
 | B7 | `if acc != bit({1} & {0}) call L` | m w | call-branch |
 | B8 | `if acc != bit(self.{1} & {0}) call L` | m f | call-branch |
 | B9 | `if acc != bit([{1}] & {0}) call L` | m g | call-branch |

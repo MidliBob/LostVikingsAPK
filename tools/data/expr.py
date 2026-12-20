@@ -86,7 +86,7 @@ EXPR = {
     0x9C: ('maskfld', 'self.{2} = self.{2} & {1} | (acc? {0} : 0)'),
     0xA9: ('bit_fld', 'when acc == bit(self.{1} & {0})'),
     0xAB: ('bit_pfld_br', 'when acc == bit(partner.{1} & {0})'),
-    0xAD: ('bit_lit', 'when acc == bit({1} & {0})'),
+    0xAD: ('bit_lit', 'when acc != bit({1} & {0})'),    # sub_14de4: jz skip, else jump
     # wave 2 — every body read from the engine's handlers before entry:
     0x08: ('none', 'hflip if self.flags&0x40'),       # sub_1367c
     0x0B: ('none', 'hflip'),                          # sub_1369c unconditional
@@ -208,7 +208,7 @@ EXPR = {
     0xA5: ('maskfld2', 'self.{1} ^= (acc? {0} : 0)'),
     0xAF: ('bit_mem', 'when acc != bit([{1}] & {0})'),
     0xB4: ('bit_mem', 'call when acc == bit([{1}] & {0})'),
-    0xB5: ('bit_pfld_br', 'call when acc != bit(partner.{1} & {0})'),
+    0xB5: ('bit_pfld_br', 'call when acc == bit(partner.{1} & {0})'),    # sub_14e67: jnz skip, else call
     0xBD: ('mem16', 'acc <<= 8; [{0}] = acc'),
     0xBE: ('pfld', 'acc <<= 8; partner.{0} = acc'),
     0xBF: ('imm8', 'when scan_up_vik(f={0})'),
@@ -232,7 +232,7 @@ EXPR = {
     0xA4: ('maskpfld2', 'partner.{1} |= (acc? {0} : 0)'),
     0xA7: ('maskpfld2', 'partner.{1} ^= (acc? {0} : 0)'),
     0xAC: ('none', 'when acc == random()&1'),
-    0xB6: ('none', 'when acc == rng17()&1'),
+    0xB6: ('none', 'call when acc == random()&1'),    # sub_14e77: sub_12312 as AC, jnz skip, else call
     0xB9: ('bit_mem', 'call when acc != bit([{1}] & {0})'),
     0xBB: ('none', 'call when acc != random()&1'),
     0xC3: ('imm8', 'when !scan_up_vik(f={0})'),       # carry -> skip

@@ -29553,7 +29553,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_38B6:
         g_last_pc = 0x38B6;
         G_PRE(0x38B6, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x38CE : 0x38BC;
@@ -29639,7 +29639,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_38DC:
         g_last_pc = 0x38DC;
         G_PRE(0x38DC, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x38E5 : 0x38E2;
@@ -29668,7 +29668,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_38E9:
         g_last_pc = 0x38E9;
         G_PRE(0x38E9, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x38F2 : 0x38EF;
@@ -29696,7 +29696,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_38F6:
         g_last_pc = 0x38F6;
         G_PRE(0x38F6, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x390A : 0x38FC;
@@ -29776,7 +29776,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_390E:
         g_last_pc = 0x390E;
         G_PRE(0x390E, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x392E : 0x3914;
@@ -29889,7 +29889,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_3932:
         g_last_pc = 0x3932;
         G_PRE(0x3932, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x3967 : 0x3938;
@@ -30059,7 +30059,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_396B:
         g_last_pc = 0x396B;
         G_PRE(0x396B, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x39A0 : 0x3971;
@@ -30863,7 +30863,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_3A7E:
         g_last_pc = 0x3A7E;
         G_PRE(0x3A7E, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x3A87 : 0x3A84;
@@ -30892,7 +30892,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_3A8B:
         g_last_pc = 0x3A8B;
         G_PRE(0x3A8B, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x3A9C : 0x3A91;
@@ -30966,7 +30966,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_3AA0:
         g_last_pc = 0x3AA0;
         G_PRE(0x3AA0, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x3AB6 : 0x3AA6;
@@ -31035,7 +31035,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm, int& max_ops)
     L_3ABA:
         g_last_pc = 0x3ABA;
         G_PRE(0x3ABA, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x3AD0 : 0x3AC0;
@@ -33727,7 +33727,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_3D54:
         g_last_pc = 0x3D54;
         G_PRE(0x3D54, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x3D5D : 0x3D5A;
@@ -36132,7 +36132,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_42D2:
         g_last_pc = 0x42D2;
         G_PRE(0x42D2, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4301 : 0x42D8;
@@ -36272,7 +36272,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_4305:
         g_last_pc = 0x4305;
         G_PRE(0x4305, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4312 : 0x430B;
@@ -36339,7 +36339,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_4320:
         g_last_pc = 0x4320;
         G_PRE(0x4320, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4329 : 0x4326;
@@ -36368,7 +36368,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_432D:
         g_last_pc = 0x432D;
         G_PRE(0x432D, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4341 : 0x4333;
@@ -36448,7 +36448,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_4345:
         g_last_pc = 0x4345;
         G_PRE(0x4345, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4365 : 0x434B;
@@ -36561,7 +36561,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_4369:
         g_last_pc = 0x4369;
         G_PRE(0x4369, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x439E : 0x436F;
@@ -36731,7 +36731,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_43A2:
         g_last_pc = 0x43A2;
         G_PRE(0x43A2, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x43D7 : 0x43A8;
@@ -37231,7 +37231,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_4442:
         g_last_pc = 0x4442;
         G_PRE(0x4442, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x444B : 0x4448;
@@ -37290,7 +37290,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_445B:
         g_last_pc = 0x445B;
         G_PRE(0x445B, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x467F : 0x4461;
@@ -37404,7 +37404,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_4468:
         g_last_pc = 0x4468;
         G_PRE(0x4468, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x467F : 0x446E;
@@ -37934,7 +37934,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_4509:
         g_last_pc = 0x4509;
         G_PRE(0x4509, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4512 : 0x450F;
@@ -38224,7 +38224,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_4566:
         g_last_pc = 0x4566;
         G_PRE(0x4566, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x456F : 0x456C;
@@ -38362,7 +38362,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm, int& max_ops)
     L_4595:
         g_last_pc = 0x4595;
         G_PRE(0x4595, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x453B : 0x459B;
@@ -39171,7 +39171,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_45F1:
         g_last_pc = 0x45F1;
         G_PRE(0x45F1, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x45FA : 0x45F7;
@@ -39309,7 +39309,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_4620:
         g_last_pc = 0x4620;
         G_PRE(0x4620, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x45C6 : 0x4626;
@@ -39570,7 +39570,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_4670:
         g_last_pc = 0x4670;
         G_PRE(0x4670, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4679 : 0x4676;
@@ -39773,7 +39773,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_46AF:
         g_last_pc = 0x46AF;
         G_PRE(0x46AF, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x46B8 : 0x46B5;
@@ -40548,7 +40548,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_47B8:
         g_last_pc = 0x47B8;
         G_PRE(0x47B8, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x47C1 : 0x47BE;
@@ -40577,7 +40577,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_47C5:
         g_last_pc = 0x47C5;
         G_PRE(0x47C5, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x47D6 : 0x47CB;
@@ -40651,7 +40651,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_47DA:
         g_last_pc = 0x47DA;
         G_PRE(0x47DA, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x47F0 : 0x47E0;
@@ -40720,7 +40720,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_47F4:
         g_last_pc = 0x47F4;
         G_PRE(0x47F4, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x480A : 0x47FA;
@@ -40919,7 +40919,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_4832:
         g_last_pc = 0x4832;
         G_PRE(0x4832, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4740 : 0x4838;
@@ -41746,7 +41746,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm, int& max_ops)
     L_494E:
         g_last_pc = 0x494E;
         G_PRE(0x494E, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4957 : 0x4954;
@@ -44994,7 +44994,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_4F49:
         g_last_pc = 0x4F49;
         G_PRE(0x4F49, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4F52 : 0x4F4F;
@@ -45047,7 +45047,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_4F60:
         g_last_pc = 0x4F60;
         G_PRE(0x4F60, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4F69 : 0x4F66;
@@ -45076,7 +45076,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_4F6D:
         g_last_pc = 0x4F6D;
         G_PRE(0x4F6D, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4F81 : 0x4F73;
@@ -45156,7 +45156,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_4F85:
         g_last_pc = 0x4F85;
         G_PRE(0x4F85, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4FA5 : 0x4F8B;
@@ -45269,7 +45269,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_4FA9:
         g_last_pc = 0x4FA9;
         G_PRE(0x4FA9, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x4FF4 : 0x4FAF;
@@ -45500,7 +45500,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_4FF8:
         g_last_pc = 0x4FF8;
         G_PRE(0x4FF8, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x5043 : 0x4FFE;
@@ -47080,7 +47080,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_5225:
         g_last_pc = 0x5225;
         G_PRE(0x5225, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x5266 : 0x522B;
@@ -47304,7 +47304,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_5274:
         g_last_pc = 0x5274;
         G_PRE(0x5274, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x527D : 0x527A;
@@ -47333,7 +47333,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_5281:
         g_last_pc = 0x5281;
         G_PRE(0x5281, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x5292 : 0x5287;
@@ -47407,7 +47407,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_5296:
         g_last_pc = 0x5296;
         G_PRE(0x5296, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x52AC : 0x529C;
@@ -47476,7 +47476,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_52B0:
         g_last_pc = 0x52B0;
         G_PRE(0x52B0, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x52C6 : 0x52B6;
@@ -48911,7 +48911,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm, int& max_ops)
     L_548B:
         g_last_pc = 0x548B;
         G_PRE(0x548B, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x5494 : 0x5491;
@@ -50809,7 +50809,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm, int& max_ops)
     L_5688:
         g_last_pc = 0x5688;
         G_PRE(0x5688, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x5696 : 0x568E;
@@ -50853,7 +50853,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm, int& max_ops)
     L_569A:
         g_last_pc = 0x569A;
         G_PRE(0x569A, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x56A3 : 0x56A0;
@@ -50882,7 +50882,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm, int& max_ops)
     L_56A7:
         g_last_pc = 0x56A7;
         G_PRE(0x56A7, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x56B1 : 0x56AD;
@@ -50919,7 +50919,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm, int& max_ops)
     L_56B5:
         g_last_pc = 0x56B5;
         G_PRE(0x56B5, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x5665 : 0x56BB;
@@ -52496,7 +52496,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm, int& max_ops)
     L_5B09:
         g_last_pc = 0x5B09;
         G_PRE(0x5B09, 0xB5);
-        // inlined v2_vm_op_B5_calle_bit_partner: call when acc != bit(partner.state_18f5 & 0x1000)
+        // inlined v2_vm_op_B5_calle_bit_partner: call when acc == bit(partner.state_18f5 & 0x1000)
         {
           uint16_t _obj = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = v2gs(vm.shadow).obj_partner_at((uint16_t)(_obj));
@@ -52526,7 +52526,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm, int& max_ops)
     L_5B12:
         g_last_pc = 0x5B12;
         G_PRE(0x5B12, 0xB5);
-        // inlined v2_vm_op_B5_calle_bit_partner: call when acc != bit(partner.state_18f5 & 0x1000)
+        // inlined v2_vm_op_B5_calle_bit_partner: call when acc == bit(partner.state_18f5 & 0x1000)
         {
           uint16_t _obj = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = v2gs(vm.shadow).obj_partner_at((uint16_t)(_obj));
@@ -57431,7 +57431,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm, int& max_ops
     L_605D:
         g_last_pc = 0x605D;
         G_PRE(0x605D, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x6066 : 0x6063;
@@ -57593,7 +57593,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm, int& max_ops
     L_6094:
         g_last_pc = 0x6094;
         G_PRE(0x6094, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x609D : 0x609A;
@@ -58261,7 +58261,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm, int& max_ops
     L_616D:
         g_last_pc = 0x616D;
         G_PRE(0x616D, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x6176 : 0x6173;
@@ -58476,7 +58476,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm, int& max_ops
     L_61B3:
         g_last_pc = 0x61B3;
         G_PRE(0x61B3, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x61BC : 0x61B9;
@@ -58635,7 +58635,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm, int& max_ops
     L_61EA:
         g_last_pc = 0x61EA;
         G_PRE(0x61EA, 0xAD);
-        // inlined v2_vm_op_AD_jne_bit_imm: when acc == bit(1 & 0x1)
+        // inlined v2_vm_op_AD_jne_bit_imm: when acc != bit(1 & 0x1)
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           vm.pc = (((0x0001 & 0x0001) ? 1 : 0) != v2_vm_accumulator) ? 0x61F3 : 0x61F0;
