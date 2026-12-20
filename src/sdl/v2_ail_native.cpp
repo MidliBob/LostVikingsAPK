@@ -771,7 +771,7 @@ uint16_t v2_ailnat_fnBF_lock_channel_3e20(void) {
             continue;
         }
         // 3E5D..3E8E: silence and lock the winner
-        v2_ailnat_send_midi_message_2629((uint16_t)(si | 0xB0), 0x40, 0);      // pedal off
+        v2_ailnat_send_midi_message_2629((uint16_t)(si | 0xB0), ail::SUSTAIN, 0);      // pedal off
         v2_ailnat_flush_channel_notes_2c1e((uint16_t)(si & 0xF));
         wr8n((uint16_t)((si & 0xF) + ail::active_notes), 0);
         wr8n((uint16_t)((si & 0xF) + ail::lock_status),
@@ -790,8 +790,8 @@ void v2_ailnat_fnC1_release_channel_3ea3(uint16_t ch_plus_1) {
         return;
     wr8n((uint16_t)(si + ail::lock_status), (uint8_t)(rd8n((uint16_t)(si + ail::lock_status)) & 0x7F));
     wr8n((uint16_t)(si + ail::active_notes), 0);
-    v2_ailnat_send_midi_message_2629((uint16_t)(si | 0xB0), 0x40, 0);  // pedal off
-    v2_ailnat_send_midi_message_2629((uint16_t)(si | 0xB0), 0x7B, 0);  // all notes off
+    v2_ailnat_send_midi_message_2629((uint16_t)(si | 0xB0), ail::SUSTAIN, 0);  // pedal off
+    v2_ailnat_send_midi_message_2629((uint16_t)(si | 0xB0), ail::ALL_NOTES_OFF, 0);  // all notes off
     si = (uint16_t)(si & 0xF);
     uint16_t bx = si;                             // 3F05
     for (uint16_t di = 0; di < 9; di++) {         // controller image replay
@@ -820,7 +820,7 @@ void v2_ailnat_reset_sequence_2cf4(uint16_t sg, uint16_t so) {
     for (uint16_t di = 0; di < 0x10; di++) {      // 2CFD..2D9D
         if ((int8_t)fr8(sg, (uint16_t)(so + (ST::chan_controls + ail::ctrl_log::SUS) + di)) >= 0x40) {   // sustain row
             wr8n((uint16_t)(di + (ail::global_controls + ail::ctrl_log::SUS)), 0);     // global sustain image
-            v2_ailnat_send_midi_message_2629((uint16_t)(di | 0xB0), 0x40, 0);
+            v2_ailnat_send_midi_message_2629((uint16_t)(di | 0xB0), ail::SUSTAIN, 0);
         }
         if ((int8_t)fr8(sg, (uint16_t)(so + (ST::chan_controls + ail::ctrl_log::C_LOCK) + di)) >= 0x40) {  // lock row
             v2_ailnat_flush_channel_notes_2c1e(di);
@@ -831,7 +831,7 @@ void v2_ailnat_reset_sequence_2cf4(uint16_t sg, uint16_t so) {
         if ((int8_t)fr8(sg, (uint16_t)(so + (ST::chan_controls + ail::ctrl_log::C_PROT) + di)) >= 0x40)    // protect row
             wr8n((uint16_t)(di + ail::lock_status), (uint8_t)(rd8n((uint16_t)(di + ail::lock_status)) & 0xBF));
         if ((int8_t)fr8(sg, (uint16_t)(so + (ST::chan_controls + ail::ctrl_log::V_PROT) + di)) >= 0x40)    // voice protect
-            v2_ailnat_send_midi_message_2629((uint16_t)(di | 0xB0), 0x70, 0);
+            v2_ailnat_send_midi_message_2629((uint16_t)(di | 0xB0), ail::VOICE_PROTECT, 0);
     }
 }
 
@@ -864,7 +864,7 @@ void v2_ailnat_xmidi_volume_2e8a(uint16_t sg, uint16_t so) {
         wr8n((uint16_t)(bx + ail::global_controls), (uint8_t)ax);
         if (rd8n((uint16_t)(bx + ail::lock_status)) & 0x80) continue;  // muted
         uint16_t st = (uint16_t)(fr8(sg, (uint16_t)(so + ST::chan_map + bx)) | 0xB0);
-        v2_ailnat_send_midi_message_2629(st, 0x7, ax);
+        v2_ailnat_send_midi_message_2629(st, ail::PART_VOLUME, ax);
     }
 }
 
@@ -893,7 +893,7 @@ uint16_t v2_ailnat_xmidi_control_2ee9(uint16_t sg, uint16_t so,
     }
     uint8_t al = (uint8_t)ctl;                            // 2F30
     switch (al) {
-    case 0x07: {                                  // 2F78 volume, seq-scaled
+    case ail::PART_VOLUME: {                      // 2F78 volume, seq-scaled
         uint16_t cxv = fr16(sg, (uint16_t)(so + ST::vol_percent));
         if (cxv != 0x64) {
             uint16_t dx16 = (uint16_t)((dl * cxv) / 0x64);
@@ -903,10 +903,10 @@ uint16_t v2_ailnat_xmidi_control_2ee9(uint16_t sg, uint16_t so,
         }
         break;                                    // -> forward (2F56)
     }
-    case 0x73:                                    // 2FAE indirection arm
+    case ail::INDIRECT_C_PFX:                     // 2FAE indirection arm
         fw8(sg, (uint16_t)(so + ST::chan_indirect + bx), dl);
         return 3;
-    case 0x76: {                                  // 2FB4 metronome reset
+    case ail::CLEAR_BEAT_BAR: {                   // 2FB4 metronome reset
         fw16(sg, (uint16_t)(so + ST::beat_count), 0);
         fw16(sg, (uint16_t)(so + ST::measure_count), 0);
         uint32_t inc = (uint32_t)(fr16(sg, (uint16_t)(so + ST::time_fraction_l)) |
@@ -915,14 +915,14 @@ uint16_t v2_ailnat_xmidi_control_2ee9(uint16_t sg, uint16_t so,
         fw16(sg, (uint16_t)(so + ST::beat_fraction_h), (uint16_t)(inc >> 16));
         return 3;
     }
-    case 0x77:                                    // 2FD7 callback trigger
+    case ail::CALLBACK_TRIG:                      // 2FD7 callback trigger
         fw16(sg, (uint16_t)(so + ST::cur_callback), dl);
         if ((uint16_t)(rd16n(ail::trigger_fn) | rd16n((ail::trigger_fn + 2))) != 0) {
             if (g_nat_cb77)
                 g_nat_cb77(fr16(sg, (uint16_t)(so + ST::seq_handle)), dl);
         }
         return 3;
-    case 0x74: {                                  // 3004 FOR: push loop point
+    case ail::FOR_LOOP: {                         // 3004 FOR: push loop point
         uint16_t sl = 0;
         for (; sl < 8; sl += 2)
             if (fr16(sg, (uint16_t)(so + ST::FOR_loop_cnt + sl)) == 0xFFFF) break;
@@ -932,7 +932,7 @@ uint16_t v2_ailnat_xmidi_control_2ee9(uint16_t sg, uint16_t so,
         fw16(sg, (uint16_t)(so + (ST::FOR_ptrs + 2) + sl * 2), fr16(sg, (uint16_t)(so + (ST::EVNT_ptr + 2))));
         return 3;
     }
-    case 0x75: {                                  // 3029 NEXT: loop back
+    case ail::NEXT_LOOP: {                        // 3029 NEXT: loop back
         if ((int8_t)dl < 0x40) return 3;
         int16_t sl = 6;
         for (; sl >= 0; sl -= 2)
@@ -951,12 +951,12 @@ uint16_t v2_ailnat_xmidi_control_2ee9(uint16_t sg, uint16_t so,
         fw16(sg, (uint16_t)(so + (ST::EVNT_ptr + 2)), fr16(sg, (uint16_t)(so + (ST::FOR_ptrs + 2) + sl * 2)));
         return 3;
     }
-    case 0x6F:                                    // 3066 protect bit
+    case ail::CHAN_PROTECT:                       // 3066 protect bit
         wr8n((uint16_t)(bx + ail::lock_status), (uint8_t)(rd8n((uint16_t)(bx + ail::lock_status)) | 0x40));
         if ((int8_t)dl < 0x40)
             wr8n((uint16_t)(bx + ail::lock_status), (uint8_t)(rd8n((uint16_t)(bx + ail::lock_status)) & 0xBF));
         return 3;
-    case 0x6E: {                                  // 307D channel remap
+    case ail::CHAN_LOCK: {                        // 307D channel remap
         if ((int8_t)dl >= 0x40) {
             uint16_t r = v2_ailnat_fnBF_lock_channel_3e20();   // 3E20(0)
             r = (uint16_t)(r - 1);                // 3095 dec ax
@@ -1326,9 +1326,9 @@ void v2_ailnat_send_midi_message_2629(uint16_t status, uint16_t d1, uint16_t d2)
     uint16_t ax = (uint16_t)(status & 0xF0);      // family
     uint8_t  cl = (uint8_t)d2;                    // 2643 (ch=0)
     if (ax == 0xB0) {                             // 2699 controllers
-        if (si == 0x72) { wr8n((uint16_t)(di + ail::MIDI_bank), cl); return; }  // bank
-        if (si == 0x70) { wr8n((uint16_t)(di + ail::MIDI_vprot), cl); return; }  // protect
-        if (si == 0x71) {                         // 26A8 timbre lock bit
+        if (si == ail::PATCH_BANK_SEL) { wr8n((uint16_t)(di + ail::MIDI_bank), cl); return; }  // bank
+        if (si == ail::VOICE_PROTECT) { wr8n((uint16_t)(di + ail::MIDI_vprot), cl); return; }  // protect
+        if (si == ail::TIMBRE_PROTECT) {          // 26A8 timbre lock bit
             uint16_t t = rd8n((uint16_t)(di + ail::MIDI_timbre));
             if ((uint8_t)t == 0xFF) return;
             uint8_t v = (uint8_t)(rd8n((uint16_t)(t + ail::timb_attribs)) & 0xBF);
@@ -1337,27 +1337,27 @@ void v2_ailnat_send_midi_message_2629(uint16_t status, uint16_t d1, uint16_t d2)
             return;
         }
         uint8_t bits; uint16_t row;               // 26F2 the marking controllers
-        if      (si == 0x01) { bits = 0x80; row = 0x1259; }    // modulation
-        else if (si == 0x07) { bits = 0x40; row = 0x1209; }    // volume
-        else if (si == 0x0B) { bits = 0x40; row = 0x1249; }    // expression
-        else if (si == 0x0A) { bits = 0x08; row = 0x1219; }    // pan
-        else if (si == 0x40) {                    // 275B sustain pedal
+        if      (si == ail::MODULATION)  { bits = ail::U_AVEKM; row = ail::MIDI_mod; }      // modulation
+        else if (si == ail::PART_VOLUME) { bits = ail::U_KSLTL; row = ail::MIDI_vol; }      // volume
+        else if (si == ail::EXPRESSION)  { bits = ail::U_KSLTL; row = ail::MIDI_express; }  // expression
+        else if (si == ail::PANPOT)      { bits = ail::U_FBC;   row = ail::MIDI_pan; }      // pan
+        else if (si == ail::SUSTAIN) {            // 275B sustain pedal
             wr8n((uint16_t)(di + ail::MIDI_sus), cl);
             if ((int8_t)cl < 0x40)                // release edge only
                 v2_ailnat_release_sustain_25ee(di);
             return;
         }
-        else if (si == 0x79) {                    // 279D reset all controllers
+        else if (si == ail::RESET_ALL_CTRLS) {    // 279D reset all controllers
             wr8n((uint16_t)(di + ail::MIDI_sus), 0x00);
             v2_ailnat_release_sustain_25ee(di);
             wr8n((uint16_t)(di + ail::MIDI_mod), 0x00);
             wr8n((uint16_t)(di + ail::MIDI_express), 0x7F);
-            wr8n((uint16_t)(di + ail::MIDI_pitch_l), 0x00);
-            wr8n((uint16_t)(di + ail::MIDI_pitch_h), 0x40);
-            nat_mark_channel_272d(di, 0xC1);
+            wr8n((uint16_t)(di + ail::MIDI_pitch_l), ail::DEF_PITCH_L);
+            wr8n((uint16_t)(di + ail::MIDI_pitch_h), ail::DEF_PITCH_H);
+            nat_mark_channel_272d(di, (uint8_t)(ail::U_AVEKM | ail::U_KSLTL | ail::U_FREQ));
             return;
         }
-        else if (si == 0x7B) {                    // 2773 all notes off
+        else if (si == ail::ALL_NOTES_OFF) {      // 2773 all notes off
             for (uint16_t s2 = 0; s2 < 0x14; s2++) {
                 if (rd8n((uint16_t)(s2 + ail::S_status)) != ail::KEYON) continue;
                 if (rd8n((uint16_t)(s2 + ail::S_channel)) != (uint8_t)di) continue;
@@ -1380,7 +1380,7 @@ void v2_ailnat_send_midi_message_2629(uint16_t status, uint16_t d1, uint16_t d2)
     if (ax == 0xE0) {                             // 2688 pitch wheel
         wr8n((uint16_t)(di + ail::MIDI_pitch_l), (uint8_t)si);
         wr8n((uint16_t)(di + ail::MIDI_pitch_h), cl);
-        nat_mark_channel_272d(di, 0x01);          // 2694 al=1 -> 272D
+        nat_mark_channel_272d(di, ail::U_FREQ);   // 2694 al=1 -> 272D
         return;
     }
     if (ax == 0x80) {                             // 2655 note off
@@ -1557,9 +1557,9 @@ void v2_ailnat_fn66_init_driver_35d8(uint16_t io) {
         }
     }
     for (uint16_t di = 1; di <= 9; di++) {        // 3699 pitch + program
-        wr8n((uint16_t)(di + ail::global_pitch_l), 0x00);
-        wr8n((uint16_t)(di + ail::global_pitch_h), 0x40);
-        v2_ailnat_send_midi_message_2629((uint16_t)(di | 0xE0), 0x00, 0x40);   // 36C3
+        wr8n((uint16_t)(di + ail::global_pitch_l), ail::DEF_PITCH_L);
+        wr8n((uint16_t)(di + ail::global_pitch_h), ail::DEF_PITCH_H);
+        v2_ailnat_send_midi_message_2629((uint16_t)(di | 0xE0), ail::DEF_PITCH_L, ail::DEF_PITCH_H);   // 36C3
         uint8_t pr = rd8n((uint16_t)(di + (ail::prg_default - 1)));               // 36C9
         if (pr != 0xFF) {
             wr8n((uint16_t)(di + ail::global_program), pr);
@@ -1775,8 +1775,8 @@ static void nat_rewind_seq_2b67(uint16_t handle) {
     fw16(sg, (uint16_t)(so + ST::cur_callback), 0xFFFF);      // 2BB7 callback value
     fw16(sg, (uint16_t)(so + ST::interval_cnt), 0);
     fw16(sg, (uint16_t)(so + ST::note_count), 0);
-    fw16(sg, (uint16_t)(so + ST::vol_percent), 0x64);        // volume 100
-    fw16(sg, (uint16_t)(so + ST::vol_target), 0x64);
+    fw16(sg, (uint16_t)(so + ST::vol_percent), ail::DEF_SYNTH_VOL);        // volume 100
+    fw16(sg, (uint16_t)(so + ST::vol_target), ail::DEF_SYNTH_VOL);
     fw16(sg, (uint16_t)(so + ST::tempo_percent), 0x64);        // tempo 100%
     fw16(sg, (uint16_t)(so + ST::tempo_target), 0x64);
     fw16(sg, (uint16_t)(so + ST::tempo_error), 0);
@@ -1886,7 +1886,7 @@ static void nat_restore_sequence_2da7(uint16_t sg, uint16_t so) {
     }
     for (uint16_t row = 0; row < 9; row++) {      // 2DE8 controller replay
         uint8_t ctl = rd8n((uint16_t)(row + ail::logged_ctrls));
-        if (ctl == 0x6E) continue;                // 2DF5 remap done above
+        if (ctl == ail::CHAN_LOCK) continue;      // 2DF5 remap done above
         uint8_t roff = rd8n((uint16_t)(ctl + ail::ctrl_hash));
         for (uint16_t di = 0; di < 0x10; di++) {
             uint8_t v = fr8(sg, (uint16_t)(so + ST::chan_controls + roff + di));
@@ -2176,7 +2176,7 @@ uint16_t v2_ailnat_fnB6_get_control_val_3d6e(uint16_t handle, uint16_t ch,
     if (handle == 0xFFFF) return 0xFFFF;
     uint16_t so = rd16n((uint16_t)(handle + ail::sequence_state));
     uint16_t sg = rd16n((uint16_t)(handle + (ail::sequence_state + 2)));
-    if (ctl == 0x77)                              // 3D88
+    if (ctl == ail::CALLBACK_TRIG)                // 3D88
         return fr16(sg, (uint16_t)(so + ST::cur_callback));
     uint8_t row = rd8n((uint16_t)((ctl & 0xFF) + ail::ctrl_hash));    // 3D92
     if (row == 0xFF) return 0xFFFF;               // ax unchanged (0xFFFF)

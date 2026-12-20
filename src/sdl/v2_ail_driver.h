@@ -303,6 +303,35 @@ enum : uint16_t {
     SEQ_DONE     = 0x0002,
 };
 
+// The controllers the driver knows by number: the XMIDI ones, then the MIDI controllers and Channel Mode messages (AIL.INC).
+enum : uint8_t {
+    CHAN_LOCK       = 0x6E,   // General XMIDI controllers
+    CHAN_PROTECT    = 0x6F,
+    VOICE_PROTECT   = 0x70,
+    TIMBRE_PROTECT  = 0x71,
+    PATCH_BANK_SEL  = 0x72,
+    INDIRECT_C_PFX  = 0x73,
+    FOR_LOOP        = 0x74,
+    NEXT_LOOP       = 0x75,
+    CLEAR_BEAT_BAR  = 0x76,
+    CALLBACK_TRIG   = 0x77,
+    SEQ_INDEX       = 0x78,
+    MODULATION      = 0x01,   // MIDI controllers and Channel Mode
+    PART_VOLUME     = 0x07,   // messages recognized by AIL drivers
+    PANPOT          = 0x0A,
+    EXPRESSION      = 0x0B,
+    SUSTAIN         = 0x40,
+    RESET_ALL_CTRLS = 0x79,
+    ALL_NOTES_OFF   = 0x7B,
+};
+
+// The defaults: a channel's pitch bend (XMIDI.ASM), a sequence's volume in percent (YAMAHA.INC).
+enum : uint8_t {
+    DEF_PITCH_L   = 0x00,
+    DEF_PITCH_H   = 0x40,   // Default pitch bend = 4000h (mid-way)
+    DEF_SYNTH_VOL = 0x64,   // Init vol=100%
+};
+
 }  // namespace ail
 
 #endif // V2_AIL_DRIVER_H
