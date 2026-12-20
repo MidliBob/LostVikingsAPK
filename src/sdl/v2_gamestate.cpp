@@ -18,6 +18,7 @@
 #include <unistd.h>   // _exit — a barrier-parked peer thread deadlocks exit()
 #include "app/log.h"
 #include "app/state_image.h"
+#include "v2_ail_interp.h"   // the sound driver's lock: its ticks write the DS and the carrier from the audio thread
 #include "engine/memory.h"
 #include "debug/vars.h"
 #include "engine/words.h"
@@ -380,6 +381,10 @@ long v2_gs_evac_check_calls = 0;
 int v2_gs_evac_check(const uint8_t* ds) {
     if (!v2_gs_evac_on(ds)) return 0;
     v2_gs_evac_check_calls++;
+    // The sound driver's timer ticks run on the audio thread in the game build and store into the DS, a byte into
+    // the image and the same byte into the carrier, with the driver's lock held: the comparison holds it too, or a
+    // tick between its two reads shows as a difference that is none.
+    struct DriverLock { DriverLock() { v2_ail_interp_lock(); } ~DriverLock() { v2_ail_interp_unlock(); } } driver_lock;
     int diffs = 0;
 #ifndef SYS_gettid
 #define V2_GS_TID() 0L                             // the diff line's thread id: Linux-only (no gettid on mingw, Emscripten)

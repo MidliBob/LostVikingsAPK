@@ -87,6 +87,7 @@
 #include "engine/memory.h"
 #include "engine/objects.h"
 #include "engine/words.h"
+#include "v2_ail_interp.h"   // the sound driver's lock (the flip's copy of the DS)
 
 
 namespace {
@@ -166,7 +167,11 @@ int v2_smooth_last_reason = 0;     // debug: 0 = a frame was composed, 2 = no sn
 
 namespace {
 void fill(Snap& snap, const uint8_t* s) {
+    // the DS is copied with the sound driver's lock held: its timer ticks run on the audio thread in the game build
+    // and store its own words into the DS (the sequence slots, the handles, the callback cells)
+    v2_ail_interp_lock();
     memcpy(snap.ds, s, DS_SIZE);
+    v2_ail_interp_unlock();
     memcpy(snap.fs, v2_vm_shadow_fs, FS_SIZE);
     v2_drawlist_copy(snap.draws, v2_frame_draws);   // the flip's display list (records + the used arena)
     snap.strip.n = v2_frame_strip.n; snap.strip.used = v2_frame_strip.used;   // the strip sprites (records + the used arena)

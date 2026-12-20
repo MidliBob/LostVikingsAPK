@@ -487,11 +487,16 @@ uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         handle = sh_call(0x97, a, 8);
         wrw(s, (uint16_t)(si - 0x66F4), handle);    // eip 0x76DA
     }
-    v2_log(Log::Ail, "V2-AIL-START: bx=%04X seq=%u si=%u state=%04X:%04X -> handle=%04X "
-            "slot0={%04X:%04X} cnt=%04X\n",
-            bx_seg, ax_seq, si, ds_val, state_off, handle,
-            v2_ail_interp_peek(0x2931), v2_ail_interp_peek(0x292F),
-            v2_ail_interp_peek(0x294F));
+    {   // the three words of the driver's memory for the log line: read with its lock held (a tick of the audio
+        // thread selects another instance and moves these words)
+        v2_ail_interp_lock();
+        v2_ail_interp_use(0);
+        const uint16_t slot_seg = v2_ail_interp_peek(0x2931), slot_off = v2_ail_interp_peek(0x292F), cnt = v2_ail_interp_peek(0x294F);
+        v2_ail_interp_unlock();
+        v2_log(Log::Ail, "V2-AIL-START: bx=%04X seq=%u si=%u state=%04X:%04X -> handle=%04X "
+                "slot0={%04X:%04X} cnt=%04X\n",
+                bx_seg, ax_seq, si, ds_val, state_off, handle, slot_seg, slot_off, cnt);
+    }
     // timbre loop (loc_176DE)
     int n_timbres = 0;
     for (;;) {
