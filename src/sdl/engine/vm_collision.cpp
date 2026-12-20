@@ -53,8 +53,11 @@ bool v2_gameloop_obj_search_down_15fbe(uint8_t* ds, uint16_t filter_si, uint16_t
         if (!match) continue;
         if ((int16_t)y_check < (int16_t)*(uint16_t*)(ds + si + OBJ_BBOX_Y0)) continue;
         if ((int16_t)(y_check - 1) >= (int16_t)*(uint16_t*)(ds + si + OBJ_BBOX_Y1)) continue;
-        if ((int16_t)*(uint16_t*)(ds + obj_di + OBJ_BBOX_X1) < (int16_t)*(uint16_t*)(ds + si + OBJ_BBOX_X0)) continue;
-        if ((int16_t)*(uint16_t*)(ds + si + OBJ_BBOX_X1) < (int16_t)*(uint16_t*)(ds + obj_di + OBJ_BBOX_X0)) continue;
+        // X bounds (eips 0x6008..0x601A): CMP + JS - the sign bit of the wrapped difference, as in the VM
+        // form (v2_vm_obj_search). They stood here as signed compares (JL): the two part ways when the
+        // subtraction overflows, and the unit of sub_15fbe, which now runs this form too, found it.
+        if ((uint16_t)(*(uint16_t*)(ds + obj_di + OBJ_BBOX_X1) - *(uint16_t*)(ds + si + OBJ_BBOX_X0)) & 0x8000) continue;
+        if ((uint16_t)(*(uint16_t*)(ds + si + OBJ_BBOX_X1) - *(uint16_t*)(ds + obj_di + OBJ_BBOX_X0)) & 0x8000) continue;
         // orig eip 0x601C re-reads [si+0x17DD] as full WORD for ds:0x3B2 (NOT the
         // byte-truncated obj_type used for filter scan). High byte preserved.
         v2gs(ds).search_res_type(ObjMem{ds, si}.u16(OBJ_TYPE_ID));
