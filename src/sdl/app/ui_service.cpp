@@ -24,6 +24,19 @@
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_ui.h"
 
+namespace {
+// A value the service watches from one tick to the next: what it was at the last tick.
+template <class T> struct Watched { T last; };
+// The value is not the last tick's: it is recorded, then action(now, before) runs. An action that puts the watched
+// thing back (a module that did not start) records that itself, in w.last.
+template <class T, class F> inline void on_change(Watched<T>& w, T now, F&& action) {
+    if (now == w.last) return;
+    const T before = w.last;
+    w.last = now;
+    action(now, before);
+}
+}
+
 // ============================================================================
 // UX stage 3: the game-thread side of the options menu / debug tools
 // (v2_ui.h). Runs once per tick at the top of v2_game_loop_pre_vm.
@@ -68,13 +81,11 @@ void v2_ui_service(uint8_t* s) {
     // UX stage 11: the SC-55 option boots the module when chosen (a second of
     // firmware start-up; the ROMs are the user's — no ROMs: a toast, the OPL stays)
     {
-        static int last_snd = -1;
-        const int snd = (int)v2_options.sound_mode.load();
-        if (snd != last_snd) {
-            if (snd == (int)SoundMode::Sc55) { if (!v2_sc55_start()) { v2_ui_toast(v2_sc55_status()); v2_options.sound_mode = SoundMode::Pc; } }
-            else if (last_snd == (int)SoundMode::Sc55) v2_sc55_stop();
-            last_snd = (int)v2_options.sound_mode.load();
-        }
+        static Watched<SoundMode> sound{(SoundMode)-1};   // none before the first tick: the mode the game starts with is a change
+        on_change(sound, v2_options.sound_mode.load(), [](SoundMode now, SoundMode before) {
+            if (now == SoundMode::Sc55) { if (!v2_sc55_start()) { v2_ui_toast(v2_sc55_status()); v2_options.sound_mode = SoundMode::Pc; sound.last = SoundMode::Pc; } }
+            else if (before == SoundMode::Sc55) v2_sc55_stop();
+        });
         v2_sc55_service();   // the boot gate: channel state replayed once the module's firmware is up
         v2_mt32_service();   // the MT-32 world on/off
         // MUSIC VOL (2026-09-11): a change of the setting reaches the music playing now — the
@@ -83,29 +94,25 @@ void v2_ui_service(uint8_t* s) {
         // applies to every effect at its start (v2_ail_sfx_play, the SNES glue). The game build
         // only: test mode keeps the AIL call parity of #85 (nothing beyond the original's calls).
 #ifdef V2_ONLY
-        { static int last_mv = -1;
-          const int mv = v2_options.music_volume.load();
-          if (mv != last_mv) {
-              if (last_mv >= 0) {
-                  const uint16_t h = *(const uint16_t*)(s + 0x990C);
-                  if (h != 0xFFFF) v2_ail_seq_set_volume(s, h, (uint16_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
-                  if (v2_snes_sound_enabled()) {
-                      v2_snes_snd_set_music_volume((uint8_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
-                      { static const bool tr = dbg::is_one("V2_VOL_TRACE");
-                        if (tr) fprintf(stderr, "V2-VOL: SNES music volume %d%% pushed at %u ms\n", mv, v2_snes_snd_wall_ms()); }
-                  }
+        { static Watched<int> music_volume{-1};   // -1: the first tick's value is where the watch starts, no change
+          on_change(music_volume, v2_options.music_volume.load(), [s](int mv, int before) {
+              if (before < 0) return;
+              const uint16_t h = *(const uint16_t*)(s + 0x990C);
+              if (h != 0xFFFF) v2_ail_seq_set_volume(s, h, (uint16_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
+              if (v2_snes_sound_enabled()) {
+                  v2_snes_snd_set_music_volume((uint8_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
+                  { static const bool tr = dbg::is_one("V2_VOL_TRACE");
+                    if (tr) fprintf(stderr, "V2-VOL: SNES music volume %d%% pushed at %u ms\n", mv, v2_snes_snd_wall_ms()); }
               }
-              last_mv = mv;
-          } }
+          }); }
 #endif
     }
     // options: parallax on/off at runtime (display lane), interludes on/off
-    static int last_par = -1;
-    int par = v2_options.parallax.load() ? 1 : 0;
-    if (par != last_par) {
-        if (last_par >= 0) { if (par) v2_parallax_load(s); else v2_parallax.on = false; }
-        last_par = par;
-    }
+    static Watched<int> parallax{-1};   // -1: the first tick's value is where the watch starts, no change
+    on_change(parallax, v2_options.parallax.load() ? 1 : 0, [s](int on, int before) {
+        if (before < 0) return;
+        if (on) v2_parallax_load(s); else v2_parallax.on = false;
+    });
     // Debug hook: V2_TEST_SOUND_MODE=<pre-VM frame>:<mode> switches the SOUND option
     // at that frame as the F1 menu would (the late-arming worlds — MT32 / SC55
     // turned on in the title or in a level — are testable without a keyboard).
@@ -126,21 +133,18 @@ void v2_ui_service(uint8_t* s) {
     // command reads the new strings/glyphs)
     {
         static bool scanned = false;
-        static int last_lang = 0;
+        static Watched<int> language{0};
         if (!scanned) {
             v2_locale_scan();
             int idx = v2_locale_index_of(v2_options_lang_code);
             v2_options.language.store(idx);
             if (idx) v2_locale_activate(idx);
-            last_lang = idx; scanned = true;
+            language.last = idx; scanned = true;
         }
-        int want = v2_options.language.load();
-        if (want != last_lang) { v2_locale_activate(want); last_lang = want; }
+        on_change(language, v2_options.language.load(), [](int want, int) { v2_locale_activate(want); });
     }
-    static uint16_t last_level = 0xFFFF;
-    uint16_t lv = v2gs(s).level();
-    if (lv != last_level) {
-        last_level = lv;
+    static Watched<uint16_t> level{0xFFFF};
+    on_change(level, (uint16_t)v2gs(s).level(), [s](uint16_t lv, uint16_t) {
         // a Genesis interlude slot that just started while scenes are off: hand
         // over to its next level at once — the head copy already put +0x16
         // into DS_LEVEL_LOAD, so arming the transition bit is the exact path
@@ -149,7 +153,7 @@ void v2_ui_service(uint8_t* s) {
             v2gs(s).frame_flags(v2gs(s).frame_flags() | 1);
             v2_ui_toast("SCENE SKIPPED");
         }
-    }
+    });
     if (!g_debug_mode) return;
     int k;
     if ((k = v2_ui_req_save.exchange(-1)) >= 0) {
