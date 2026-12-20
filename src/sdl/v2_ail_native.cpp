@@ -2027,6 +2027,14 @@ void v2_ailnat_fnBD_set_cb_37ae(uint16_t cb_off, uint16_t cb_seg,
     wr16n((ail::trigger_fn + 2), cb_seg);
 }
 
+// fnBA 27E6(drv, stat, d1, d2): send_cv_msg — an explicit Channel Voice message: the three words go to the MIDI
+// dispatcher as they came, with the interrupts held off around the call.
+void v2_ailnat_fnBA_send_cv_msg_27e6(uint16_t stat, uint16_t d1, uint16_t d2) {
+    // 27EC pushf / 27ED cli — the port has no interrupt to hold off: a call and a tick never interleave
+    v2_ailnat_midi_2629(stat, d1, d2);            // 27EE push [bp+0Ch] / 27F1 push [bp+0Ah] / 27F4 push [bp+8] / 27F8 call 2629 / 27FB add sp,6
+    // 27FE POP_F — the flags as the caller had them
+}
+
 // fnBB 280A / fnBC 280F: empty stubs in the blob (push bp; pop bp; retf).
 void v2_ailnat_fnBB_stub_280a(void) {}
 void v2_ailnat_fnBC_stub_280f(void) {}

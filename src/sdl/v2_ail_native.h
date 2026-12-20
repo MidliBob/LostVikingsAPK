@@ -49,7 +49,8 @@ void v2_ailnat_fnB5_branch_3b69(uint16_t handle, uint16_t id);
 uint16_t v2_ailnat_fnB6_get_ctl_3d6e(uint16_t handle, uint16_t ch, uint16_t ctl);
 void v2_ailnat_fnB7_set_ctl_3db1(uint16_t handle, uint16_t ch, uint16_t ctl, uint16_t val);
 uint16_t v2_ailnat_fnB9_note_count_3de6(uint16_t handle, uint16_t ch);
-void v2_ailnat_midi_2629(uint16_t status, uint16_t d1, uint16_t d2);   // fnBA
+void v2_ailnat_fnBA_send_cv_msg_27e6(uint16_t stat, uint16_t d1, uint16_t d2);
+void v2_ailnat_midi_2629(uint16_t status, uint16_t d1, uint16_t d2);   // the MIDI dispatcher fnBA calls
 void v2_ailnat_fnBB_stub_280a(void);
 void v2_ailnat_fnBC_stub_280f(void);
 void v2_ailnat_fnBD_set_cb_37ae(uint16_t cb_off, uint16_t cb_seg, uint16_t caller_ds);

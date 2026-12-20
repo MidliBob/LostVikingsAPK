@@ -957,7 +957,7 @@ int v2_ailnat_selftest(void) {
             v2_ailnat_clear_cb_37d4();
             nax[7] = v2_ailnat_lock_channel_3e20();
             v2_ailnat_release_channel_3ea3(nax[7]);
-            v2_ailnat_midi_2629(p_st, p_d1, p_d2);
+            v2_ailnat_fnBA_send_cv_msg_27e6(p_st, p_d1, p_d2);
             v2_ailnat_fnBB_stub_280a();
             for (int tk = 0; tk < ticks1; tk++) v2_ailnat_timer_tick_331e();
             v2_ailnat_fn68_uninstall_3709(0, 0);

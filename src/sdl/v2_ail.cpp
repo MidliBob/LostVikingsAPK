@@ -125,7 +125,7 @@ static uint16_t v2_ailnat_dispatch(uint16_t fn, const uint16_t* a, int argc) {
     case 0xB6: return v2_ailnat_fnB6_get_ctl_3d6e(a[1], a[2], a[3]);
     case 0xB7: v2_ailnat_fnB7_set_ctl_3db1(a[1], a[2], a[3], a[4]); return 0;
     case 0xB9: return v2_ailnat_fnB9_note_count_3de6(a[1], a[2]);
-    case 0xBA: v2_ailnat_midi_2629(a[1], a[2], a[3]); return 0;
+    case 0xBA: v2_ailnat_fnBA_send_cv_msg_27e6(a[1], a[2], a[3]); return 0;
     case 0xBB: v2_ailnat_fnBB_stub_280a(); return 0;
     case 0xBC: v2_ailnat_fnBC_stub_280f(); return 0;
     case 0xBD: v2_ailnat_fnBD_set_cb_37ae(a[1], a[2], v2_ail_interp_drv_para()); return 0;
