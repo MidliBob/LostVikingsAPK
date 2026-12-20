@@ -62,6 +62,9 @@ jobs:
           free -g | sed -n 2p | sed 's/^/::notice::runner memory before the build: /'
           TEST=1 HEADLESS=1 make CXX=clang++ RELEASE=1 WERROR=1 STATIC=1 SDL_STATIC=1 -j$(nproc) 2>&1 | tee build.log || { grep -n -m20 -E "(^| )error:|Error [0-9]+|Killed|internal compiler|virtual memory exhausted|cannot allocate|out of memory|too many|file too big|Segmentation fault" build.log | sed "s/^/::error::/"; exit 1; }
 
+      - name: The command line is read by a table of keys (tests/cli_check.sh — no game data)
+        run: BIN=vikings_headless bash tests/cli_check.sh
+
       # Optional gameplay-test asset fetch.
       # DATA.DAT is the copyrighted 1992 asset file — NOT in the repo. If a
       # private URL is configured in the DATA_DAT_URL repo secret, fetch it

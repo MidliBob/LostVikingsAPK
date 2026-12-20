@@ -5,11 +5,8 @@
 // display/audio device needed. CI machines without X server / sound card
 // can run this binary.
 //
-// Headless-specific CLI:
-//   --replay-input=<file>   REQUIRED. Recorder file driving input.
-//   --dump-dir=<path>       Output dir for divergence dumps (default headless_<pid>/ in the dumps' directory, debug/dumps.h)
-//   --max-frames=<N>        Exit cleanly after N idle frames past replay exhaustion
-//   --seed=<N>              PRNG seed (default 0)
+// The headless test build's command line is the table below (k_keys; app/cli.h): --replay-input=<file> is
+// required, an argument outside the table ends the run with the usage.
 
 #include "../v2_midi.h"   // UX stage 11: V2_MIDI_DUMP is written before the _exit paths
 #include <cstdio>
@@ -27,6 +24,8 @@ extern "C" void __gcov_dump(void);   // libgcov: flush counters before _exit
 #include "../v2_net.h"   // UX stage 8 step 3: close the lockstep sockets before the _exit below
 #include "../v2_keymap.h"
 #include "headless_main.h"
+#include "../app/cli.h"
+#include "../v2_main.h"   // g_debug_mode
 #include "../v2_fn_test.h"
 #include "../v2_gamestate.h"
 #include "../debug/probes.h"
@@ -52,28 +51,27 @@ int g_headless_max_frames = 10000;
 int g_headless_seed = 0;
 std::atomic<int> g_headless_replay_exhausted_frame{-1};  // frame when queue ran out
 
-void headless_parse_cli(int argc, char* argv[]) {
-    for (int i = 1; i < argc; i++) {
-        if (strncmp(argv[i], "--replay-input=", 15) == 0) {
-            g_headless_replay_input = argv[i] + 15;
-        } else if (strncmp(argv[i], "--dump-dir=", 11) == 0) {
-            g_headless_dump_dir = argv[i] + 11;
-        } else if (strncmp(argv[i], "--max-frames=", 13) == 0) {
-            g_headless_max_frames = atoi(argv[i] + 13);
-        } else if (strncmp(argv[i], "--seed=", 7) == 0) {
-            g_headless_seed = atoi(argv[i] + 7);
-        } else if (strncmp(argv[i], "--keymap=", 9) == 0) {
-            g_headless_keymap = argv[i] + 9;
-        }
-    }
+namespace {
+// The keys of the headless test build (the headless game reads its own: v2_main.cpp).
+const CliKey k_keys[] = {
+    cli_text("--replay-input", "<file>", &g_headless_replay_input, "REQUIRED: the .inp log that drives the input"),
+    cli_text("--dump-dir", "<dir>", &g_headless_dump_dir, "where a divergence dump goes (headless_<pid> among the dumps by default)"),
+    cli_number("--max-frames", "<n>", &g_headless_max_frames, "exit cleanly after n game frames (10000 by default)"),
+    cli_number("--seed", "<n>", &g_headless_seed, "the PRNG seed (0 by default)"),
+    cli_text("--keymap", "<file>", &g_headless_keymap, "the keymap to load (vikings_keymap.cfg by default)"),
+    cli_flag("--debug", &g_debug_mode, "the original's debug keys (F4; F5 / F6: the previous / next level)"),
+    cli_seen("--debug-vars", "print the environment variables this build reads, and exit"),
+};
+const int k_n_keys = (int)(sizeof k_keys / sizeof k_keys[0]);
 }
 
 void headless_init(int argc, char* argv[]) {
-    headless_parse_cli(argc, argv);
+    const CliResult parsed = cli_parse(argc, argv, k_keys, k_n_keys);
+    if (parsed != CLI_OK) exit(parsed == CLI_HELP ? 0 : 2);
 
     if (!g_headless_replay_input) {
         fprintf(stderr, "HEADLESS: --replay-input=<file> is REQUIRED\n");
-        fprintf(stderr, "Usage: vikings_headless --replay-input=<file> [--dump-dir=<path>] [--max-frames=N] [--seed=N]\n");
+        cli_usage(stderr, k_keys, k_n_keys, "vikings_headless");
         exit(2);
     }
 

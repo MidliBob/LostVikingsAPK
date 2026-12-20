@@ -29,6 +29,7 @@
 #include "audio_device.h"
 #include "render.h"
 #include "v2_assets.h"
+#include "app/cli.h"
 #include "app/lvx.h"
 #include "app/state_image.h"
 #include "engine/loop.h"
@@ -176,15 +177,8 @@ int main(int argc, char* argv[]) {
 #endif
     // --debug-vars: the environment variables this build reads (debug/vars.cpp) — and nothing else is done
     if (dbg::list_if_asked(argc, argv)) return 0;
-    // stdout line-buffered in every build: a run log that captures stdout and stderr
-    // together otherwise gets a stdout buffer chunk written in the middle of a line
-    // ("sub_171dc: si=... dx=d4" + a stderr line + the rest), and a debug line falls
-    // out of every grep; a line is now written whole at its newline.
-    setvbuf(stdout, nullptr, _IOLBF, 1 << 16);
-    v2_main_thread_id = SDL_ThreadID();
-    printf("V2_ONLY: starting standalone v2 build (no m2c)\n");
-    v2_find_content();   // before any chunk read: the store is settled at its first use
-
+    // The command line (app/cli.h): the keys this build takes, read before anything starts; an argument outside
+    // the table ends the run with the usage.
     const char* record_input = nullptr;
     const char* replay_input = nullptr;
     const char* keymap_path  = nullptr;
@@ -193,51 +187,54 @@ int main(int argc, char* argv[]) {
     const char* net_join = nullptr;   //                    --join=HOST[:PORT]
     int net_delay = -1;               //                    --delay=N reads (default 2; alone = the solo lockstep)
     int net_lobby = -1;               //                    --lobby=K: the host starts once K clients are in (default all; the rest join the running game)
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--debug") == 0) {
-            g_debug_mode = true;
-            fprintf(stderr, "[v2_main] --debug enabled: F4/F5/F6 cheats active\n");
-        } else if (strncmp(argv[i], "--record-input=", 15) == 0) {
-            record_input = argv[i] + 15;
-        } else if (strncmp(argv[i], "--replay-input=", 15) == 0) {
-            replay_input = argv[i] + 15;
-        } else if (strcmp(argv[i], "--replay-strict") == 0) {
-            strict_replay = true;
-        } else if (strncmp(argv[i], "--keymap=", 9) == 0) {
-            keymap_path = argv[i] + 9;
-        } else if (strncmp(argv[i], "--coop=", 7) == 0) {
+    {
+        const CliKey keys[] = {
+            cli_flag("--debug", &g_debug_mode, "the original's debug keys (F4; F5 / F6: the previous / next level) and the F1 menu's debug tools"),
+            cli_text("--record-input", "<file>", &record_input, "record the input to a frame-based .inp log"),
+            cli_text("--replay-input", "<file>", &replay_input, "replay an .inp log in place of the live input"),
+            cli_flag("--replay-strict", &strict_replay, "no live input even after the replay's end"),
+            cli_text("--keymap", "<file>", &keymap_path, "the keymap to load (vikings_keymap.cfg by default)"),
             // UX stage 8: 2 or 3 players in one game (v2_coop.h); 1 = the original
-            v2_coop_set_players(atoi(argv[i] + 7));
-            fprintf(stderr, "[v2_main] --coop: %d players\n", atoi(argv[i] + 7));
-        } else if (strncmp(argv[i], "--host=", 7) == 0) {
-            net_host_port = atoi(argv[i] + 7);
-        } else if (strncmp(argv[i], "--join=", 7) == 0) {
-            net_join = argv[i] + 7;
-        } else if (strncmp(argv[i], "--delay=", 8) == 0) {
-            net_delay = atoi(argv[i] + 8);
-        } else if (strncmp(argv[i], "--lobby=", 8) == 0) {
-            net_lobby = atoi(argv[i] + 8);
-        } else if (strncmp(argv[i], "--player=", 9) == 0) {
+            cli_call("--coop", "<players>", [](const char* v) {
+                v2_coop_set_players(atoi(v));
+                fprintf(stderr, "[v2_main] --coop: %d players\n", atoi(v));
+            }, "2 or 3 players in one game"),
+            cli_number("--host", "<port>", &net_host_port, "host a network game on that port (with --coop)"),
+            cli_text("--join", "<host>[:<port>]", &net_join, "join a network game"),
+            cli_number("--delay", "<reads>", &net_delay, "the lockstep's input delay, 1..8 reads (2 by default; alone: the solo lockstep)"),
+            cli_number("--lobby", "<clients>", &net_lobby, "the host starts once that many clients are in (all by default)"),
             // UX stage 8 step 2: the player this client presents (1..3; the
             // camera and the badge); step 3's lobby sets it from the host
-            int pl = atoi(argv[i] + 9);
-            g_v2_local_player = (pl < 1) ? 0 : (pl > V2_COOP_MAX) ? V2_COOP_MAX - 1 : pl - 1;
-            fprintf(stderr, "[v2_main] --player: this client is player %d\n", g_v2_local_player + 1);
-        }
-        else if (strncmp(argv[i], "--max-frames=", 13) == 0) {
+            cli_call("--player", "<n>", [](const char* v) {
+                int pl = atoi(v);
+                g_v2_local_player = (pl < 1) ? 0 : (pl > V2_COOP_MAX) ? V2_COOP_MAX - 1 : pl - 1;
+                fprintf(stderr, "[v2_main] --player: this client is player %d\n", g_v2_local_player + 1);
+            }, "the player this client presents, 1..3"),
             // №59: parsed in ALL V2_ONLY builds (used to be HEADLESS-only —
             // a plain V2_ONLY replay silently ignored the limit and ran on).
-            g_v2only_max_frames = atoi(argv[i] + 13);
+            cli_call("--max-frames", "<n>", [](const char* v) {
+                g_v2only_max_frames = atoi(v);
 #ifdef HEADLESS
-            g_headless_max_frames = g_v2only_max_frames;
+                g_headless_max_frames = g_v2only_max_frames;
 #endif
-        }
+            }, "exit cleanly after n game frames (0: no limit)"),
 #ifdef HEADLESS
-        else if (strncmp(argv[i], "--dump-dir=", 11) == 0) {
-            g_headless_dump_dir = argv[i] + 11;
-        }
+            cli_text("--dump-dir", "<dir>", &g_headless_dump_dir, "where a headless run's dumps go"),
 #endif
+            cli_seen("--debug-vars", "print the environment variables this build reads, and exit"),
+        };
+        const CliResult parsed = cli_parse(argc, argv, keys, (int)(sizeof keys / sizeof keys[0]));
+        if (parsed != CLI_OK) return parsed == CLI_HELP ? 0 : 2;
     }
+    if (g_debug_mode) fprintf(stderr, "[v2_main] --debug enabled: F4/F5/F6 cheats active\n");
+    // stdout line-buffered in every build: a run log that captures stdout and stderr
+    // together otherwise gets a stdout buffer chunk written in the middle of a line
+    // ("sub_171dc: si=... dx=d4" + a stderr line + the rest), and a debug line falls
+    // out of every grep; a line is now written whole at its newline.
+    setvbuf(stdout, nullptr, _IOLBF, 1 << 16);
+    v2_main_thread_id = SDL_ThreadID();
+    printf("V2_ONLY: starting standalone v2 build (no m2c)\n");
+    v2_find_content();   // before any chunk read: the store is settled at its first use
 
     SDL_SetMainReady();   // pairs with SDL_MAIN_HANDLED above
 

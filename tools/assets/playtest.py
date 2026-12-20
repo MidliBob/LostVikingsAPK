@@ -102,7 +102,7 @@ def main():
         env.setdefault("SDL_AUDIODRIVER", "dummy")
         env.setdefault("V2_NOVSYNC", "1")
         env.setdefault("V2_AIL_FRAME_TICKS", "1")
-        cmd += ["--replay", args.replay]
+        cmd.append(f"--replay-input={os.path.abspath(args.replay)}")   # the game's key (the run's directory is the repository root)
         mf = args.max_frames or (args.snap + 100 if args.snap else 0)
         if mf:
             cmd.append(f"--max-frames={mf}")

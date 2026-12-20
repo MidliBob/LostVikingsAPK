@@ -1200,7 +1200,7 @@ class H(BaseHTTPRequestHandler):
                    f"--max-frames={frames}"]
         else:
             cmd = [os.path.join(LR.ROOT, "vikings"),
-                   "--replay", os.path.join(LR.ROOT, replay),
+                   f"--replay-input={os.path.join(LR.ROOT, replay)}",
                    f"--max-frames={frames}"]
         r = subprocess.run(cmd, cwd=LR.ROOT, env=env, timeout=600,
                            capture_output=True)

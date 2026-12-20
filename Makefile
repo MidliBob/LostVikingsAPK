@@ -256,6 +256,7 @@ ENGINE_SRCS := \
   src/sdl/app/locale.cpp \
   src/sdl/app/parallax.cpp \
   src/sdl/app/lvx.cpp \
+  src/sdl/app/cli.cpp \
   src/sdl/net/coop_engine.cpp \
   $(VERIFY_SRCS) \
   src/sdl/debug/callcount.cpp \
@@ -540,7 +541,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check debug-vars-check declarations-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check debug-vars-check declarations-check compdb
 
 all: $(EXE_NAME)
 
@@ -582,6 +583,10 @@ obj-trace-check:
 # (src/sdl/debug/dumps.h; needs the game build).
 dump-dir-check:
 	bash tests/dump_dir_check.sh
+# The command line is read by a table of keys: --help prints it, an argument outside it ends the run
+# (src/sdl/app/cli.h; any build, no game data).
+cli-check:
+	bash tests/cli_check.sh
 
 # What a module gives the others is declared once, in its header: no source file declares another
 # file's function or variable for itself (a text scan: no compiler, no game data).

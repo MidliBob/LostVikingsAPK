@@ -441,25 +441,37 @@ files.
 
 ## CLI options
 
-The three entry points have different surfaces.
+The three entry points have different surfaces. Each binary reads its
+command line by a table of keys (`src/sdl/app/cli.h`) and prints the table
+with `--help`; an argument outside it — a misspelt key, a bare word, a key
+without the value it takes — ends the run with the usage and exit status 2
+before anything starts (`make cli-check`).
 
 **Test-mode `vikings`** (`make TEST=1`):
 
 | Flag | Description |
 | --- | --- |
-| `--debug`         | enable orig debug-build cheats (F4 INT3, F5/F6 level skip) |
-| `--keymap=<path>` | load a custom keymap (default `./vikings_keymap.cfg`) |
+| `--debug`                | enable orig debug-build cheats (F4 INT3, F5/F6 level skip) |
+| `--keymap=<path>`        | load a custom keymap (default `./vikings_keymap.cfg`) |
+| `--record-input=<file>`  | record SDL input to a frame-based `.inp` log |
+| `--replay-input=<file>`  | replay an `.inp` log instead of live keyboard |
+| `--replay-strict`        | ignore live keyboard even after the replay queue is exhausted |
+| `--debug-vars`           | print the environment variables this build reads, and exit |
 
 **The game, `vikings`** (`make`):
 
 | Flag | Description |
 | --- | --- |
-| `--debug`                | same as test mode |
+| `--debug`                | the original's debug keys, and the debug tools of the F1 menu |
 | `--keymap=<path>`        | same as test mode |
-| `--record-input=<file>`  | record SDL input to a frame-based `.inp` log |
-| `--replay-input=<file>`  | replay an `.inp` log instead of live keyboard |
-| `--replay-strict`        | ignore live keyboard even after the replay queue is exhausted |
+| `--record-input=<file>`  | same as test mode |
+| `--replay-input=<file>`  | same as test mode |
+| `--replay-strict`        | same as test mode |
 | `--max-frames=<N>`       | exit cleanly after N frames (0 = unlimited) |
+| `--coop=<players>`       | 2 or 3 players in one game |
+| `--host=<port>`, `--join=<host>[:<port>]`, `--delay=<reads>`, `--lobby=<clients>`, `--player=<n>` | the network game (co-op over the lockstep) |
+| `--dump-dir=<path>`      | the headless game build (`HEADLESS=1 make`) only: where its dumps go |
+| `--debug-vars`           | same as test mode |
 
 The game also understands two teleport env vars: `V2_LOAD_STATE=<file>`
 loads a full v2-world snapshot before the first frame (play on from that
@@ -476,6 +488,7 @@ is the roundtrip self-test).
 | `--dump-dir=<path>`     | divergence dump output dir (default `headless_<pid>/` in the dumps' directory: `V2_DUMP_DIR`, without it the system's temporary directory) |
 | `--max-frames=<N>`      | exit cleanly after N game frames (default 10000) |
 | `--seed=<N>`            | PRNG seed (default 0) |
+| `--debug`, `--debug-vars` | as in the windowed test build |
 
 Replay files are frame-based and SDL-independent (record actions by
 name) so they reproduce identically across machines and runs. A game

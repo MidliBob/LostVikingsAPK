@@ -1,4 +1,5 @@
 #include "asm.h"
+#include "../sdl/app/cli.h"
 #include "../sdl/headless/headless_main.h"
 #include "../sdl/audio_device.h"
 #include "../sdl/render.h"
@@ -707,27 +708,22 @@ int main(int argc, char *argv[]) {
     const char* record_input = nullptr;
     const char* replay_input = nullptr;
     bool        strict_replay = false;
-#endif
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--debug") == 0) {
-            g_debug_mode = true;
-            fprintf(stderr, "[main] --debug enabled: F4 (INT 3), F5 (prev level), F6 (next level) cheats active\n");
-        }
-#ifndef HEADLESS
-        else if (strncmp(argv[i], "--keymap=", 9) == 0) {
-            keymap_path = argv[i] + 9;
-        }
-        else if (strncmp(argv[i], "--record-input=", 15) == 0) {
-            record_input = argv[i] + 15;
-        }
-        else if (strncmp(argv[i], "--replay-input=", 15) == 0) {
-            replay_input = argv[i] + 15;
-        }
-        else if (strcmp(argv[i], "--replay-strict") == 0) {
-            strict_replay = true;
-        }
-#endif
+    // The command line of the windowed test build (app/cli.h; the headless one's was read by headless_init above):
+    // an argument outside the table ends the run with the usage.
+    {
+        const CliKey keys[] = {
+            cli_flag("--debug", &g_debug_mode, "the original's debug keys (F4; F5 / F6: the previous / next level)"),
+            cli_text("--keymap", "<file>", &keymap_path, "the keymap to load (vikings_keymap.cfg by default)"),
+            cli_text("--record-input", "<file>", &record_input, "record the input to a frame-based .inp log"),
+            cli_text("--replay-input", "<file>", &replay_input, "replay an .inp log in place of the live input"),
+            cli_flag("--replay-strict", &strict_replay, "no live input even after the replay's end"),
+            cli_seen("--debug-vars", "print the environment variables this build reads, and exit"),
+        };
+        const CliResult parsed = cli_parse(argc, argv, keys, (int)(sizeof keys / sizeof keys[0]));
+        if (parsed != CLI_OK) return parsed == CLI_HELP ? 0 : 2;
     }
+#endif
+    if (g_debug_mode) fprintf(stderr, "[main] --debug enabled: F4 (INT 3), F5 (prev level), F6 (next level) cheats active\n");
 
 #ifndef HEADLESS
     v2_keymap_load(keymap_path);

@@ -10,7 +10,7 @@ V2 save-state (V2S1) EXACTLY as the engine draws it — zero re-implementation:
   DS block   : level header stripe @25B3 (width @+0x29, height @+0x2B)
 
 Produce a state file with any V2_ONLY run:
-  V2_SAVE_STATE=/tmp/x.state ./vikings --replay ... --max-frames N
+  V2_SAVE_STATE=/tmp/x.state ./vikings --replay-input=<file> --max-frames=N
 
 Usage:
   python3 tools/assets/state_render.py /tmp/x.state [-o out.png] [--raw-map]
