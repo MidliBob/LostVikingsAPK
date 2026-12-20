@@ -336,7 +336,7 @@ void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, co
     v2_fbw = cur.w;                   // this thread renders at the snapshot's width
     v2_tls_fs = cur.fs;
     v2_tls_par_acc = acc;
-    v2_tls_presenter = true;
+    v2_tls_presenter = true; v2_tls_view_rows = cur.rows;   // (the rows of this flip: v2_view_rows() of the passes)
     v2_tls_tile_ovr = cur.tile_ovr_valid ? cur.tile_ovr : nullptr; v2_tls_ui_cells_from_page = cur.tile_ovr_valid; v2_tls_vga_bg = cur.vga;
     v2_tls_text_items = cur.text;
     v2_draw_tiles(0);
@@ -353,7 +353,7 @@ void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, co
     v2_draw_ui(0);
     v2_tls_text_items = nullptr;
     v2_tls_tile_ovr = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_vga_bg = nullptr;
-    v2_tls_presenter = false;
+    v2_tls_presenter = false; v2_tls_view_rows = 0;
     v2_tls_par_acc = nullptr;
     v2_tls_fs = nullptr;
     v2_tls_out = nullptr;
@@ -371,9 +371,9 @@ void compose_page(const Snap& cur, uint8_t* work, uint8_t* out, uint8_t* hud) {
     for (int y = 0; y < 64; y++) memcpy(hud + y * 320, cur.vga + (size_t)y * 0x56u * 4u, 320);
     memcpy(work, cur.ds, DS_SIZE);
     const int savew = v2_fbw;
-    v2_tls_ds = work; v2_tls_out = out; v2_fbw = 320; v2_tls_presenter = true; v2_tls_ui_cells_from_page = true; v2_tls_text_items = cur.text;
+    v2_tls_ds = work; v2_tls_out = out; v2_fbw = 320; v2_tls_presenter = true; v2_tls_view_rows = cur.rows; v2_tls_ui_cells_from_page = true; v2_tls_text_items = cur.text;
     v2_draw_ui(0);   // the CJK overlay only (the cells are the page's glyph commands, already in the picture)
-    v2_tls_text_items = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_presenter = false; v2_tls_out = nullptr; v2_tls_ds = nullptr;
+    v2_tls_text_items = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_out = nullptr; v2_tls_ds = nullptr;
     v2_fbw = savew;
 }
 }  // namespace
@@ -423,7 +423,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     v2_tls_ds = work;
     v2_tls_fs = cur.fs;
     v2_tls_par_acc = acc;
-    v2_tls_presenter = true;
+    v2_tls_presenter = true; v2_tls_view_rows = cur.rows;   // (the rows of this flip: v2_view_rows() of the passes)
     v2_tls_tile_ovr = cur.tile_ovr_valid ? cur.tile_ovr : nullptr; v2_tls_ui_cells_from_page = cur.tile_ovr_valid; v2_tls_vga_bg = cur.vga;
     const bool par = v2_parallax.on;
     layers->par0 = V2PresentLayer{ nullptr, nullptr, 0, 0, 0, 0, 0 };
@@ -529,7 +529,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     if (!cov_any(s_ui_cov, (size_t)W * (size_t)clip_h)) layers->ui.px = nullptr;   // no text this frame: no layer
     v2_tls_cov = nullptr;
     v2_tls_tile_ovr = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_vga_bg = nullptr;
-    v2_tls_presenter = false;
+    v2_tls_presenter = false; v2_tls_view_rows = 0;
     v2_tls_par_acc = nullptr;
     v2_tls_fs = nullptr;
     v2_tls_out = nullptr;

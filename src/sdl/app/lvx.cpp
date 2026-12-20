@@ -174,6 +174,7 @@ int v2_scene_fullscreen(void) {
 // (the orig VGA split: HUD band below), 200 on an LVX full-screen scene,
 // 224 on an LVX_TALL224 level (the console finale; no HUD band either).
 int v2_view_rows(void) {
+    if (v2_tls_view_rows) return v2_tls_view_rows;   // a presenter's pass: the rows of the flip it composes, not the level the game has reached
     if (v2_view_h_cur == 224) return 224;
     return v2_scene_fullscreen() ? 200 : 176;
 }

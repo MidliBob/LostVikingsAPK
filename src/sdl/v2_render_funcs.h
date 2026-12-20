@@ -92,6 +92,9 @@ extern bool v2_chunk_bg_valid;
 // presenter thread points them at its interpolated snapshot and its own
 // composition buffer, so both threads can run the same passes at once.
 extern thread_local const uint8_t*  v2_tls_ds;
+// The map rows of the flip a presenter's pass composes (the snapshot's — compose.cpp sets it around its passes);
+// 0 on the game thread, where v2_view_rows() reads the running level.
+extern thread_local int v2_tls_view_rows;
 extern thread_local uint8_t*        v2_tls_out;
 extern thread_local const uint8_t*  v2_tls_fs;
 extern thread_local const uint32_t* v2_tls_par_acc;   // {acc_x, acc_y} of the parallax autoscroll

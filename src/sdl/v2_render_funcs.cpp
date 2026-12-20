@@ -47,6 +47,7 @@ thread_local uint8_t*        v2_tls_out = nullptr;
 thread_local const uint8_t*  v2_tls_fs = nullptr;
 thread_local const uint32_t* v2_tls_par_acc = nullptr;
 thread_local bool            v2_tls_presenter = false;
+thread_local int             v2_tls_view_rows = 0;              // v2_render_funcs.h: the map rows of the flip a presenter's pass composes (0: none — the level's own)
 thread_local const uint16_t* v2_tls_tile_ovr = nullptr;        // v2_render_funcs.h: the snapshot's page tile words (presenter)
 thread_local bool            v2_tls_ui_cells_from_page = false; // v2_render_funcs.h: text cells are page commands
 thread_local const V2TextItem* v2_tls_text_items = nullptr;      // v2_render_funcs.h: the snapshot's CJK text items (presenter)
@@ -1193,8 +1194,9 @@ void v2_draw_tiles(uint16_t ds_val) {
         const uint8_t* bg = v2_tls_presenter ? v2_tls_vga_bg : v2_vga_bg;
         static const bool no_readout = dbg::is_set("V2_NO_BG_READOUT");   // debug: the map pass alone
         if (bg && !no_readout) {
-            uint32_t crtc = v2_vga_crtc; uint8_t pan = v2_vga_pan;
+            uint32_t crtc; uint8_t pan;
             if (v2_tls_presenter) v2_crtc_for_camera(ds_base, &crtc, &pan);   // the camera in the DS (the presenter: the flip's logical camera)
+            else { crtc = v2_vga_crtc; pan = v2_vga_pan; }                    // the game thread's own pass: the CRTC words as they stand
             // the page's spare lines under the window (its fill is 25 rows = 200 lines for a 176-line
             // window, 30 = 240 for 224; a 200-line scene has none), less the window's sub-tile offset:
             // as many of them as the margin asks for — the rest of the margin is the map's
