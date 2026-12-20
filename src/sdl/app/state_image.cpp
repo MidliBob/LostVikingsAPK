@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+#include "app/log.h"
 #include "app/state_image.h"
 #include "app/parallax.h"
 #include "engine/input.h"
@@ -123,7 +124,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     static uint8_t ds_img[0x10000];
     V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0;
     v2_state_blocks(b, &n, ds_img);
-    if (size < 8 || memcmp(img, "V2S1", 4) != 0) { fprintf(stderr, "V2-STATE: %s: bad header\n", what); return 1; }
+    if (size < 8 || memcmp(img, "V2S1", 4) != 0) { v2_log(Log::State, "V2-STATE: %s: bad header\n", what); return 1; }
     const uint32_t nn = rd32(img + 4);
     size_t off = 8;
     bool seen[V2_STATE_BLOCKS_MAX] = {}; bool coop_seen = false, pgls_seen = false;
@@ -134,23 +135,23 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
         off = 8;
         if (pass == 1) v2_ail_interp_lock();
         for (uint32_t i = 0; i < nn; i++) {
-            if (off + 8 > size) { fprintf(stderr, "V2-STATE: %s: truncated at block %u\n", what, i); if (pass) v2_ail_interp_unlock(); return 1; }
+            if (off + 8 > size) { v2_log(Log::State, "V2-STATE: %s: truncated at block %u\n", what, i); if (pass) v2_ail_interp_unlock(); return 1; }
             const char* tag = (const char*)img + off;
             const uint32_t len = rd32(img + off + 4);
             off += 8;
-            if (off + len > size) { fprintf(stderr, "V2-STATE: %s: block %.4s runs past the end\n", what, tag); if (pass) v2_ail_interp_unlock(); return 1; }
+            if (off + len > size) { v2_log(Log::State, "V2-STATE: %s: block %.4s runs past the end\n", what, tag); if (pass) v2_ail_interp_unlock(); return 1; }
             int j = 0;
             while (j < n && memcmp(tag, b[j].tag, 4) != 0) j++;
             if (j < n) {
-                if (len != b[j].len) { fprintf(stderr, "V2-STATE: %s: block %.4s is %u bytes, %u expected\n", what, tag, len, b[j].len); if (pass) v2_ail_interp_unlock(); return 1; }
+                if (len != b[j].len) { v2_log(Log::State, "V2-STATE: %s: block %.4s is %u bytes, %u expected\n", what, tag, len, b[j].len); if (pass) v2_ail_interp_unlock(); return 1; }
                 if (pass == 1) memcpy(b[j].ptr, img + off, len);
                 seen[j] = true;
             } else if (memcmp(tag, "COOP", 4) == 0) {
-                if (pass == 1 && !v2_coop_state_read(img + off, len, restore_frame)) { fprintf(stderr, "V2-STATE: %s: bad COOP block\n", what); v2_ail_interp_unlock(); return 1; }
+                if (pass == 1 && !v2_coop_state_read(img + off, len, restore_frame)) { v2_log(Log::State, "V2-STATE: %s: bad COOP block\n", what); v2_ail_interp_unlock(); return 1; }
                 coop_seen = true;
             } else if (memcmp(tag, "PGLS", 4) == 0) {
                 // the pages' records (v2_render_funcs.h): checked in pass 0 (nothing is written on a bad block), copied in pass 1
-                if (pass == 0 && !v2_page_lists_check(img + off, len)) { fprintf(stderr, "V2-STATE: %s: bad PGLS block\n", what); return 1; }
+                if (pass == 0 && !v2_page_lists_check(img + off, len)) { v2_log(Log::State, "V2-STATE: %s: bad PGLS block\n", what); return 1; }
                 if (pass == 1) v2_page_lists_deserialize(img + off, len);
                 pgls_seen = true;
             }
@@ -158,7 +159,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
         }
         if (pass == 0)
             for (int j = 0; j < n; j++)
-                if (!seen[j] && !b[j].optional) { fprintf(stderr, "V2-STATE: %s: block %.4s missing\n", what, b[j].tag); return 1; }
+                if (!seen[j] && !b[j].optional) { v2_log(Log::State, "V2-STATE: %s: block %.4s missing\n", what, b[j].tag); return 1; }
     }
     for (int j = 0; j < n; j++)   // an older image: no word of where its sprite banks end (see v2_state_blocks)
         if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) v2_sprite_loaded_end = 0x10000;
@@ -178,7 +179,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     v2_nopl_regs_replay();                 // the audible chip takes the image's register file
     v2_ail_interp_unlock();
     v2_world_gen++;                        // a whole new world for the presenter (engine/loop.h v2_world_gen)
-    fprintf(stderr, "V2-STATE: %s: %u blocks%s (level=%u, frame %d)\n", what, nn, coop_seen ? " incl. COOP" : "",
+    v2_log(Log::State, "V2-STATE: %s: %u blocks%s (level=%u, frame %d)\n", what, nn, coop_seen ? " incl. COOP" : "",
             (unsigned)v2_current_level, v2_dbg_pre_vm_iter);
     return 0;
 }
@@ -187,10 +188,10 @@ int v2_state_save(const char* path) {
     std::vector<uint8_t> img;
     v2_state_serialize(img);
     FILE* f = fopen(path, "wb");
-    if (!f) { fprintf(stderr, "V2-STATE: save: cannot open %s\n", path); return 1; }
+    if (!f) { v2_log(Log::State, "V2-STATE: save: cannot open %s\n", path); return 1; }
     fwrite(img.data(), 1, img.size(), f);
     fclose(f);
-    fprintf(stderr, "V2-STATE: saved %lu bytes to %s\n", (unsigned long)img.size(), path);
+    v2_log(Log::State, "V2-STATE: saved %lu bytes to %s\n", (unsigned long)img.size(), path);
     return 0;
 }
 bool v2_file_read_all(const char* path, std::vector<uint8_t>& out) {
@@ -205,7 +206,7 @@ bool v2_file_read_all(const char* path, std::vector<uint8_t>& out) {
 }
 int v2_state_load(const char* path) {
     std::vector<uint8_t> img;
-    if (!v2_file_read_all(path, img)) { fprintf(stderr, "V2-STATE: load: cannot open %s\n", path); return 1; }
+    if (!v2_file_read_all(path, img)) { v2_log(Log::State, "V2-STATE: load: cannot open %s\n", path); return 1; }
     return v2_state_deserialize(img.data(), img.size(), false, path);
 }
 // The lockstep's image (v2_coop.h): a joiner's start, or the host's LOAD on
@@ -232,9 +233,9 @@ bool v2_rw_alloc() {
     uint32_t total = 0; for (int i = 0; i < n; i++) total += b[i].len;
     v2_rw_stride = total;
     v2_rw_mem = (uint8_t*)malloc((size_t)total * v2_rw_cap);
-    if (!v2_rw_mem) { fprintf(stderr, "V2-UI: rewind ring: no memory (%u x %d)\n", total, v2_rw_cap); return false; }
+    if (!v2_rw_mem) { v2_log(Log::State, "V2-UI: rewind ring: no memory (%u x %d)\n", total, v2_rw_cap); return false; }
     v2_rw_pgls = new std::vector<uint8_t>[v2_rw_cap];
-    fprintf(stderr, "V2-UI: rewind ring %d x %u B (+ the pages' records)\n", v2_rw_cap, total);
+    v2_log(Log::State, "V2-UI: rewind ring %d x %u B (+ the pages' records)\n", v2_rw_cap, total);
     return true;
 }
 }  // namespace

@@ -196,6 +196,9 @@ const Var k_vars[] = {
       "the linear composition buffer against the shadow-VGA page of the same flip, map rows 0..175: one line per "
       "differing flip, V2-LINCMP-SUMMARY at exit" },
     { "V2_LOAD_STATE", "<file>", game, "the game starts from that state snapshot" },
+    { "V2_LOG", "<name>[,<name>...]", all,
+      "the channels of the log that are written (--log-channels lists them): the named ones alone; -<name> leaves "
+      "one out of all; none silences every channel" },
     { "V2_LVX_TRACE", "", all,
       "LVX-TRACE: the camera pin of a level-extension slot and the scroll limits set at a level's load" },
     { "V2_MAP_ROWDUMP", "<frame>[,<row>]", all,

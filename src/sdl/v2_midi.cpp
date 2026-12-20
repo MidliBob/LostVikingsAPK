@@ -1,5 +1,6 @@
 // v2_midi.cpp — see v2_midi.h.
 #include "v2_midi.h"
+#include "app/log.h"
 #include "v2_sc55.h"
 #include "v2_mt32.h"
 #include "v2_timing.h"   // the AIL tick: two per refresh (v2_ail_tick_hz)
@@ -61,11 +62,11 @@ void v2_midi_shutdown(void) {
     }
     put_vlq(trk, 0); trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
     FILE* f = fopen(g_dump_path, "wb");
-    if (!f) { fprintf(stderr, "V2-MIDI: cannot write %s\n", g_dump_path); return; }
+    if (!f) { v2_log(Log::Midi, "V2-MIDI: cannot write %s\n", g_dump_path); return; }
     const uint8_t hdr[14] = { 'M','T','h','d', 0,0,0,6, 0,0, 0,1, (uint8_t)(division >> 8), (uint8_t)division };
     fwrite(hdr, 1, 14, f);
     const uint32_t len = (uint32_t)trk.size();
     const uint8_t th[8] = { 'M','T','r','k', (uint8_t)(len >> 24), (uint8_t)(len >> 16), (uint8_t)(len >> 8), (uint8_t)len };
     fwrite(th, 1, 8, f); fwrite(trk.data(), 1, trk.size(), f); fclose(f);
-    fprintf(stderr, "V2-MIDI: %zu events, %llu ticks at %.1f Hz -> %s\n", g_dump.size(), (unsigned long long)last, hz, g_dump_path);
+    v2_log(Log::Midi, "V2-MIDI: %zu events, %llu ticks at %.1f Hz -> %s\n", g_dump.size(), (unsigned long long)last, hz, g_dump_path);
 }

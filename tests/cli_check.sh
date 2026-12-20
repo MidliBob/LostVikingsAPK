@@ -7,6 +7,7 @@
 # opening DATA.DAT.
 #   --help            exit 0, the usage on stdout with the keys every build has;
 #   --debug-vars      exit 0, the table of the environment variables (src/sdl/debug/vars.cpp);
+#   --log-channels    exit 0, the channels of the log (src/sdl/app/log.cpp);
 #   an unknown key, a bare word, a key without the value it takes, a key with a value it does not take:
 #                     exit 2, the complaint and the usage on stderr, nothing on stdout.
 #
@@ -35,6 +36,10 @@ run vars --debug-vars
 grep -q '^The environment variables of this build' "$D/vars.out" || fail "--debug-vars printed no table"
 grep -q '^V2_DUMP_DIR=<dir>$' "$D/vars.out" || fail "--debug-vars does not list V2_DUMP_DIR"
 
+run chans --log-channels
+[ "$(cat "$D/chans.rc")" = 0 ] || fail "--log-channels ended with $(cat "$D/chans.rc")"
+grep -q '^present ' "$D/chans.out" || fail "--log-channels does not list the presenter's channel"
+
 refused() {   # refused <name> <what the complaint says> <args...>
     local name=$1 says=$2; shift 2
     run "$name" "$@"
@@ -49,6 +54,6 @@ refused novalue '--keymap takes a value: --keymap=<file>$' --keymap
 refused value '--debug takes no value$' --debug=1
 refused late 'unknown argument --nonsense$' --keymap=none.cfg --nonsense
 
-echo "PASS: --help and --debug-vars print and exit 0; an unknown key, a bare word, a missing and an unexpected value are refused with exit 2 before anything starts"
+echo "PASS: --help, --debug-vars and --log-channels print and exit 0; an unknown key, a bare word, a missing and an unexpected value are refused with exit 2 before anything starts"
 rm -rf "$D"
 exit 0

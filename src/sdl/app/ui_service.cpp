@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <vector>
 #include <SDL2/SDL.h>
+#include "app/log.h"
 #include "app/ui_service.h"
 #include "app/locale.h"
 #include "app/lvx.h"
@@ -104,7 +105,7 @@ void v2_ui_service(uint8_t* s) {
               if (v2_snes_sound_enabled()) {
                   v2_snes_snd_set_music_volume((uint8_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
                   { static const bool tr = dbg::is_one("V2_VOL_TRACE");
-                    if (tr) fprintf(stderr, "V2-VOL: SNES music volume %d%% pushed at %u ms\n", mv, v2_snes_snd_wall_ms()); }
+                    if (tr) v2_log(Log::Sound, "V2-VOL: SNES music volume %d%% pushed at %u ms\n", mv, v2_snes_snd_wall_ms()); }
               }
           }); }
 #endif
@@ -126,7 +127,7 @@ void v2_ui_service(uint8_t* s) {
             if (e && *e) { int f = -1, m = -1; if (sscanf(e, "%d:%d", &f, &m) == 2 && m >= 0 && m <= 3) { t_frame = f; t_mode = m; } }
         }
         if (t_frame >= 0 && v2_dbg_pre_vm_iter >= t_frame) {
-            fprintf(stderr, "V2: TEST_SOUND_MODE hook -> sound_mode=%d (f%d)\n", t_mode, v2_dbg_pre_vm_iter);
+            v2_log(Log::Ui, "V2: TEST_SOUND_MODE hook -> sound_mode=%d (f%d)\n", t_mode, v2_dbg_pre_vm_iter);
             v2_options.sound_mode = (SoundMode)t_mode;
             t_frame = -1;
         }

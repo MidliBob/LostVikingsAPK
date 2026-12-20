@@ -10,6 +10,7 @@
 
 // Оригинальная структура VGA памяти (для палитры)
 #include <SDL2/SDL.h>
+#include "app/log.h"
 #include "frame_callback.h"
 #include "render.h"
 #include "v2_render_funcs.h"
@@ -76,7 +77,7 @@ void render_callback_v2(void* state)
         const uint32_t now = SDL_GetTicks();
         if (last_ms == 0) last_ms = now;
         if (now - last_ms >= 2000) {
-            fprintf(stderr, "V2-SMOOTH-TIME presents=%d composed=%d avg=%.2fms max=%.2fms\n", n, composed, n ? acc / n : 0.0, mx);
+            v2_log(Log::Present, "V2-SMOOTH-TIME presents=%d composed=%d avg=%.2fms max=%.2fms\n", n, composed, n ? acc / n : 0.0, mx);
             acc = 0.0; mx = 0.0; n = 0; composed = 0; last_ms = now;
         }
     }
@@ -152,7 +153,7 @@ void render_callback_v2(void* state)
                     }
                 }
                 fclose(f);
-                fprintf(stderr, "PGM-DUMP: saved %s\n", path);
+                v2_log(Log::Present, "PGM-DUMP: saved %s\n", path);
             }
             // Clear flag — orig render side might've already saved before this point
             g_dump_pgm_request.store(false, std::memory_order_release);

@@ -16,6 +16,7 @@
 #include <cstdint>
 
 #include "audio_device.h"
+#include "app/log.h"
 #include "debug/vars.h"
 
 namespace {
@@ -61,7 +62,7 @@ void my_audio_callback(void* argument, Uint8* stream, int len)
             _cb_underrun_count++;
             _cb_underrun_total_ms += gap_ms;
             v2_stats.audio_underruns.fetch_add(1, std::memory_order_relaxed);
-            printf("[%ums] SOUND-UNDERRUN: gap=%.1fms (expected=%.1fms, +%.1fms missing) "
+            v2_log_out(Log::Sound, "[%ums] SOUND-UNDERRUN: gap=%.1fms (expected=%.1fms, +%.1fms missing) "
                    "underruns=%d total_silence=%.1fms\n",
                    _sound_now_ms(), interval_ms, expected_ms, gap_ms,
                    _cb_underrun_count, _cb_underrun_total_ms);
@@ -72,7 +73,7 @@ void my_audio_callback(void* argument, Uint8* stream, int len)
     const double _cb_budget_us = ((double)len / 4.0) * 1e6 / (double)MYFREQ;
 
     if (len > (int)sizeof(myBuffer)) {
-        printf("SOUND ERROR, len = %d!\n", len);
+        v2_log_out(Log::Sound, "SOUND ERROR, len = %d!\n", len);
         len = sizeof(myBuffer);
     }
     memset(myBuffer, 0, len);
@@ -80,7 +81,7 @@ void my_audio_callback(void* argument, Uint8* stream, int len)
     static int _no_audio_work = -1;
     if (_no_audio_work == -1) {
         _no_audio_work = dbg::is_set("NO_AUDIO_WORK") ? 1 : 0;
-        if (_no_audio_work) printf("[%ums] SOUND-DEBUG: NO_AUDIO_WORK=1 — silence-only mode\n", _sound_now_ms());
+        if (_no_audio_work) v2_log_out(Log::Sound, "[%ums] SOUND-DEBUG: NO_AUDIO_WORK=1 — silence-only mode\n", _sound_now_ms());
     }
     (void)argument;
     if (!_no_audio_work) {
@@ -117,7 +118,7 @@ void my_audio_callback(void* argument, Uint8* stream, int len)
     static int _clip_log = 0;
     if (clipped) v2_stats.audio_clips.fetch_add(1, std::memory_order_relaxed);
     if (clipped && _clip_log++ < 20)
-        printf("[%ums] SOUND-CLIP: %d/%d samples at rail (peak %+d/%d)\n",
+        v2_log_out(Log::Sound, "[%ums] SOUND-CLIP: %d/%d samples at rail (peak %+d/%d)\n",
                _sound_now_ms(), clipped, sample_count_int16, peak_pos, peak_neg);
 
     SDL_memcpy(stream, myBuffer, len);
@@ -127,7 +128,7 @@ void my_audio_callback(void* argument, Uint8* stream, int len)
     if (_cb_us > _cb_budget_us * 0.9) {
         _cb_overrun_count++;
         v2_stats.audio_cb_overruns.fetch_add(1, std::memory_order_relaxed);
-        printf("[%ums] SOUND-CB-OVERRUN: took %.0fus (budget=%.0fus, %.1f%%) "
+        v2_log_out(Log::Sound, "[%ums] SOUND-CB-OVERRUN: took %.0fus (budget=%.0fus, %.1f%%) "
                "overruns=%d/total=%d\n",
                _sound_now_ms(), _cb_us, _cb_budget_us, 100.0 * _cb_us / _cb_budget_us,
                _cb_overrun_count, _cb_call_count);
@@ -136,7 +137,7 @@ void my_audio_callback(void* argument, Uint8* stream, int len)
 
 void sound_init()
 {
-    printf("init sound\n");
+    v2_log_out(Log::Sound, "init sound\n");
     static SDL_AudioSpec spec, obtained;
 
     if (SDL_Init(SDL_INIT_AUDIO) < 0)
@@ -155,7 +156,7 @@ void sound_init()
     spec.userdata = nullptr;
 
     if (SDL_OpenAudio(&spec, &obtained) < 0) {
-        fprintf(stderr, "Couldn't open audio: %s\n", SDL_GetError());
+        v2_log(Log::Sound, "Couldn't open audio: %s\n", SDL_GetError());
         return;
     }
     // SDL_OpenAudio with an obtained spec takes any device format (SDL_AUDIO_ALLOW_ANY_CHANGE),
@@ -166,7 +167,7 @@ void sound_init()
     // Windows takes this path on every default endpoint: SDL's WASAPI backend returns the
     // endpoint's mix format (shared mode = 32-bit float), its channel count and its period.
     if (obtained.format != AUDIO_S16SYS || obtained.channels != 2) {
-        fprintf(stderr, "SOUND-INIT: device format 0x%X x%d is not s16 stereo, SDL converts\n",
+        v2_log(Log::Sound, "SOUND-INIT: device format 0x%X x%d is not s16 stereo, SDL converts\n",
                 obtained.format, obtained.channels);
         SDL_CloseAudio();
         spec.freq = obtained.freq;
@@ -174,22 +175,22 @@ void sound_init()
                                            // a 512 callback over a 480 device buffer would drain the conversion
                                            // stream unevenly (14 x 10 ms, then 20 ms)
         if (SDL_OpenAudio(&spec, nullptr) < 0) {
-            fprintf(stderr, "Couldn't open audio: %s\n", SDL_GetError());
+            v2_log(Log::Sound, "Couldn't open audio: %s\n", SDL_GetError());
             return;
         }
         obtained = spec;
     }
 
-    printf("SOUND-INIT: requested freq=%d format=0x%X channels=%d samples=%d\n",
+    v2_log_out(Log::Sound, "SOUND-INIT: requested freq=%d format=0x%X channels=%d samples=%d\n",
            spec.freq, spec.format, spec.channels, spec.samples);
-    printf("SOUND-INIT: obtained  freq=%d format=0x%X channels=%d samples=%d size=%u\n",
+    v2_log_out(Log::Sound, "SOUND-INIT: obtained  freq=%d format=0x%X channels=%d samples=%d size=%u\n",
            obtained.freq, obtained.format, obtained.channels, obtained.samples, obtained.size);
 
     myFormat = obtained.format;
     v2_stats.audio_rate.store(obtained.freq, std::memory_order_relaxed);
     v2_stats.audio_samples.store(obtained.samples, std::memory_order_relaxed);
     if (myFormat != AUDIO_S16SYS)
-        fprintf(stderr, "SOUND-INIT: WARNING obtained format 0x%X != S16SYS — "
+        v2_log(Log::Sound, "SOUND-INIT: WARNING obtained format 0x%X != S16SYS — "
                 "native mix assumes s16 stereo\n", myFormat);
 
     // #61 native AIL channel renders at the obtained device rate.

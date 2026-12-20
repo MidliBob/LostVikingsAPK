@@ -1,4 +1,5 @@
 #include "v2_midi.h"   // UX stage 11: V2_MIDI_DUMP is written before the _exit paths
+#include "app/log.h"
 #include "third_party/xbrz/xbrz.h"   // UX stage 11 tail: FILTER < XBRZ >
 extern "C" { void hqxInit(void); void hq2x_32(const uint32_t*, uint32_t*, int, int); void hq3x_32(const uint32_t*, uint32_t*, int, int); void hq4x_32(const uint32_t*, uint32_t*, int, int); }   // third_party/hqx: FILTER < HQX >
 #include <thread>
@@ -153,14 +154,14 @@ void v2_vsync_on_present(void) {
     const bool locked = v2_present_vsync && hz > 0.0;
     if (locked != g_vs_locked.load(std::memory_order_relaxed)) {
         g_vs_locked.store(locked, std::memory_order_release);
-        fprintf(stderr, "render_v2: vsync lock %s (display mode %.0f Hz, present interval %.2f ms)\n", locked ? "ON" : "OFF", g_display_hz, g_present_ema_ms);
+        v2_log(Log::Present, "render_v2: vsync lock %s (display mode %.0f Hz, present interval %.2f ms)\n", locked ? "ON" : "OFF", g_display_hz, g_present_ema_ms);
     }
     if (locked && g_meas_hz > 0.0 && !g_meas_said) {
         int k = 0; const bool exact = vs_exact_divider(hz, &k);
         g_meas_said = true;
-        if (exact) fprintf(stderr, "render_v2: refresh measured %.3f Hz over %u refreshes (mode %.0f Hz): the game runs at the display's rate, one vsync per %d refresh%s (%+.2f %% of 60 Hz)\n",
+        if (exact) v2_log(Log::Present, "render_v2: refresh measured %.3f Hz over %u refreshes (mode %.0f Hz): the game runs at the display's rate, one vsync per %d refresh%s (%+.2f %% of 60 Hz)\n",
                            g_meas_hz, g_meas_n, g_display_hz, k, k == 1 ? "" : "es", (hz / k / 60.0 - 1.0) * 100.0);
-        else fprintf(stderr, "render_v2: refresh measured %.3f Hz over %u refreshes (mode %.0f Hz): no divider within %.1f %% of 60 Hz — the 60 Hz schedule on the refreshes\n",
+        else v2_log(Log::Present, "render_v2: refresh measured %.3f Hz over %u refreshes (mode %.0f Hz): no divider within %.1f %% of 60 Hz — the 60 Hz schedule on the refreshes\n",
                      g_meas_hz, g_meas_n, g_display_hz, RATE_TOL * 100.0);
     }
     g_vs_hz_x100.store((int)(hz * 100.0 + 0.5), std::memory_order_relaxed);
@@ -285,14 +286,14 @@ void v2_pacing_apply(SDL_Renderer* r) {
     { const int vs = (want == Pacing::Vrr || dbg::is_one("V2_NO_PRESENT_VSYNC")) ? 0 : 1;
       if (SDL_RenderSetVSync(r, vs) == 0) {
           SDL_RendererInfo ri; v2_present_vsync = SDL_GetRendererInfo(r, &ri) == 0 && (ri.flags & SDL_RENDERER_PRESENTVSYNC);
-      } else fprintf(stderr, "render_v2: SDL_RenderSetVSync(%d) failed: %s\n", vs, SDL_GetError()); }
+      } else v2_log(Log::Present, "render_v2: SDL_RenderSetVSync(%d) failed: %s\n", vs, SDL_GetError()); }
 #endif
     // the lock measures again from scratch under the new pacing
     { std::lock_guard<std::mutex> lk(g_vs_mx); g_vs_acc = 0.0; }
     g_present_n = 0; g_present_ema_ms = 0.0; g_present_last = 0;
-    if (g_vs_locked.exchange(false)) fprintf(stderr, "render_v2: vsync lock OFF (pacing changed)\n");
+    if (g_vs_locked.exchange(false)) v2_log(Log::Present, "render_v2: vsync lock OFF (pacing changed)\n");
     v2_stats.vsync_locked.store(0, std::memory_order_relaxed);
-    fprintf(stderr, "render_v2: pacing %s (present %s)\n", want == Pacing::Vrr ? "VRR" : "VSYNC", v2_present_vsync ? "waits for the refresh" : "returns at once");
+    v2_log(Log::Present, "render_v2: pacing %s (present %s)\n", want == Pacing::Vrr ? "VRR" : "VSYNC", v2_present_vsync ? "waits for the refresh" : "returns at once");
 }
 }  // namespace
 const int SCREEN_WIDTH_V2 = 320;
@@ -447,7 +448,7 @@ void v2_present_shot(const SDL_Rect& dst, Filter filter, bool integer, Border bo
         if (SDL_RenderReadPixels(myRenderer_v2, NULL, SDL_PIXELFORMAT_RGB24, px.data(), W * 3) == 0) {
             FILE* f = fopen(path, "wb");
             if (f) { fprintf(f, "P6\n%d %d\n255\n", W, Hout); fwrite(px.data(), 1, px.size(), f); fclose(f); }
-            fprintf(stderr, "V2-PRESENT-SHOT: %s %dx%d picture %dx%d at (%d,%d) filter=%d int=%d border=%d H=%d kx=%d\n",
+            v2_log(Log::Present, "V2-PRESENT-SHOT: %s %dx%d picture %dx%d at (%d,%d) filter=%d int=%d border=%d H=%d kx=%d\n",
                     path, W, Hout, dst.w, dst.h, dst.x, dst.y, (int)filter, (int)integer, (int)border, H, kx);
         }
         shot = 1;
@@ -679,7 +680,7 @@ void kx_debug(const V2PresentLayers& layers, int TW, int TH, int k) {
         }
         if (diff) {
             ndiff++; px_diff += diff;
-            if (shown < 20) { shown++; fprintf(stderr, "V2-KX-SELFTEST present=%d f%d k=%d W=%d rows=%d smooth=%d diff=%d first=(%d,%d) got=%02X%02X%02X want=%02X%02X%02X\n",
+            if (shown < 20) { shown++; v2_log(Log::Present, "V2-KX-SELFTEST present=%d f%d k=%d W=%d rows=%d smooth=%d diff=%d first=(%d,%d) got=%02X%02X%02X want=%02X%02X%02X\n",
                                               n, v2_dbg_pre_vm_iter, k, layers.w, layers.rows, v2_smooth_effective() ? 1 : 0, diff, fx0, fy0, g0[0], g0[1], g0[2], w0.r, w0.g, w0.b); }
             // debug: V2_KX_SELFTEST_DUMP=<dir> — the first 6 differing presents as PPM pairs, the
             // target (kx_<n>_got.ppm) and the reference scaled by k (kx_<n>_want.ppm)
@@ -701,7 +702,7 @@ void kx_debug(const V2PresentLayers& layers, int TW, int TH, int k) {
                 sdn++;
             }
         }
-        if (n % 100 == 0) fprintf(stderr, "V2-KX-SELFTEST-SUM presents=%d differing=%d px=%lld k=%d\n", n, ndiff, px_diff, k);
+        if (n % 100 == 0) v2_log(Log::Present, "V2-KX-SELFTEST-SUM presents=%d differing=%d px=%lld k=%d\n", n, ndiff, px_diff, k);
     }
 }
 }  // namespace
@@ -736,7 +737,7 @@ void v2_present_layers(const V2PresentLayers& layers) {
         const double ms = (double)(SDL_GetPerformanceCounter() - t0) / f, ms_t = (double)(*t1 - t0) / f;
         acc += ms; acc_t += ms_t; if (ms > mx) mx = ms; n++;
         const uint32_t now = SDL_GetTicks(); if (last_ms == 0) last_ms = now;
-        if (now - last_ms >= 2000) { fprintf(stderr, "V2-KX-TIME presents=%d avg=%.2fms (target %.2f, window %.2f) max=%.2fms\n", n, n ? acc / n : 0.0, n ? acc_t / n : 0.0, n ? (acc - acc_t) / n : 0.0, mx);
+        if (now - last_ms >= 2000) { v2_log(Log::Present, "V2-KX-TIME presents=%d avg=%.2fms (target %.2f, window %.2f) max=%.2fms\n", n, n ? acc / n : 0.0, n ? acc_t / n : 0.0, n ? (acc - acc_t) / n : 0.0, mx);
                                      acc = 0.0; acc_t = 0.0; mx = 0.0; n = 0; last_ms = now; } } } kx_timer{ kx_t0, &kx_t1, kx_time };
     const int k = layers.k, W = layers.w, TW = W * k, TH = RENDER_HEIGHT_V2 * k;
     const Filter filter = v2_options.filter.load();
@@ -751,7 +752,7 @@ void v2_present_layers(const V2PresentLayers& layers) {
         g_kx_tw = TW; g_kx_th = TH; g_kx_tlin = want_lin;
     }
     if (!g_kx_atlas || !g_kx_overlay || !g_kx_target) {
-        if (!g_kx_failed) fprintf(stderr, "render_v2: the sub-pixel presentation cannot create its textures (%s) — the flat frame from now on\n", SDL_GetError());
+        if (!g_kx_failed) v2_log(Log::Present, "render_v2: the sub-pixel presentation cannot create its textures (%s) — the flat frame from now on\n", SDL_GetError());
         g_kx_failed = true;   // v2_present_scale_k returns 0: the next frame comes flat
         v2_present_end();
         return;
@@ -845,7 +846,7 @@ void updateDraw_v2()
       for (int i = 0; i < 65536 * 4; i += 97) vsum += v2_vga[i];
       for (int i = 0; i < 320 * 240; i += 7) rsum += v2_render_buf[i];
       for (int i = 0; i < 320 * 176; i += 7) dsum += v2_display_buf[i];
-      fprintf(stderr, "V2-PRESENT: calls=%d stable_sum=%u pal_sum=%u pubvalid=%d "
+      v2_log(Log::Present, "V2-PRESENT: calls=%d stable_sum=%u pal_sum=%u pubvalid=%d "
               "vga_sum=%u rbuf_sum=%u dbuf_sum=%u crtc=%04X pan=%u\n",
               call_count, psum, palsum, (int)v2_display_palette_valid,
               vsum, rsum, dsum, v2_vga_crtc, v2_vga_pan);
@@ -918,16 +919,16 @@ void v2_presenter_init(void* _state)
   assert(myDrawInfo_v2);
 
   // Задержка чтобы первое окно успело инициализироваться
-  printf("render_v2: Starting initialization (after 200ms delay)...\n");
+  v2_log_out(Log::Present, "render_v2: Starting initialization (after 200ms delay)...\n");
   SDL_Delay(200);
   
   // SDL уже инициализирован первым окном, но это безопасно
   if( SDL_Init( SDL_INIT_VIDEO ) < 0 )
   {
-    printf( "SDL v2 could not initialize! SDL_Error: %s\n", SDL_GetError() );
+    v2_log_out(Log::Present, "SDL v2 could not initialize! SDL_Error: %s\n", SDL_GetError() );
   }
   
-  printf("render_v2: Creating window...\n");
+  v2_log_out(Log::Present, "render_v2: Creating window...\n");
   
   // Получаем размеры экрана для позиционирования в правый нижний угол
   SDL_DisplayMode display_mode;
@@ -948,11 +949,11 @@ void v2_presenter_init(void* _state)
     pos_x = screen_width - window_width - 10;   // 10px отступ от края
     pos_y = screen_height - window_height - 50; // 50px отступ снизу (для панели задач)
     
-    printf("render_v2: Screen size: %dx%d, positioning at (%d, %d)\n", 
+    v2_log_out(Log::Present, "render_v2: Screen size: %dx%d, positioning at (%d, %d)\n", 
            screen_width, screen_height, pos_x, pos_y);
   } else {
     // Fallback: если не удалось получить размеры экрана
-    printf("render_v2: Could not get display mode, using fallback position\n");
+    v2_log_out(Log::Present, "render_v2: Could not get display mode, using fallback position\n");
     pos_x = 1270;  // Примерная позиция для 1920x1080
     pos_y = 670;
   }
@@ -971,12 +972,12 @@ void v2_presenter_init(void* _state)
 
   if( myWindow_v2 == NULL )
   {
-    printf( "Window v2 could not be created! SDL_Error: %s\n", SDL_GetError() );
+    v2_log_out(Log::Present, "Window v2 could not be created! SDL_Error: %s\n", SDL_GetError() );
   }
   else
   {
-    printf("render_v2: Window created successfully!\n");
-    printf("render_v2: Creating renderer...\n");
+    v2_log_out(Log::Present, "render_v2: Window created successfully!\n");
+    v2_log_out(Log::Present, "render_v2: Creating renderer...\n");
     // UX stage 9: present at the display's refresh (vsync) — the presenter
     // paces itself on SDL_RenderPresent then (v2_present_sleep skips its
     // sleep); the game tick keeps its own pacing (v2_main.cpp) and the
@@ -989,7 +990,7 @@ void v2_presenter_init(void* _state)
         v2_present_vsync = myRenderer_v2 && SDL_GetRendererInfo(myRenderer_v2, &ri) == 0 &&
                            (ri.flags & SDL_RENDERER_PRESENTVSYNC);
         v2_vsync_query_display(myWindow_v2);
-        printf("render_v2: presenter %s, display mode %.0f Hz (the game's vsync follows the display once the present interval is measured)\n",
+        v2_log_out(Log::Present, "render_v2: presenter %s, display mode %.0f Hz (the game's vsync follows the display once the present interval is measured)\n",
                v2_present_vsync ? "vsync" : "15 ms sleep", g_display_hz);
     }
     // UX stage 9 step 3: no SDL logical size — v2_present_frame lays the
@@ -1003,9 +1004,9 @@ void v2_presenter_init(void* _state)
     // headless/CI boxes have none). Already-plugged pads arrive as
     // SDL_CONTROLLERDEVICEADDED events on the first polls.
     if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0)
-        printf("render_v2: no game controller support (%s)\n", SDL_GetError());
+        v2_log_out(Log::Present, "render_v2: no game controller support (%s)\n", SDL_GetError());
 #endif
-    printf("render_v2: Entering main loop...\n");
+    v2_log_out(Log::Present, "render_v2: Entering main loop...\n");
   }
 }
 
@@ -1032,7 +1033,7 @@ void v2_pad_script_tick() {
         const char* path = dbg::var("V2_UI_PAD_SCRIPT");
         if (!path || !*path) return;
         FILE* f = fopen(path, "r");
-        if (!f) { fprintf(stderr, "V2-PAD-SCRIPT: cannot open %s\n", path); return; }
+        if (!f) { v2_log(Log::Input, "V2-PAD-SCRIPT: cannot open %s\n", path); return; }
         char line[256];
         while (fgets(line, sizeof line, f)) {
             int fr, id, val; char kind[8];
@@ -1041,19 +1042,19 @@ void v2_pad_script_tick() {
         }
         fclose(f);
         const int idx = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, SDL_CONTROLLER_AXIS_MAX, SDL_CONTROLLER_BUTTON_MAX, 0);
-        if (idx < 0) { fprintf(stderr, "V2-PAD-SCRIPT: no virtual joystick (%s)\n", SDL_GetError()); return; }
+        if (idx < 0) { v2_log(Log::Input, "V2-PAD-SCRIPT: no virtual joystick (%s)\n", SDL_GetError()); return; }
         char guid[64]; SDL_JoystickGetGUIDString(SDL_JoystickGetDeviceGUID(idx), guid, sizeof guid);
         if (!SDL_IsGameController(idx)) {
             char map[512];
             snprintf(map, sizeof map, "%s,Virtual Pad,a:b0,b:b1,x:b2,y:b3,back:b4,guide:b5,start:b6,leftstick:b7,rightstick:b8,"
                      "leftshoulder:b9,rightshoulder:b10,dpup:b11,dpdown:b12,dpleft:b13,dpright:b14,"
                      "leftx:a0,lefty:a1,rightx:a2,righty:a3,lefttrigger:a4,righttrigger:a5,", guid);
-            if (SDL_GameControllerAddMapping(map) < 0) fprintf(stderr, "V2-PAD-SCRIPT: mapping rejected (%s)\n", SDL_GetError());
+            if (SDL_GameControllerAddMapping(map) < 0) v2_log(Log::Input, "V2-PAD-SCRIPT: mapping rejected (%s)\n", SDL_GetError());
         }
         g_pad_virtual = SDL_JoystickOpen(idx);
-        if (!g_pad_virtual) { fprintf(stderr, "V2-PAD-SCRIPT: cannot open the virtual joystick (%s)\n", SDL_GetError()); return; }
+        if (!g_pad_virtual) { v2_log(Log::Input, "V2-PAD-SCRIPT: cannot open the virtual joystick (%s)\n", SDL_GetError()); return; }
         g_pad_script_state = 1;
-        fprintf(stderr, "V2-PAD-SCRIPT: %zu lines, virtual pad %s (game controller: %s)\n", g_pad_script.size(), guid, SDL_IsGameController(idx) ? "yes" : "NO");
+        v2_log(Log::Input, "V2-PAD-SCRIPT: %zu lines, virtual pad %s (game controller: %s)\n", g_pad_script.size(), guid, SDL_IsGameController(idx) ? "yes" : "NO");
     }
     if (g_pad_script_state != 1) return;
     // the script's clock: the game frame, kept advancing at the frame's pace (three presenter
@@ -1066,7 +1067,7 @@ void v2_pad_script_tick() {
         const PadScriptLine& l = g_pad_script[g_pad_script_pos++];
         if (l.kind == 0) SDL_JoystickSetVirtualButton(g_pad_virtual, l.id, l.value ? SDL_PRESSED : SDL_RELEASED);
         else SDL_JoystickSetVirtualAxis(g_pad_virtual, l.id, (Sint16)l.value);
-        fprintf(stderr, "V2-PAD-SCRIPT: f%d (clock %d) %s %d = %d\n", v2_dbg_pre_vm_iter, clock, l.kind ? "axis" : "btn", l.id, l.value);
+        v2_log(Log::Input, "V2-PAD-SCRIPT: f%d (clock %d) %s %d = %d\n", v2_dbg_pre_vm_iter, clock, l.kind ? "axis" : "btn", l.id, l.value);
     }
 }
 }  // namespace
@@ -1088,7 +1089,7 @@ void v2_presenter_iteration(void)
       // → v2_only_clean_exit); this backs it up 120 frames later, for a game thread that
       // passes no frame boundary any more (a wait that never ends)
       if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames + 120 && !need_quit) {
-          fprintf(stderr, "V2_ONLY: --max-frames=%d passed by 120 frames without a frame-boundary stop, exiting\n", g_v2only_max_frames);
+          v2_log(Log::Present, "V2_ONLY: --max-frames=%d passed by 120 frames without a frame-boundary stop, exiting\n", g_v2only_max_frames);
           need_quit = true;
       }
       // V2_ONLY: orig window hidden, no event handler there → handle events here.
@@ -1182,7 +1183,7 @@ void v2_presenter_iteration(void)
               const bool menu_took = v2_ui_handle_pad(&event);
               V2CoopPadEv ev[4]; int n = v2_coop_pad_events(&event, ev, 4);
               { static const bool tr = dbg::is_set("V2_UI_TRACE");   // debug: every controller event and what became of it
-                if (tr) fprintf(stderr, "V2-PAD-EV f%d t=%u %s %d=%d -> menu_took=%d open=%d bits=%d\n", v2_dbg_pre_vm_iter, SDL_GetTicks(),
+                if (tr) v2_log(Log::Input, "V2-PAD-EV f%d t=%u %s %d=%d -> menu_took=%d open=%d bits=%d\n", v2_dbg_pre_vm_iter, SDL_GetTicks(),
                                 event.type == SDL_CONTROLLERAXISMOTION ? "axis" : event.type == SDL_CONTROLLERBUTTONDOWN ? "down" : "up",
                                 event.type == SDL_CONTROLLERAXISMOTION ? event.caxis.axis : event.cbutton.button,
                                 event.type == SDL_CONTROLLERAXISMOTION ? event.caxis.value : 1, menu_took ? 1 : 0, v2_ui_menu_open.load() ? 1 : 0, n); }

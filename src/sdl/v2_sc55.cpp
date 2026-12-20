@@ -1,5 +1,6 @@
 // v2_sc55.cpp — see v2_sc55.h.
 #include "v2_sc55.h"
+#include "app/log.h"
 #include "debug/vars.h"
 #include "v2_ui.h"
 #include <SDL2/SDL.h>
@@ -103,7 +104,7 @@ void v2_sc55_service() {
     // start) opens with the MT-32 reset and carries every program and controller itself
     (void)replay_channel_state;
     g_ready.store(true, std::memory_order_release);
-    fprintf(stderr, "V2-SC55: %s booted after %u ms — the MT-32 world's stream flows (%u bytes queued)\n", nsc55_model_name(), SDL_GetTicks() - g_t0, (g_fifo_wr - g_fifo_rd) & 0xFFFF);
+    v2_log(Log::Sc55, "V2-SC55: %s booted after %u ms — the MT-32 world's stream flows (%u bytes queued)\n", nsc55_model_name(), SDL_GetTicks() - g_t0, (g_fifo_wr - g_fifo_rd) & 0xFFFF);
 }
 
 bool v2_sc55_start() {
@@ -113,17 +114,17 @@ bool v2_sc55_start() {
         const char* dir = v2_options_sc55_roms[0] ? v2_options_sc55_roms : "roms/sc55";
         if (!nsc55_load(dir)) {
             snprintf(g_status, sizeof g_status, "SC-55: %s", nsc55_last_error());
-            fprintf(stderr, "V2-SC55: %s\n", g_status);
+            v2_log(Log::Sc55, "V2-SC55: %s\n", g_status);
             return false;
         }
         g_loaded = true;
-        fprintf(stderr, "V2-SC55: ROM set %s from %s (%d Hz)\n", nsc55_model_name(), dir, nsc55_sample_rate());
+        v2_log(Log::Sc55, "V2-SC55: ROM set %s from %s (%d Hz)\n", nsc55_model_name(), dir, nsc55_sample_rate());
     }
     {
         std::lock_guard<std::mutex> lk(g_mix_mtx);
         if (!nsc55_start(8192)) {           // the standalone's default ring: 8192 frames = 124 ms of latency
             snprintf(g_status, sizeof g_status, "SC-55: %s", nsc55_last_error());
-            fprintf(stderr, "V2-SC55: %s\n", g_status);
+            v2_log(Log::Sc55, "V2-SC55: %s\n", g_status);
             return false;
         }
     }
@@ -136,7 +137,7 @@ bool v2_sc55_start() {
     g_fifo_wr = g_fifo_rd = 0; g_fifo_overflow = false;
     g_ready.store(false, std::memory_order_release);
     g_on.store(true, std::memory_order_release);
-    fprintf(stderr, "V2-SC55: started (%s)\n", nsc55_model_name());
+    v2_log(Log::Sc55, "V2-SC55: started (%s)\n", nsc55_model_name());
     return true;
 }
 
@@ -146,7 +147,7 @@ void v2_sc55_stop() {
     g_ready.store(false, std::memory_order_release);
     { std::lock_guard<std::mutex> lk(g_mix_mtx); nsc55_stop(); }   // no callback inside nsc55_read while the ring goes away
     snprintf(g_status, sizeof g_status, "SC-55: off");
-    fprintf(stderr, "V2-SC55: stopped\n");
+    v2_log(Log::Sc55, "V2-SC55: stopped\n");
 }
 
 namespace {
@@ -160,7 +161,7 @@ void v2_sc55_uart_bytes(const uint8_t* b, size_t n) {
     if (!g_ready.load(std::memory_order_acquire)) {                    // booting: keep everything in order for the flush
         for (size_t i = 0; i < n; i++) {
             const uint32_t nx = (g_fifo_wr + 1) & 0xFFFF;
-            if (nx == g_fifo_rd) { if (!g_fifo_overflow) { g_fifo_overflow = true; fprintf(stderr, "V2-SC55: UART FIFO overflow while booting — bytes lost\n"); } return; }
+            if (nx == g_fifo_rd) { if (!g_fifo_overflow) { g_fifo_overflow = true; v2_log(Log::Sc55, "V2-SC55: UART FIFO overflow while booting — bytes lost\n"); } return; }
             g_fifo[g_fifo_wr] = b[i]; g_fifo_wr = nx;
         }
         return;
@@ -202,7 +203,7 @@ bool v2_sc55_mix(int16_t* out, uint32_t frames, uint32_t rate) {
                 uint32_t pend = 0; int re = 0; uint64_t so = 0; nsc55_stats(&pend, &re, &so);
                 int nz = 0; for (int i = 0; i < 512 * 2; i++) if (pull[i]) nz++;
                 (void)re;
-                fprintf(stderr, "V2-SC55-TRACE mix t=%ums pulled=%llu frames_out=%llu lead=%lld nonzero=%d uart_pending=%u\n",
+                v2_log(Log::Sc55, "V2-SC55-TRACE mix t=%ums pulled=%llu frames_out=%llu lead=%lld nonzero=%d uart_pending=%u\n",
                         SDL_GetTicks() - g_t0, (unsigned long long)fp, (unsigned long long)so, (long long)so - (long long)fp, nz, pend);
             }
         }

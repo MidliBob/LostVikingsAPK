@@ -1,5 +1,6 @@
 #include "asm.h"
 #include "../sdl/app/cli.h"
+#include "../sdl/app/log.h"
 #include "../sdl/headless/headless_main.h"
 #include "../sdl/audio_device.h"
 #include "../sdl/render.h"
@@ -678,6 +679,7 @@ int main(int argc, char *argv[]) {
 
     // --debug-vars: the environment variables this build reads (debug/vars.cpp) — and nothing else is done
     if (dbg::list_if_asked(argc, argv)) return 0;
+    if (v2_log_list_if_asked(argc, argv)) return 0;   // --log-channels: the log's channels (app/log.cpp)
 
     // FN-TEST synthetic-diff selftest (SYNTHETIC_DIFF_ANALYSIS.md): env
     // FNSELFTEST=<fn|all> runs isolated orig<->v2 differential tests on
@@ -718,6 +720,7 @@ int main(int argc, char *argv[]) {
             cli_text("--replay-input", "<file>", &replay_input, "replay an .inp log in place of the live input"),
             cli_flag("--replay-strict", &strict_replay, "no live input even after the replay's end"),
             cli_seen("--debug-vars", "print the environment variables this build reads, and exit"),
+            cli_seen("--log-channels", "print the channels of the log (V2_LOG), and exit"),
         };
         const CliResult parsed = cli_parse(argc, argv, keys, (int)(sizeof keys / sizeof keys[0]));
         if (parsed != CLI_OK) return parsed == CLI_HELP ? 0 : 2;

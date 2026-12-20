@@ -9,6 +9,7 @@
 // can parse same files.
 
 #include "v2_input_recorder.h"
+#include "app/log.h"
 #include "v2_keymap.h"
 #include "v2_coop.h"          // UX stage 8: `# coop N` headers, the `ACTION@k` events of players 2..3
 #include "v2_net.h"           // UX stage 8 step 3: the lockstep batches
@@ -121,7 +122,7 @@ void parse_replay_file(const char* path) {
     g_replay_viking_keys = 0;      // a replay without the header plays with the digits inert (the canon)
     FILE* f = fopen(path, "r");
     if (!f) {
-        fprintf(stderr, "v2_input_recorder: replay file '%s' open FAILED — disabled\n", path);
+        v2_log(Log::Input, "v2_input_recorder: replay file '%s' open FAILED — disabled\n", path);
         return;
     }
     char line[128];
@@ -147,14 +148,14 @@ void parse_replay_file(const char* path) {
         if (n < 3) { skipped++; continue; }
         int player = split_player(action);      // `RIGHT@2`: player 2's RIGHT (co-op)
         if (player < 0) {
-            fprintf(stderr, "v2_input_recorder: bad player in '%s' at f=%d — skipped\n", action, frame);
+            v2_log(Log::Input, "v2_input_recorder: bad player in '%s' at f=%d — skipped\n", action, frame);
             skipped++; continue;
         }
         uint16_t bits = 0;
         const bool is_bits = parse_bits_token(action, &bits);   // `B0100`: a controller's bit, no key behind it
         SDL_Keycode kc = is_bits ? SDLK_UNKNOWN : action_to_sdl_key(action);
         if (!is_bits && kc == SDLK_UNKNOWN) {
-            fprintf(stderr, "v2_input_recorder: unknown action '%s' at f=%d — skipped\n", action, frame);
+            v2_log(Log::Input, "v2_input_recorder: unknown action '%s' at f=%d — skipped\n", action, frame);
             skipped++; continue;
         }
         uint8_t kind;
@@ -162,7 +163,7 @@ void parse_replay_file(const char* path) {
         else if (strcmp(k, "KU") == 0) kind = 1;
         else if (strcmp(k, "KR") == 0) kind = 2;  // typematic repeat (#86)
         else {
-            fprintf(stderr, "v2_input_recorder: unknown kind '%s' at f=%d — skipped\n", k, frame);
+            v2_log(Log::Input, "v2_input_recorder: unknown kind '%s' at f=%d — skipped\n", k, frame);
             skipped++; continue;
         }
         ReplayEvent e{};
@@ -181,7 +182,7 @@ void parse_replay_file(const char* path) {
     g_replay_has_seq = !g_replay_queue.empty();
     for (const auto& e : g_replay_queue)
         if (e.seq < 0) { g_replay_has_seq = false; break; }
-    fprintf(stderr, "v2_input_recorder: replay loaded %d events from '%s' (%d skipped, %s delivery)\n",
+    v2_log(Log::Input, "v2_input_recorder: replay loaded %d events from '%s' (%d skipped, %s delivery)\n",
             parsed, path, skipped, g_replay_has_seq ? "seq" : "legacy frame");
 }
 
@@ -302,7 +303,7 @@ bool dequeue_due_replay(SDL_Event* out, int* player, uint16_t* bits) {
     if (g_replay_pos >= g_replay_queue.size()) {
         if (!g_replay_exhausted_logged && !g_replay_queue.empty()) {
             g_replay_exhausted_logged = true;
-            fprintf(stderr, "v2_input_recorder: REPLAY queue exhausted at frame=%d\n",
+            v2_log(Log::Input, "v2_input_recorder: REPLAY queue exhausted at frame=%d\n",
                     v2_dbg_pre_vm_iter);
         }
         return false;
@@ -332,7 +333,7 @@ void apply_bits_event(uint16_t bits, bool down, int player, const char* via) {
     if (!bits) return;
     static const bool drain_log = dbg::is_set("V2_DRAIN_LOG");
     if (drain_log)
-        fprintf(stderr, "DRAIN-%s[f%d]: %s bits=%04X player=%d\n", via, v2_dbg_pre_vm_iter, down ? "KD" : "KU", bits, player + 1);
+        v2_log(Log::Input, "DRAIN-%s[f%d]: %s bits=%04X player=%d\n", via, v2_dbg_pre_vm_iter, down ? "KD" : "KU", bits, player + 1);
     if (player > 0) {
         if (g_v2_coop_players > 1) v2_coop_key(player, bits, down, false);
         return;
@@ -366,7 +367,7 @@ void apply_replay_event(const SDL_Event& e, const char* via, int player) {
     static const bool drain_log = dbg::is_set("V2_DRAIN_LOG");
     if (drain_log) {
         const char* site = v2_replay_drain_in_loop ? v2_replay_drain_site : nullptr;
-        fprintf(stderr, "DRAIN-%s%s%s%s[f%d]: %s sym=%d key=%04X spec=%04X ik=%04X\n",
+        v2_log(Log::Input, "DRAIN-%s%s%s%s[f%d]: %s sym=%d key=%04X spec=%04X ik=%04X\n",
                 via, site ? "(" : "", site ? site : "", site ? ")" : "",
                 v2_dbg_pre_vm_iter, e.type == SDL_KEYDOWN ? "KD" : "KU",
                 (int)e.key.keysym.sym, key_val, spec_off,
@@ -492,7 +493,7 @@ void v2_input_tick_12352(void) {
         if (g_replay_pos >= g_replay_queue.size() && !g_replay_exhausted_logged &&
             !g_replay_queue.empty()) {
             g_replay_exhausted_logged = true;
-            fprintf(stderr, "v2_input_recorder: REPLAY queue exhausted at frame=%d seq=%ld\n",
+            v2_log(Log::Input, "v2_input_recorder: REPLAY queue exhausted at frame=%d seq=%ld\n",
                     v2_dbg_pre_vm_iter, g_sub12352_seq);
         }
     }
@@ -517,7 +518,7 @@ void v2_input_tick_12352(void) {
                 if (v2_net_take_image(img, m)) {
                     v2_net_adopt_session();
                     if (v2_state_apply_image(img.data(), img.size()) != 0)
-                        fprintf(stderr, "v2_input_recorder: LOCKSTEP: the host's image failed to load — this client is out of sync\n");
+                        v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: the host's image failed to load — this client is out of sync\n");
                     g_sub12352_seq = m;
                     g_replay_clock = v2_dbg_pre_vm_iter;
                     while (g_replay_pos < g_replay_queue.size() &&
@@ -526,7 +527,7 @@ void v2_input_tick_12352(void) {
                         g_replay_pos++;
                     { std::lock_guard<std::mutex> lk(g_pending_mutex); g_pending_net.clear(); }
                     g_net_synced = true;
-                    fprintf(stderr, "v2_input_recorder: LOCKSTEP joined at read %ld, frame %d (%zu replay events before the join skipped)\n",
+                    v2_log(Log::Input, "v2_input_recorder: LOCKSTEP joined at read %ld, frame %d (%zu replay events before the join skipped)\n",
                             m, v2_dbg_pre_vm_iter, g_replay_pos);
                 }
             }
@@ -534,10 +535,10 @@ void v2_input_tick_12352(void) {
         } else if (v2_input_main_read) {
             std::vector<uint8_t> img; long m = 0;
             if (v2_net_take_image(img, m)) {
-                if (m != g_sub12352_seq) fprintf(stderr, "v2_input_recorder: LOCKSTEP: an image for read %ld applied at read %ld\n", m, g_sub12352_seq);
+                if (m != g_sub12352_seq) v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: an image for read %ld applied at read %ld\n", m, g_sub12352_seq);
                 if (v2_state_apply_image(img.data(), img.size()) != 0)
-                    fprintf(stderr, "v2_input_recorder: LOCKSTEP: the loaded image failed — out of sync\n");
-                else fprintf(stderr, "v2_input_recorder: LOCKSTEP: state image applied at read %ld, frame %d\n", g_sub12352_seq, v2_dbg_pre_vm_iter);
+                    v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: the loaded image failed — out of sync\n");
+                else v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: state image applied at read %ld, frame %d\n", g_sub12352_seq, v2_dbg_pre_vm_iter);
             }
             if (v2_net_snapshot_wanted()) {
                 std::vector<uint8_t> snap;
@@ -564,7 +565,7 @@ void v2_input_tick_12352(void) {
             SDL_Keycode kc = (player < 0) ? SDLK_UNKNOWN : action_to_sdl_key(base);
             if (kc == SDLK_UNKNOWN) {
                 static int warned = 0;
-                if (warned++ < 5) fprintf(stderr, "v2_input_recorder: lockstep action '%s' unknown here — dropped (peers need the same action names)\n", ne.action.c_str());
+                if (warned++ < 5) v2_log(Log::Input, "v2_input_recorder: lockstep action '%s' unknown here — dropped (peers need the same action names)\n", ne.action.c_str());
                 continue;
             }
             SDL_Event e; SDL_zerop(&e);
@@ -598,7 +599,7 @@ void v2_input_recorder_net(int local_player, int synced) {
     g_net_local = local_player;
     g_net_synced = synced != 0;
     g_net = true;
-    fprintf(stderr, "v2_input_recorder: LOCKSTEP mode — this client is player %d, input delay %d read(s)%s\n",
+    v2_log(Log::Input, "v2_input_recorder: LOCKSTEP mode — this client is player %d, input delay %d read(s)%s\n",
             local_player + 1, v2_net_delay(), synced ? "" : "; waiting for the host's state image");
 }
 void v2_input_net_capture(const SDL_Event* e) {
@@ -629,13 +630,13 @@ void v2_input_recorder_init(const char* record_file, const char* replay_file, in
     bool have_rec = (record_file && record_file[0]);
     bool have_rep = (replay_file && replay_file[0]);
     if (have_rec && have_rep) {
-        fprintf(stderr, "v2_input_recorder: --record-input and --replay-input are mutually exclusive — disabled\n");
+        v2_log(Log::Input, "v2_input_recorder: --record-input and --replay-input are mutually exclusive — disabled\n");
         return;
     }
     if (have_rec) {
         g_record_file = fopen(record_file, "w");
         if (!g_record_file) {
-            fprintf(stderr, "v2_input_recorder: record file '%s' open FAILED — disabled\n", record_file);
+            v2_log(Log::Input, "v2_input_recorder: record file '%s' open FAILED — disabled\n", record_file);
             return;
         }
         fprintf(g_record_file, "# Lost Vikings v2 input recording — frame-based, action names SDL-independent\n");
@@ -648,14 +649,14 @@ void v2_input_recorder_init(const char* record_file, const char* replay_file, in
           fprintf(g_record_file, "# options %s\n", ob); }
         fflush(g_record_file);
         g_mode = MODE_RECORD;
-        fprintf(stderr, "v2_input_recorder: RECORD mode → '%s'\n", record_file);
+        v2_log(Log::Input, "v2_input_recorder: RECORD mode → '%s'\n", record_file);
         return;
     }
     if (have_rep) {
         parse_replay_file(replay_file);
         if (!g_replay_queue.empty()) {
             g_mode = MODE_REPLAY;
-            fprintf(stderr, "v2_input_recorder: REPLAY mode from '%s' (%zu events, %s after exhaustion)\n",
+            v2_log(Log::Input, "v2_input_recorder: REPLAY mode from '%s' (%zu events, %s after exhaustion)\n",
                     replay_file, g_replay_queue.size(),
                     g_strict_replay ? "STRICT: ignore real keyboard" : "live keyboard takes over");
         }

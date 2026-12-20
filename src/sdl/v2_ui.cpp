@@ -1,5 +1,6 @@
 // UX stage 3: options menu + debug tools overlay. See v2_ui.h.
 #include "v2_ui.h"
+#include "app/log.h"
 #include "v2_net.h"        // UX stage 8 tails: the lobby items and the status line
 #include "v2_stats.h"      // 2026-09-11: the STATS overlay's figures
 #include <cstdio>
@@ -355,7 +356,7 @@ const uint32_t NAV_REPEAT_DELAY_MS = 400, NAV_REPEAT_MS = 100;
 // V2_UI_TRACE=1: one line per menu action taken from a controller (the stands)
 void ui_trace(const char* what) {
     static const bool on = dbg::is_set("V2_UI_TRACE");
-    if (on) fprintf(stderr, "V2-UI-PAD: %s -> menu=%d cursor=%d parallax=%d scenes=%d snes_balance=%d\n", what,
+    if (on) v2_log(Log::Input, "V2-UI-PAD: %s -> menu=%d cursor=%d parallax=%d scenes=%d snes_balance=%d\n", what,
                     v2_ui_menu_open.load() ? 1 : 0, cursor, (int)v2_options.parallax.load(), (int)v2_options.scenes.load(), (int)v2_options.snes_balance.load());
 }
 void nav_fire(int nav) {

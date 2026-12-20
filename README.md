@@ -203,9 +203,21 @@ system's temporary directory (`TMPDIR`, or `/tmp`; on Windows `TMP`, `TEMP`,
 or the working directory). A stand that reads a dump back sets
 `V2_DUMP_DIR` to a directory of its own (`make dump-dir-check`).
 
+The log lines of the port's own modules — the presenter, the network game,
+the input recorder, the sound worlds, the options menu, the state image, the
+content pack — are written through `src/sdl/app/log.h`, each on its channel
+(`v2_log(Log::Net, ...)`; a line's text and its stream stay as its place
+words them: the tests read these lines). `V2_LOG` chooses the channels that
+are written — `V2_LOG=net,sound` those two alone, `V2_LOG=-present` all but
+one, `V2_LOG=none` none; without it every channel is — and `--log-channels`
+lists them. A report that has to come out whatever was chosen (a fatal error,
+a divergence dump, a usage) is printed directly; the engine's own event lines
+and the debug traces are not on channels yet.
+
 The port's pure parts have unit tests of their own (`tests/unit/`, `make
 unit-tests`): the command line's table, the LZSS decompressor, the options
-file's lines, the keymap file, the lockstep's batch line — one binary,
+file's lines, the keymap file, the lockstep's batch line, the choice of the
+log's channels — one binary,
 `vikings_unit`, linked from the game build's objects with the tests' `main`
 in place of the game's; nothing of the game starts and no game data is read.
 
@@ -463,6 +475,7 @@ before anything starts (`make cli-check`).
 | `--replay-input=<file>`  | replay an `.inp` log instead of live keyboard |
 | `--replay-strict`        | ignore live keyboard even after the replay queue is exhausted |
 | `--debug-vars`           | print the environment variables this build reads, and exit |
+| `--log-channels`         | print the channels of the log, and exit |
 
 **The game, `vikings`** (`make`):
 
@@ -477,7 +490,7 @@ before anything starts (`make cli-check`).
 | `--coop=<players>`       | 2 or 3 players in one game |
 | `--host=<port>`, `--join=<host>[:<port>]`, `--delay=<reads>`, `--lobby=<clients>`, `--player=<n>` | the network game (co-op over the lockstep) |
 | `--dump-dir=<path>`      | the headless game build (`HEADLESS=1 make`) only: where its dumps go |
-| `--debug-vars`           | same as test mode |
+| `--debug-vars`, `--log-channels` | same as test mode |
 
 The game also understands two teleport env vars: `V2_LOAD_STATE=<file>`
 loads a full v2-world snapshot before the first frame (play on from that
@@ -494,7 +507,7 @@ is the roundtrip self-test).
 | `--dump-dir=<path>`     | divergence dump output dir (default `headless_<pid>/` in the dumps' directory: `V2_DUMP_DIR`, without it the system's temporary directory) |
 | `--max-frames=<N>`      | exit cleanly after N game frames (default 10000) |
 | `--seed=<N>`            | PRNG seed (default 0) |
-| `--debug`, `--debug-vars` | as in the windowed test build |
+| `--debug`, `--debug-vars`, `--log-channels` | as in the windowed test build |
 
 Replay files are frame-based and SDL-independent (record actions by
 name) so they reproduce identically across machines and runs. A game

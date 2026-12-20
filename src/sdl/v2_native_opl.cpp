@@ -55,6 +55,7 @@
 // on the glue side; this file's entry points are inert until ticked/written).
 
 #include "v2_midi.h"   // UX stage 11: V2_MIDI_DUMP is written before the _exit paths
+#include "app/log.h"
 #include "v2_mt32.h"   // UX stage 11: the MT-32 world pump
 #include <SDL.h>
 #include <atomic>
@@ -204,7 +205,7 @@ void nopl_lazy_init() {
     if (g_inited.load(std::memory_order_relaxed)) return;
     OPL3_Reset(&g_chip, g_rate);      // Nuked resamples its 49716 core to g_rate
     g_inited.store(true, std::memory_order_release);
-    fprintf(stderr, "v2_native_opl: OPL3 ACTIVE (mix rate=%u)\n", g_rate);
+    v2_log(Log::Sound, "v2_native_opl: OPL3 ACTIVE (mix rate=%u)\n", g_rate);
 }
 }  // namespace
 
@@ -242,7 +243,7 @@ void v2_nopl_sbpro_out(uint16_t port, uint8_t val) {
             static uint64_t drops = 0;
             ++drops;
             if ((drops & (drops - 1)) == 0)   // log at 1,2,4,8,...
-                fprintf(stderr, "v2_native_opl: RING FULL — %llu writes dropped so far\n",
+                v2_log(Log::Sound, "v2_native_opl: RING FULL — %llu writes dropped so far\n",
                         (unsigned long long)drops);
             return;
         }
@@ -260,14 +261,14 @@ void v2_nopl_sbpro_out(uint16_t port, uint8_t val) {
         // — exactly what an unscaled mix models. Log anything beyond the
         // known probe so future titles/tracks can't silently need more.
         if (g_mixer_index != 0x0A && g_mixer[g_mixer_index] != val)
-            fprintf(stderr, "v2_native_opl: MIXER[%02X] <- %02X (beyond detect probe)\n",
+            v2_log(Log::Sound, "v2_native_opl: MIXER[%02X] <- %02X (beyond detect probe)\n",
                     g_mixer_index, val);
         g_mixer[g_mixer_index] = val;
         return;
     }
     // Anything else the driver touches is a survey gap — log, don't guess.
     static int warn = 0;
-    if (warn++ < 8) fprintf(stderr, "v2_native_opl: OUT %04X <- %02X (unmodeled port)\n", port, val);
+    if (warn++ < 8) v2_log(Log::Sound, "v2_native_opl: OUT %04X <- %02X (unmodeled port)\n", port, val);
 }
 
 // After a state image replaced the register file (UX stage 8 tails): send it
@@ -301,7 +302,7 @@ void v2_nopl_regs_replay(void) {
 }
 
 void v2_nopl_force_frame_ticks(void) {
-    if (!g_force_frame.load(std::memory_order_relaxed)) fprintf(stderr, "v2_native_opl: lockstep — frame-accumulator tick mode on every peer\n");
+    if (!g_force_frame.load(std::memory_order_relaxed)) v2_log(Log::Sound, "v2_native_opl: lockstep — frame-accumulator tick mode on every peer\n");
     g_force_frame.store(1, std::memory_order_release);
 }
 
@@ -340,13 +341,13 @@ void v2_nopl_sink_out(uint16_t port, uint8_t val) {
     if (port == 0x224) { g_sink_mixer_index = val; return; }
     if (port == 0x225) {
         if (g_sink_mixer_index != 0x0A && g_sink_mixer[g_sink_mixer_index] != val)
-            fprintf(stderr, "v2_native_opl: SINK MIXER[%02X] <- %02X (beyond detect probe)\n",
+            v2_log(Log::Sound, "v2_native_opl: SINK MIXER[%02X] <- %02X (beyond detect probe)\n",
                     g_sink_mixer_index, val);
         g_sink_mixer[g_sink_mixer_index] = val;
         return;
     }
     static int warn = 0;
-    if (warn++ < 8) fprintf(stderr, "v2_native_opl: SINK OUT %04X <- %02X (unmodeled port)\n", port, val);
+    if (warn++ < 8) v2_log(Log::Sound, "v2_native_opl: SINK OUT %04X <- %02X (unmodeled port)\n", port, val);
 }
 
 uint8_t v2_nopl_sink_in(uint16_t port) {
@@ -406,7 +407,7 @@ void v2_nopl_set_tick_hz(double hz) {
     g_base_samples = g_samples_played.load(std::memory_order_relaxed);
     g_tick_hz = hz;
     v2_ail_interp_unlock();
-    fprintf(stderr, "v2_native_opl: tick rate %.1f Hz (driver descriptor)\n", hz);
+    v2_log(Log::Sound, "v2_native_opl: tick rate %.1f Hz (driver descriptor)\n", hz);
 }
 
 // Legacy PIT capture (asm2C_OUT hook in asm.cpp): in default/verify mode the
@@ -417,7 +418,7 @@ void v2_nopl_set_tick_hz(double hz) {
 // modes where seg002 programs a PIT.
 void v2_nopl_set_pit_divisor(uint32_t divisor) {
     if (divisor == 0) divisor = 0x10000;
-    fprintf(stderr, "v2_native_opl: PIT divisor=%u observed (%.2f Hz)\n",
+    v2_log(Log::Sound, "v2_native_opl: PIT divisor=%u observed (%.2f Hz)\n",
             divisor, 1193182.0 / (double)divisor);
 }
 
@@ -496,7 +497,7 @@ void v2_nopl_pump(void) {
         static const bool tickdbg = dbg::is_set("V2_TICKDBG"); static long pumps = 0;
         if (tickdbg && (++pumps % 1000) == 1) {
             // v2_dbg_pre_vm_iter: engine/loop.h
-            fprintf(stderr, "TICKDBG pumps=%ld rframe=%d pvi=%d ticks=%llu acc=%.2f hz=%.1f\n",
+            v2_log(Log::Sound, "TICKDBG pumps=%ld rframe=%d pvi=%d ticks=%llu acc=%.2f hz=%.1f\n",
                     pumps, cur, v2_dbg_pre_vm_iter,
                     (unsigned long long)g_ticks_done, g_tick_acc, g_tick_hz);
         }
@@ -575,7 +576,7 @@ int nopl_frame_mode(void) {
 #else
         frame_mode = 1;
 #endif
-        if (frame_mode) fprintf(stderr, "v2_native_opl: frame-accumulator tick mode%s\n", why);
+        if (frame_mode) v2_log(Log::Sound, "v2_native_opl: frame-accumulator tick mode%s\n", why);
     }
     return frame_mode;
 }
@@ -663,7 +664,7 @@ void v2_nopl_mix(int16_t* stereo, uint32_t frames) {
         g_clock_seq.fetch_add(1, std::memory_order_acq_rel);
     }
     if (late_on() && (++g_late_cbs % 1000) == 0) {
-        fprintf(stderr, "V2-NOPL-LATE cbs=%llu tick_writes=%llu late=%llu max=%.2fms instants[1|2+]=%llu/%llu"
+        v2_log(Log::Sound, "V2-NOPL-LATE cbs=%llu tick_writes=%llu late=%llu max=%.2fms instants[1|2+]=%llu/%llu"
                         " call_writes=%llu late_ms[0|<=4|<=8|<=12|<=16|<=24|<=32|>32]=%llu/%llu/%llu/%llu/%llu/%llu/%llu/%llu"
                         " call_stamps_phase[8ths]=%llu/%llu/%llu/%llu/%llu/%llu/%llu/%llu clamped=%llu ring_inv=%llu buf=%u\n",
                 (unsigned long long)g_late_cbs, (unsigned long long)g_late_tick_applied, (unsigned long long)g_late_tick_late,

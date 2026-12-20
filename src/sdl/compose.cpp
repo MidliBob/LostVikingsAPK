@@ -79,6 +79,7 @@
 #include "compose.h"
 #include "v2_render_funcs.h"
 #include "app/locale.h"     // the CJK text items: a flip's snapshot carries the list
+#include "app/log.h"
 #include "app/lvx.h"
 #include "app/parallax.h"
 #include "debug/vars.h"
@@ -477,7 +478,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
         const size_t need = (size_t)cw * (size_t)ch;
         if (used + need > CMD_ARENA) {
             static bool said = false;
-            if (!said) { said = true; fprintf(stderr, "V2-KX: the command arena is full after %d commands — the rest of this frame's commands are not shown\n", n); }
+            if (!said) { said = true; v2_log(Log::Present, "V2-KX: the command arena is full after %d commands — the rest of this frame's commands are not shown\n", n); }
             return;
         }
         uint8_t* px = s_cmd_px + used; uint8_t* cov = s_cmd_cov + used; used += need;
@@ -614,13 +615,13 @@ MotionHist* mhist_touch(int own, const uint8_t* ds, int frame) {
         if (g_mtrace > 0) {
             const MotionFrame& e = h->f[0];
             if (e.W[0] != W[0] || e.W[1] != W[1] || e.XP[0] != XP[0] || e.XP[1] != XP[1] || e.F[0] != F[0] || e.F[1] != F[1])
-                fprintf(stderr, "V2-MOTION: object %02X changed within game frame %d: W %d,%d->%d,%d XP %d,%d->%d,%d F %d,%d->%d,%d\n", own, frame,
+                v2_log(Log::Present, "V2-MOTION: object %02X changed within game frame %d: W %d,%d->%d,%d XP %d,%d->%d,%d F %d,%d->%d,%d\n", own, frame,
                         e.W[0], e.W[1], W[0], W[1], e.XP[0], e.XP[1], XP[0], XP[1], e.F[0], e.F[1], F[0], F[1]);
         }
         return h;
     }
     if (h->n > 0 && frame < h->f[0].frame) {
-        if (g_mtrace > 0) fprintf(stderr, "V2-MOTION: object %02X seen at game frame %d after frame %d: the history starts over\n", own, frame, h->f[0].frame);
+        if (g_mtrace > 0) v2_log(Log::Present, "V2-MOTION: object %02X seen at game frame %d after frame %d: the history starts over\n", own, frame, h->f[0].frame);
         h->n = 0;
     }
     MotionFrame nf;
@@ -911,10 +912,10 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
         // be the next frame's, and a stand comparing two runs by frame saw phantom differences)
         if (mtrace && c.slot == trace_slot && last) {
             if (fc)
-                fprintf(stderr, "V2-MOTION f%d r%d t=%.2f slot=%02X own=%02X eng=%d,%d exact=%.3f,%.3f d=%d,%d F=%d,%d Fprev=%d,%d\n", cur.frame, cur.subframe, interp ? t : 1.0,
+                v2_log(Log::Present, "V2-MOTION f%d r%d t=%.2f slot=%02X own=%02X eng=%d,%d exact=%.3f,%.3f d=%d,%d F=%d,%d Fprev=%d,%d\n", cur.frame, cur.subframe, interp ? t : 1.0,
                         c.slot, own, c.x, c.y, xf, yf, (int)(int16_t)(fc->W[0] - fc->XP[0]), (int)(int16_t)(fc->W[1] - fc->XP[1]), fc->F[0], fc->F[1], fc->Fprev[0], fc->Fprev[1]);
             else
-                fprintf(stderr, "V2-MOTION f%d r%d t=%.2f slot=%02X eng=%d,%d exact=%.3f,%.3f (no owner)\n", cur.frame, cur.subframe, interp ? t : 1.0, c.slot, c.x, c.y, xf, yf);
+                v2_log(Log::Present, "V2-MOTION f%d r%d t=%.2f slot=%02X eng=%d,%d exact=%.3f,%.3f (no owner)\n", cur.frame, cur.subframe, interp ? t : 1.0, c.slot, c.x, c.y, xf, yf);
         }
         if (moved) {
             pos_x[i] = (int16_t)(vx + lround(xf - camx_f));
@@ -1022,7 +1023,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             // debug: V2_CAMERA_TRACE=1 — one line per composition: the flip's viewport, the exact
             // logical camera, the target, the presentation camera, the leash, the step's dt
             static const bool ctrace = dbg::is_set("V2_CAMERA_TRACE");
-            if (ctrace) fprintf(stderr, "V2-CAMERA f%d r%d g%u t=%.2f V=%d,%d L=%.3f,%.3f T=%.3f,%.3f P=%.3f,%.3f leash=%d dt=%.1fms\n", cur.frame, cur.subframe, cur.gen, interp ? t : 1.0,
+            if (ctrace) v2_log(Log::Present, "V2-CAMERA f%d r%d g%u t=%.2f V=%d,%d L=%.3f,%.3f T=%.3f,%.3f P=%.3f,%.3f leash=%d dt=%.1fms\n", cur.frame, cur.subframe, cur.gen, interp ? t : 1.0,
                                 Vr[0], Vr[1], Lt[0], Lt[1], T[0], T[1], pcam[0], pcam[1], leash, dt * 1000.0);
         }
         // the device positions: the distance to the presentation camera rounded once at k x (a

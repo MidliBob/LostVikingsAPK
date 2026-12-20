@@ -3,6 +3,7 @@
 // the per-player input words, cycling and death — lives in net/coop_engine.cpp;
 // it extends the DOS mirrors of the engine (engine/input.cpp, engine/hud.cpp).
 #include "v2_coop.h"
+#include "app/log.h"
 #include <SDL2/SDL.h>
 #include <cstdio>
 
@@ -88,20 +89,20 @@ void v2_coop_pad_added(int device_index) {
     for (int i = 0; i < V2_COOP_MAX; i++) {
         if (g_pads[i].gc) continue;
         SDL_GameController* gc = SDL_GameControllerOpen(device_index);
-        if (!gc) { fprintf(stderr, "v2_coop: cannot open controller %d: %s\n", device_index, SDL_GetError()); return; }
+        if (!gc) { v2_log(Log::Coop, "v2_coop: cannot open controller %d: %s\n", device_index, SDL_GetError()); return; }
         g_pads[i] = Pad{}; g_pads[i].gc = gc;
         g_pads[i].id = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(gc));
-        fprintf(stderr, "v2_coop: controller '%s' -> player %d\n", SDL_GameControllerName(gc), i + 1);
+        v2_log(Log::Coop, "v2_coop: controller '%s' -> player %d\n", SDL_GameControllerName(gc), i + 1);
         return;
     }
-    fprintf(stderr, "v2_coop: controller %d ignored (three players already have pads)\n", device_index);
+    v2_log(Log::Coop, "v2_coop: controller %d ignored (three players already have pads)\n", device_index);
 }
 
 void v2_coop_pad_removed(int instance_id) {
     int i = pad_index((SDL_JoystickID)instance_id);
     if (i < 0) return;
     SDL_GameControllerClose(g_pads[i].gc);
-    fprintf(stderr, "v2_coop: player %d's controller removed\n", i + 1);
+    v2_log(Log::Coop, "v2_coop: player %d's controller removed\n", i + 1);
     g_pads[i] = Pad{};
 }
 

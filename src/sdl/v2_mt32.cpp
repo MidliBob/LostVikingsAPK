@@ -1,5 +1,6 @@
 // v2_mt32.cpp — see v2_mt32.h.
 #include "v2_mt32.h"
+#include "app/log.h"
 #include "v2_ui.h"
 #include "v2_sc55.h"
 #include "v2_timing.h"   // the AIL tick: two per refresh (v2_ail_tick_hz)
@@ -125,7 +126,7 @@ struct UnknownPort { uint16_t port; int reads, writes; };
 UnknownPort g_unk[8]; int g_unk_n = 0;
 void note_unknown_port(uint16_t port, bool write) {
     for (int i = 0; i < g_unk_n; i++) if (g_unk[i].port == port) { (write ? g_unk[i].writes : g_unk[i].reads)++; return; }
-    if (g_unk_n < 8) { g_unk[g_unk_n++] = { port, write ? 0 : 1, write ? 1 : 0 }; fprintf(stderr, "V2-MT32: driver touches port %04X (%s) — not the MPU pair\n", port, write ? "out" : "in"); }
+    if (g_unk_n < 8) { g_unk[g_unk_n++] = { port, write ? 0 : 1, write ? 1 : 0 }; v2_log(Log::Mt32, "V2-MT32: driver touches port %04X (%s) — not the MPU pair\n", port, write ? "out" : "in"); }
 }
 
 // the MIDI stream out of the driver -> Munt + the dump
@@ -142,12 +143,12 @@ void dump_event(const uint8_t* bytes, size_t n) {
 
 // what the module reports (V2_MT32_TRACE): the LCD, queue overflows, ROM errors
 class Reporter : public MT32Emu::ReportHandler {
-    void printDebug(const char* fmt, va_list list) override { if (trace_on()) { fprintf(stderr, "V2-MT32 munt: "); vfprintf(stderr, fmt, list); fprintf(stderr, "\n"); } }
-    void showLCDMessage(const char* m) override { fprintf(stderr, "V2-MT32 LCD: %s\n", m); }
-    bool onMIDIQueueOverflow() override { static uint64_t n = 0; n++; if ((n & (n - 1)) == 0) fprintf(stderr, "V2-MT32 munt: MIDI queue overflow (%llu)\n", (unsigned long long)n); return false; }
-    void onErrorControlROM() override { fprintf(stderr, "V2-MT32 munt: control ROM error\n"); }
-    void onErrorPCMROM() override { fprintf(stderr, "V2-MT32 munt: PCM ROM error\n"); }
-    void onProgramChanged(MT32Emu::Bit8u part, const char* group, const char* patch) override { if (trace_on()) fprintf(stderr, "V2-MT32 munt: part %u -> %s %s\n", part, group, patch); }
+    void printDebug(const char* fmt, va_list list) override { if (trace_on()) { v2_log(Log::Mt32, "V2-MT32 munt: "); v2_log_v(Log::Mt32, fmt, list); v2_log(Log::Mt32, "\n"); } }
+    void showLCDMessage(const char* m) override { v2_log(Log::Mt32, "V2-MT32 LCD: %s\n", m); }
+    bool onMIDIQueueOverflow() override { static uint64_t n = 0; n++; if ((n & (n - 1)) == 0) v2_log(Log::Mt32, "V2-MT32 munt: MIDI queue overflow (%llu)\n", (unsigned long long)n); return false; }
+    void onErrorControlROM() override { v2_log(Log::Mt32, "V2-MT32 munt: control ROM error\n"); }
+    void onErrorPCMROM() override { v2_log(Log::Mt32, "V2-MT32 munt: PCM ROM error\n"); }
+    void onProgramChanged(MT32Emu::Bit8u part, const char* group, const char* patch) override { if (trace_on()) v2_log(Log::Mt32, "V2-MT32 munt: part %u -> %s %s\n", part, group, patch); }
 };
 Reporter g_reporter;
 uint64_t g_play_fail = 0, g_notes_sent = 0;
@@ -174,7 +175,7 @@ class Parser : public MT32Emu::MidiStreamParser {
         if (g_synth_open && !g_synth->playSysex(s, len, munt_timestamp())) g_play_fail++;
     }
     void handleSystemRealtimeMessage(const MT32Emu::Bit8u) override {}
-    void printDebug(const char* msg) override { if (trace_on()) fprintf(stderr, "V2-MT32 parser: %s\n", msg); }
+    void printDebug(const char* msg) override { if (trace_on()) v2_log(Log::Mt32, "V2-MT32 parser: %s\n", msg); }
     static MT32Emu::Bit32u munt_timestamp() {
         double ts = g_src ? g_src->convertOutputToSynthTimestamp((double)g_offset_frames) : 0.0;
         return (MT32Emu::Bit32u)(g_synth->getInternalRenderedSampleCount() + (MT32Emu::Bit32u)ts);
@@ -186,7 +187,7 @@ void mpu_out(uint16_t port, uint8_t val) {
     const uint16_t st = mpu_status_port(), da = mpu_data_port();
     if (st && port == st) {                                          // command: reset (FF), UART (3F), ... -> ACK
         if (g_mpu_in_n < 16) g_mpu_in[g_mpu_in_n++] = 0xFE;
-        if (trace_on()) fprintf(stderr, "V2-MT32 mpu: command %02X\n", val);
+        if (trace_on()) v2_log(Log::Mt32, "V2-MT32 mpu: command %02X\n", val);
         return;
     }
     if (da && port == da) {                                          // data: a MIDI byte
@@ -258,7 +259,7 @@ bool munt_open(uint32_t rate) {
     if (!g_synth->open(*g_rom_ctrl, *g_rom_pcm)) { snprintf(g_status, sizeof g_status, "MT-32: synth open failed"); munt_close(); return false; }
     g_synth_open = true;
     g_src = new MT32Emu::SampleRateConverter(*g_synth, (double)rate, MT32Emu::SamplerateConversionQuality_GOOD);
-    fprintf(stderr, "V2-MT32: Munt up — %s / %s, %u -> %u Hz\n", ctrl_name.c_str(), pcm_name.c_str(), g_synth->getStereoOutputSampleRate(), rate);
+    v2_log(Log::Mt32, "V2-MT32: Munt up — %s / %s, %u -> %u Hz\n", ctrl_name.c_str(), pcm_name.c_str(), g_synth->getStereoOutputSampleRate(), rate);
     snprintf(g_status, sizeof g_status, "MT-32: %s", ctrl_name.c_str());
     return true;
 }
@@ -268,7 +269,7 @@ bool munt_open(uint32_t rate) {
 // ---------------------------------------------------------------------------
 uint16_t icall(uint16_t code, const uint16_t* args, int argc) {
     uint16_t off = g_off[code & 0xFF];
-    if (!off) { fprintf(stderr, "V2-MT32: fn %02X absent in the MT-32 driver\n", code); return 0; }
+    if (!off) { v2_log(Log::Mt32, "V2-MT32: fn %02X absent in the MT-32 driver\n", code); return 0; }
     g_calls++;
     return v2_ail_mt32i_call(off, args, argc);
 }
@@ -297,7 +298,7 @@ void preload() {
         if (req == 0xFFFF) break;
         const uint8_t bank = (uint8_t)(req >> 8), patch = (uint8_t)(req & 0xFF);
         uint16_t off = 0;
-        if (!scan_bank(bank, patch, &off)) { missing++; fprintf(stderr, "V2-MT32: preload: timbre bank=%02X patch=%02X not in chunk 0x20F (orig fatal 0x2CE7)\n", bank, patch); break; }
+        if (!scan_bank(bank, patch, &off)) { missing++; v2_log(Log::Mt32, "V2-MT32: preload: timbre bank=%02X patch=%02X not in chunk 0x20F (orig fatal 0x2CE7)\n", bank, patch); break; }
         uint16_t c[6] = { g_drv, bank, patch, off, P_BANK, 0 };
         icall(0x9C, c, 6);
         installed++;
@@ -314,7 +315,7 @@ void preload() {
     int ff = 0;
     { uint16_t t[1] = { 0 }; while (ff < 1400 && rdw(g_ds, (uint16_t)(state_off + 0x1A)) == 1) { v2_ail_mt32i_call(g_off[0x67], t, 1); ff++; } }
     g_preloaded = true;
-    fprintf(stderr, "V2-MT32: 0x215 preload — handle %04X, %d timbres installed%s, sequence run through in %d ticks (state %u) (%llu MIDI bytes, %llu sysex so far)\n",
+    v2_log(Log::Mt32, "V2-MT32: 0x215 preload — handle %04X, %d timbres installed%s, sequence run through in %d ticks (state %u) (%llu MIDI bytes, %llu sysex so far)\n",
             h, installed, missing ? ", MISSING" : "", ff, rdw(g_ds, (uint16_t)(state_off + 0x1A)), (unsigned long long)g_bytes_out, (unsigned long long)g_sysex_out);
 }
 
@@ -332,7 +333,7 @@ void trace_channels(const char* why) {
     if (!trace_on()) return;
     char line[256]; int n = snprintf(line, sizeof line, "V2-MT32: %s slot/bank/patch:", why);
     for (int ch = 1; ch <= 9; ch++) n += snprintf(line + n, sizeof line - n, " %02X/%02X/%02X", v2_ail_mt32i_peek((uint16_t)(0x40F + ch)) & 0xFF, v2_ail_mt32i_peek((uint16_t)(0x41F + ch)) & 0xFF, v2_ail_mt32i_peek((uint16_t)(0x42F + ch)) & 0xFF);
-    fprintf(stderr, "%s (tick %llu)\n", line, (unsigned long long)g_ticks);
+    v2_log(Log::Mt32, "%s (tick %llu)\n", line, (unsigned long long)g_ticks);
 }
 
 uint64_t g_ring_fn67 = 0, g_ring_calls = 0;
@@ -346,7 +347,7 @@ void run_call(const Ent& e) {
         g_desc_off = ax;
         const uint16_t hz = v2_ail_mt32i_peek((uint16_t)(g_desc_off + 0x14));
         if (hz && hz != 0xFFFF) g_tick_hz = v2_ail_tick_hz();   // two per refresh, as the FM world (v2_timing.h); the descriptor says 120
-        if (trace_on()) fprintf(stderr, "V2-MT32: fn64 -> desc %04X:%04X, tick %.0f Hz\n", dx, ax, g_tick_hz);
+        if (trace_on()) v2_log(Log::Mt32, "V2-MT32: fn64 -> desc %04X:%04X, tick %.0f Hz\n", dx, ax, g_tick_hz);
         return;
     }
     case 0x66: {   // timer install: LES bx,[98E8] of the game reads ITS driver's descriptor — here the MT-32 one
@@ -357,7 +358,7 @@ void run_call(const Ent& e) {
     }
     case 0x99: {   // the cache size the game would have allocated for THIS driver
         g_cache_size = icall(0x99, a, argc);
-        if (trace_on()) fprintf(stderr, "V2-MT32: fn99 cache size %04X (FM world: %04X)\n", g_cache_size, e.ret);
+        if (trace_on()) v2_log(Log::Mt32, "V2-MT32: fn99 cache size %04X (FM world: %04X)\n", g_cache_size, e.ret);
         // the game's init tail follows at once: fn9A only when the size is not 0 (sub_17561 eip 0x7604),
         // then the card-8 branch (eip 0x7636) — the 0x215 preload. The MT-32 driver answers 0, so its
         // world has no fn9A; the preload comes right here (in the FM stream fn9A follows fn99).
@@ -382,7 +383,7 @@ void run_call(const Ent& e) {
         const uint16_t mt = icall(0x97, a, argc);
         if (e.ret < 256) g_hmap[e.ret] = (mt == 0xFFFF) ? -1 : (int16_t)mt;
         if (a[4] == rdw(g_ds, 0x9920)) { g_slot0 = (mt == 0xFFFF) ? -1 : (int16_t)mt; g_fm_slot0 = e.ret; }   // the music slot (si = 0): the game overwrites [990C] in both worlds
-        if (trace_on() || mt == 0xFFFF) fprintf(stderr, "V2-MT32: fn97 seq=%u xmid=%04X -> handle %04X (FM %04X)\n", a[3], a[2], mt, e.ret);
+        if (trace_on() || mt == 0xFFFF) v2_log(Log::Mt32, "V2-MT32: fn97 seq=%u xmid=%04X -> handle %04X (FM %04X)\n", a[3], a[2], mt, e.ret);
         return;
     }
     default:
@@ -400,11 +401,11 @@ void run_call(const Ent& e) {
             }
             const uint16_t r = icall(e.code, a, argc);
             if (e.code == 0x98) {
-                if (via_slot0) { if (trace_on()) fprintf(stderr, "V2-MT32: slot 0 released (world handle %04X, FM %04X)\n", g_slot0, fm); g_slot0 = -1; g_fm_slot0 = 0xFFFF; }
+                if (via_slot0) { if (trace_on()) v2_log(Log::Mt32, "V2-MT32: slot 0 released (world handle %04X, FM %04X)\n", g_slot0, fm); g_slot0 = -1; g_fm_slot0 = 0xFFFF; }
                 else if (fm < 256) { if (g_hmap[fm] == g_slot0) g_slot0 = -1; g_hmap[fm] = -1; }
             }
             if (e.code == 0xAA || e.code == 0xAB || e.code == 0x98) { char why[48]; snprintf(why, sizeof why, "after fn%02X h=%04X", e.code, fm); trace_channels(why); }
-            if (e.code == 0x9B && trace_on() && r != e.ret) fprintf(stderr, "V2-MT32: fn9B handle %04X -> %04X (FM world %04X): a timbre request the MT-32 world leaves pending (bank %02X patch %02X)\n", fm, r, e.ret, r >> 8, r & 0xFF);
+            if (e.code == 0x9B && trace_on() && r != e.ret) v2_log(Log::Mt32, "V2-MT32: fn9B handle %04X -> %04X (FM world %04X): a timbre request the MT-32 world leaves pending (bank %02X patch %02X)\n", fm, r, e.ret, r >> 8, r & 0xFF);
             return;
         }
         icall(e.code, a, argc);
@@ -442,11 +443,11 @@ void build(uint32_t rate) {
     // released the preload, and the track load came after the preload had used the
     // buffer. Replaying the transcript first restores the game's order; the ring's own
     // copy of the chain (fn64 .. fn9A, or fn99 answering 0) is skipped in the pump.
-    if (!g_init_done) { fprintf(stderr, "V2-MT32: the driver boot chain was not seen yet — waiting\n"); return; }
+    if (!g_init_done) { v2_log(Log::Mt32, "V2-MT32: the driver boot chain was not seen yet — waiting\n"); return; }
     for (int i = 0; i < g_init_n; i++) run_call(g_init[i]);
     g_skip_boot_copy = true; g_in_boot_copy = false;
     g_built = true;
-    fprintf(stderr, "V2-MT32: instance up (blob %u, bank %u, sfx %u, preload %u bytes; bank@%04X sfx@%04X track@%04X ds@%04X; boot chain replayed, %zu ring entries queued)\n",
+    v2_log(Log::Mt32, "V2-MT32: instance up (blob %u, bank %u, sfx %u, preload %u bytes; bank@%04X sfx@%04X track@%04X ds@%04X; boot chain replayed, %zu ring entries queued)\n",
             g_blob_len, g_bank_len, g_sfx_len, g_pre_len, g_pub.bank_para, g_pub.sfx_para, g_pub.track_para, g_pub.ds_para,
             (g_wr.load(std::memory_order_acquire) - g_rd.load(std::memory_order_relaxed)) & (RING - 1));
 }
@@ -456,7 +457,7 @@ void teardown() {
     g_built = false;
     g_rd.store(g_wr.load(std::memory_order_acquire), std::memory_order_release);   // drop what was queued
     snprintf(g_status, sizeof g_status, "MT-32: off");
-    fprintf(stderr, "V2-MT32: instance down (%llu calls, %llu skipped, %llu MIDI bytes, %llu sysex)\n",
+    v2_log(Log::Mt32, "V2-MT32: instance down (%llu calls, %llu skipped, %llu MIDI bytes, %llu sysex)\n",
             (unsigned long long)g_calls, (unsigned long long)g_skipped, (unsigned long long)g_bytes_out, (unsigned long long)g_sysex_out);
 }
 
@@ -468,8 +469,8 @@ bool load_data() {
     g_sfx_len  = v2_chunk_read_private(0x20A, g_sfx, sizeof g_sfx);
     g_pre_len  = v2_chunk_read_private(0x215, g_pre, sizeof g_pre);
     g_data_ok = g_blob_len && g_bank_len && g_sfx_len && g_pre_len;
-    if (!g_data_ok) { snprintf(g_status, sizeof g_status, "MT-32: chunks unavailable (1CF:%u 20F:%u 20A:%u 215:%u)", g_blob_len, g_bank_len, g_sfx_len, g_pre_len); fprintf(stderr, "V2-MT32: %s\n", g_status); }
-    else if (trace_on()) fprintf(stderr, "V2-MT32: data 1CF:%u 20F:%u 20A:%u 215:%u\n", g_blob_len, g_bank_len, g_sfx_len, g_pre_len);
+    if (!g_data_ok) { snprintf(g_status, sizeof g_status, "MT-32: chunks unavailable (1CF:%u 20F:%u 20A:%u 215:%u)", g_blob_len, g_bank_len, g_sfx_len, g_pre_len); v2_log(Log::Mt32, "V2-MT32: %s\n", g_status); }
+    else if (trace_on()) v2_log(Log::Mt32, "V2-MT32: data 1CF:%u 20F:%u 20A:%u 215:%u\n", g_blob_len, g_bank_len, g_sfx_len, g_pre_len);
     return g_data_ok;
 }
 
@@ -501,7 +502,7 @@ void v2_mt32_note_call(uint16_t fn_code, const uint16_t* args, int argc, uint16_
     }
     if (!g_armed.load(std::memory_order_acquire)) return;
     const size_t wr = g_wr.load(std::memory_order_relaxed), nx = (wr + 1) & (RING - 1);
-    if (nx == g_rd.load(std::memory_order_acquire)) { g_drops++; if ((g_drops & (g_drops - 1)) == 0) fprintf(stderr, "V2-MT32: call ring FULL — %llu dropped\n", (unsigned long long)g_drops); return; }
+    if (nx == g_rd.load(std::memory_order_acquire)) { g_drops++; if ((g_drops & (g_drops - 1)) == 0) v2_log(Log::Mt32, "V2-MT32: call ring FULL — %llu dropped\n", (unsigned long long)g_drops); return; }
     g_ring[wr] = e;
     g_wr.store(nx, std::memory_order_release);
 }
@@ -512,10 +513,10 @@ void v2_mt32_note_track(uint16_t chunk_rel) {
     const int slot = g_trk_next; g_trk_next = (g_trk_next + 1) % TRACK_SLOTS;
     const uint16_t cid = (uint16_t)(chunk_rel + 3);       // the music set of card 8
     g_trk_stage_len[slot] = v2_chunk_read_private(cid, g_trk_stage[slot], sizeof g_trk_stage[slot]);
-    if (!g_trk_stage_len[slot]) { fprintf(stderr, "V2-MT32: track chunk %04X unavailable\n", cid); return; }
+    if (!g_trk_stage_len[slot]) { v2_log(Log::Mt32, "V2-MT32: track chunk %04X unavailable\n", cid); return; }
     Ent e; memset(&e, 0, sizeof e); e.kind = K_TRACK; e.slot = (uint16_t)slot; e.code = cid;
     const size_t wr = g_wr.load(std::memory_order_relaxed), nx = (wr + 1) & (RING - 1);
-    if (nx == g_rd.load(std::memory_order_acquire)) { fprintf(stderr, "V2-MT32: call ring FULL — track %04X dropped\n", cid); return; }
+    if (nx == g_rd.load(std::memory_order_acquire)) { v2_log(Log::Mt32, "V2-MT32: call ring FULL — track %04X dropped\n", cid); return; }
     g_ring[wr] = e;
     g_wr.store(nx, std::memory_order_release);
 }
@@ -558,10 +559,10 @@ void v2_mt32_set_mix_rate(uint32_t rate) { g_mix_rate_hint = rate; }
 void v2_mt32_prepare() {
     v2_options_ensure_loaded();
     if (v2_options.sound_mode.load() != SoundMode::Mt32) return;
-    if (!load_data()) { fprintf(stderr, "V2-MT32: %s\n", g_status); return; }
+    if (!load_data()) { v2_log(Log::Mt32, "V2-MT32: %s\n", g_status); return; }
     g_munt_mode = true;
     if (munt_open(g_mix_rate_hint ? g_mix_rate_hint : 44100)) g_toast.store(1, std::memory_order_release);
-    else fprintf(stderr, "V2-MT32: %s\n", g_status);
+    else v2_log(Log::Mt32, "V2-MT32: %s\n", g_status);
     g_armed.store(true, std::memory_order_release);
     g_service_last = 1;                  // v2_mt32_service: already on — no second arming, no resume
 }
@@ -588,7 +589,7 @@ void v2_mt32_service() {
             ring_push(st);
             v2_mt32_note_track(g_memo.rel);
             if (ring_push(g_memo.reg) && ring_push(g_memo.start))
-                fprintf(stderr, "V2-MT32: resuming the music playing now (track %04X, FM handle %04X) from its top\n",
+                v2_log(Log::Mt32, "V2-MT32: resuming the music playing now (track %04X, FM handle %04X) from its top\n",
                         (unsigned)(g_memo.rel + 3), g_memo.reg.ret);
         }
     } else {
@@ -620,7 +621,7 @@ void v2_mt32_pump(uint64_t pos, uint32_t offset_frames, uint32_t rate) {
             if (g_in_boot_copy) {
                 if (e.code == 0x9A || (e.code == 0x99 && e.ret == 0)) {
                     g_in_boot_copy = false; g_skip_boot_copy = false;
-                    if (trace_on()) fprintf(stderr, "V2-MT32: the ring's copy of the boot chain skipped (replayed from the transcript at build)\n");
+                    if (trace_on()) v2_log(Log::Mt32, "V2-MT32: the ring's copy of the boot chain skipped (replayed from the transcript at build)\n");
                 }
                 rd = (rd + 1) & (RING - 1);
                 continue;
@@ -628,16 +629,16 @@ void v2_mt32_pump(uint64_t pos, uint32_t offset_frames, uint32_t rate) {
         }
         if (e.kind == K_TRACK) {
             memcpy(g_track, g_trk_stage[e.slot], g_trk_stage_len[e.slot]);
-            if (trace_on()) fprintf(stderr, "V2-MT32: track chunk %04X (%u bytes) in the buffer\n", e.code, g_trk_stage_len[e.slot]);
+            if (trace_on()) v2_log(Log::Mt32, "V2-MT32: track chunk %04X (%u bytes) in the buffer\n", e.code, g_trk_stage_len[e.slot]);
         } else if (e.kind == K_STOPALL) {
             // sub_17912 in the MT-32 world: slot 0 holds the preload's handle where the FM world holds
             // none (the FM stream carries no call for it) — stop + release it as the game's loop does
-            if (trace_on()) fprintf(stderr, "V2-MT32: sub_17912 stop-all si_start=%u FM slot0=%04X world slot0=%d (tick %llu)\n", e.args[0], e.args[1], g_slot0, (unsigned long long)g_ticks);
+            if (trace_on()) v2_log(Log::Mt32, "V2-MT32: sub_17912 stop-all si_start=%u FM slot0=%04X world slot0=%d (tick %llu)\n", e.args[0], e.args[1], g_slot0, (unsigned long long)g_ticks);
             if (e.args[0] == 0) g_fm_slot0 = e.args[1];      // the calls that follow for slot 0 carry this value
             if (e.args[0] == 0 && e.args[1] == 0xFFFF && g_slot0 >= 0) {
                 uint16_t q[2] = { g_drv, (uint16_t)g_slot0 };
                 icall(0xAB, q, 2); icall(0x98, q, 2);
-                if (trace_on()) fprintf(stderr, "V2-MT32: stop-all released the preload handle %04X\n", g_slot0);
+                if (trace_on()) v2_log(Log::Mt32, "V2-MT32: stop-all released the preload handle %04X\n", g_slot0);
                 g_slot0 = -1;
             }
         } else run_call(e);
@@ -663,7 +664,7 @@ bool v2_mt32_mix(int16_t* out, uint32_t frames, uint32_t rate) {
             acc -= rate; sec++;
             double e = 0; for (uint32_t i = 0; i < frames * 2; i++) e += (double)out[i] * out[i];
             const uint16_t st = rdw(g_ds, 0x9920);   // the music state block: tempo inc/target, interval countdown, status
-            fprintf(stderr, "V2-MT32 sec %llu: notes %llu, sysex %llu, bytes %llu, play failures %llu, active %d, rms %.0f, tick %llu (ring calls %llu, fn67 via ring %llu); music state +32=%u +34=%u +1E=%u +1A=%u\n",
+            v2_log(Log::Mt32, "V2-MT32 sec %llu: notes %llu, sysex %llu, bytes %llu, play failures %llu, active %d, rms %.0f, tick %llu (ring calls %llu, fn67 via ring %llu); music state +32=%u +34=%u +1E=%u +1A=%u\n",
                     (unsigned long long)sec, (unsigned long long)g_notes_sent, (unsigned long long)g_sysex_out, (unsigned long long)g_bytes_out,
                     (unsigned long long)g_play_fail, g_synth->isActive() ? 1 : 0, sqrt(e / (frames * 2)), (unsigned long long)g_ticks,
                     (unsigned long long)g_ring_calls, (unsigned long long)g_ring_fn67, rdw(g_ds, (uint16_t)(st + 0x32)), rdw(g_ds, (uint16_t)(st + 0x34)), rdw(g_ds, (uint16_t)(st + 0x1E)), rdw(g_ds, (uint16_t)(st + 0x1A)));
@@ -681,12 +682,12 @@ void v2_mt32_shutdown() {
     trk.insert(trk.end(), g_dump.trk.begin(), g_dump.trk.end());
     put_vlq(trk, 0); trk.insert(trk.end(), {0xFF, 0x2F, 0x00});
     FILE* f = fopen(g_dump.path, "wb");
-    if (!f) { fprintf(stderr, "V2-MT32: cannot write %s\n", g_dump.path); return; }
+    if (!f) { v2_log(Log::Mt32, "V2-MT32: cannot write %s\n", g_dump.path); return; }
     const uint8_t hdr[14] = { 'M','T','h','d', 0,0,0,6, 0,0, 0,1, (uint8_t)(division >> 8), (uint8_t)division };
     fwrite(hdr, 1, 14, f);
     const uint32_t len = (uint32_t)trk.size();
     const uint8_t th[8] = { 'M','T','r','k', (uint8_t)(len >> 24), (uint8_t)(len >> 16), (uint8_t)(len >> 8), (uint8_t)len };
     fwrite(th, 1, 8, f); fwrite(trk.data(), 1, trk.size(), f); fclose(f);
-    fprintf(stderr, "V2-MT32: dump %zu events (%llu sysex) over %llu ticks at %.1f Hz -> %s\n",
+    v2_log(Log::Mt32, "V2-MT32: dump %zu events (%llu sysex) over %llu ticks at %.1f Hz -> %s\n",
             g_dump.events, (unsigned long long)g_sysex_out, (unsigned long long)g_dump.last, hz, g_dump.path);
 }

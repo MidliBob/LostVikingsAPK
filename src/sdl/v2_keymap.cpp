@@ -1,4 +1,5 @@
 #include "v2_keymap.h"
+#include "app/log.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -175,7 +176,7 @@ bool parse_line(const char* line_in, KeyMapEntry* out, std::string* action_str) 
     out->spec_off = 0;
 
     if (out->sdl_key == SDLK_UNKNOWN) {
-        fprintf(stderr, "v2_keymap: unknown SDL key '%s' for action '%s' — skipped\n",
+        v2_log(Log::Input, "v2_keymap: unknown SDL key '%s' for action '%s' — skipped\n",
                 toks[1].c_str(), toks[0].c_str());
         return false;
     }
@@ -185,19 +186,19 @@ bool parse_line(const char* line_in, KeyMapEntry* out, std::string* action_str) 
         if (t.compare(0, 4, "key=") == 0) {
             uint16_t v = 0;
             if (!parse_hex(t.c_str() + 4, &v)) {
-                fprintf(stderr, "v2_keymap: bad key= value '%s'\n", t.c_str());
+                v2_log(Log::Input, "v2_keymap: bad key= value '%s'\n", t.c_str());
                 return false;
             }
             out->key_val = v;
         } else if (t.compare(0, 5, "spec=") == 0) {
             uint16_t v = 0;
             if (!parse_hex(t.c_str() + 5, &v)) {
-                fprintf(stderr, "v2_keymap: bad spec= value '%s'\n", t.c_str());
+                v2_log(Log::Input, "v2_keymap: bad spec= value '%s'\n", t.c_str());
                 return false;
             }
             out->spec_off = v;
         } else {
-            fprintf(stderr, "v2_keymap: unknown token '%s'\n", t.c_str());
+            v2_log(Log::Input, "v2_keymap: unknown token '%s'\n", t.c_str());
             return false;
         }
     }
@@ -208,7 +209,7 @@ bool parse_line(const char* line_in, KeyMapEntry* out, std::string* action_str) 
 
 void v2_keymap_load_defaults(void) {
     load_defaults();
-    fprintf(stderr, "v2_keymap: loaded %zu built-in default entries\n", g_map.size());
+    v2_log(Log::Input, "v2_keymap: loaded %zu built-in default entries\n", g_map.size());
 }
 
 void v2_keymap_load(const char* path) {
@@ -219,10 +220,10 @@ void v2_keymap_load(const char* path) {
     if (!f) {
         load_defaults();
         if (path && *path) {
-            fprintf(stderr, "v2_keymap: '%s' not found, using built-in defaults (%zu entries)\n",
+            v2_log(Log::Input, "v2_keymap: '%s' not found, using built-in defaults (%zu entries)\n",
                     path, g_map.size());
         } else {
-            fprintf(stderr, "v2_keymap: no '%s' present, using built-in defaults (%zu entries)\n",
+            v2_log(Log::Input, "v2_keymap: no '%s' present, using built-in defaults (%zu entries)\n",
                     effective, g_map.size());
         }
         return;
@@ -252,10 +253,10 @@ void v2_keymap_load(const char* path) {
     fclose(f);
     if (g_map.empty()) {
         load_defaults();
-        fprintf(stderr, "v2_keymap: '%s' produced 0 entries, falling back to defaults\n", effective);
+        v2_log(Log::Input, "v2_keymap: '%s' produced 0 entries, falling back to defaults\n", effective);
         return;
     }
-    fprintf(stderr, "v2_keymap: loaded %d entries from '%s' (%d skipped)\n",
+    v2_log(Log::Input, "v2_keymap: loaded %d entries from '%s' (%d skipped)\n",
             loaded, effective, skipped);
 }
 
@@ -329,7 +330,7 @@ bool v2_keymap_save(const char* path, const KeyMapEntry* entries, size_t count) 
     if (!path || !*path || !entries) return false;
     FILE* f = fopen(path, "w");
     if (!f) {
-        fprintf(stderr, "v2_keymap_save: cannot open '%s' for writing\n", path);
+        v2_log(Log::Input, "v2_keymap_save: cannot open '%s' for writing\n", path);
         return false;
     }
     fprintf(f, "# Lost Vikings — runtime keymap config.\n");

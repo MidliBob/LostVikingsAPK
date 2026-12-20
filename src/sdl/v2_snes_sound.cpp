@@ -2,6 +2,7 @@
 // docs2/SNES_SOUND_ENGINE.md (every routine below names the ROM code it
 // transcribes: bank 5 $05:xxxx = the engine, bank 0 $00:xxxx = the glue).
 #include "v2_snes_sound.h"
+#include "app/log.h"
 #include "v2_ui.h"
 #include "third_party/snes_spc/Snes_Spc.h"
 #include "debug/vars.h"
@@ -179,7 +180,7 @@ inline void port_wr(int p, int v) {
 const int POLL_LIMIT = 1000000;                // 12-clock steps (~12 s) before giving up
 bool wait_port_eq(int p, int v) {
     for (int i = 0; i < POLL_LIMIT; i++) { if (port_rd(p) == v) return true; run_clocks(GAP_CLOCKS); }
-    fprintf(stderr, "V2-SNESSND: port %d never became %02X — driver dead\n", p, v); E->dead = true; return false;
+    v2_log(Log::Snes, "V2-SNESSND: port %d never became %02X — driver dead\n", p, v); E->dead = true; return false;
 }
 // $05:8D99 — byte command with echo
 void send_byte(uint8_t cmd) {
@@ -197,7 +198,7 @@ uint16_t send_word(uint16_t w) {
         a = port_rd(1);
         if (a != 1 && port_rd(1) == a) break;
         run_clocks(GAP_CLOCKS);
-        if (i == POLL_LIMIT - 1) { fprintf(stderr, "V2-SNESSND: word ack timeout\n"); E->dead = true; return 0; }
+        if (i == POLL_LIMIT - 1) { v2_log(Log::Snes, "V2-SNESSND: word ack timeout\n"); E->dead = true; return 0; }
     }
     port_wr(0, 0); port_wr(1, 0);
     return (uint16_t)(a & 0xFF);
@@ -295,7 +296,7 @@ void release_track_voices(int t) {
 }
 // function 3 ($858A): play sequence `id` (>= 0x80: restart if already playing)
 int fn_play(uint8_t id, uint16_t flag, uint16_t vol) {
-    if (snd_trace_on()) fprintf(stderr, "V2-SNESSND-TRACE: t%u play %02X vol %02X\n", E->frame_no, id, vol);
+    if (snd_trace_on()) v2_log(Log::Snes, "V2-SNESSND-TRACE: t%u play %02X vol %02X\n", E->frame_no, id, vol);
     int t = -1;
     if (id >= 0x80) {
         for (int i = 0; i < 4; i++) if (tr16(i, 0) == id) { t = i; break; }
@@ -318,7 +319,7 @@ int fn_play(uint8_t id, uint16_t flag, uint16_t vol) {
 }
 // function 4 ($889F): FFFF = stop the sequence, else fade-out step v
 int fn_param(uint8_t id, uint16_t v) {
-    if (snd_trace_on()) fprintf(stderr, "V2-SNESSND-TRACE: t%u param %02X %04X\n", E->frame_no, id, v);
+    if (snd_trace_on()) v2_log(Log::Snes, "V2-SNESSND-TRACE: t%u param %02X %04X\n", E->frame_no, id, v);
     for (int t = 0; t < 4; t++) if (tr16(t, 0) == id) {
         if (v == 0xFFFF) { trw16(t, 0, 0xFFFF); release_track_voices(t); }
         else { trw16(t, 0x12, v); trw16(t, 0x10, 1); }
@@ -462,7 +463,7 @@ void glue_load_set(uint8_t set) {
     fn_reset();
     E->cur_set = set;
     int err = fn_load_set(set);
-    if (err) fprintf(stderr, "V2-SNESSND: load set %02X failed (%d)\n", set, err);
+    if (err) v2_log(Log::Snes, "V2-SNESSND: load set %02X failed (%d)\n", set, err);
 }
 // $00:8832: music for the set; $00:88B1: the silent song when music is off
 // MUSIC VOL / SFX VOL (2026-09-11): the volumes the console's glue passes to the engine
@@ -484,7 +485,7 @@ void glue_play_music_for_set(uint8_t set) {
         E->last_music_id = id;
         g_music_vol_base = MUSIC_VOL[id < 10 ? id : 9];
         int err = fn_play(id, 0xFFFF, vol_scaled((uint16_t)g_music_vol_base, v2_options.music_volume.load()));
-        if (err) fprintf(stderr, "V2-SNESSND: play music %02X failed (%d)\n", id, err);
+        if (err) v2_log(Log::Snes, "V2-SNESSND: play music %02X failed (%d)\n", id, err);
     }
 }
 // MUSIC VOL changed while a track plays: the track gets its volume the way function 3 gives a
@@ -497,7 +498,7 @@ void snes_music_volume_live(int pct) {
     for (int t = 0; t < 4; t++) if (tr16(t, 0) == (uint16_t)E->last_music_id) {
         if (tr16(t, 0x10) == 1) continue;
         trw16(t, 0x14, (uint16_t)((v - 1) << 8)); trw16(t, 0x16, (uint16_t)(v << 8)); trw16(t, 0x12, 0x0100); trw16(t, 0x10, 0);
-        if (snd_trace_on()) fprintf(stderr, "V2-SNESSND-TRACE: t%u music volume %d%% -> %02X (drained at %u ms)\n", E->frame_no, pct, v, wall_ms());
+        if (snd_trace_on()) v2_log(Log::Snes, "V2-SNESSND-TRACE: t%u music volume %d%% -> %02X (drained at %u ms)\n", E->frame_no, pct, v, wall_ms());
     }
 }
 // $00:87E1 (+ dispatch $8804 by mode) — mode 0 play, 1 nothing, 2 fade (function 4 of the last music, 0x80), 3 load only
@@ -529,12 +530,12 @@ void glue_restart_ambient() {                  // $8943
         if (E->ambient_mask & (1 << i)) fn_play(AMBIENT_IDS[i], 0xFFFF, vol_scaled(AMBIENT_VOL[i], v2_options.sfx_volume.load()));
 }
 void glue_menu_open() {                        // $843A-$8440 / $EF26-$EF44
-    if (snd_trace_on()) fprintf(stderr, "V2-SNESSND-TRACE: t%u menu open (depth %d)\n", E->frame_no, E->menu_depth);
+    if (snd_trace_on()) v2_log(Log::Snes, "V2-SNESSND-TRACE: t%u menu open (depth %d)\n", E->frame_no, E->menu_depth);
     if (E->menu_depth++ == 0) glue_stop_ambient();
     if (E->sfx_on) fn_play(0xE7, 0xFFFF, vol_scaled(0x60, v2_options.sfx_volume.load()));      // $88D4 -> $88E5 (function 3 when $0304)
 }
 void glue_menu_close() {                       // $84AC / $EF75
-    if (snd_trace_on()) fprintf(stderr, "V2-SNESSND-TRACE: t%u menu close (depth %d, mask %02X)\n", E->frame_no, E->menu_depth, E->ambient_mask);
+    if (snd_trace_on()) v2_log(Log::Snes, "V2-SNESSND-TRACE: t%u menu close (depth %d, mask %02X)\n", E->frame_no, E->menu_depth, E->ambient_mask);
     if (E->menu_depth > 0 && --E->menu_depth == 0) glue_restart_ambient();
 }
 // $00:9BCC — the level entry: $87E1 (function 7 by $0306, then the dispatch by
@@ -636,10 +637,10 @@ bool load_assets() {
     if (g_assets_ok) return true;
     static uint8_t buf[0x10000];
     uint32_t n = v2_snd_read_chunk(SND_DRIVER, buf, sizeof buf);
-    if (n != DRIVER_SIZE) { fprintf(stderr, "V2-SNESSND: driver chunk %04X: %u bytes (want %u) — SNES sound off\n", SND_DRIVER, n, DRIVER_SIZE); return false; }
+    if (n != DRIVER_SIZE) { v2_log(Log::Snes, "V2-SNESSND: driver chunk %04X: %u bytes (want %u) — SNES sound off\n", SND_DRIVER, n, DRIVER_SIZE); return false; }
     g_driver.assign(buf, buf + n);
     n = v2_snd_read_chunk(SND_DIR, buf, sizeof buf);
-    if (n < 4) { fprintf(stderr, "V2-SNESSND: no directory chunk\n"); return false; }
+    if (n < 4) { v2_log(Log::Snes, "V2-SNESSND: no directory chunk\n"); return false; }
     g_dir.assign(buf, buf + n);
     g_data.clear();
     for (int k = 0; k < SND_NDATA; k++) {
@@ -653,7 +654,7 @@ bool load_assets() {
     n = v2_snd_read_chunk(SND_SFXMAP, buf, sizeof buf);
     memset(g_sfx_map, 0, sizeof g_sfx_map);
     if (n) memcpy(g_sfx_map, buf, n < sizeof g_sfx_map ? n : sizeof g_sfx_map);
-    else fprintf(stderr, "V2-SNESSND: no effect map chunk %04X — the scripts' effects stay silent\n", SND_SFXMAP);
+    else v2_log(Log::Snes, "V2-SNESSND: no effect map chunk %04X — the scripts' effects stay silent\n", SND_SFXMAP);
     // the directory: [u24 size][entries][FF]; data offsets cumulative
     g_blocks.clear();
     uint32_t off = 0;
@@ -661,8 +662,8 @@ bool load_assets() {
         Block b{ g_dir[p], g_dir[p + 1], (uint16_t)(g_dir[p + 2] | (g_dir[p + 3] << 8)), off };
         off += b.len; g_blocks.push_back(b);
     }
-    if (off != g_data.size()) fprintf(stderr, "V2-SNESSND: store size %u vs directory %u\n", (unsigned)g_data.size(), off);
-    fprintf(stderr, "V2-SNESSND: driver %u B, %u blocks, %u B of data\n", (unsigned)g_driver.size(), (unsigned)g_blocks.size(), (unsigned)g_data.size());
+    if (off != g_data.size()) v2_log(Log::Snes, "V2-SNESSND: store size %u vs directory %u\n", (unsigned)g_data.size(), off);
+    v2_log(Log::Snes, "V2-SNESSND: driver %u B, %u blocks, %u B of data\n", (unsigned)g_driver.size(), (unsigned)g_blocks.size(), (unsigned)g_data.size());
     g_assets_ok = true;
     return true;
 }

@@ -257,6 +257,7 @@ ENGINE_SRCS := \
   src/sdl/app/parallax.cpp \
   src/sdl/app/lvx.cpp \
   src/sdl/app/cli.cpp \
+  src/sdl/app/log.cpp \
   src/sdl/net/coop_engine.cpp \
   src/sdl/net/wire.cpp \
   $(VERIFY_SRCS) \

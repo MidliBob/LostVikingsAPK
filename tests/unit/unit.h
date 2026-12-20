@@ -21,5 +21,10 @@ void unit_fail(const char* file, int line, const char* what);
     static void unit_test_##NAME()
 #define CHECK(COND) do { unit_checks++; if (!(COND)) unit_fail(__FILE__, __LINE__, #COND); } while (0)
 #define CHECK_EQ(A, B) do { unit_checks++; if (!((A) == (B))) unit_fail(__FILE__, __LINE__, #A " == " #B); } while (0)
-#define CHECK_STR(A, B) do { unit_checks++; const char* a_ = (A); const char* b_ = (B); \
-    if (!a_ || !b_ || strcmp(a_, b_) != 0) { unit_fail(__FILE__, __LINE__, #A " is " #B); fprintf(stderr, "      got \"%s\"\n", a_ ? a_ : "(null)"); } } while (0)
+// Two texts, each a C string or a std::string, copied while a temporary that holds one is still alive; a null
+// pointer is no text and equals nothing.
+inline std::string unit_text(const char* s, bool* null) { *null = s == nullptr; return s ? s : "(null)"; }
+inline std::string unit_text(const std::string& s, bool* null) { *null = false; return s; }
+#define CHECK_STR(A, B) do { unit_checks++; bool an_ = false, bn_ = false; \
+    const std::string a_ = unit_text((A), &an_), b_ = unit_text((B), &bn_); \
+    if (an_ || bn_ || a_ != b_) { unit_fail(__FILE__, __LINE__, #A " is " #B); fprintf(stderr, "      got \"%s\"\n", a_.c_str()); } } while (0)

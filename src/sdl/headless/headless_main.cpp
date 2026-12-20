@@ -61,6 +61,7 @@ const CliKey k_keys[] = {
     cli_text("--keymap", "<file>", &g_headless_keymap, "the keymap to load (vikings_keymap.cfg by default)"),
     cli_flag("--debug", &g_debug_mode, "the original's debug keys (F4; F5 / F6: the previous / next level)"),
     cli_seen("--debug-vars", "print the environment variables this build reads, and exit"),
+    cli_seen("--log-channels", "print the channels of the log (V2_LOG), and exit"),
 };
 const int k_n_keys = (int)(sizeof k_keys / sizeof k_keys[0]);
 }

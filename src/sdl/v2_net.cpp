@@ -15,6 +15,7 @@
 //   P <ticks>                               client -> host -> client: a ping, echoed as is
 //   B <player>                              a player left (relayed by the host)
 #include "v2_net.h"
+#include "app/log.h"
 #include "net/wire.h"
 #include "v2_coop.h"
 #include "v2_ui.h"
@@ -177,7 +178,7 @@ void check_hash(int frame) {
         if (it->second != me->second) {
             g_desync++;
             if (g_desync <= 20)
-                fprintf(stderr, "V2-NET-DESYNC: frame %d player %d hash %08X, host %08X (#%d)\n",
+                v2_log(Log::Net, "V2-NET-DESYNC: frame %d player %d hash %08X, host %08X (#%d)\n",
                         frame, k + 1, it->second, me->second, g_desync);
         }
         g_hash_peer[k].erase(it);
@@ -191,7 +192,7 @@ void handle_line(Peer* from, const std::string& line) {
     case 'I': {
         int player; long read_n; std::vector<V2NetEvent> evs;
         if (!v2_net_decode_batch(line, player, read_n, evs) || player < 0 || player >= V2_COOP_MAX) {
-            fprintf(stderr, "V2-NET: bad batch line '%.60s'\n", line.c_str());
+            v2_log(Log::Net, "V2-NET: bad batch line '%.60s'\n", line.c_str());
             return;
         }
         {
@@ -220,7 +221,7 @@ void handle_line(Peer* from, const std::string& line) {
                 g_part[player] = true; g_part_from[player] = from_read; g_gone[player] = false;
             }
             g_cv.notify_all();
-            fprintf(stderr, "V2-NET: player %d takes part from read %ld\n", player + 1, from_read);
+            v2_log(Log::Net, "V2-NET: player %d takes part from read %ld\n", player + 1, from_read);
         }
         break;
     }
@@ -235,7 +236,7 @@ void handle_line(Peer* from, const std::string& line) {
     case 'B': {
         int player = -1;
         if (sscanf(line.c_str(), "B %d", &player) == 1) {
-            fprintf(stderr, "V2-NET: player %d left\n", player + 1);
+            v2_log(Log::Net, "V2-NET: player %d left\n", player + 1);
             note_gone(player);
             relay(line + "\n", from);
         }
@@ -266,7 +267,7 @@ void rx_thread(Peer* p) {
                     g_pending_image_read = read_n;
                     g_has_image = true;
                 }
-                fprintf(stderr, "V2-NET: state image of read %ld received (%lu bytes)\n", read_n, len);
+                v2_log(Log::Net, "V2-NET: state image of read %ld received (%lu bytes)\n", read_n, len);
                 acc.erase(0, nl + 1 + len);
                 continue;
             }
@@ -281,7 +282,7 @@ void rx_thread(Peer* p) {
     if (p->alive) {
         p->alive = false;
         int gone = g_host ? p->player : 0;      // the host lost a client / a client lost the host
-        fprintf(stderr, "V2-NET: connection to player %d closed\n", gone + 1);
+        v2_log(Log::Net, "V2-NET: connection to player %d closed\n", gone + 1);
         note_gone(gone);
         if (g_host) relay("B " + std::to_string(gone) + "\n", p);
         else {
@@ -305,7 +306,7 @@ std::string options_string() {
 }
 void apply_options(const char* opts) {
     v2_options_sim_apply(opts);      // the cfg first, the host's values over it
-    fprintf(stderr, "V2-NET: the host's world: %s\n", opts);
+    v2_log(Log::Net, "V2-NET: the host's world: %s\n", opts);
 }
 
 // ---------------------------------------------------------------- host: accept
@@ -335,7 +336,7 @@ void accept_thread() {
         sock_t cs = accept(g_listen, (sockaddr*)&ca, &cl);
         if (cs == BAD_SOCK) { if (g_quit_net) break; continue; }
         int k = free_player_slot();
-        if (k < 0) { fprintf(stderr, "V2-NET: a connection refused — the game is full\n"); sock_close(cs); continue; }
+        if (k < 0) { v2_log(Log::Net, "V2-NET: a connection refused — the game is full\n"); sock_close(cs); continue; }
         sock_nodelay(cs);
         // alive from the start: the lobby (v2_net_host) marks and starts the peers it finds alive
         // in the list the moment g_connected reaches its count — with alive set only in start_rx
@@ -365,7 +366,7 @@ void accept_thread() {
             if (late) { p->started = true; p->needs_image = true; }
         }
         g_connected++;
-        fprintf(stderr, "V2-NET: player %d connected from %s%s\n", k + 1, inet_ntoa(ca.sin_addr),
+        v2_log(Log::Net, "V2-NET: player %d connected from %s%s\n", k + 1, inet_ntoa(ca.sin_addr),
                 late ? " — joining the running game" : " (lobby)");
         if (late) {
             // a late joiner: START now ("S I": an image follows), the state image at the host's next main read
@@ -378,15 +379,15 @@ void accept_thread() {
 }
 
 bool start_listening(int port, int players, int delay) {
-    if (players < 2 || players > V2_COOP_MAX) { fprintf(stderr, "V2-NET: hosting needs 2 or 3 players\n"); return false; }
-    if (!sock_init()) { fprintf(stderr, "V2-NET: socket init failed\n"); return false; }
+    if (players < 2 || players > V2_COOP_MAX) { v2_log(Log::Net, "V2-NET: hosting needs 2 or 3 players\n"); return false; }
+    if (!sock_init()) { v2_log(Log::Net, "V2-NET: socket init failed\n"); return false; }
     sock_t ls = socket(AF_INET, SOCK_STREAM, 0);
-    if (ls == BAD_SOCK) { fprintf(stderr, "V2-NET: socket() failed\n"); return false; }
+    if (ls == BAD_SOCK) { v2_log(Log::Net, "V2-NET: socket() failed\n"); return false; }
     sock_reuse(ls);
     sockaddr_in a; memset(&a, 0, sizeof a);
     a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_ANY); a.sin_port = htons((unsigned short)port);
     if (bind(ls, (sockaddr*)&a, sizeof a) != 0 || listen(ls, 4) != 0) {
-        fprintf(stderr, "V2-NET: cannot listen on port %d\n", port);
+        v2_log(Log::Net, "V2-NET: cannot listen on port %d\n", port);
         sock_close(ls); return false;
     }
     g_listen = ls;
@@ -429,7 +430,7 @@ bool connect_and_hello(const char* host_port, std::string& err) {
     apply_options(line.c_str() + consumed);
     v2_nopl_force_frame_ticks();
     g_players = players; g_local = index; g_delay = delay; g_host = false; g_host_name = host + ":" + port;
-    fprintf(stderr, "V2-NET: joined %s as player %d of %d (input delay %d reads), waiting for the start...\n",
+    v2_log(Log::Net, "V2-NET: joined %s as player %d of %d (input delay %d reads), waiting for the start...\n",
             g_host_name.c_str(), index + 1, players, delay);
     for (;;) {
         if (!recv_line(s, acc, line)) { err = "the host went away before the start"; sock_close(s); return false; }
@@ -458,7 +459,7 @@ bool connect_and_hello(const char* host_port, std::string& err) {
     }
     start_rx(p);
     g_last_wait_log = std::chrono::steady_clock::now();
-    fprintf(stderr, "V2-NET: started\n");
+    v2_log(Log::Net, "V2-NET: started\n");
     return true;
 }
 
@@ -470,7 +471,7 @@ bool v2_net_host(int port, int players, int delay, int lobby_wait) {
     if (lobby_wait < 0 || lobby_wait > players - 1) lobby_wait = players - 1;
     g_lobby_open = true;
     if (!start_listening(port, players, delay)) return false;
-    fprintf(stderr, "V2-NET: hosting %d players on port %d (input delay %d reads), waiting for %d client(s) in the lobby...\n",
+    v2_log(Log::Net, "V2-NET: hosting %d players on port %d (input delay %d reads), waiting for %d client(s) in the lobby...\n",
             players, port, delay, lobby_wait);
     while (g_connected.load() < lobby_wait && !need_quit) { if (v2_net_idle_hook) v2_net_idle_hook(); else SDL_Delay(20); }
     // the lobby is complete: everybody in it takes part from read 1; START (with the whole list) to each.
@@ -488,22 +489,22 @@ bool v2_net_host(int port, int players, int delay, int lobby_wait) {
     }
     for (Peer* p : lobby) if (p->alive) send_all(p, sl);
     g_active = true;
-    fprintf(stderr, "V2-NET: %s — starting\n", lobby_wait == players - 1 ? "all players in" : "the lobby is in; the others may join the running game");
+    v2_log(Log::Net, "V2-NET: %s — starting\n", lobby_wait == players - 1 ? "all players in" : "the lobby is in; the others may join the running game");
     return true;
 }
 
 bool v2_net_listen(int port, int players, int delay) {
-    if (g_active) { fprintf(stderr, "V2-NET: already in a network game\n"); return false; }
+    if (g_active) { v2_log(Log::Net, "V2-NET: already in a network game\n"); return false; }
     g_lobby_open = false;
     if (!start_listening(port, players, delay)) return false;
     g_active = true;
-    fprintf(stderr, "V2-NET: hosting %d players on port %d (input delay %d reads) — players join the running game\n", players, port, delay);
+    v2_log(Log::Net, "V2-NET: hosting %d players on port %d (input delay %d reads) — players join the running game\n", players, port, delay);
     return true;
 }
 
 bool v2_net_join(const char* host_port) {
     std::string err;
-    if (!connect_and_hello(host_port, err)) { fprintf(stderr, "V2-NET: %s\n", err.c_str()); return false; }
+    if (!connect_and_hello(host_port, err)) { v2_log(Log::Net, "V2-NET: %s\n", err.c_str()); return false; }
     v2_coop_set_players(g_players);
     g_v2_local_player = g_local;
     g_active = true;
@@ -513,18 +514,18 @@ bool v2_net_join(const char* host_port) {
 bool v2_net_joined_late() { return g_late; }
 
 bool v2_net_join_async(const char* host_port) {
-    if (g_active) { fprintf(stderr, "V2-NET: already in a network game\n"); return false; }
+    if (g_active) { v2_log(Log::Net, "V2-NET: already in a network game\n"); return false; }
     std::string addr = host_port ? host_port : "";
     std::thread([addr]() {
         std::string err;
         if (!connect_and_hello(addr.c_str(), err)) {
-            fprintf(stderr, "V2-NET: %s\n", err.c_str());
+            v2_log(Log::Net, "V2-NET: %s\n", err.c_str());
             v2_ui_toast("JOIN FAILED");
             return;
         }
         if (!g_late) {
             // a lobby host starts everybody at read 1 — this game is already running; only a running game can be joined from the menu
-            fprintf(stderr, "V2-NET: the host is still in its lobby — join it with --join at start\n");
+            v2_log(Log::Net, "V2-NET: the host is still in its lobby — join it with --join at start\n");
             v2_ui_toast("HOST IN LOBBY: USE --JOIN");
             for (Peer* p : peers_snapshot()) { p->alive = false; sock_shutdown(p->s); }
             return;
@@ -544,7 +545,7 @@ void v2_net_solo(int delay) {
     g_local = 0; g_delay = delay; g_host = false; g_active = true;
     g_part[0] = true;       // this instance captures every player's events itself: its own batches are the only ones
     g_last_wait_log = std::chrono::steady_clock::now();
-    fprintf(stderr, "V2-NET: solo lockstep, input delay %d reads\n", delay);
+    v2_log(Log::Net, "V2-NET: solo lockstep, input delay %d reads\n", delay);
 }
 
 bool v2_net_active() { return g_active.load(); }
@@ -605,7 +606,7 @@ bool v2_net_wait_batch(long read_n, std::vector<V2NetEvent>& out) {
                 std::string who;
                 for (int k = 0; k < g_players; k++)
                     if (awaited(k) && g_inbox[k].find(read_n) == g_inbox[k].end()) who += " P" + std::to_string(k + 1);
-                fprintf(stderr, "V2-NET: read %ld waits for%s\n", read_n, who.c_str());
+                v2_log(Log::Net, "V2-NET: read %ld waits for%s\n", read_n, who.c_str());
             }
         }
     }
@@ -643,7 +644,7 @@ void v2_net_send_image(long read_n, const std::vector<uint8_t>& img, bool everyo
         for (Peer* p : peers) if (p->alive && p->started) { send_all(p, head); send_all(p, (const char*)img.data(), img.size()); }
         std::lock_guard<std::mutex> lk(g_mx);
         g_pending_image = img; g_pending_image_read = read_n; g_has_image = true;
-        fprintf(stderr, "V2-NET: state image for read %ld sent to %d peer(s)\n", read_n, (int)peers.size());
+        v2_log(Log::Net, "V2-NET: state image for read %ld sent to %d peer(s)\n", read_n, (int)peers.size());
         return;
     }
     // the joiners: the image, then every batch already held for reads >= read_n, then everybody learns from which read they take part
@@ -666,7 +667,7 @@ void v2_net_send_image(long read_n, const std::vector<uint8_t>& img, bool everyo
         }
         const std::string j = "J " + std::to_string(p->player) + " " + std::to_string(from) + "\n";
         for (Peer* q : peers) if (q->alive && q->started) send_all(q, j);
-        fprintf(stderr, "V2-NET: player %d joined at read %ld (%lu-byte image, %d pending batches); takes part from read %ld\n",
+        v2_log(Log::Net, "V2-NET: player %d joined at read %ld (%lu-byte image, %d pending batches); takes part from read %ld\n",
                 p->player + 1, read_n, (unsigned long)img.size(), (int)future.size(), from);
     }
     g_cv.notify_all();
@@ -721,6 +722,6 @@ void v2_net_shutdown() {
         }
         if (p->rx.joinable()) p->rx.join();
     }
-    fprintf(stderr, "V2-NET: closed — %ld batches sent, %ld received, %ld peer hashes checked, %d desync frame(s)\n",
+    v2_log(Log::Net, "V2-NET: closed — %ld batches sent, %ld received, %ld peer hashes checked, %d desync frame(s)\n",
             g_batches_sent, g_batches_recv, g_hash_checked, g_desync);
 }

@@ -5,6 +5,7 @@
 #include <atomic>
 #include <vector>
 #include "net/coop_engine.h"
+#include "app/log.h"
 #include "debug/vars.h"
 #include "engine/camera.h"
 #include "engine/level.h"
@@ -108,7 +109,7 @@ uint16_t v2_coop_view(uint16_t off, uint16_t real, const uint8_t* s) {
         int kk = (k < 0) ? V2_COOP_MAX : k;
         if (seen[kk][w] < 3 || (w == 0 && seen[kk][w] < 6)) {
             seen[kk][w]++;
-            fprintf(stderr, "V2-COOP-VIEW[f%d] %s%d obj=%04X off=%04X real=%04X -> %04X\n",
+            v2_log(Log::Coop, "V2-COOP-VIEW[f%d] %s%d obj=%04X off=%04X real=%04X -> %04X\n",
                     v2_dbg_pre_vm_iter, k < 0 ? "owner-less obj, players>=" : "P", k < 0 ? 2 : k + 1, obj, off, real, v);
         }
     }
@@ -322,15 +323,15 @@ void v2_coop_read_inputs(uint8_t* s) {
         }
         if (changed && lines < 2000) {
             lines++;
-            fprintf(stderr, "V2-COOP[f%d] lv=%04X play=%d 3C2=%04X", v2_dbg_pre_vm_iter, v2gs(s).level(), play ? 1 : 0, a1);
+            v2_log(Log::Coop, "V2-COOP[f%d] lv=%04X play=%d 3C2=%04X", v2_dbg_pre_vm_iter, v2gs(s).level(), play ? 1 : 0, a1);
             for (int k = 0; k < g_v2_coop_players; k++) {
                 const V2CoopPlayer& p = g_coop.p[k];
                 uint16_t keys = (k == 0) ? coop_ds_u16(s, DS_INPUT_KEYS) : p.keys, edges = (k == 0) ? coop_ds_u16(s, DS_INPUT_EDGES) : p.edges;
-                fprintf(stderr, " | P%d act=%04X keys=%04X edges=%04X x=%04X", k + 1, p.active, keys, edges,
+                v2_log(Log::Coop, " | P%d act=%04X keys=%04X edges=%04X x=%04X", k + 1, p.active, keys, edges,
                         p.active < 6 ? *(const uint16_t*)(s + p.active + OBJ_WORLD_X) : 0xFFFF);
                 last[k] = p; last[k].keys = keys; last[k].edges = edges;
             }
-            fputc('\n', stderr);
+            v2_log(Log::Coop, "\n");
             last_a1 = a1;
         }
     }

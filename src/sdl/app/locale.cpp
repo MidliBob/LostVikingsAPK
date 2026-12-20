@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cstdio>
 #include "app/locale.h"
+#include "app/log.h"
 #include "app/parallax.h"
 #include "engine/text.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
@@ -70,9 +71,9 @@ void v2_locale_scan() {
         v2_locales[v2_locale_n].cid = cid;
         v2_locale_n++;
     }
-    fprintf(stderr, "V2-LOCALE: %d language bank(s):", v2_locale_n - 1);
-    for (int i = 1; i < v2_locale_n; i++) fprintf(stderr, " %s(%04X)", v2_locales[i].code, v2_locales[i].cid);
-    fprintf(stderr, "\n");
+    v2_log(Log::Content, "V2-LOCALE: %d language bank(s):", v2_locale_n - 1);
+    for (int i = 1; i < v2_locale_n; i++) v2_log(Log::Content, " %s(%04X)", v2_locales[i].code, v2_locales[i].cid);
+    v2_log(Log::Content, "\n");
 }
 int v2_locale_count() { return v2_locale_n; }
 const char* v2_locale_code_at(int i) { return (i >= 0 && i < v2_locale_n) ? v2_locales[i].code : "en"; }
@@ -85,7 +86,7 @@ bool v2_locale_activate(int idx) {
     if (idx <= 0 || idx >= v2_locale_n) return true;
     uint32_t len = 0;
     if (!v2_parallax_read_private(v2_locales[idx].cid, v2_lang_bank, sizeof v2_lang_bank, &len) || len < 0x14) {
-        fprintf(stderr, "V2-LOCALE: bank %04X (%s) failed to load\n", v2_locales[idx].cid, v2_locales[idx].code);
+        v2_log(Log::Content, "V2-LOCALE: bank %04X (%s) failed to load\n", v2_locales[idx].cid, v2_locales[idx].code);
         return false;
     }
     v2_lang_nstr = (uint16_t)(v2_lang_bank[0x0C] | (v2_lang_bank[0x0D] << 8));
@@ -110,7 +111,7 @@ bool v2_locale_activate(int idx) {
     }
     v2_text_items_clear();
     v2_lang_on = true; v2_lang_current = idx;
-    fprintf(stderr, "V2-LOCALE: %s active (%u strings, %u glyphs, %u wide, %u B)\n", v2_locales[idx].code, v2_lang_nstr, v2_lang_nglyph, v2_lang_wide_n, len);
+    v2_log(Log::Content, "V2-LOCALE: %s active (%u strings, %u glyphs, %u wide, %u B)\n", v2_locales[idx].code, v2_lang_nstr, v2_lang_nglyph, v2_lang_wide_n, len);
     return true;
 }
 // text index -> record pointer (sub_12515): the bank's record when it has one

@@ -30,6 +30,7 @@
 #include "render.h"
 #include "v2_assets.h"
 #include "app/cli.h"
+#include "app/log.h"
 #include "app/lvx.h"
 #include "app/state_image.h"
 #include "engine/loop.h"
@@ -102,7 +103,7 @@ void v2_find_content() {
     }
     if (g_content_dir.empty()) return;
     v2_assets_set_dir((g_content_dir + "/.compiled").c_str());
-    printf("console content pack %s (V2_CONTENT=0 plays the archive as is)\n",
+    v2_log_out(Log::Main, "console content pack %s (V2_CONTENT=0 plays the archive as is)\n",
            g_content_dir.c_str());
 }
 
@@ -131,7 +132,7 @@ void v2_load_static_data() {
     fclose(f);
     if (tn) v2_lvx_load(lvx_tail, (uint32_t)tn);
     else    v2_lvx_load(v2_m2c_buf, (uint32_t)n);
-    printf("V2_ONLY: loaded %zu bytes from %s (seg001 sample @0x9480: "
+    v2_log_out(Log::Main, "V2_ONLY: loaded %zu bytes from %s (seg001 sample @0x9480: "
            "%02X %02X %02X %02X)\n",
            n, path.c_str(), v2_m2c_buf[0x9480], v2_m2c_buf[0x9481], v2_m2c_buf[0x9482], v2_m2c_buf[0x9483]);
 }
@@ -152,7 +153,7 @@ int g_v2only_max_frames = 0;   // read by the frame-boundary stop (engine/loop.c
 // and v2_blocking_loop_tick — the same points as the headless builds' headless_check_exit,
 // so a replay's tail is the same every run) and from the v2_nopl_pump choke on need_quit.
 void v2_only_clean_exit(const char* why) {
-    fprintf(stderr, "V2_ONLY: %s reached in the game thread (frame %d), exiting cleanly\n", why, v2_dbg_pre_vm_iter);
+    v2_log(Log::Main, "V2_ONLY: %s reached in the game thread (frame %d), exiting cleanly\n", why, v2_dbg_pre_vm_iter);
     headless_golden_dump();
     v2_midi_shutdown();   // UX stage 11: V2_MIDI_DUMP (_exit skips atexit)
     fflush(stdout); fflush(stderr);
@@ -181,6 +182,7 @@ int main(int argc, char* argv[]) {
 #endif
     // --debug-vars: the environment variables this build reads (debug/vars.cpp) — and nothing else is done
     if (dbg::list_if_asked(argc, argv)) return 0;
+    if (v2_log_list_if_asked(argc, argv)) return 0;   // --log-channels: the log's channels (app/log.cpp)
     // The command line (app/cli.h): the keys this build takes, read before anything starts; an argument outside
     // the table ends the run with the usage.
     const char* record_input = nullptr;
@@ -201,7 +203,7 @@ int main(int argc, char* argv[]) {
             // UX stage 8: 2 or 3 players in one game (v2_coop.h); 1 = the original
             cli_call("--coop", "<players>", [](const char* v) {
                 v2_coop_set_players(atoi(v));
-                fprintf(stderr, "[v2_main] --coop: %d players\n", atoi(v));
+                v2_log(Log::Main, "[v2_main] --coop: %d players\n", atoi(v));
             }, "2 or 3 players in one game"),
             cli_number("--host", "<port>", &net_host_port, "host a network game on that port (with --coop)"),
             cli_text("--join", "<host>[:<port>]", &net_join, "join a network game"),
@@ -212,7 +214,7 @@ int main(int argc, char* argv[]) {
             cli_call("--player", "<n>", [](const char* v) {
                 int pl = atoi(v);
                 g_v2_local_player = (pl < 1) ? 0 : (pl > V2_COOP_MAX) ? V2_COOP_MAX - 1 : pl - 1;
-                fprintf(stderr, "[v2_main] --player: this client is player %d\n", g_v2_local_player + 1);
+                v2_log(Log::Main, "[v2_main] --player: this client is player %d\n", g_v2_local_player + 1);
             }, "the player this client presents, 1..3"),
             // №59: parsed in ALL V2_ONLY builds (used to be HEADLESS-only —
             // a plain V2_ONLY replay silently ignored the limit and ran on).
@@ -226,18 +228,19 @@ int main(int argc, char* argv[]) {
             cli_text("--dump-dir", "<dir>", &g_headless_dump_dir, "where a headless run's dumps go"),
 #endif
             cli_seen("--debug-vars", "print the environment variables this build reads, and exit"),
+            cli_seen("--log-channels", "print the channels of the log (V2_LOG), and exit"),
         };
         const CliResult parsed = cli_parse(argc, argv, keys, (int)(sizeof keys / sizeof keys[0]));
         if (parsed != CLI_OK) return parsed == CLI_HELP ? 0 : 2;
     }
-    if (g_debug_mode) fprintf(stderr, "[v2_main] --debug enabled: F4/F5/F6 cheats active\n");
+    if (g_debug_mode) v2_log(Log::Main, "[v2_main] --debug enabled: F4/F5/F6 cheats active\n");
     // stdout line-buffered in every build: a run log that captures stdout and stderr
     // together otherwise gets a stdout buffer chunk written in the middle of a line
     // ("sub_171dc: si=... dx=d4" + a stderr line + the rest), and a debug line falls
     // out of every grep; a line is now written whole at its newline.
     setvbuf(stdout, nullptr, _IOLBF, 1 << 16);
     v2_main_thread_id = SDL_ThreadID();
-    printf("V2_ONLY: starting standalone v2 build (no m2c)\n");
+    v2_log_out(Log::Main, "V2_ONLY: starting standalone v2 build (no m2c)\n");
     v2_find_content();   // before any chunk read: the store is settled at its first use
 
     SDL_SetMainReady();   // pairs with SDL_MAIN_HANDLED above
@@ -324,7 +327,7 @@ int main(int argc, char* argv[]) {
     v2_presenter_loop();
     v2_fatal_box_at_exit();     // a fatal exit raised by the game thread: the box, then the process leaves (never returns then)
 
-    printf("V2_ONLY: quitting\n");
+    v2_log_out(Log::Main, "V2_ONLY: quitting\n");
     v2_game_thread_stop();
     v2_net_shutdown();          // UX stage 8 step 3: tell the peers, close the sockets
     v2_midi_shutdown();   // UX stage 11: V2_MIDI_DUMP

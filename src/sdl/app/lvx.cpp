@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
+#include "app/log.h"
 #include "app/lvx.h"
 #include "debug/vars.h"
 #include "engine/camera.h"
@@ -50,7 +51,7 @@ void v2_lvx_pin_camera(uint8_t* s) {
     v2gs(s).scroll_lock_x(1);          // word_28874
     v2gs(s).scroll_lock_y(1);          // word_28876
     if (dbg::is_set("V2_LVX_TRACE"))
-        fprintf(stderr, "LVX-TRACE pin_camera: level=%u flags=%04X -> viewport (%u,%u), scroll locked\n",
+        v2_log(Log::Content, "LVX-TRACE pin_camera: level=%u flags=%04X -> viewport (%u,%u), scroll locked\n",
                 v2gs(s).level(), fl, px, py);
 }
 namespace {
@@ -72,7 +73,7 @@ void v2_gen_tmpl_check(uint16_t chunk, const uint8_t* p, uint32_t n) {
         uint32_t h = v2_tmpl_fnv1a(p, n);
         v2_gen_tmpl_dirty = (CANON[i].len != n) || (CANON[i].fnv != h);
         if (v2_gen_tmpl_dirty)
-            fprintf(stderr, "V2-GEN: template 0x%X differs from canon "
+            v2_log(Log::Content, "V2-GEN: template 0x%X differs from canon "
                     "(len=%u fnv=%08X) — interpreter takes this world\n",
                     chunk, n, h);
         return;
@@ -87,7 +88,7 @@ void v2_gen_tmpl_check(uint16_t chunk, const uint8_t* p, uint32_t n) {
     // "dirty template" case, so the loop gate opens for it.
     v2_gen_tmpl_dirty = true;
     if (!v2_fntest_loop_allowed)
-        fprintf(stderr, "V2-GEN: template 0x%X is not a canon world template "
+        v2_log(Log::Content, "V2-GEN: template 0x%X is not a canon world template "
                 "(len=%u) — interpreter takes this world\n", chunk, n);
 }
 
@@ -220,11 +221,11 @@ void v2_lvx_load(const uint8_t* img, uint32_t size) {
         }
     }
     v2_lvx_count = n;
-    fprintf(stderr, "V2-LVX: %d extra level slots (rec %d):", n, rec);
+    v2_log(Log::Content, "V2-LVX: %d extra level slots (rec %d):", n, rec);
     for (int i = 0; i < n; i++)
-        fprintf(stderr, " %d='%c%c%c%c'(hdr %04X fl %02X pin %u,%u)", v2_lvx[i].level,
+        v2_log(Log::Content, " %d='%c%c%c%c'(hdr %04X fl %02X pin %u,%u)", v2_lvx[i].level,
                 v2_lvx[i].pw[0], v2_lvx[i].pw[1], v2_lvx[i].pw[2],
                 v2_lvx[i].pw[3], v2_lvx[i].hdr_cid, v2_lvx[i].flags,
                 v2_lvx[i].pin_x, v2_lvx[i].pin_y);
-    fprintf(stderr, "\n");
+    v2_log(Log::Content, "\n");
 }

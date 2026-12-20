@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include "app/log.h"
 #include "app/parallax.h"
 #include "debug/vars.h"
 #include "engine/resources.h"
@@ -47,14 +48,14 @@ void v2_parallax_load(uint8_t* s) {
     uint32_t ml = 0, tl = 0;
     if (!v2_parallax_read_private(mc, v2_parallax_mapbuf, sizeof(v2_parallax_mapbuf), &ml) ||
         !v2_parallax_read_private(tc, v2_parallax_tilebuf, sizeof(v2_parallax_tilebuf), &tl)) {
-        fprintf(stderr, "V2-PARALLAX: level %d: chunks %04X/%04X unreadable\n", v2gs(s).level(), mc, tc);
+        v2_log(Log::Content, "V2-PARALLAX: level %d: chunks %04X/%04X unreadable\n", v2gs(s).level(), mc, tc);
         return;
     }
     uint16_t w = v2_parallax_mapbuf[0] | (v2_parallax_mapbuf[1] << 8);
     uint16_t h = v2_parallax_mapbuf[2] | (v2_parallax_mapbuf[3] << 8);
     uint32_t n = v2_parallax_tilebuf[0] | (v2_parallax_tilebuf[1] << 8);
     if (!w || !h || 4u + (uint32_t)w * h * 2u > ml || 2u + n * 64u > tl) {
-        fprintf(stderr, "V2-PARALLAX: level %d: bad chunk geometry w=%u h=%u n=%u (%u/%u B)\n",
+        v2_log(Log::Content, "V2-PARALLAX: level %d: bad chunk geometry w=%u h=%u n=%u (%u/%u B)\n",
                 v2gs(s).level(), w, h, n, ml, tl);
         return;
     }
@@ -76,7 +77,7 @@ void v2_parallax_load(uint8_t* s) {
     v2_parallax.tiles = v2_parallax_tilebuf + 2;
     v2_parallax.map = (const uint16_t*)(v2_parallax_mapbuf + 4);
     v2_parallax.on = true;
-    fprintf(stderr, "V2-PARALLAX: level %d: map %04X %ux%u tiles, tileset %04X %u tiles, fx=%04X fy=%04X off=(%u,%u)\n",
+    v2_log(Log::Content, "V2-PARALLAX: level %d: map %04X %ux%u tiles, tileset %04X %u tiles, fx=%04X fy=%04X off=(%u,%u)\n",
             v2gs(s).level(), mc, w, h, tc, n, v2_parallax.fx, v2_parallax.fy,
             v2_parallax.off_x, v2_parallax.off_y);
 }

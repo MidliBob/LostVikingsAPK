@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "v2_assets.h"
+#include "app/log.h"
 #include "debug/vars.h"
 
 namespace {
@@ -55,7 +56,7 @@ uint32_t v2_assets_read(uint16_t chunk_id, uint8_t* hdr8,
     snprintf(path, sizeof(path), "%s/%04d.bin", dir, chunk_id);
     FILE* f = fopen(path, "rb");
     if (!f) {
-        fprintf(stderr, "V2-ASSETS: missing %s\n", path);
+        v2_log(Log::Content, "V2-ASSETS: missing %s\n", path);
         return 0;
     }
     uint8_t head[10];
