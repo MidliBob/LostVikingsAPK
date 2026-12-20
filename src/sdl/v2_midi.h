@@ -1,5 +1,5 @@
 // v2_midi.h — the MIDI lane: every channel message the AIL driver dispatches
-// (v2_ailnat_midi_2629 — note on/off incl. the deferred XMIDI note-offs,
+// (v2_ailnat_send_midi_message_2629 — note on/off incl. the deferred XMIDI note-offs,
 // controllers after the driver's own volume scaling, program changes, pitch
 // wheel; the AIL-only controllers 0x70..0x72 are not MIDI and stay behind)
 // mirrored to the SC-55 option (v2_sc55.h) and, with V2_MIDI_DUMP=<file.mid>,

@@ -1,6 +1,7 @@
 // v2_ail_native.h — what v2_ail_native.cpp gives the other modules: the NATIVE sequencer, a line-by-line port of
-// SBPFM.ADV. Every function carries its blob address (the last hex number of its name) and, where it serves an AIL
-// function code, the code (fnXX); the state lives in this instance's own copy of the blob image.
+// SBPFM.ADV. Every function carries the name of the procedure it replicates, as the driver's source has it
+// (v2_ail_driver.h), its blob address (the last hex number of its name) and, where it serves an AIL function code,
+// the code (fnXX); the state lives in this instance's own copy of the blob image.
 #pragma once
 #include <cstdint>
 
@@ -20,45 +21,45 @@ uint8_t* v2_ailnat_data();                   // the driver's resident memory (co
 // ---------------------------------------------------------------------------------------------------------------------
 // The AIL functions, by code
 // ---------------------------------------------------------------------------------------------------------------------
-uint16_t v2_ailnat_fn64_desc_27c8(void);
-uint16_t v2_ailnat_fn65_probe_140e(uint16_t io);
-void v2_ailnat_fn66_install_35d8(uint16_t io);
-void v2_ailnat_timer_tick_331e(void);                      // fn67: the timer tick
-void v2_ailnat_fn68_uninstall_3709(uint16_t x, uint16_t y);
-uint16_t v2_ailnat_fn96_state_size_3797(void);
-uint16_t v2_ailnat_fn97_register_37f6(uint16_t seq_off, uint16_t seq_seg, uint16_t index, uint16_t st_off, uint16_t st_seg, uint16_t tbl_off, uint16_t tbl_seg);
-void v2_ailnat_release_handle_393c(uint16_t handle_off);   // fn98
-uint16_t v2_ailnat_fn99_cache_size_16d9(void);
-void v2_ailnat_fn9A_set_cache_16f0(uint16_t off, uint16_t seg, uint16_t size);
-uint16_t v2_ailnat_fn9B_timbre_request_1736(uint16_t handle);
-void v2_ailnat_fn9C_load_timbre_18db(uint16_t bank, uint16_t patch, uint16_t off, uint16_t seg);
-void v2_ailnat_fn9D_lock_161c(uint16_t bank, uint16_t patch);
-void v2_ailnat_fn9E_unlock_1662(uint16_t bank, uint16_t patch);
-uint16_t v2_ailnat_fn9F_cache_off_16a8(uint16_t bank, uint16_t patch);
-void v2_ailnat_fnAA_start_3980(uint16_t handle);
-void v2_ailnat_fnAB_stop_3a15(uint16_t handle);
-void v2_ailnat_fnAD_resume_3a5b(uint16_t handle);
-uint16_t v2_ailnat_fnAE_status_3a9e(uint16_t handle);
-uint16_t v2_ailnat_fnAF_get_volume_3c57(uint16_t handle);
-uint16_t v2_ailnat_fnB0_get_tempo_3c31(uint16_t handle);
-void v2_ailnat_fnB1_set_volume_3cf1(uint16_t handle, uint16_t target, uint16_t ms);
-void v2_ailnat_fnB2_set_tempo_3c7d(uint16_t handle, uint16_t target, uint16_t ms);
-uint16_t v2_ailnat_fnB3_get_beat_3ac4(uint16_t handle);
-uint16_t v2_ailnat_fnB4_get_measure_3aea(uint16_t handle);
-void v2_ailnat_fnB5_branch_3b69(uint16_t handle, uint16_t id);
-uint16_t v2_ailnat_fnB6_get_ctl_3d6e(uint16_t handle, uint16_t ch, uint16_t ctl);
-void v2_ailnat_fnB7_set_ctl_3db1(uint16_t handle, uint16_t ch, uint16_t ctl, uint16_t val);
-uint16_t v2_ailnat_fnB9_note_count_3de6(uint16_t handle, uint16_t ch);
+uint16_t v2_ailnat_fn64_describe_driver_27c8(void);
+uint16_t v2_ailnat_fn65_detect_device_140e(uint16_t io);
+void v2_ailnat_fn66_init_driver_35d8(uint16_t io);
+void v2_ailnat_fn67_serve_driver_331e(void);                      // the timer tick
+void v2_ailnat_fn68_shutdown_driver_3709(uint16_t x, uint16_t y);
+uint16_t v2_ailnat_fn96_get_state_size_3797(void);
+uint16_t v2_ailnat_fn97_register_seq_37f6(uint16_t seq_off, uint16_t seq_seg, uint16_t index, uint16_t st_off, uint16_t st_seg, uint16_t tbl_off, uint16_t tbl_seg);
+void v2_ailnat_fn98_release_seq_393c(uint16_t handle_off);
+uint16_t v2_ailnat_fn99_get_cache_size_16d9(void);
+void v2_ailnat_fn9A_define_cache_16f0(uint16_t off, uint16_t seg, uint16_t size);
+uint16_t v2_ailnat_fn9B_get_request_1736(uint16_t handle);
+void v2_ailnat_fn9C_install_timbre_18db(uint16_t bank, uint16_t patch, uint16_t off, uint16_t seg);
+void v2_ailnat_fn9D_protect_timbre_161c(uint16_t bank, uint16_t patch);
+void v2_ailnat_fn9E_unprotect_timbre_1662(uint16_t bank, uint16_t patch);
+uint16_t v2_ailnat_fn9F_timbre_status_16a8(uint16_t bank, uint16_t patch);
+void v2_ailnat_fnAA_start_seq_3980(uint16_t handle);
+void v2_ailnat_fnAB_stop_seq_3a15(uint16_t handle);
+void v2_ailnat_fnAD_resume_seq_3a5b(uint16_t handle);
+uint16_t v2_ailnat_fnAE_get_seq_status_3a9e(uint16_t handle);
+uint16_t v2_ailnat_fnAF_get_rel_volume_3c57(uint16_t handle);
+uint16_t v2_ailnat_fnB0_get_rel_tempo_3c31(uint16_t handle);
+void v2_ailnat_fnB1_set_rel_volume_3cf1(uint16_t handle, uint16_t target, uint16_t ms);
+void v2_ailnat_fnB2_set_rel_tempo_3c7d(uint16_t handle, uint16_t target, uint16_t ms);
+uint16_t v2_ailnat_fnB3_get_beat_count_3ac4(uint16_t handle);
+uint16_t v2_ailnat_fnB4_get_bar_count_3aea(uint16_t handle);
+void v2_ailnat_fnB5_branch_index_3b69(uint16_t handle, uint16_t id);
+uint16_t v2_ailnat_fnB6_get_control_val_3d6e(uint16_t handle, uint16_t ch, uint16_t ctl);
+void v2_ailnat_fnB7_set_control_val_3db1(uint16_t handle, uint16_t ch, uint16_t ctl, uint16_t val);
+uint16_t v2_ailnat_fnB9_get_chan_notes_3de6(uint16_t handle, uint16_t ch);
 void v2_ailnat_fnBA_send_cv_msg_27e6(uint16_t stat, uint16_t d1, uint16_t d2);
-void v2_ailnat_midi_2629(uint16_t status, uint16_t d1, uint16_t d2);   // the MIDI dispatcher fnBA calls
-void v2_ailnat_fnBB_stub_280a(void);
-void v2_ailnat_fnBC_stub_280f(void);
-void v2_ailnat_fnBD_set_cb_37ae(uint16_t cb_off, uint16_t cb_seg, uint16_t caller_ds);
-void v2_ailnat_clear_cb_37d4(void);                        // fnBE
-uint16_t v2_ailnat_lock_channel_3e20(void);                // fnBF
-void v2_ailnat_fnC0_set_map_3b10(uint16_t handle, uint16_t ch, uint16_t newch);
-void v2_ailnat_release_channel_3ea3(uint16_t ch_plus_1);   // fnC1
-uint16_t v2_ailnat_fnC2_get_map_3b3c(uint16_t handle, uint16_t ch);
+void v2_ailnat_send_midi_message_2629(uint16_t status, uint16_t d1, uint16_t d2);   // no AIL function: the MIDI dispatcher fnBA hands its message to
+void v2_ailnat_fnBB_send_sysex_msg_280a(void);
+void v2_ailnat_fnBC_write_display_280f(void);
+void v2_ailnat_fnBD_install_callback_37ae(uint16_t cb_off, uint16_t cb_seg, uint16_t caller_ds);
+void v2_ailnat_fnBE_cancel_callback_37d4(void);
+uint16_t v2_ailnat_fnBF_lock_channel_3e20(void);
+void v2_ailnat_fnC0_map_seq_channel_3b10(uint16_t handle, uint16_t ch, uint16_t newch);
+void v2_ailnat_fnC1_release_channel_3ea3(uint16_t ch_plus_1);
+uint16_t v2_ailnat_fnC2_true_seq_channel_3b3c(uint16_t handle, uint16_t ch);
 
 // V2_AILNAT_SELFTEST=1 (after the AIL boot): randomized unit sweeps of each ported function against the interpreter
 // on an identical data image; any mismatch is fatal-loud. The test build's alone (v2_ail_native_selftest.inc).
