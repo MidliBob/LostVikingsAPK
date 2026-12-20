@@ -2279,6 +2279,15 @@ static void v2_game_thread_func() {
 }
 #endif
 
+// The detector's look at the game thread's words. It reads them as they stand, from its own thread and with no
+// lock: it speaks when that thread has not answered for seconds, and there is nothing it could wait for. The words
+// are the image's bytes (the carrier writes through to them), read here past the thread sanitizer.
+#if defined(__clang__) || defined(__GNUC__)
+__attribute__((no_sanitize("thread")))
+#endif
+static uint16_t v2_hang_peek16(const uint8_t* img, uint16_t off) {
+    return (uint16_t)(img[off] | (img[(uint16_t)(off + 1)] << 8));
+}
 // Hang detector — runs on separate thread, checks every 500ms.
 // If v2 thread hasn't progressed for >2 sec while in a phase OR 5 sec while
 // idle (orig hung), prints diagnostic info.
@@ -2309,12 +2318,12 @@ static void v2_hang_detector_func() {
         if (elapsed > threshold && (now - last_warn_ms) > 5000) {
             last_warn_ms = now;
             const char* phase_name = (phase >= 0 && phase <= 10) ? phase_names[phase] : "IDLE";
-            uint16_t shadow_25AD = v2gs(v2_vm_shadow_ds).level();
-            uint16_t shadow_25BA = v2gs(v2_vm_shadow_ds).active_vk_sel_b();
-            uint16_t shadow_A39C = v2gs(v2_vm_shadow_ds).vsync_count();
-            uint16_t shadow_218F = v2gs(v2_vm_shadow_ds).cmd_write();
-            uint16_t shadow_2B64 = v2gs(v2_vm_shadow_ds).cmd_read();
-            uint16_t shadow_445  = ld16u(v2_vm_shadow_ds + 0x445);
+            uint16_t shadow_25AD = v2_hang_peek16(v2_vm_shadow_ds, DS_LEVEL);
+            uint16_t shadow_25BA = v2_hang_peek16(v2_vm_shadow_ds, DS_ACTIVE_VK_SEL) & 0xFF;
+            uint16_t shadow_A39C = v2_hang_peek16(v2_vm_shadow_ds, DS_VSYNC_COUNT);
+            uint16_t shadow_218F = v2_hang_peek16(v2_vm_shadow_ds, DS_CMD_WRITE);
+            uint16_t shadow_2B64 = v2_hang_peek16(v2_vm_shadow_ds, DS_CMD_READ);
+            uint16_t shadow_445  = v2_hang_peek16(v2_vm_shadow_ds, DS_QUIT_BLINK);
             v2_log(Log::Loop,
                 "V2-HANG-DETECT[%lums elapsed]: phase=%s sig=%lld cmp=%lld sig_adv=%d cmp_adv=%d "
                 "shadow lvl=%04X mode=%02X DS_VSYNC_COUNT(vsync)=%04X DS_CMD_WRITE(cmd_buf_wr)=%04X "
