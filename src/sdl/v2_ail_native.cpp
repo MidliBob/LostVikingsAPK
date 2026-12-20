@@ -1396,8 +1396,8 @@ void v2_ailnat_midi_2629(uint16_t status, uint16_t d1, uint16_t d2) {
 // ---------------------------------------------------------------------------
 // fn surface — the driver entry points the game calls (plus their helpers).
 // ---------------------------------------------------------------------------
-// The blob records its own code segment (fn64 stores cs at cs:0xD1 and
-// returns the descriptor as cs:0xC7). The native port carries that identity
+// The blob records its own code segment (fn64 stores cs at device_name_s,
+// cs:0xD1, and returns the descriptor DDT as cs:0xC7). The native port carries that identity
 // as a configurable value so images stay byte-comparable with any executor.
 static uint16_t g_nat_self_seg = 0;
 static uint16_t g_nat_last_dx = 0;
@@ -1511,9 +1511,9 @@ void v2_ailnat_clear_cb_37d4(void) {
 
 // fn64 27C8: return the descriptor far pointer (cs:0xC7), recording cs.
 uint16_t v2_ailnat_fn64_desc_27c8(void) {
-    wr16n(0xD1, g_nat_self_seg);                  // 27D2
+    wr16n(ail::device_name_s, g_nat_self_seg);    // 27D2 mov device_name_s,dx (27D0 mov dx,cs)
     g_nat_last_dx = g_nat_self_seg;
-    return 0xC7;                                  // 27D7
+    return ail::DDT;                              // 27D7 lea ax,DDT
 }
 
 // fn66 35D8(drv, io, ...): install — clear sequencer state, build the

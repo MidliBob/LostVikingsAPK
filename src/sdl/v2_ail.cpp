@@ -54,6 +54,7 @@
 #include "v2_ui.h"          // 2026-09-11: SFX VOL (v2_options.sfx_volume) applied after every effect's start
 #include "v2_timing.h"      // the AIL tick: two per refresh (v2_ail_tick_hz)
 #include "v2_ail.h"
+#include "v2_ail_driver.h"   // the description table's fields (ail::DDT ...)
 #include "v2_ail_interp.h"
 #include "v2_ail_native.h"
 #include "v2_native_opl.h"
@@ -386,10 +387,10 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     {
         uint16_t doff = ld16u_wrap(s, DS_98E8_DESC);
         uint16_t a[5] = { drv,
-                          v2_ail_interp_peek((uint16_t)(doff + 0x0C)),
-                          v2_ail_interp_peek((uint16_t)(doff + 0x0E)),
-                          v2_ail_interp_peek((uint16_t)(doff + 0x10)),
-                          v2_ail_interp_peek((uint16_t)(doff + 0x12)) };
+                          v2_ail_interp_peek((uint16_t)(doff + (ail::default_IO - ail::DDT))),    // [desc+0Ch]
+                          v2_ail_interp_peek((uint16_t)(doff + (ail::default_IRQ - ail::DDT))),   // [desc+0Eh]
+                          v2_ail_interp_peek((uint16_t)(doff + (ail::default_DMA - ail::DDT))),   // [desc+10h]
+                          v2_ail_interp_peek((uint16_t)(doff + (ail::default_DRQ - ail::DDT))) }; // [desc+12h]
         sh_call(0x66, a, 5);
         // Tick rate. The fn66 stub reads [desc+0x14] and adds 5 (sub_1c61b eip
         // 0xB71-0xB7A) for the seg002 timer slot (SBPFM: 120+5, PIT count 9546),
@@ -399,7 +400,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         // count and runs the frame callback sub_1797b — the tick is two per
         // refresh (v2_timing.h V2_AIL_TICKS_PER_REFRESH; the DOS game under
         // DOSBox: 8.373 ms per XMIDI unit, a free 125 Hz would be 8.000).
-        uint16_t hz = v2_ail_interp_peek((uint16_t)(doff + 0x14));
+        uint16_t hz = v2_ail_interp_peek((uint16_t)(doff + (ail::service_rate - ail::DDT)));
         if (hz != 0xFFFF && hz) {
             g_tick_hz = v2_ail_tick_hz();
             if (hz != 120) v2_log(Log::Ail, "V2-AIL: descriptor rate %u (+5) — the tick stays two per refresh, %.1f Hz\n", hz, g_tick_hz);
@@ -706,7 +707,7 @@ static int v2_ail_orig_lazy_init() {
     if (g_tick_hz <= 0.0) {
         // two ticks per refresh (v2_timing.h), as the game build above; the
         // descriptor's own rate is [desc+0x14] (120) + the stub's 5.
-        uint16_t hz = v2_ail_interp_peek((uint16_t)(0xC7 + 0x14));
+        uint16_t hz = v2_ail_interp_peek(ail::service_rate);   // [desc+0x14] of the descriptor at DDT, cs:00C7
         if (hz && hz != 0xFFFF) { g_tick_hz = v2_ail_tick_hz(); v2_nopl_set_tick_hz(g_tick_hz); }
     }
     v2_log(Log::Ail, "V2-AIL-ORIG: bridge instance up (blob seg=%04X ds=%04X)\n",

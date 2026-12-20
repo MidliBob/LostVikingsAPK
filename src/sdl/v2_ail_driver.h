@@ -1,16 +1,22 @@
 // v2_ail_driver.h — the sound driver's data, by the names of its source.
 //
-// The driver the game ships, SBPFM.ADV, is version 2.14 of the Audio Interface Library: its XMIDI.ASM assembled
-// with YAMAHA.INC for the YMF262 of a Sound Blaster Pro 2 (the symbols YMF262 and SBPRO2). Its author released
-// the source to the public domain; the names and the remarks below are that source's. The port (v2_ail_native.cpp)
-// keeps every variable where the driver has it — in its own code segment, a sequence's state where the game
-// allocated it — and reads and writes them by these names.
+// The driver the game ships, SBPFM.ADV, is the Audio Interface Library's XMIDI.ASM assembled with YAMAHA.INC
+// for the YMF262 of a Sound Blaster Pro 2 (the symbols YMF262 and SBPRO2). The library's author released its
+// source to the public domain, as version 2.14; the names and the remarks below are that source's. The game's
+// driver is an earlier revision of the two files than the published one: its data is declared as the source
+// declares it — every address the port uses, the size of a sequence's state, the description table byte for
+// byte — and its code differs in places (its detect_device has no test at 2x8, the change YAMAHA.INC dates
+// 13-Nov-92; its get_beat_count and get_bar_count return the counts as they stand: there is no advance_count).
+// The port (v2_ail_native.cpp) replicates the blob's code, not the source's; it keeps every variable where the
+// driver has it — in its own code segment, a sequence's state where the game allocated it — and reads and
+// writes them by these names.
 //
 // The addresses are not copied from a listing: they follow from the source's declarations, one after another,
 // from two anchors — MIXADDR at 063Fh and sequence_state at 292Fh — and every address the port uses falls on a
-// label by that count (125 of them; 8 as the source writes them: array0_init - 1, array1_init - 101h,
+// label by that count (127 of them; 8 as the source writes them: array0_init - 1, array1_init - 101h,
 // V_channel + 3, prg_default - 1, the second words of cache_base, sequence_state and trigger_fn, a row of
-// global_controls).
+// global_controls). The description table, the first thing YAMAHA.INC declares, comes out at 00C7h by the same
+// count from MIXADDR: where describe_driver's lea ax,DDT has it.
 
 #ifndef V2_AIL_DRIVER_H
 #define V2_AIL_DRIVER_H
@@ -122,10 +128,24 @@ struct OPL3BNK { enum : uint16_t {
     SIZE             = 0x19,
 }; };
 
-// The driver's tables and variables at their addresses in the blob: the synthesizer's (YAMAHA.INC), then the
-// sequencer's (XMIDI.ASM). The remark is the declaration and what the source says of it.
+// The driver's tables and variables at their addresses in the blob: the synthesizer's (YAMAHA.INC: the driver
+// description table describe_driver returns, the constants, the variables), then the sequencer's (XMIDI.ASM).
+// The remark is the declaration and what the source says of it.
 enum : uint16_t {
     // YAMAHA.INC
+    DDT              = 0x00C7,   // LABEL WORD
+    min_API_version  = 0x00C7,   // dw 200  Minimum API version required = 2.00
+    drvr_type        = 0x00C9,   // dw 3  Type 3: XMIDI emulation
+    data_suffix      = 0x00CB,   // LABEL BYTE
+    device_name_o    = 0x00CF,   // dw OFFSET devnames  Pointer to list of supported devices
+    device_name_s    = 0x00D1,   // dw ?
+    default_IO       = 0x00D3,   // LABEL WORD  Factory default I/O parameters
+    default_IRQ      = 0x00D5,   // dw -1
+    default_DMA      = 0x00D7,   // dw -1
+    default_DRQ      = 0x00D9,   // dw -1
+    service_rate     = 0x00DB,   // dw QUANT_RATE  Request 120 calls/second
+    display_size     = 0x00DD,   // dw 0  No display
+    devnames         = 0x00DF,   // LABEL BYTE
     freq_table       = 0x010D,   // dw ...
     note_octave      = 0x028D,   // db ...
     note_halftone    = 0x02ED,   // db ...
