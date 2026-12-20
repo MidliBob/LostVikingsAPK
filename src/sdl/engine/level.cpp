@@ -393,17 +393,17 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
         // (which re-arms only if IT is another LVX demo slot). ds:25AD is
         // still the scene here (the reload updates it later); canonical
         // slots have no demo_cid and never take this line.
-        if (ac == 0x8000 && v2_lvx_demo_cid(v2gs(s).level())) {
+        if (ac == GAME_MODE_DEMO && v2_lvx_demo_cid(v2gs(s).level())) {
             v2gs(s).game_mode_ac(0);
             ac = 0;
         }
         if (ac == 1) {                                             // 3016-3017
             transition = true;
-        } else if (ac == 0x8002) {
+        } else if (ac == GAME_MODE_REPLAY) {
             // 3018-3019 → loc_11780: jmp sub_12CE4 (tail call).
             v2_viking_health_init_12ce4(s);
             return;
-        } else if (ac == 0x8001) {
+        } else if (ac == GAME_MODE_RECORD) {
             // loc_11720 (3027-3034): clear 0x800 words at ds:2191.
             for (uint16_t di = 0; di < 0x800; di += 2)
                 v2gs(s).obj_queue_head_at((uint16_t)(di), 0);
@@ -417,7 +417,7 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
             uint16_t dc = v2_lvx_demo_cid(level);
             if (dc) {
                 v2gs(s).coll_state_398(1);
-                v2gs(s).game_mode_ac(0x8000);
+                v2gs(s).game_mode_ac(GAME_MODE_DEMO);
                 v2gs(s).obj_queue_head(2);
                 { uint32_t _lsz = v2_read_chunk(dc, s + 0x2193, 0x10000 - 0x2193, s);
                   v2_gs_evac_mirror_span(s, 0x2193, _lsz); }
@@ -430,7 +430,7 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
     }
     // loc_11733 (3039-3075): transition state + text chunk load.
     v2gs(s).coll_state_398(1);                       // 3039 word_28878
-    v2gs(s).game_mode_ac(0x8000);                    // 3040
+    v2gs(s).game_mode_ac(GAME_MODE_DEMO);                    // 3040
     level = v2gs(s).level_load();                       // 3041 reload
     uint16_t chunk;
     if (level == 0x2B) {                                           // 3042-3043

@@ -108,7 +108,7 @@ uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t 
     // (#81) press_snap removed: it OR'd a consumed press into the LEVEL word
     // for a whole extra frame. Taps are delivered by the draining sub_12352
     // call itself (new_kd OR at both call sites).
-    if (word_288ac != 0x8000) {
+    if (word_288ac != GAME_MODE_DEMO) {
         prev_intro_keys = 0;
         intro_signal_sticky = false;
         return prev_ax_or | input;
@@ -217,7 +217,7 @@ void v2_read_input_12352_iter(uint8_t* shadow) {
     uint16_t w288ac = v2gs(shadow).game_mode_ac();
     ax = v2_input_intro_mask(ax, w288ac, input_keys);
     // (#81) tap delivery — same OR as the orig call site (normal mode only).
-    if (w288ac != 0x8000) ax |= new_kd;
+    if (w288ac != GAME_MODE_DEMO) ax |= new_kd;
 #else
     // Test mode: orig sub_12352 already folded the replay word (word_30bbc /
     // 0x86DC), word_30bbe (0x86DE) and intro_mask(input_keys) into its final ax
@@ -257,7 +257,7 @@ void v2_demo_input_12d72(uint8_t* s) {
     int16_t ax = (int16_t)v2gs(s).game_mode_ac();
     if (ax >= 0) {
         // locret_12dc3: no transition active
-    } else if (ax == (int16_t)0x8000 || ax == (int16_t)0x8002) {
+    } else if (ax == (int16_t)GAME_MODE_DEMO || ax == (int16_t)GAME_MODE_REPLAY) {
         // loc_12dd2: replay path
         if (v2gs(s).input_keys() & 0x1000) {
             v2gs(s).scratch_3ce(0xFFFF);

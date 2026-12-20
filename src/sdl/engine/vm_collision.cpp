@@ -243,7 +243,7 @@ void v2_vm_op_C1(V2VM& vm) {
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40;
+    bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t filter = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     if (flag40) {
@@ -262,7 +262,7 @@ void v2_vm_op_C5(V2VM& vm) {
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40;
+    bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t filter = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     if (flag40) {
@@ -282,7 +282,7 @@ void v2_vm_op_C6(V2VM& vm) {
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40;
+    bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t filter = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     if (!flag40) {
@@ -310,7 +310,7 @@ static bool v2_vm_obj_probe_1603e(V2VM& vm, uint16_t filter_si, uint16_t obj_di)
     ObjRef self{vm, obj_di};
     vm.ds_write(DS_SCRATCH_34, filter_si);                        // 0x6040
     uint16_t x;
-    if (self.flags() & 0x40) {                                     // 0x6044 TEST [di+1585],40
+    if (self.flags() & OBJF_HFLIP) {                                     // 0x6044 TEST [di+1585],40
         x = (uint16_t)(self.u16(OBJ_BBOX_X0) - 1);                 // loc_16053
     } else {
         x = (uint16_t)(self.u16(OBJ_BBOX_X1) + 1);                 // 0x604C
@@ -359,7 +359,7 @@ static bool v2_vm_tile_probe_15ac4(V2VM& vm, uint16_t filter_si, uint16_t obj_di
     ObjRef self{vm, obj_di};
     vm.ds_write(DS_SCRATCH_34, filter_si);                         // 0x5AC6
     uint16_t x;
-    if (self.flags() & 0x40) {                                      // 0x5ACA TEST [di+1585],40
+    if (self.flags() & OBJF_HFLIP) {                                      // 0x5ACA TEST [di+1585],40
         x = (uint16_t)(self.u16(OBJ_BBOX_X0) - 1);                  // 0x5AD9..0x5ADD
     } else {
         x = (uint16_t)(self.u16(OBJ_BBOX_X1) + 1);                  // 0x5AD2..0x5AD6
@@ -404,7 +404,7 @@ void v2_vm_op_24(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     vm.di_track = di;   // orig: MOV di,ds:42h; scans PUSH/POP-clean (task #15)
-    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40) {
+    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP) {
         v2_vm_probe_right_158b9(vm, anim_idx, di);
     } else {
         v2_vm_probe_left_158aa(vm, anim_idx, di);
@@ -845,7 +845,7 @@ void v2_vm_op_C2(V2VM& vm) {
     uint16_t saved_372 = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6); // limit search to players
     uint16_t si_obj = vm.global_r(DS_CUR_OBJ);
-    bool flipped = ObjRef{vm, si_obj}.u16(OBJ_FLAGS) & 0x40;
+    bool flipped = ObjRef{vm, si_obj}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     bool found;
@@ -897,7 +897,7 @@ void v2_vm_op_1E(V2VM& vm) {
 // else loc_144bb (sub_158aa path).
 void v2_vm_op_20(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    bool flipped = ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40;
+    bool flipped = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     if (!flipped) {
@@ -922,7 +922,7 @@ void v2_vm_op_20(V2VM& vm) {
 // NOT flipped → sub_158b9, flipped → sub_158aa.
 void v2_vm_op_21(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    bool flipped = ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40;
+    bool flipped = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     if (!flipped) {
@@ -1714,7 +1714,7 @@ void v2_vm_search_d1_core(V2VM& vm, uint16_t filter, uint16_t target) {
 bool v2_vm_platform_check_163ac(V2VM& vm) {
     uint16_t obj = vm.global_r(DS_CUR_OBJ);
     uint16_t si_x;
-    if (!(ObjRef{vm, obj}.u16(OBJ_FLAGS) & 0x40)) {
+    if (!(ObjRef{vm, obj}.u16(OBJ_FLAGS) & OBJF_HFLIP)) {
         si_x = ObjRef{vm, obj}.u16(OBJ_WORLD_X) + 0x10;
     } else {
         si_x = ObjRef{vm, obj}.u16(OBJ_WORLD_X) - 0x10;
@@ -1874,7 +1874,7 @@ void v2_vm_op_37(V2VM& vm) {
 //                                     if SET: fall to loc_144bb (different path)
 void v2_vm_op_25(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40;
+    bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     vm.di_track = di;   // orig: MOV di,ds:42h; scans PUSH/POP-clean (task #15)

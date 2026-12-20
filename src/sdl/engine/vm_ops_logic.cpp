@@ -58,13 +58,13 @@ void v2_vm_vflip_body_13757(V2VM& vm, uint16_t si);  // vertical-flip body (defi
 // 0x09 (sub_13743): Conditional vflip — if flag 0x80 NOT set → call sub_13757. 0 bytes.
 void v2_vm_op_09(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x80)) v2_vm_vflip_body_13757(vm, si);
+    if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_VFLIP)) v2_vm_vflip_body_13757(vm, si);
 }
 
 // 0x0A (sub_13733): Conditional vflip — if flag 0x80 set → call sub_13757. 0 bytes.
 void v2_vm_op_0A(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x80) v2_vm_vflip_body_13757(vm, si);
+    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_VFLIP) v2_vm_vflip_body_13757(vm, si);
 }
 
 // 0xD4 (sub_1531c): velocity direction from position delta. Exact replica.
@@ -120,8 +120,8 @@ void v2_vm_op_D4(V2VM& vm) {
     }
     // Flip flag adjustments
     si = vm.global_r(DS_CUR_OBJ);
-    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40) vm.ds_write(DS_AIM_SIGN_X, vm.ds_read(DS_AIM_SIGN_X) ^ 1);
-    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x80) vm.ds_write(DS_AIM_SIGN_Y, vm.ds_read(DS_AIM_SIGN_Y) ^ 1);
+    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP) vm.ds_write(DS_AIM_SIGN_X, vm.ds_read(DS_AIM_SIGN_X) ^ 1);
+    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_VFLIP) vm.ds_write(DS_AIM_SIGN_Y, vm.ds_read(DS_AIM_SIGN_Y) ^ 1);
     // Combine: orig 0x53B7: ax=(ds:34h & FF00h); OR ax, ds:6Ch — the OR takes
     // the FULL word at 0x6C (it exceeds a byte when the halving loop didn't
     // run), NOT just its low byte. Then XCHG ah,al.
@@ -157,7 +157,7 @@ void v2_vm_op_15(V2VM& vm) {
     uint16_t si = vm.ds_read(DS_ACTIVE_VIKING); // active viking
     // X: direction-aware delta
     int16_t rel_x;
-    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & 0x40) {
+    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & OBJF_HFLIP) {
         rel_x = (int16_t)(ObjRef{vm, di}.u16(OBJ_WORLD_X) - ObjRef{vm, si}.u16(OBJ_WORLD_X));
     } else {
         rel_x = (int16_t)(ObjRef{vm, si}.u16(OBJ_WORLD_X) - ObjRef{vm, di}.u16(OBJ_WORLD_X));
@@ -165,7 +165,7 @@ void v2_vm_op_15(V2VM& vm) {
     vm.ds_write(DS_TEXT_COL, (uint16_t)rel_x);
     // Y: direction-aware delta
     int16_t rel_y;
-    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & 0x80) {
+    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & OBJF_VFLIP) {
         rel_y = (int16_t)(ObjRef{vm, di}.u16(OBJ_WORLD_Y) - ObjRef{vm, si}.u16(OBJ_WORLD_Y));
     } else {
         rel_y = (int16_t)(ObjRef{vm, si}.u16(OBJ_WORLD_Y) - ObjRef{vm, di}.u16(OBJ_WORLD_Y));
@@ -392,7 +392,7 @@ void v2_vm_op_14(V2VM& vm) {
 void v2_vm_op_08(V2VM& vm) {
     // sub_1367c: TEST [si+1585h], 40h / JZ ret → call sub_136a0 when set
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40)) return;
+    if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP)) return;
     v2_vm_hflip_body_136a0(vm, si);
 }
 
@@ -530,7 +530,7 @@ void v2_vm_op_5C(V2VM& vm) {
 void v2_vm_op_91(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint16_t addr = vm.read_u16();
-    if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40)) {
+    if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP)) {
         // sub_14704: ds:[addr] += acc
         vm.ds_write(addr, vm.ds_read(addr) + v2_vm_accumulator);
     } else {
@@ -551,7 +551,7 @@ void v2_vm_op_98(V2VM& vm) {
 void v2_vm_op_94(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint16_t addr = vm.read_u16();
-    if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40)) {
+    if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP)) {
         // sub_14771: ds:[addr] -= acc
         vm.ds_write(addr, vm.ds_read(addr) - v2_vm_accumulator);
     } else {
@@ -733,7 +733,7 @@ static void v2_vm_field_sub_1474b(V2VM& vm) {
 // If bit 0x40 clear → ADD (sub_146de). If set → SUB (sub_1474b).
 void v2_vm_op_90(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40)
+    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP)
         v2_vm_field_sub_1474b(vm);
     else
         v2_vm_field_add_146de(vm);
@@ -743,7 +743,7 @@ void v2_vm_op_90(V2VM& vm) {
 // If bit 0x40 clear → SUB (sub_1474b). If set → ADD (sub_146de).
 void v2_vm_op_93(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40)
+    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP)
         v2_vm_field_add_146de(vm);
     else
         v2_vm_field_sub_1474b(vm);
@@ -754,7 +754,7 @@ void v2_vm_op_93(V2VM& vm) {
 // bit 0x40 clear → ADD (v2_vm_op_5B), bit 0x40 set → SUB (v2_vm_op_5E)
 void v2_vm_op_92(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40)
+    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP)
         v2_vm_op_5E(vm); // SUB indexed+1995
     else
         v2_vm_op_5B(vm); // ADD indexed+1995
@@ -764,7 +764,7 @@ void v2_vm_op_92(V2VM& vm) {
 // Verified with seg000 lines 9854-9857.
 void v2_vm_op_95(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40)
+    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP)
         v2_vm_op_5B(vm); // ADD indexed+1995
     else
         v2_vm_op_5E(vm); // SUB indexed+1995
@@ -1237,7 +1237,7 @@ void v2_vm_op_BE(V2VM& vm) {
 void v2_vm_op_07(V2VM& vm) {
     // sub_1368c: TEST [si+1585h], 40h / JNZ ret → call sub_136a0 when clear
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & 0x40) return;
+    if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP) return;
     v2_vm_hflip_body_136a0(vm, si);
 }
 
@@ -1601,7 +1601,7 @@ void v2_vm_op_34(V2VM& vm) {
 
     // loc_1510E: same as 0x16
     int16_t x_delta;
-    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & 0x40) {
+    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & OBJF_HFLIP) {
         x_delta = (int16_t)(ObjRef{vm, di}.u16(OBJ_WORLD_X) - ObjRef{vm, si_sub}.u16(OBJ_WORLD_X));
     } else {
         x_delta = (int16_t)(ObjRef{vm, si_sub}.u16(OBJ_WORLD_X) - ObjRef{vm, di}.u16(OBJ_WORLD_X));
@@ -1609,7 +1609,7 @@ void v2_vm_op_34(V2VM& vm) {
     vm.ds_write(DS_TEXT_COL, (uint16_t)x_delta);
 
     int16_t y_delta;
-    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & 0x80) {
+    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & OBJF_VFLIP) {
         y_delta = (int16_t)(ObjRef{vm, di}.u16(OBJ_WORLD_Y) - ObjRef{vm, si_sub}.u16(OBJ_WORLD_Y));
     } else {
         y_delta = (int16_t)(ObjRef{vm, si_sub}.u16(OBJ_WORLD_Y) - ObjRef{vm, di}.u16(OBJ_WORLD_Y));
@@ -1632,7 +1632,7 @@ void v2_vm_op_16(V2VM& vm) {
 
     // Compute X delta based on hflip flag (bit 6 = 0x40) → write to DS:0x6C
     int16_t x_delta;
-    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & 0x40) {
+    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & OBJF_HFLIP) {
         x_delta = (int16_t)(ObjRef{vm, di}.u16(OBJ_WORLD_X) - ObjRef{vm, si_sub}.u16(OBJ_WORLD_X));
     } else {
         x_delta = (int16_t)(ObjRef{vm, si_sub}.u16(OBJ_WORLD_X) - ObjRef{vm, di}.u16(OBJ_WORLD_X));
@@ -1641,7 +1641,7 @@ void v2_vm_op_16(V2VM& vm) {
 
     // Compute Y delta based on vflip flag (bit 7 = 0x80) → write to DS:0x6E
     int16_t y_delta;
-    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & 0x80) {
+    if (ObjRef{vm, di}.u16(OBJ_FLAGS) & OBJF_VFLIP) {
         y_delta = (int16_t)(ObjRef{vm, di}.u16(OBJ_WORLD_Y) - ObjRef{vm, si_sub}.u16(OBJ_WORLD_Y));
     } else {
         y_delta = (int16_t)(ObjRef{vm, si_sub}.u16(OBJ_WORLD_Y) - ObjRef{vm, di}.u16(OBJ_WORLD_Y));

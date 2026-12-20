@@ -991,9 +991,9 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             // so the presentation camera IS the exact logical camera there (2026-09-18: with the
             // leash the intro's vikings walked up to 32 px off their scripted screen positions).
             const uint16_t level = ld16u(cur.ds + DS_LEVEL);
-            const bool interactive = ld16u(cur.ds + DS_GAME_MODE_AC) != 0x8000 &&   // the word unsigned: read as a signed one, 8000h is -32768
+            const bool interactive = ld16u(cur.ds + DS_GAME_MODE_AC) != GAME_MODE_DEMO &&   // the word unsigned: read as a signed one, 8000h is -32768
                                      !(v2_lvx_flags(level) & LVX_SCENE_FLAGS) &&
-                                     !(level >= 37 && level < 48);
+                                     !(level >= LEVEL_SCENES_FIRST && level < LEVEL_TABLE_END);
             if (has_vk && interactive && !ld16s(cur.ds + DS_SCROLL_LOCK_X)) {
                 const MotionFrame* fv = &mhist_touch((int)vk, cur.ds, obj_frame_of(cur))->f[0];
                 const double ox = obj_exact(fv, 0, cur.subframe);

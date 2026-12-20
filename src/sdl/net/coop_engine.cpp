@@ -129,7 +129,7 @@ bool v2_coop_free(uint16_t vk, int me) {
 }
 // a gameplay level (0..0x24) outside the attract/demo drive
 bool v2_coop_playing(const uint8_t* s) {
-    return v2gs(s).level() < 0x25 && v2gs(s).game_mode_ac() != 0x8000;
+    return v2gs(s).level() < LEVEL_SCENES_FIRST && v2gs(s).game_mode_ac() != GAME_MODE_DEMO;
 }
 // ---- step 2: the cameras of players 2..3 --------------------------------
 // The DOS spawn scans the extra cameras reuse: sub_13a0e (engine/objects.cpp) and the four scans of

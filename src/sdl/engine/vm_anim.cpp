@@ -178,7 +178,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             // After loop: hflip check → JMP loc_136FC if flag 0x40 set
             di = vm.global_r(DS_CUR_OBJ);
             ObjRef hobj{vm, di};
-            if (hobj.flags() & 0x40) {
+            if (hobj.flags() & OBJF_HFLIP) {
                 // loc_136FC: flip X for all sub-sprites using [1A85,1AAD) range.
                 // Orig loop loc_13711 is a DO-WHILE (body, then ADD/CMP/JL) —
                 // at least one iteration when [di+1AD5h] != 0.
@@ -227,7 +227,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             // Original: TEST [si+1585h], 80h; JZ ret; JMP loc_137B8
             // si at this point = end_si (post-loop). loc_137B8 uses si as object.
             ObjRef vobj{vm, si};   // #38: si is now the post-loop OBJECT, not the cursor
-            if (vobj.flags() & 0x80) {
+            if (vobj.flags() & OBJF_VFLIP) {
                 // loc_137B8: flip Y for all sub-sprites. Orig loop loc_137CE
                 // is a DO-WHILE — at least one iteration when [si+1AD5h] != 0.
                 if (vobj.u16(OBJ_SUB_COUNT) != 0) {
@@ -257,7 +257,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             int16_t off = raw;
             uint16_t di = vm.global_r(DS_CUR_OBJ);
             ObjRef self{vm, di};
-            if (self.flags() & 0x40) off = -off;
+            if (self.flags() & OBJF_HFLIP) off = -off;
             uint16_t end_s = vm.ds_read(DS_ANIM_SLOT_END);
             if (vm.ds_read(DS_ANIM_SUB_MASK) != 0) {
                 uint16_t dx = vm.ds_read(DS_ANIM_SUB_MASK);
@@ -286,7 +286,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             int16_t off = raw; // sign-extend to 16-bit
             uint16_t di = vm.global_r(DS_CUR_OBJ);
             ObjRef self{vm, di};
-            if (self.flags() & 0x80) off = -off; // vflip
+            if (self.flags() & OBJF_VFLIP) off = -off; // vflip
             uint16_t end_s = vm.ds_read(DS_ANIM_SLOT_END);
             if (vm.ds_read(DS_ANIM_SUB_MASK) != 0) {
                 // Masked: loop, ADD offset to matching sub-sprites' Y position
@@ -824,10 +824,10 @@ void v2_vm_anim_tail_135cf(V2VM& vm) {
     self.w16(OBJ_ANIM_DY, (uint16_t)vy);             // 0x363f
 
     // Apply velocity to accumulators with flip (NEG shape: 0x8000 stays).
-    uint16_t dx_acc = (self.flags() & 0x40)
+    uint16_t dx_acc = (self.flags() & OBJF_HFLIP)
         ? neg16((uint16_t)vx) : (uint16_t)vx;             // 0x3643/0x3655
     self.w16(OBJ_VEL_X, self.u16(OBJ_VEL_X) + dx_acc);    // 0x3657
-    uint16_t dy_acc = (self.flags() & 0x80)
+    uint16_t dy_acc = (self.flags() & OBJF_VFLIP)
         ? neg16((uint16_t)vy) : (uint16_t)vy;             // 0x365b/0x366d
     self.w16(OBJ_VEL_Y, self.u16(OBJ_VEL_Y) + dy_acc);    // 0x366f
 }

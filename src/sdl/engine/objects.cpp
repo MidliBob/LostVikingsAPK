@@ -805,7 +805,7 @@ void v2_collision_resolve_13916(uint8_t* shadow) {
                                    (int16_t)ld16u(shadow + si + OBJ_WORLD_Y);
 
                 // X: if flag 0x40 set → bx -= velocity, else bx += velocity
-                if (ld16u(shadow + si + OBJ_FLAGS) & 0x40) {
+                if (ld16u(shadow + si + OBJ_FLAGS) & OBJF_HFLIP) {
                     bx_delta -= (int16_t)ld16u(shadow + si + OBJ_VEL_X);
                 } else {
                     bx_delta += (int16_t)ld16u(shadow + si + OBJ_VEL_X);
@@ -816,7 +816,7 @@ void v2_collision_resolve_13916(uint8_t* shadow) {
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_BBOX_X1, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_BBOX_X1) + ((uint16_t)bx_delta)));
 
                 // Y: if flag 0x80 set → cx -= velocity, else cx += velocity
-                if (ld16u(shadow + si + OBJ_FLAGS) & 0x80) {
+                if (ld16u(shadow + si + OBJ_FLAGS) & OBJF_VFLIP) {
                     cx_delta -= (int16_t)ld16u(shadow + si + OBJ_VEL_Y);
                 } else {
                     cx_delta += (int16_t)ld16u(shadow + si + OBJ_VEL_Y);

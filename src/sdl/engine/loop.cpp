@@ -758,7 +758,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
                 if (v2gs(s).key_x_b() == 1 || v2gs(s).key_q_b() == 1) trigger = true;
             }
             if (trigger) {
-                if (v2gs(s).game_mode_ac() == 0x8000 || (v2gs(s).level_flags_b() & 8)) {
+                if (v2gs(s).game_mode_ac() == GAME_MODE_DEMO || (v2gs(s).level_flags_b() & 8)) {
                     // 037C / 0386 JMP loc_10e35: the quit to DOS, NOT a level reload — the chain (the
                     // archive close, sub_1686f, sub_1292f, the exit) is listed at v2_quit_to_dos_10e35.
                     v2_quit_to_dos_10e35(s);
@@ -1262,7 +1262,7 @@ void v2_phase_post_flip3(uint16_t ds_val) {
             if (v2gs(s).key_x_b() == 1 || v2gs(s).key_q_b() == 1) trigger = true;
         }
         if (trigger) {
-            if (v2gs(s).game_mode_ac() == 0x8000 || (v2gs(s).level_flags_b() & 8)) {
+            if (v2gs(s).game_mode_ac() == GAME_MODE_DEMO || (v2gs(s).level_flags_b() & 8)) {
                 // 037C / 0386 JMP loc_10E35: the direct quit to DOS — the attract/title F10 (synth_title_f10
                 // ends here; 2026-09-06: the wide canon had no golden for it). The chain is listed at
                 // v2_quit_to_dos_10e35.
@@ -1372,7 +1372,7 @@ void v2_phase_frame_end(uint16_t ds_val) {
         // #104 dev: the F5/F6 cheats also work on LVX extra slots (48+) —
         // they are regular gameplay levels past the 0x25 scene boundary.
         // Debug-build behavior only (the whole block is word_286E2-gated).
-        if (level < 0x25 || v2_lvx_find((uint16_t)level)) {
+        if (level < LEVEL_SCENES_FIRST || v2_lvx_find((uint16_t)level)) {
             uint16_t w286e2 = v2gs(s).flag_202(); // word_286E2 (debug build flag)
             if (w286e2 != 0) {
                 // Match orig structure (seg000:2159-2183): F5 OR'd first, ONLY if
@@ -1562,7 +1562,7 @@ void v2_transition_kick_102ad(uint8_t* s) {
     if (ac >= 0) return;
     if (!(v2gs(s).input_keys() & 0x1000)) return;
     uint16_t ac_u = (uint16_t)ac;
-    if (ac_u == 0x8000) {
+    if (ac_u == GAME_MODE_DEMO) {
         uint16_t level = v2gs(s).level();
         // #113 demo interludes: ESC during the scene demo = skip the scene.
         // DS_LEVEL_LOAD already carries the scene head's next level (the
@@ -1595,14 +1595,14 @@ void v2_transition_kick_102ad(uint8_t* s) {
             v2gs(s).level_load(0x27);
             v2gs(s).game_mode_ac(0);
         }
-    } else if (ac_u == 0x8002) {
+    } else if (ac_u == GAME_MODE_REPLAY) {
         v2gs(s).level_load(v2gs(s).level());
     } else {
         uint16_t bx = v2gs(s).obj_queue_head();
         st16(s + (uint16_t)(bx + DS_TRANSITION_CHUNK_BUF), 0x1000);
         st16(s + (uint16_t)(bx + 0x2195), 0xFFFF);
         v2gs(s).obj_queue_head_ref() += 2;
-        v2gs(s).game_mode_ac(0x8002);
+        v2gs(s).game_mode_ac(GAME_MODE_REPLAY);
         v2gs(s).level_load(v2gs(s).level());
     }
     v2gs(s).frame_flags(v2gs(s).frame_flags() | (1));
@@ -1705,7 +1705,7 @@ bool v2_run_pause_loop_iter_exit(uint8_t* shadow) {
     if (v2gs(shadow).game_mode_ac() & 0x8000) {
         // sub_12d72 (mirror from the v2_game_loop_pre_vm body)
         int16_t ax = (int16_t)v2gs(shadow).game_mode_ac();
-        if (ax == (int16_t)0x8000 || ax == (int16_t)0x8002) {
+        if (ax == (int16_t)GAME_MODE_DEMO || ax == (int16_t)GAME_MODE_REPLAY) {
             if (v2gs(shadow).input_keys() & 0x1000) {
                 v2gs(shadow).scratch_3ce(0xFFFF);
                 v2gs(shadow).scratch_3d0(0xFFFF);

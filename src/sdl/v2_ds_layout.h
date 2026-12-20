@@ -48,7 +48,7 @@ constexpr uint16_t DS_INPUT_PREV     = 0x03BA; // word_2889A: previous press sta
 constexpr uint16_t DS_ACTIVE_VIKING  = 0x03C2; // word_288A2: active viking slot
 constexpr uint16_t DS_PREV_VIKING    = 0x03C4; // word_288A4: previous viking slot
 constexpr uint16_t DS_BLINK_COUNTER  = 0x03C6; // word_288A6: viking-switch blink countdown (0x15 start)
-constexpr uint16_t DS_GAME_MODE_AC   = 0x03CC; // word_288AC: mode (0x8000 intro, 0x8001/2 transitions)
+constexpr uint16_t DS_GAME_MODE_AC   = 0x03CC; // word_288AC: whose keys the game takes (GAME_MODE_* below); 1 asks sub_116E3 for the transition path
 constexpr uint16_t DS_LEVEL          = 0x25AD; // word_2AA8D: current level id
 constexpr uint16_t DS_LEVEL_FLAGS    = 0x25CF; // byte_2AAAF: level flags (bit0 HUD, 0x42 chunk scenes)
 constexpr uint16_t DS_SPAWN_TABLE    = 0x25F6; // level object spawn/descriptor table: 14-byte (0x0E) entries, 0xFFFF-terminated (chunk_id/type/x/...); VM ops C7-CA index by OBJ_ANIM_SUB
@@ -121,7 +121,7 @@ constexpr uint16_t OBJ_FIELD_BASE    = 0x14E5; // generic indexed-field bias: fi
 constexpr uint16_t OBJ_BBOX_Y1       = 0x150D; // bbox bottom
 constexpr uint16_t OBJ_BBOX_X0       = 0x1535; // bbox left
 constexpr uint16_t OBJ_BBOX_X1       = 0x155D; // bbox right
-constexpr uint16_t OBJ_FLAGS         = 0x1585; // status flags (0x40 hflip, 0x80 vflip, 0x200 anim-path, 0x8000 alive)
+constexpr uint16_t OBJ_FLAGS         = 0x1585; // status flags: the mirror bits (OBJF_* below); 0x200 set by the window scan on an object outside it, 0x800 exempts from the scan; 0x2000 asks for the ground snap; 0x4000 / 0x8000 add the scroll delta to the animation's dx / dy
 constexpr uint16_t OBJ_STATE_IDX     = 0x15FD; // object type/state id (scan filters)
 constexpr uint16_t OBJ_RES_HANDLE    = 0x15AD; // sprite resource refcount/handle (15505 release)
 constexpr uint16_t OBJ_RES_COST      = 0x15D5; // resource cost (15505 subtrahend)
@@ -514,5 +514,25 @@ constexpr uint16_t DS_COUNTER_8734          = 0x8734; // word_30C14: anim-quad q
                                                       // +3 per on-screen 2x2 animated tile quad, consumer sub_1406d
                                                       // walks it tail-first; cleared 0)
 constexpr uint16_t DS_SCRATCH_28            = 0x0028; // byte_28508: game-state init scratch byte (cleared in sub_12ca3; no orig symbol reader)
+
+// ---------------------------------------------------------------------------
+// Values of the words above: what the original tests them against, by name.
+// ---------------------------------------------------------------------------
+// OBJ_FLAGS: the object is mirrored. On a set bit the animation step negates its x (y) offset and velocity, the
+// collision probes look the other way, and sub_13dd6 puts the bit, three places higher, into the sprite word.
+constexpr uint16_t OBJF_HFLIP = 0x0040;
+constexpr uint16_t OBJF_VFLIP = 0x0080;
+
+// DS_GAME_MODE_AC: with the sign bit set sub_12d72 works on the key queue at ds:2191. 8000h — a demo: the
+// transition path of sub_116E3 sets it and loads the keys' chunk at ds:2193, and the queue is played. 8001h
+// records the keys into the queue; ESC there ends the record and sub_102ad restarts the level in 8002h, which
+// plays the queue back.
+constexpr uint16_t GAME_MODE_DEMO   = 0x8000;
+constexpr uint16_t GAME_MODE_RECORD = 0x8001;
+constexpr uint16_t GAME_MODE_REPLAY = 0x8002;
+
+// DS_LEVEL: the level table has 48 slots. 0..24h are the levels of the game, 25h..2Fh its scenes.
+constexpr uint16_t LEVEL_SCENES_FIRST = 0x25;
+constexpr uint16_t LEVEL_TABLE_END    = 0x30;
 
 #endif // V2_DS_LAYOUT_H

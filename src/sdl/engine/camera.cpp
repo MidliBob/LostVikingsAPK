@@ -70,7 +70,7 @@ void v2_scroll_limits_113b0(uint8_t* s) {
     // meets another world — on the intro's slot 0x2B at 426 px Erik is knocked down at
     // x = 664 by an object the 320 run has not activated yet, and the scene never scrolls past
     // 661 where the original reaches 1724. Interactive levels keep the WIDE width.
-    if (v2gs(s).game_mode_ac() == 0x8000 || (v2gs(s).level() >= 37 && v2gs(s).level() < 48)) v2_view_w = 0x140;
+    if (v2gs(s).game_mode_ac() == GAME_MODE_DEMO || (v2gs(s).level() >= LEVEL_SCENES_FIRST && v2gs(s).level() < LEVEL_TABLE_END)) v2_view_w = 0x140;
     if (v2_view_w > (int)width * 16) v2_view_w = (int)width * 16;
     if (v2_view_w < 0x140) v2_view_w = 0x140;
     v2gs(s).clip_limit_x(width * 2);         // word_31648
