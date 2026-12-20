@@ -26,36 +26,43 @@ static inline void v2_objmem_w8(uint8_t* s, uint16_t addr, uint8_t v) {
     s[addr] = v;
 }
 
+// An object's columns by name — the accessors of both views, written once. A view gives the two accesses of a
+// column, u16(col) and w16(col, v); the list below is expanded inside each (the views stay plain aggregates,
+// built as `ObjMem{s, slot}` and `ObjRef{vm, slot}`).
+#define V2_OBJ_COLUMNS \
+    int16_t  i16(uint16_t col) const { return (int16_t)u16(col); } \
+    \
+    uint16_t flags()      const { return u16(OBJ_FLAGS); } \
+    uint16_t code_seg()   const { return u16(OBJ_CODE_SEG); } \
+    uint16_t pc()         const { return u16(OBJ_PC); } \
+    int16_t  world_x()    const { return i16(OBJ_WORLD_X); } \
+    int16_t  world_y()    const { return i16(OBJ_WORLD_Y); } \
+    int16_t  y_prev()     const { return i16(OBJ_Y_PREV); } \
+    int16_t  vel_x()      const { return i16(OBJ_VEL_X); } \
+    int16_t  vel_y()      const { return i16(OBJ_VEL_Y); } \
+    uint16_t anim_idx()   const { return u16(OBJ_ANIM_IDX); } \
+    int16_t  bbox_x0()    const { return i16(OBJ_BBOX_X0); } \
+    int16_t  bbox_x1()    const { return i16(OBJ_BBOX_X1); } \
+    int16_t  bbox_y0()    const { return i16(OBJ_BBOX_Y0); } \
+    int16_t  bbox_y1()    const { return i16(OBJ_BBOX_Y1); } \
+    uint16_t type_id()    const { return u16(OBJ_TYPE_ID); } \
+    uint16_t partner()    const { return u16(OBJ_PARTNER); } \
+    uint16_t sub_slot()   const { return u16(OBJ_SUB_SLOT); } \
+    uint16_t sub_end()    const { return u16(OBJ_SUB_END); } \
+    uint16_t sub_count()  const { return u16(OBJ_SUB_COUNT); } \
+    void set_partner(uint16_t v)  const { w16(OBJ_PARTNER, v); } \
+    void set_alt_pc(uint16_t v)   const { w16(OBJ_ALT_PC, v); }
+
 struct ObjMem {
     uint8_t* s;
     uint16_t slot;
 
     uint16_t u16(uint16_t col) const { return ld16u(s + (uint16_t)(slot + col)); }
-    int16_t  i16(uint16_t col) const { return (int16_t)u16(col); }
     void     w16(uint16_t col, uint16_t v) const {
         v2_gs_evac_mirror_w(s, (uint16_t)(slot + col), v);   // stage-4 II.c
         st16(s + (uint16_t)(slot + col), v); }
 
-    uint16_t flags()      const { return u16(OBJ_FLAGS); }
-    uint16_t code_seg()   const { return u16(OBJ_CODE_SEG); }
-    uint16_t pc()         const { return u16(OBJ_PC); }
-    int16_t  world_x()    const { return i16(OBJ_WORLD_X); }
-    int16_t  world_y()    const { return i16(OBJ_WORLD_Y); }
-    int16_t  y_prev()     const { return i16(OBJ_Y_PREV); }
-    int16_t  vel_x()      const { return i16(OBJ_VEL_X); }
-    int16_t  vel_y()      const { return i16(OBJ_VEL_Y); }
-    uint16_t anim_idx()   const { return u16(OBJ_ANIM_IDX); }
-    int16_t  bbox_x0()    const { return i16(OBJ_BBOX_X0); }
-    int16_t  bbox_x1()    const { return i16(OBJ_BBOX_X1); }
-    int16_t  bbox_y0()    const { return i16(OBJ_BBOX_Y0); }
-    int16_t  bbox_y1()    const { return i16(OBJ_BBOX_Y1); }
-    uint16_t type_id()    const { return u16(OBJ_TYPE_ID); }
-    uint16_t partner()    const { return u16(OBJ_PARTNER); }
-    uint16_t sub_slot()   const { return u16(OBJ_SUB_SLOT); }
-    uint16_t sub_end()    const { return u16(OBJ_SUB_END); }
-    uint16_t sub_count()  const { return u16(OBJ_SUB_COUNT); }
-    void set_partner(uint16_t v)  const { w16(OBJ_PARTNER, v); }
-    void set_alt_pc(uint16_t v)   const { w16(OBJ_ALT_PC, v); }
+    V2_OBJ_COLUMNS
 };
 
 // Defined in engine/vm_core.cpp where struct V2VM is visible; declared here so both
@@ -67,25 +74,11 @@ struct ObjRef {
     uint16_t slot;
 
     uint16_t u16(uint16_t col) const;                // vm.ds_read(slot + col)
-    int16_t  i16(uint16_t col) const { return (int16_t)u16(col); }
     void     w16(uint16_t col, uint16_t v) const;    // vm.ds_write(slot + col, v)
 
-    uint16_t flags()      const { return u16(OBJ_FLAGS); }
-    uint16_t code_seg()   const { return u16(OBJ_CODE_SEG); }
-    int16_t  world_x()    const { return i16(OBJ_WORLD_X); }
-    int16_t  world_y()    const { return i16(OBJ_WORLD_Y); }
-    int16_t  y_prev()     const { return i16(OBJ_Y_PREV); }
-    int16_t  vel_x()      const { return i16(OBJ_VEL_X); }
-    int16_t  vel_y()      const { return i16(OBJ_VEL_Y); }
-    uint16_t anim_idx()   const { return u16(OBJ_ANIM_IDX); }
-    int16_t  bbox_x0()    const { return i16(OBJ_BBOX_X0); }
-    int16_t  bbox_x1()    const { return i16(OBJ_BBOX_X1); }
-    int16_t  bbox_y0()    const { return i16(OBJ_BBOX_Y0); }
-    int16_t  bbox_y1()    const { return i16(OBJ_BBOX_Y1); }
-    uint16_t type_id()    const { return u16(OBJ_TYPE_ID); }
-    uint16_t partner()    const { return u16(OBJ_PARTNER); }
-    void set_partner(uint16_t v) const { w16(OBJ_PARTNER, v); }
-    void set_alt_pc(uint16_t v)  const { w16(OBJ_ALT_PC, v); }
+    V2_OBJ_COLUMNS
 };
+
+#undef V2_OBJ_COLUMNS
 
 #endif // V2_OBJ_VIEW_H
