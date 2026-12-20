@@ -262,7 +262,7 @@ void v2_flip_notify(void) {
     { std::lock_guard<std::mutex> lk(g_flip_mx); g_flip_seq++; }
     g_flip_cv.notify_all();
 }
-static bool v2_pacing_vrr(void) { return v2_options.pacing.load(std::memory_order_relaxed) == 1; }
+static bool v2_pacing_vrr(void) { return v2_options.pacing.load(std::memory_order_relaxed) == Pacing::Vrr; }
 // presenter: wait for the game's next flip (VRR pacing), at most `ms` (menus and
 // waits without flips still get their presents)
 static void v2_presenter_wait_flip(uint32_t ms) {
@@ -273,11 +273,11 @@ static void v2_presenter_wait_flip(uint32_t ms) {
 }
 // presenter, once per loop: the option changed -> the renderer's vsync follows, the lock starts over
 static void v2_pacing_apply(SDL_Renderer* r) {
-    const int want = v2_options.pacing.load(std::memory_order_relaxed);
-    if (want == g_pacing_applied || !r) return;
-    g_pacing_applied = want;
+    const Pacing want = v2_options.pacing.load(std::memory_order_relaxed);
+    if ((int)want == g_pacing_applied || !r) return;
+    g_pacing_applied = (int)want;
 #if SDL_VERSION_ATLEAST(2, 0, 18)
-    { const int vs = (want == 1 || dbg::is_one("V2_NO_PRESENT_VSYNC")) ? 0 : 1;
+    { const int vs = (want == Pacing::Vrr || dbg::is_one("V2_NO_PRESENT_VSYNC")) ? 0 : 1;
       if (SDL_RenderSetVSync(r, vs) == 0) {
           SDL_RendererInfo ri; v2_present_vsync = SDL_GetRendererInfo(r, &ri) == 0 && (ri.flags & SDL_RENDERER_PRESENTVSYNC);
       } else fprintf(stderr, "render_v2: SDL_RenderSetVSync(%d) failed: %s\n", vs, SDL_GetError()); }
@@ -287,7 +287,7 @@ static void v2_pacing_apply(SDL_Renderer* r) {
     g_present_n = 0; g_present_ema_ms = 0.0; g_present_last = 0;
     if (g_vs_locked.exchange(false)) fprintf(stderr, "render_v2: vsync lock OFF (pacing changed)\n");
     v2_stats.vsync_locked.store(0, std::memory_order_relaxed);
-    fprintf(stderr, "render_v2: pacing %s (present %s)\n", want == 1 ? "VRR" : "VSYNC", v2_present_vsync ? "waits for the refresh" : "returns at once");
+    fprintf(stderr, "render_v2: pacing %s (present %s)\n", want == Pacing::Vrr ? "VRR" : "VSYNC", v2_present_vsync ? "waits for the refresh" : "returns at once");
 }
 const int SCREEN_WIDTH_V2 = 320;
 const int SCREEN_HEIGHT_V2 = 240;
@@ -371,8 +371,8 @@ static SDL_Texture* v2_make_texture(int access, int w, int h, int linear) {
 // stretched linearly for the remainder; FILTER < NONE > — the raster 1:1 in the middle of the window.
 static SDL_Texture* g_hq_tex = nullptr; static int g_hq_w = 0, g_hq_h = 0;
 static std::vector<uint32_t> g_hq_src, g_hq_dst;
-static bool v2_present_hq(int filter, int PW, int H, double s, int* k_out) {
-    const int kmax = (filter == 3) ? 6 : 4;
+static bool v2_present_hq(Filter filter, int PW, int H, double s, int* k_out) {
+    const int kmax = (filter == Filter::Xbrz) ? 6 : 4;
     int k = (int)s; if (k < 2) k = 2; if (k > kmax) k = kmax;
     const size_t n = (size_t)PW * H;
     g_hq_src.resize(n); g_hq_dst.resize(n * (size_t)k * k);
@@ -382,7 +382,7 @@ static bool v2_present_hq(int filter, int PW, int H, double s, int* k_out) {
         const uint32_t* row = tempDrawBuffer_v2 + (size_t)y * RENDER_WIDTH_V2; uint32_t* out = g_hq_src.data() + (size_t)y * PW;
         for (int x = 0; x < PW; x++) out[x] = 0xFF000000u | (row[x] >> 8);
     }
-    if (filter == 3) {
+    if (filter == Filter::Xbrz) {
         static const xbrz::ScalerCfg cfg;
         unsigned nt = std::thread::hardware_concurrency(); if (nt < 1) nt = 1; if (nt > 8) nt = 8; if ((int)nt > H / 16) nt = (unsigned)(H / 16);
         std::vector<std::thread> th; int y0 = 0;
@@ -412,20 +412,20 @@ static bool v2_present_hq(int filter, int PW, int H, double s, int* k_out) {
 
 // the picture's place in the window for a canvas cw x ch: the largest fit (whole multiples only
 // under INT.SCALE), centred; FILTER NONE = the raster itself, 1:1. *s_out = the scale used.
-static SDL_Rect v2_present_dst(int cw, int ch, int filter, bool integer, int* W, int* Hout, double* s_out) {
+static SDL_Rect v2_present_dst(int cw, int ch, Filter filter, bool integer, int* W, int* Hout, double* s_out) {
     *W = 0; *Hout = 0;
     SDL_GetRendererOutputSize(myRenderer_v2, W, Hout);
     double s = (*W > 0 && *Hout > 0) ? ((double)*W / cw < (double)*Hout / ch ? (double)*W / cw : (double)*Hout / ch) : 1.0;
     if (integer) { s = (double)(int)s; if (s < 1.0) s = 1.0; }
     const int dw = (int)(cw * s + 0.5), dh = (int)(ch * s + 0.5);
     SDL_Rect dst = { (*W - dw) / 2, (*Hout - dh) / 2, dw, dh };
-    if (filter == 5) dst = SDL_Rect{ (*W - cw) / 2, (*Hout - ch) / 2, cw, ch };   // NONE: the raster itself, 1:1
+    if (filter == Filter::None) dst = SDL_Rect{ (*W - cw) / 2, (*Hout - ch) / 2, cw, ch };   // NONE: the raster itself, 1:1
     *s_out = s;
     return dst;
 }
 // V2_PRESENT_SHOT=<path.ppm>[:<call>] or <path>:f<game frame> dumps the composed output once (UX
 // stage 8: a shot at a known point of a replay); kx = the sub-pixel presentation's k (0 = flat)
-static void v2_present_shot(const SDL_Rect& dst, int filter, bool integer, int border, int H, int kx) {
+static void v2_present_shot(const SDL_Rect& dst, Filter filter, bool integer, Border border, int H, int kx) {
     static int shot = -1, at = 1, at_frame = -1, calls = 0; static const char* path = nullptr; static char pbuf[512];
     if (shot < 0) {
         const char* e = dbg::var("V2_PRESENT_SHOT");
@@ -441,7 +441,7 @@ static void v2_present_shot(const SDL_Rect& dst, int filter, bool integer, int b
             FILE* f = fopen(path, "wb");
             if (f) { fprintf(f, "P6\n%d %d\n255\n", W, Hout); fwrite(px.data(), 1, px.size(), f); fclose(f); }
             fprintf(stderr, "V2-PRESENT-SHOT: %s %dx%d picture %dx%d at (%d,%d) filter=%d int=%d border=%d H=%d kx=%d\n",
-                    path, W, Hout, dst.w, dst.h, dst.x, dst.y, filter, (int)integer, border, H, kx);
+                    path, W, Hout, dst.w, dst.h, dst.x, dst.y, (int)filter, (int)integer, (int)border, H, kx);
         }
         shot = 1;
     }
@@ -460,10 +460,10 @@ static void v2_present_end(void) {
 
 static void v2_present_frame(int H) {
     const int PW = v2_present_w;
-    const int filter = v2_options.filter.load();
+    const Filter filter = v2_options.filter.load();
     const bool integer = v2_options.integer_scale.load();
-    const int border = v2_options.border.load();
-    const int want = (filter == 2) ? 1 : 0;
+    const Border border = v2_options.border.load();
+    const int want = (filter == Filter::Linear) ? 1 : 0;
     if (g_tex_filter != want || !myTexture_v2) {
         if (myTexture_v2) SDL_DestroyTexture(myTexture_v2);
         myTexture_v2 = v2_make_texture(SDL_TEXTUREACCESS_STREAMING, RENDER_WIDTH_V2, RENDER_HEIGHT_V2, want);
@@ -477,9 +477,9 @@ static void v2_present_frame(int H) {
     SDL_Rect src = { 0, 0, PW, H };
     SDL_SetRenderDrawColor(myRenderer_v2, 0, 0, 0, 255);
     SDL_RenderClear(myRenderer_v2);
-    if (border == 1) v2_glow_draw(myTexture_v2, &src, PW, H);   // GLOW: the canvas averaged down, over the whole output
+    if (border == Border::Glow) v2_glow_draw(myTexture_v2, &src, PW, H);   // GLOW: the canvas averaged down, over the whole output
     bool drawn = false;
-    if (filter == 1) {
+    if (filter == Filter::Sharp) {
         int k = (int)s; if (k < s) k++; if (k < 1) k = 1; if (k > 8) k = 8;
         if (!g_sharp_tex || g_sharp_k != k || g_sharp_h != H || g_sharp_w != PW) {
             if (g_sharp_tex) SDL_DestroyTexture(g_sharp_tex);
@@ -494,7 +494,7 @@ static void v2_present_frame(int H) {
             drawn = true;
         }
     }
-    if (filter == 3 || filter == 4) {
+    if (filter == Filter::Xbrz || filter == Filter::Hqx) {
         int k = 0;
         if (v2_present_hq(filter, PW, H, s, &k)) { SDL_RenderCopy(myRenderer_v2, g_hq_tex, NULL, &dst); drawn = true; }
     }
@@ -703,8 +703,8 @@ int v2_present_scale_k(int cw) {   // presenter.h: the k for a frame cw wide —
     (void)cw; return 0;   // no presentation: the flat path (its buffers feed the tests)
 #else
     if (!myRenderer_v2 || g_kx_failed) return 0;
-    const int filter = v2_options.filter.load();
-    if (filter == 5) return 1;   // NONE: the raster 1:1
+    const Filter filter = v2_options.filter.load();
+    if (filter == Filter::None) return 1;   // NONE: the raster 1:1
     int W = 0, Hout = 0; double s = 1.0;
     v2_present_dst(cw, RENDER_HEIGHT_V2, filter, v2_options.integer_scale.load(), &W, &Hout, &s);
     if (W <= 0 || Hout <= 0) return 0;
@@ -730,10 +730,10 @@ static void v2_present_layers(const V2PresentLayers& L) {
         if (now - last_ms >= 2000) { fprintf(stderr, "V2-KX-TIME presents=%d avg=%.2fms (target %.2f, window %.2f) max=%.2fms\n", n, n ? acc / n : 0.0, n ? acc_t / n : 0.0, n ? (acc - acc_t) / n : 0.0, mx);
                                      acc = 0.0; acc_t = 0.0; mx = 0.0; n = 0; last_ms = now; } } } kx_timer{ kx_t0, &kx_t1, kx_time };
     const int k = L.k, W = L.w, TW = W * k, TH = RENDER_HEIGHT_V2 * k;
-    const int filter = v2_options.filter.load();
+    const Filter filter = v2_options.filter.load();
     const bool integer = v2_options.integer_scale.load();
-    const int border = v2_options.border.load();
-    const int want_lin = (filter == 0 || filter == 5) ? 0 : 1;   // how the target is sampled into the window
+    const Border border = v2_options.border.load();
+    const int want_lin = (filter == Filter::Nearest || filter == Filter::None) ? 0 : 1;   // how the target is sampled into the window
     if (!g_kx_atlas) { g_kx_atlas = kx_texture(SDL_TEXTUREACCESS_STREAMING, KX_ATLAS_W, KX_ATLAS_H, SDL_ScaleModeNearest, true); g_kx_stage.assign((size_t)KX_ATLAS_W * KX_ATLAS_H, 0u); }
     if (!g_kx_overlay) g_kx_overlay = kx_texture(SDL_TEXTUREACCESS_STREAMING, RENDER_WIDTH_V2, RENDER_HEIGHT_V2, SDL_ScaleModeLinear, true);
     if (!g_kx_target || g_kx_tw != TW || g_kx_th != TH || g_kx_tlin != want_lin) {
@@ -778,7 +778,7 @@ static void v2_present_layers(const V2PresentLayers& L) {
     const SDL_Rect dst = v2_present_dst(W, RENDER_HEIGHT_V2, filter, integer, &Wo, &Ho, &s);
     SDL_SetRenderDrawColor(myRenderer_v2, 0, 0, 0, 255);
     SDL_RenderClear(myRenderer_v2);
-    if (border == 1) v2_glow_draw(g_kx_target, NULL, TW, TH);   // GLOW: the k x target averaged down, over the whole output
+    if (border == Border::Glow) v2_glow_draw(g_kx_target, NULL, TW, TH);   // GLOW: the k x target averaged down, over the whole output
     SDL_RenderCopy(myRenderer_v2, g_kx_target, NULL, &dst);
     // the overlay: the 1x RGBA buffer cleared to transparent, the menu / STATS / toast drawn into
     // it (the boxes darken by alpha), stretched over the picture as the flat frame carries it —

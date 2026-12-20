@@ -7,27 +7,39 @@
 #include <atomic>
 #include <SDL2/SDL.h>
 
+// The options that choose among several values. The numbers are the ones v2_options.cfg holds, and stay.
+enum class Smooth : int { None = 0, Auto = 1, On = 2 };
+enum class Filter : int { Nearest = 0, Sharp = 1, Linear = 2, Xbrz = 3, Hqx = 4, None = 5 };
+enum class Border : int { Black = 0, Glow = 1 };
+enum class Wide : int { Off = 0, W16x10 = 1, W16x9 = 2 };
+enum class Pacing : int { Vsync = 0, Vrr = 1 };
+enum class SoundMode : int { Pc = 0, Snes = 1, Sc55 = 2, Mt32 = 3 };
+enum class Motion : int { Original = 0, Exact = 1 };
+enum class Camera : int { Original = 0, Smooth = 1 };
+// An option's next value, d steps on (back with a negative d) among its n, around the end.
+template <class E> inline E v2_option_step(E value, int d, int n) { return (E)(((int)value + d + n) % n); }
+
 struct V2Options {
     std::atomic<bool> parallax{true};   // the SNES parallax layer (mod levels)
     std::atomic<bool> scenes{true};     // play the Genesis interludes (slots 53-57)
     std::atomic<bool> snes_balance{false};   // the SNES 1993 level variants (13 levels), takes effect at the next level load
     std::atomic<int> language{0};            // UX6: index into the language banks (0 = the English original)
-    std::atomic<int>  smooth{1};             // UX9 (reworked 2026-09-11): 0 NONE, 1 AUTO (interpolate between the sub-frames only on a display whose refresh is no multiple of 60 Hz), 2 ON
+    std::atomic<Smooth> smooth{Smooth::Auto};           // UX9 (reworked 2026-09-11): 0 NONE, 1 AUTO (interpolate between the sub-frames only on a display whose refresh is no multiple of 60 Hz), 2 ON
     std::atomic<bool> console_finale{true};  // UX9: the SNES finale's BG2 dragon layer + crowd on the concert (next load)
     // UX9 step 3 — the presenter's picture (render thread only, no game state):
-    std::atomic<int>  filter{1};             // 0 NEAREST, 1 SHARP (integer pre-scale + linear; the default since 2026-09-10), 2 LINEAR, 3 XBRZ, 4 HQX, 5 NONE
+    std::atomic<Filter> filter{Filter::Sharp};           // 0 NEAREST, 1 SHARP (integer pre-scale + linear; the default since 2026-09-10), 2 LINEAR, 3 XBRZ, 4 HQX, 5 NONE
     std::atomic<bool> integer_scale{false};  // whole multiples of the 320x240 (or 320xH) canvas only
-    std::atomic<int>  border{0};             // 0 BLACK, 1 GLOW (the frame blurred and dimmed behind the picture)
-    std::atomic<int>  wide{0};               // UX9 step 4: 0 OFF (the 320-px raster), 1 16:10, 2 16:9 — the view width of the next level (v2_wide_view_width)
+    std::atomic<Border> border{Border::Black};           // 0 BLACK, 1 GLOW (the frame blurred and dimmed behind the picture)
+    std::atomic<Wide> wide{Wide::Off};           // UX9 step 4: 0 OFF (the 320-px raster), 1 16:10, 2 16:9 — the view width of the next level (v2_wide_view_width)
     std::atomic<int>  music_volume{100};     // 2026-09-11: MUSIC VOL 0..100 % — the AIL sequence volume (fnB1) of the music, the SNES track volume
     std::atomic<int>  sfx_volume{100};       // 2026-09-11: SFX VOL 0..100 % — the same for the effects; 100 = the original's call stream untouched
     std::atomic<int>  audio_buffer{512};     // 2026-09-11: the SDL audio device buffer in frames (256 / 512 / 1024), applied at the next start
-    std::atomic<int>  pacing{0};             // 2026-09-11: 0 VSYNC (the game's vsync = the display's, presenter.cpp), 1 VRR (no vsync wait, one present per flip, the display follows the game)
+    std::atomic<Pacing> pacing{Pacing::Vsync};           // 2026-09-11: 0 VSYNC (the game's vsync = the display's, presenter.cpp), 1 VRR (no vsync wait, one present per flip, the display follows the game)
     std::atomic<int>  stats{0};              // 2026-09-11: the STATS overlay (v2_stats.h)
-    std::atomic<int>  sound_mode{0};         // 0 PC (OPL3, the original), 1 SNES (UX10: the SNES DE music/effects, next level), 2 SC55 (UX11: Nuked-SC55 on the driver's MIDI events), 3 MT32 (UX11: the game's MT-32 driver on Munt)
+    std::atomic<SoundMode> sound_mode{SoundMode::Pc};       // 0 PC (OPL3, the original), 1 SNES (UX10: the SNES DE music/effects, next level), 2 SC55 (UX11: Nuked-SC55 on the driver's MIDI events), 3 MT32 (UX11: the game's MT-32 driver on Munt)
     std::atomic<bool> subpixel{true};        // 2026-09-15: SUBPIXEL — a tile frame composed as layers on the GPU at the window's integer scale k, every layer at 1/k of a game pixel (compose.h V2PresentLayers); off = the flat frame
-    std::atomic<int>  motion{1};             // 2026-09-15: MOTION — 0 ORIGINAL (the engine's whole-pixel sub-frame steps), 1 EXACT (the sprites on the exact 16.8 trajectories of their objects; compose.h)
-    std::atomic<int>  camera{1};             // 2026-09-15: CAMERA — 0 ORIGINAL (the engine's stepped viewport), 1 SMOOTH (the presenter's own camera on a leash around the exact logical one; needs SUBPIXEL; compose.h)
+    std::atomic<Motion> motion{Motion::Exact};           // 2026-09-15: MOTION — 0 ORIGINAL (the engine's whole-pixel sub-frame steps), 1 EXACT (the sprites on the exact 16.8 trajectories of their objects; compose.h)
+    std::atomic<Camera> camera{Camera::Smooth};           // 2026-09-15: CAMERA — 0 ORIGINAL (the engine's stepped viewport), 1 SMOOTH (the presenter's own camera on a leash around the exact logical one; needs SUBPIXEL; compose.h)
     std::atomic<bool> frame_delay{false};    // 2026-09-15: FRAME DLY — the frame's input read and VM moved close to render1's vsync (v2_timing.h); off by default until proven on the user's display
     std::atomic<bool> viking_keys{false};    // 2026-10-06: KEYS 1/2/3 — the digits select Erik / Baleog / Olaf directly (not in the DOS game: off by default; the bits 0x1/0x2/0x4 of the input word, masked off while the option is off — v2_input_bits_mask; a replay takes it from its '# viking_keys' header, a network game from the host)
 };

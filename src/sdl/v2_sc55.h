@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 
-bool v2_sc55_enabled();                  // the option (v2_options.sound_mode == 2)
+bool v2_sc55_enabled();                  // the option (v2_options.sound_mode == SoundMode::Sc55)
 bool v2_sc55_start();                    // game thread: load the ROMs once, boot the module, GS reset (idempotent); false = see v2_sc55_status()
 void v2_sc55_stop();
 bool v2_sc55_running();

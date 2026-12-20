@@ -69,11 +69,11 @@ void v2_ui_service(uint8_t* s) {
     // firmware start-up; the ROMs are the user's — no ROMs: a toast, the OPL stays)
     {
         static int last_snd = -1;
-        const int snd = v2_options.sound_mode.load();
+        const int snd = (int)v2_options.sound_mode.load();
         if (snd != last_snd) {
-            if (snd == 2) { if (!v2_sc55_start()) { v2_ui_toast(v2_sc55_status()); v2_options.sound_mode = 0; } }
-            else if (last_snd == 2) v2_sc55_stop();
-            last_snd = v2_options.sound_mode.load();
+            if (snd == (int)SoundMode::Sc55) { if (!v2_sc55_start()) { v2_ui_toast(v2_sc55_status()); v2_options.sound_mode = SoundMode::Pc; } }
+            else if (last_snd == (int)SoundMode::Sc55) v2_sc55_stop();
+            last_snd = (int)v2_options.sound_mode.load();
         }
         v2_sc55_service();   // the boot gate: channel state replayed once the module's firmware is up
         v2_mt32_service();   // the MT-32 world on/off
@@ -118,7 +118,7 @@ void v2_ui_service(uint8_t* s) {
         }
         if (t_frame >= 0 && v2_dbg_pre_vm_iter >= t_frame) {
             fprintf(stderr, "V2: TEST_SOUND_MODE hook -> sound_mode=%d (f%d)\n", t_mode, v2_dbg_pre_vm_iter);
-            v2_options.sound_mode = t_mode;
+            v2_options.sound_mode = (SoundMode)t_mode;
             t_frame = -1;
         }
     }

@@ -270,8 +270,8 @@ uint64_t v2_smooth_last_flip_ticks(void) { return g_last_flip_ticks.load(std::me
 // the SMOOTH option: 0 NONE, 1 AUTO (the display's refresh is no multiple of 60), 2 ON
 static bool smooth_wanted(void) {
     switch (v2_options.smooth.load()) {
-        case 2: return true;
-        case 1: return v2_vsync_auto_smooth();
+        case Smooth::On: return true;
+        case Smooth::Auto: return v2_vsync_auto_smooth();
         default: return false;
     }
 }
@@ -1065,9 +1065,9 @@ bool v2_present_compose(V2PresentFrame* out) {
     // the sub-pixel presentation (compose.h V2PresentLayers): the window's integer scale for
     // this frame's width — 0 = the flat frame (the option off, a chunk screen, no renderer)
     const int k = (v2_options.subpixel.load() && C.tile_frame) ? v2_present_scale_k(C.w) : 0;
-    const bool exact = v2_options.motion.load() == 1;   // MOTION EXACT (compose.h)
-    const int cam_mode = v2_options.camera.load();      // CAMERA SMOOTH (compose.h): the layers only
-    const bool cam_smooth = cam_mode == 1 && k > 0;
+    const bool exact = v2_options.motion.load() == Motion::Exact;   // MOTION EXACT (compose.h)
+    const int cam_mode = (int)v2_options.camera.load();    // CAMERA SMOOTH (compose.h): the layers only
+    const bool cam_smooth = cam_mode == (int)Camera::Smooth && k > 0;
     static bool s_exact = false, s_cam_moving = false; static int s_cam = -1;
     // (a presentation camera still on its way composes again although nothing else changed)
     if (!(s_have && !interp && !s_interp && C.seq == s_seq && k == s_k && exact == s_exact && cam_mode == s_cam && !s_cam_moving)) {

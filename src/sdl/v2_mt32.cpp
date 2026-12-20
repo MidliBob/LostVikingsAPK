@@ -25,7 +25,7 @@
 #include "debug/vars.h"
 
 
-static bool munt_mode() { return v2_options.sound_mode.load() == 3; }   // 3 = Munt renders; 2 = the stream goes to the SC-55
+static bool munt_mode() { return v2_options.sound_mode.load() == SoundMode::Mt32; }   // MT32 = Munt renders; SC55 = the stream goes to the SC-55
 
 namespace {
 
@@ -476,7 +476,7 @@ bool load_data() {
 } // namespace
 
 // the world runs for MT32 (Munt) and for SC55 (the same MPU stream into the SC-55 — the 1992 SC-55 owner's setup)
-bool v2_mt32_enabled() { const int m = v2_options.sound_mode.load(); return m == 3 || m == 2; }
+bool v2_mt32_enabled() { const SoundMode m = v2_options.sound_mode.load(); return m == SoundMode::Mt32 || m == SoundMode::Sc55; }
 const char* v2_mt32_status() { return g_status; }
 
 // ---------------------------------------------------------------------------
@@ -555,7 +555,7 @@ static uint32_t g_mix_rate_hint = 0;   // the device rate audio_device.cpp got f
 void v2_mt32_set_mix_rate(uint32_t rate) { g_mix_rate_hint = rate; }
 void v2_mt32_prepare() {
     v2_options_ensure_loaded();
-    if (v2_options.sound_mode.load() != 3) return;
+    if (v2_options.sound_mode.load() != SoundMode::Mt32) return;
     if (!load_data()) { fprintf(stderr, "V2-MT32: %s\n", g_status); return; }
     g_munt_mode = true;
     if (munt_open(g_mix_rate_hint ? g_mix_rate_hint : 44100)) g_toast.store(1, std::memory_order_release);
@@ -571,7 +571,7 @@ void v2_mt32_service() {
     g_service_last = on;
     if (on) {
         v2_options_ensure_loaded();
-        if (!load_data()) { v2_ui_toast(g_status); v2_options.sound_mode = 0; g_service_last = 0; return; }
+        if (!load_data()) { v2_ui_toast(g_status); v2_options.sound_mode = SoundMode::Pc; g_service_last = 0; return; }
         snprintf(g_status, sizeof g_status, munt_mode() ? "MT-32: starting" : "MT-32 world -> SC-55: starting");
         g_armed.store(true, std::memory_order_release);
         // the music memo: the sequence playing now was registered and started before the

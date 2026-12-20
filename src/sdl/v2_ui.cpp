@@ -46,23 +46,23 @@ void v2_options_ensure_loaded() {
             if (!strcmp(key, "parallax")) v2_options.parallax = val != 0;
             else if (!strcmp(key, "scenes")) v2_options.scenes = val != 0;
             else if (!strcmp(key, "snes_balance")) v2_options.snes_balance = val != 0;
-            else if (!strcmp(key, "smooth")) v2_options.smooth = (val >= 0 && val <= 2) ? val : 1;   // 0 NONE, 1 AUTO (an old cfg's ON = the new default), 2 ON
+            else if (!strcmp(key, "smooth")) v2_options.smooth = (Smooth)((val >= 0 && val <= 2) ? val : 1);   // 0 NONE, 1 AUTO (an old cfg's ON = the new default), 2 ON
             else if (!strcmp(key, "console_finale")) v2_options.console_finale = val != 0;
-            else if (!strcmp(key, "filter")) v2_options.filter = (val >= 0 && val <= 5) ? val : 1;   // out of range: the default, SHARP
+            else if (!strcmp(key, "filter")) v2_options.filter = (Filter)((val >= 0 && val <= 5) ? val : 1);   // out of range: the default, SHARP
             else if (!strcmp(key, "subpixel")) v2_options.subpixel = val != 0;   // 2026-09-15: the sub-pixel presentation (compose.h V2PresentLayers)
-            else if (!strcmp(key, "motion")) v2_options.motion = (val >= 0 && val <= 1) ? val : 1;   // 2026-09-15: MOTION < ORIGINAL | EXACT >
-            else if (!strcmp(key, "camera")) v2_options.camera = (val >= 0 && val <= 1) ? val : 1;   // 2026-09-15: CAMERA < ORIGINAL | SMOOTH >
+            else if (!strcmp(key, "motion")) v2_options.motion = (Motion)((val >= 0 && val <= 1) ? val : 1);   // 2026-09-15: MOTION < ORIGINAL | EXACT >
+            else if (!strcmp(key, "camera")) v2_options.camera = (Camera)((val >= 0 && val <= 1) ? val : 1);   // 2026-09-15: CAMERA < ORIGINAL | SMOOTH >
             else if (!strcmp(key, "frame_delay")) v2_options.frame_delay = val != 0;   // 2026-09-15: FRAME DLY (v2_timing.h)
             else if (!strcmp(key, "viking_keys")) v2_options.viking_keys = val != 0;   // 2026-10-06: KEYS 1/2/3 (direct viking selection)
             else if (!strcmp(key, "integer_scale")) v2_options.integer_scale = val != 0;
             // (square_pixels — the step-3 ASPECT toggle — is gone, 2026-09-06: the
             // canvas is always the 320x240 raster; an old cfg's key is ignored here)
-            else if (!strcmp(key, "border")) v2_options.border = (val >= 0 && val <= 1) ? val : 0;
-            else if (!strcmp(key, "snes_sound")) { if (val != 0) v2_options.sound_mode = 1; }   // the pre-UX11 key
-            else if (!strcmp(key, "sound")) v2_options.sound_mode = (val >= 0 && val <= 3) ? val : 0;
-            else if (!strcmp(key, "wide")) v2_options.wide = (val >= 0 && val <= 2) ? val : 0;
+            else if (!strcmp(key, "border")) v2_options.border = (Border)((val >= 0 && val <= 1) ? val : 0);
+            else if (!strcmp(key, "snes_sound")) { if (val != 0) v2_options.sound_mode = SoundMode::Snes; }   // the pre-UX11 key
+            else if (!strcmp(key, "sound")) v2_options.sound_mode = (SoundMode)((val >= 0 && val <= 3) ? val : 0);
+            else if (!strcmp(key, "wide")) v2_options.wide = (Wide)((val >= 0 && val <= 2) ? val : 0);
             else if (!strcmp(key, "audio_buffer")) v2_options.audio_buffer = (val == 256 || val == 512 || val == 1024) ? val : 512;
-            else if (!strcmp(key, "pacing")) v2_options.pacing = (val >= 0 && val <= 1) ? val : 0;
+            else if (!strcmp(key, "pacing")) v2_options.pacing = (Pacing)((val >= 0 && val <= 1) ? val : 0);
             else if (!strcmp(key, "stats")) v2_options.stats = val != 0;
             else if (!strcmp(key, "music_volume")) v2_options.music_volume = (val >= 0 && val <= 100) ? val : 100;
             else if (!strcmp(key, "sfx_volume")) v2_options.sfx_volume = (val >= 0 && val <= 100) ? val : 100;
@@ -75,8 +75,8 @@ void v2_options_ensure_loaded() {
 // square pixels is W = 240 * R columns: 16:10 -> 384, 16:9 -> 426.
 int v2_wide_view_width() {
     switch (v2_options.wide.load()) {
-        case 1: return 384;   // 16:10 = 240 * 16/10
-        case 2: return 426;   // 16:9  = 240 * 16/9
+        case Wide::W16x10: return 384;   // 16:10 = 240 * 16/10
+        case Wide::W16x9: return 426;    // 16:9  = 240 * 16/9
         default: return 320;
     }
 }
@@ -84,10 +84,10 @@ void v2_options_save() {
     FILE* f = fopen(OPT_PATH, "w");
     if (!f) return;
     fprintf(f, "parallax=%d\nscenes=%d\nsnes_balance=%d\nlanguage=%s\nsmooth=%d\nconsole_finale=%d\n", (int)v2_options.parallax.load(), (int)v2_options.scenes.load(), (int)v2_options.snes_balance.load(), v2_locale_code_at(v2_options.language.load()), (int)v2_options.smooth.load(), (int)v2_options.console_finale.load());
-    fprintf(f, "filter=%d\ninteger_scale=%d\nborder=%d\nsound=%d\nwide=%d\n", v2_options.filter.load(), (int)v2_options.integer_scale.load(), v2_options.border.load(), v2_options.sound_mode.load(), v2_options.wide.load());
-    fprintf(f, "audio_buffer=%d\npacing=%d\nstats=%d\n", v2_options.audio_buffer.load(), v2_options.pacing.load(), (int)v2_options.stats.load());
+    fprintf(f, "filter=%d\ninteger_scale=%d\nborder=%d\nsound=%d\nwide=%d\n", (int)v2_options.filter.load(), (int)v2_options.integer_scale.load(), (int)v2_options.border.load(), (int)v2_options.sound_mode.load(), (int)v2_options.wide.load());
+    fprintf(f, "audio_buffer=%d\npacing=%d\nstats=%d\n", v2_options.audio_buffer.load(), (int)v2_options.pacing.load(), (int)v2_options.stats.load());
     fprintf(f, "music_volume=%d\nsfx_volume=%d\n", v2_options.music_volume.load(), v2_options.sfx_volume.load());
-    fprintf(f, "subpixel=%d\nmotion=%d\ncamera=%d\nframe_delay=%d\n", (int)v2_options.subpixel.load(), v2_options.motion.load(), v2_options.camera.load(), (int)v2_options.frame_delay.load());
+    fprintf(f, "subpixel=%d\nmotion=%d\ncamera=%d\nframe_delay=%d\n", (int)v2_options.subpixel.load(), (int)v2_options.motion.load(), (int)v2_options.camera.load(), (int)v2_options.frame_delay.load());
     fprintf(f, "viking_keys=%d\n", (int)v2_options.viking_keys.load());
     if (v2_options_sc55_roms[0]) fprintf(f, "sc55_roms=%s\n", v2_options_sc55_roms);
     if (v2_options_mt32_roms[0]) fprintf(f, "mt32_roms=%s\n", v2_options_mt32_roms);
@@ -193,8 +193,8 @@ enum Item { IT_PARALLAX, IT_SCENES, IT_BALANCE,
             IT_LEVEL, IT_SAVE, IT_LOAD, IT_COUNT };
 // cfg codes: 0 NEAREST, 1 SHARP, 2 LINEAR (stage 9), 3 XBRZ, 4 HQX, 5 NONE (stage 11 tail); the menu walks NONE..HQX
 static const char* const FILTER_NAMES[6] = { "NEAREST", "SHARP  ", "LINEAR ", "XBRZ   ", "HQX    ", "NONE   " };
-static const int FILTER_ORDER[6] = { 5, 0, 1, 2, 3, 4 };
-static int filter_step(int code, int d) {
+static const Filter FILTER_ORDER[6] = { Filter::None, Filter::Nearest, Filter::Sharp, Filter::Linear, Filter::Xbrz, Filter::Hqx };
+static Filter filter_step(Filter code, int d) {
     int i = 0; for (int k = 0; k < 6; k++) if (FILTER_ORDER[k] == code) i = k;
     return FILTER_ORDER[(i + d + 6) % 6];
 }
@@ -227,7 +227,7 @@ void v2_options_sim_string(char* buf, size_t n) {
     v2_options_ensure_loaded();
     snprintf(buf, n, "snes_balance=%d scenes=%d console_finale=%d wide=%d language=%s viking_keys=%d",
              (int)v2_options.snes_balance.load(), (int)v2_options.scenes.load(),
-             (int)v2_options.console_finale.load(), v2_options.wide.load(), v2_options_lang_code,
+             (int)v2_options.console_finale.load(), (int)v2_options.wide.load(), v2_options_lang_code,
              (int)v2_options.viking_keys.load());
 }
 void v2_options_sim_apply(const char* opts) {
@@ -239,7 +239,7 @@ void v2_options_sim_apply(const char* opts) {
         if (sscanf(c, "snes_balance=%d", &v) == 1) v2_options.snes_balance = v != 0;
         else if (sscanf(c, "scenes=%d", &v) == 1) v2_options.scenes = v != 0;
         else if (sscanf(c, "console_finale=%d", &v) == 1) v2_options.console_finale = v != 0;
-        else if (sscanf(c, "wide=%d", &v) == 1) v2_options.wide = (v >= 0 && v <= 2) ? v : 0;
+        else if (sscanf(c, "wide=%d", &v) == 1) v2_options.wide = (Wide)((v >= 0 && v <= 2) ? v : 0);
         else if (sscanf(c, "viking_keys=%d", &v) == 1) v2_options.viking_keys = v != 0;
         else if (sscanf(c, "language=%15[A-Za-z-]", lang) == 1) { strncpy(v2_options_lang_code, lang, 7); v2_options_lang_code[7] = 0; }
         while (*c && *c != ' ') c++;
@@ -252,20 +252,20 @@ static void activate() {
     case IT_BALANCE:  if (sim_locked()) break; v2_options.snes_balance = !v2_options.snes_balance.load(); v2_options_save(); v2_ui_toast("SNES BALANCE: NEXT LEVEL"); break;
     case IT_VIKKEYS:  if (sim_locked()) break; v2_options.viking_keys = !v2_options.viking_keys.load(); v2_options_save(); break;
     case IT_LANG:     { if (sim_locked()) break; int n = v2_locale_count(); if (n > 1) { v2_options.language = (v2_options.language.load() + 1) % n; v2_options_save(); } break; }
-    case IT_SMOOTH:   v2_options.smooth = (v2_options.smooth.load() + 1) % 3; v2_options_save(); break;
+    case IT_SMOOTH:   v2_options.smooth = v2_option_step(v2_options.smooth.load(), 1, 3); v2_options_save(); break;
     case IT_FINALE:   if (sim_locked()) break; v2_options.console_finale = !v2_options.console_finale.load(); v2_options_save(); v2_ui_toast("FINALE: NEXT LOAD"); break;
     case IT_FILTER:   v2_options.filter = filter_step(v2_options.filter.load(), 1); v2_options_save(); break;
     case IT_SUBPIXEL: v2_options.subpixel = !v2_options.subpixel.load(); v2_options_save(); break;
-    case IT_MOTION:   v2_options.motion = v2_options.motion.load() ? 0 : 1; v2_options_save(); break;
-    case IT_CAMERA:   v2_options.camera = v2_options.camera.load() ? 0 : 1; v2_options_save(); break;
+    case IT_MOTION:   v2_options.motion = v2_option_step(v2_options.motion.load(), 1, 2); v2_options_save(); break;
+    case IT_CAMERA:   v2_options.camera = v2_option_step(v2_options.camera.load(), 1, 2); v2_options_save(); break;
     case IT_INTEGER:  v2_options.integer_scale = !v2_options.integer_scale.load(); v2_options_save(); break;
-    case IT_BORDER:   v2_options.border = (v2_options.border.load() + 1) % 2; v2_options_save(); break;
-    case IT_WIDE:     if (sim_locked()) break; v2_options.wide = (v2_options.wide.load() + 1) % 3; v2_options_save(); v2_ui_toast("WIDE: NEXT LEVEL"); break;
-    case IT_SOUND:    v2_options.sound_mode = (v2_options.sound_mode.load() + 1) % 4; v2_options_save(); { const int m = v2_options.sound_mode.load(); v2_ui_toast(m == 1 ? "SOUND: SNES (NEXT LEVEL)" : m == 2 ? "SOUND: SC-55" : m == 3 ? "SOUND: MT-32" : "SOUND: PC"); } break;
+    case IT_BORDER:   v2_options.border = v2_option_step(v2_options.border.load(), 1, 2); v2_options_save(); break;
+    case IT_WIDE:     if (sim_locked()) break; v2_options.wide = v2_option_step(v2_options.wide.load(), 1, 3); v2_options_save(); v2_ui_toast("WIDE: NEXT LEVEL"); break;
+    case IT_SOUND:    v2_options.sound_mode = v2_option_step(v2_options.sound_mode.load(), 1, 4); v2_options_save(); { const SoundMode m = v2_options.sound_mode.load(); v2_ui_toast(m == SoundMode::Snes ? "SOUND: SNES (NEXT LEVEL)" : m == SoundMode::Sc55 ? "SOUND: SC-55" : m == SoundMode::Mt32 ? "SOUND: MT-32" : "SOUND: PC"); } break;
     case IT_MUSICVOL: v2_options.music_volume = (v2_options.music_volume.load() + 10) % 110; v2_options_save(); break;
     case IT_SFXVOL:   v2_options.sfx_volume = (v2_options.sfx_volume.load() + 10) % 110; v2_options_save(); break;
     case IT_AUDIOBUF: { const int b = v2_options.audio_buffer.load(); v2_options.audio_buffer = (b == 256) ? 512 : (b == 512) ? 1024 : 256; v2_options_save(); v2_ui_toast("AUDIO BUF: NEXT START"); break; }
-    case IT_PACING:   v2_options.pacing = (v2_options.pacing.load() + 1) % 2; v2_options_save(); break;
+    case IT_PACING:   v2_options.pacing = v2_option_step(v2_options.pacing.load(), 1, 2); v2_options_save(); break;
     case IT_FRAMEDLY: v2_options.frame_delay = !v2_options.frame_delay.load(); v2_options_save(); break;
     case IT_STATS:    v2_options.stats = !v2_options.stats.load(); v2_options_save(); break;
     case IT_NET_PLAYERS: v2_ui_net_players = (v2_ui_net_players.load() == 3) ? 2 : 3; break;
@@ -282,11 +282,11 @@ static void activate() {
 static void adjust(int d) {
     switch (cursor) {
     case IT_PARALLAX: case IT_SCENES: case IT_BALANCE: case IT_VIKKEYS: case IT_FINALE: case IT_SUBPIXEL: case IT_MOTION: case IT_CAMERA: case IT_INTEGER: activate(); break;
-    case IT_SMOOTH:   v2_options.smooth = (v2_options.smooth.load() + d + 3) % 3; v2_options_save(); break;
-    case IT_SOUND:    v2_options.sound_mode = (v2_options.sound_mode.load() + d + 4) % 4; v2_options_save(); break;
+    case IT_SMOOTH:   v2_options.smooth = v2_option_step(v2_options.smooth.load(), d, 3); v2_options_save(); break;
+    case IT_SOUND:    v2_options.sound_mode = v2_option_step(v2_options.sound_mode.load(), d, 4); v2_options_save(); break;
     case IT_FILTER:   v2_options.filter = filter_step(v2_options.filter.load(), d); v2_options_save(); break;
-    case IT_BORDER:   v2_options.border = (v2_options.border.load() + d + 2) % 2; v2_options_save(); break;
-    case IT_WIDE:     if (sim_locked()) break; v2_options.wide = (v2_options.wide.load() + d + 3) % 3; v2_options_save(); v2_ui_toast("WIDE: NEXT LEVEL"); break;
+    case IT_BORDER:   v2_options.border = v2_option_step(v2_options.border.load(), d, 2); v2_options_save(); break;
+    case IT_WIDE:     if (sim_locked()) break; v2_options.wide = v2_option_step(v2_options.wide.load(), d, 3); v2_options_save(); v2_ui_toast("WIDE: NEXT LEVEL"); break;
     case IT_LANG: { if (sim_locked()) break; int n = v2_locale_count(); if (n > 1) { v2_options.language = (v2_options.language.load() + d + n) % n; v2_options_save(); } break; }
     case IT_MUSICVOL: { int v = v2_options.music_volume.load() + 10 * d; v2_options.music_volume = v < 0 ? 0 : v > 100 ? 100 : v; v2_options_save(); break; }
     case IT_SFXVOL:   { int v = v2_options.sfx_volume.load() + 10 * d; v2_options.sfx_volume = v < 0 ? 0 : v > 100 ? 100 : v; v2_options_save(); break; }
@@ -485,7 +485,7 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
             else snprintf(st[m++], 48, "LOCK ON %.2f HZ  MEAS --  PRESENT %.2f MS", v2_stats.display_hz_x100.load() / 100.0, v2_stats.present_ms_x100.load() / 100.0);
         }
         else snprintf(st[m++], 48, "NO VSYNC LOCK  TIMER 60 HZ  PRESENT %.2f MS", v2_stats.present_ms_x100.load() / 100.0);
-        snprintf(st[m++], 48, "PACING %s  SMOOTH %s %s  KX %d", v2_options.pacing.load() ? "VRR" : "VSYNC", SMOOTH_NAMES[v2_options.smooth.load() % 3], v2_smooth_effective() ? "ON" : "OFF", v2_stats.kx.load());   // KX = the sub-pixel presentation's k (0 = the flat frame)
+        snprintf(st[m++], 48, "PACING %s  SMOOTH %s %s  KX %d", v2_options.pacing.load() == Pacing::Vrr ? "VRR" : "VSYNC", SMOOTH_NAMES[(int)v2_options.smooth.load() % 3], v2_smooth_effective() ? "ON" : "OFF", v2_stats.kx.load());   // KX = the sub-pixel presentation's k (0 = the flat frame)
         snprintf(st[m++], 48, "SUBFRAMES %d/FRAME  DROPS %u  DOUBLES %u  LATE %u", v2_stats.subframes_per_frame.load(), (unsigned)v2_stats.flip_drops.load(), (unsigned)v2_stats.flip_doubles.load(), (unsigned)v2_stats.present_late.load());
         snprintf(st[m++], 48, "FRAME %.1f MS  WORK %.1f MS  SLOW %u", v2_stats.frame_ms_x100.load() / 100.0, v2_stats.work_ms_x100.load() / 100.0, (unsigned)v2_stats.slow_frames.load());
         snprintf(st[m++], 48, "PRESENTER %.2f MS AFTER LATCH", v2_stats.presenter_ms_x100.load() / 100.0);   // its own work before the present (sizes the latch margin)
@@ -514,32 +514,34 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
           for (char* c = lc; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32;
           snprintf(lines[n++], 40, "LANGUAGE  < %s >", lc); }
         { static const char* const SMOOTH_NAMES[3] = { "NONE", "AUTO", "ON  " };
-          const int sm = v2_options.smooth.load() % 3;
+          const Smooth sm = v2_options.smooth.load();
+          const char* const name = SMOOTH_NAMES[(int)sm % 3];
           // AUTO shows what it decided for this display; the refresh the game's vsync is locked to follows
-          if (v2_vsync_locked()) snprintf(lines[n++], 44, "SMOOTH    < %s >%s %.0f HZ", SMOOTH_NAMES[sm], sm == 1 ? (v2_smooth_effective() ? " ON " : " OFF") : "", v2_vsync_display_hz());
-          else snprintf(lines[n++], 44, "SMOOTH    < %s >%s NO VSYNC", SMOOTH_NAMES[sm], sm == 1 ? " OFF" : ""); }
+          if (v2_vsync_locked()) snprintf(lines[n++], 44, "SMOOTH    < %s >%s %.0f HZ", name, sm == Smooth::Auto ? (v2_smooth_effective() ? " ON " : " OFF") : "", v2_vsync_display_hz());
+          else snprintf(lines[n++], 44, "SMOOTH    < %s >%s NO VSYNC", name, sm == Smooth::Auto ? " OFF" : ""); }
         snprintf(lines[n++], 40, "FINALE    [%s]", v2_options.console_finale.load() ? "SNES" : "PC ");
         { // under SUBPIXEL the picture is the k x target: LINEAR, XBRZ and HQX (they want the 1x frame) show as SHARP does
-          const int fl = v2_options.filter.load() % 6;
-          snprintf(lines[n++], 44, "FILTER    < %s >%s", FILTER_NAMES[fl], (v2_options.subpixel.load() && fl >= 2 && fl <= 4) ? "  (SUBPIXEL: SHARP)" : ""); }
+          const Filter fl = v2_options.filter.load();
+          const bool wants_1x = fl == Filter::Linear || fl == Filter::Xbrz || fl == Filter::Hqx;
+          snprintf(lines[n++], 44, "FILTER    < %s >%s", FILTER_NAMES[(int)fl % 6], (v2_options.subpixel.load() && wants_1x) ? "  (SUBPIXEL: SHARP)" : ""); }
         // the k of the frame shown (0 while a chunk screen — the title, the menus — is up: those are the flat page)
         { const int kx = v2_stats.kx.load();
           if (v2_options.subpixel.load() && kx) snprintf(lines[n++], 40, "SUBPIXEL  [ON ]  K=%d", kx);
           else snprintf(lines[n++], 40, "SUBPIXEL  [%s]", v2_options.subpixel.load() ? "ON " : "OFF"); }
-        snprintf(lines[n++], 40, "MOTION    < %s >", v2_options.motion.load() ? "EXACT   " : "ORIGINAL");
-        snprintf(lines[n++], 44, "CAMERA    < %s >%s", v2_options.camera.load() ? "SMOOTH  " : "ORIGINAL",
-                 (v2_options.camera.load() && !v2_options.subpixel.load()) ? "  (NEEDS SUBPIXEL)" : "");
+        snprintf(lines[n++], 40, "MOTION    < %s >", v2_options.motion.load() == Motion::Exact ? "EXACT   " : "ORIGINAL");
+        snprintf(lines[n++], 44, "CAMERA    < %s >%s", v2_options.camera.load() == Camera::Smooth ? "SMOOTH  " : "ORIGINAL",
+                 (v2_options.camera.load() == Camera::Smooth && !v2_options.subpixel.load()) ? "  (NEEDS SUBPIXEL)" : "");
         snprintf(lines[n++], 40, "INT.SCALE [%s]", v2_options.integer_scale.load() ? "ON " : "OFF");
-        snprintf(lines[n++], 40, "BORDER    < %s >", BORDER_NAMES[v2_options.border.load() % 2]);
+        snprintf(lines[n++], 40, "BORDER    < %s >", BORDER_NAMES[(int)v2_options.border.load() % 2]);
         { static const char* const WIDE_NAMES[3] = { "OFF  ", "16:10", "16:9 " };
-          snprintf(lines[n++], 40, "WIDE      < %s >", WIDE_NAMES[v2_options.wide.load() % 3]); }
+          snprintf(lines[n++], 40, "WIDE      < %s >", WIDE_NAMES[(int)v2_options.wide.load() % 3]); }
         { static const char* const SOUND_NAMES[4] = { "PC  ", "SNES", "SC55", "MT32" };
-          snprintf(lines[n++], 40, "SOUND     < %s >", SOUND_NAMES[v2_options.sound_mode.load() % 4]); }
+          snprintf(lines[n++], 40, "SOUND     < %s >", SOUND_NAMES[(int)v2_options.sound_mode.load() % 4]); }
         snprintf(lines[n++], 40, "MUSIC VOL < %3d%% >", v2_options.music_volume.load());
         snprintf(lines[n++], 40, "SFX VOL   < %3d%% >", v2_options.sfx_volume.load());
         snprintf(lines[n++], 40, "AUDIO BUF < %d >%s", v2_options.audio_buffer.load(),
                  v2_stats.audio_samples.load() && v2_stats.audio_samples.load() != v2_options.audio_buffer.load() ? " (NEXT START)" : "");
-        snprintf(lines[n++], 40, "PACING    < %s >", v2_options.pacing.load() ? "VRR  " : "VSYNC");
+        snprintf(lines[n++], 40, "PACING    < %s >", v2_options.pacing.load() == Pacing::Vrr ? "VRR  " : "VSYNC");
         { const int fd = v2_stats.frame_delay_ms_x100.load();   // the last frame's delay (0 = none: no lock, or the work fills the refresh)
           if (v2_options.frame_delay.load() && fd) snprintf(lines[n++], 40, "FRAME DLY [ON ]  %.1f MS", fd / 100.0);
           else snprintf(lines[n++], 40, "FRAME DLY [%s]", v2_options.frame_delay.load() ? "ON " : "OFF"); }

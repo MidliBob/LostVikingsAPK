@@ -253,10 +253,10 @@ int main(int argc, char* argv[]) {
     // v1.21); until it is up the OPL render stays audible (the boot gate in
     // v2_sc55). A failure is reported by v2_ui_service's own attempt (toast, back to PC).
     v2_options_ensure_loaded();
-    if (v2_options.sound_mode.load() == 2) v2_sc55_start();
+    if (v2_options.sound_mode.load() == SoundMode::Sc55) v2_sc55_start();
     // the MT-32 world likewise: the chunks and Munt (the ROMs) before the driver
     // boots, so the module carries the music from its first note (v2_mt32_prepare)
-    if (v2_options.sound_mode.load() == 3) v2_mt32_prepare();
+    if (v2_options.sound_mode.load() == SoundMode::Mt32) v2_mt32_prepare();
 
     // Input record/replay (V2_ONLY only). File format is SDL-independent.
     v2_input_recorder_init(record_input, replay_input, strict_replay ? 1 : 0);

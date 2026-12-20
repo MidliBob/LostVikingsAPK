@@ -33,7 +33,7 @@ static std::mutex g_mix_mtx;             // start/stop (game thread) vs mix (aud
 static bool g_loaded = false;
 static char g_status[160] = "SC-55: off";
 
-bool v2_sc55_enabled() { return v2_options.sound_mode.load() == 2; }
+bool v2_sc55_enabled() { return v2_options.sound_mode.load() == SoundMode::Sc55; }
 bool v2_sc55_running() { return g_on.load(std::memory_order_acquire); }
 const char* v2_sc55_status() { return g_status; }
 
