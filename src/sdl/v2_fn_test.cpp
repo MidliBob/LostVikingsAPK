@@ -4419,6 +4419,10 @@ const FtLeafSpec FT_LEAVES[] = {
     // FT_VM_TESTSEG code segment.)
     { FT_SUB_10E99, v2_fntest_call_sub_10e99,
       { 0x0342, FT_AX_FADE, 8 }, { 0x0344, FT_AX_FADE, 8 }, false, nullptr, false },
+    // sub_10e99 stands in the engine twice: the opcodes call a form of their own
+    // (v2_vm_pal_correct_10e99). The same unit through that one - a second summary line.
+    { FT_SUB_10E99, v2_fntest_call_sub_10e99_vm,
+      { 0x0342, FT_AX_FADE, 8 }, { 0x0344, FT_AX_FADE, 8 }, false, nullptr, false },
     { FT_SUB_11C52, v2_fntest_call_sub_11c52,
       { 0x0445, FT_AX_BLINK, 8 }, { 0x0447, FT_AX_STATE01, 3 }, false,
       ft_norm_11c52, true },
@@ -9998,6 +10002,30 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
             pdiffs++;
         }
         if (diffs + pdiffs) st.fail++; else st.pass++;
+        // sub_12e2d stands in the engine twice: the frame loop calls a form of its own
+        // (v2_viking_pick_next_12e2d). The same case through that one, judged against the same
+        // oracle run: a case of its own, its lines marked "pick".
+        if (id == FT_SUB_12E2D) {
+            st.cases++;
+            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            uint16_t si2 = 0; long d2 = 0;
+            v2_fntest_call_hud(16, g_scratch, si_in, &si2);
+            if (regs[4] != si2) {
+                if (diff_budget-- > 0)
+                    fprintf(stderr, "FNSELFTEST-DIFF[%s %s pick]: SI orig=%04X v2=%04X (in=%04X)\n",
+                            g_name[id], tag, regs[4], si2, si_in);
+                d2++;
+            }
+            for (uint32_t a = 0; a < 0x10000; a++) {
+                if (g_scratch[a] == g_synth_orig[a]) continue;
+                if (v2_fntest_ds_skip(a)) continue;
+                if (diff_budget-- > 0)
+                    fprintf(stderr, "FNSELFTEST-DIFF[%s %s pick]: addr=%04X orig=%02X v2=%02X (in=%02X)\n",
+                            g_name[id], tag, a, g_synth_orig[a], g_scratch[a], g_synth_in[a]);
+                d2++;
+            }
+            if (d2) st.fail++; else st.pass++;
+        }
     };
 
     // shared field helpers
@@ -10198,6 +10226,23 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
             for (int vk = 0; vk < 3; vk++)
                 w[n++] = FtWr{(uint16_t)(0x16ED + vk * 2), rng.w()};
             CASE(w, n, cur, "fuzz", fuzz);
+        }
+        // The first gate of sub_12e2d is CMP si,6 / JGE - a SIGNED compare: a negative si (0xFFFF is
+        // the [3C2] of "nobody left") does not return there but goes on to the word at [si+16ED],
+        // the address wrapped: 16EC for 0xFFFF - the byte below the table and the low byte of the
+        // first slot. Dead slots whose low byte has bit 7 set make that word negative, and the scan
+        // goes on from si = 1, an odd slot. (The lattices above keep the low bytes at 01h / 04h.)
+        static const uint16_t NEG[]  = {0xFFFF, 0xFFFE, 0xFFFB, 0x8000, 0x8001};
+        static const uint16_t DEAD[] = {0xFFFF, 0x8080, 0x80FF, 0xFF80};
+        static const uint16_t C3[]   = {0xFFFF, 1, 3, 0};
+        for (uint16_t cur : NEG) for (uint16_t dead : DEAD) for (int m = 0; m < 8; m++) for (uint16_t c3 : C3) {
+            if (id == FT_SUB_12E16 && c3 != 0xFFFF) continue;     // sub_12e16 takes si from [3C2]
+            FtWr w[8]; int n = 0;
+            w[n++] = FtWr{0x3C2, (uint16_t)(id == FT_SUB_12E16 ? cur : c3)};
+            for (int vk = 0; vk < 3; vk++)
+                w[n++] = FtWr{(uint16_t)(0x16ED + vk * 2),
+                              (uint16_t)((m >> vk) & 1 ? dead : 0x0004)};
+            CASE(w, n, cur, "grid", grid);
         }
     } else if (id == FT_SUB_1201D) {
         for (int m = 0; m < 4; m++) {

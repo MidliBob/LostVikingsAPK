@@ -2,6 +2,13 @@
 // declares them). A part of vm_ops_logic.cpp's translation unit in test mode: the file includes this one at its end under
 // #ifndef V2_ONLY — the wrappers reach its static replicas, and the game is built without them.
 
+// Unit 56's second pass: sub_10e99's VM form (the opcodes' own; the raw-shadow form's wrapper is in
+// engine/fntest/palette.inc).
+void v2_fntest_call_sub_10e99_vm(uint8_t* test_shadow) {
+    V2VM vm{};
+    vm.ds = test_shadow; vm.shadow = test_shadow;
+    v2_vm_pal_correct_10e99(vm);
+}
 // Unit 92: sub_15505 (resource deduct). (Unit 93, sub_15517 — velocity clear — is in engine/fntest/objects.inc.)
 void v2_fntest_call_sub_15505(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     V2VM vm{};

@@ -40,6 +40,7 @@ void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in,
     case 13: v2_text_print_1265b(test_shadow, si_in & 0xFF, (uint16_t)(si_in >> 8), 0x0F); break;
     case 14: v2_cmd_text_12709(test_shadow, si_in); break;
     case 15: v2_demo_input_12d72(test_shadow); break;
+    case 16: r = v2_viking_pick_next_12e2d(test_shadow, si_in); break;   // sub_12e2d's second form, the frame loop's
     }
     if (out_si) *out_si = r;
     v2_vm_acc_base = saved_acc;
