@@ -108,6 +108,12 @@ struct Snap {
     uint8_t vga[65536 * 4];
     bool vga_full;
     uint32_t crtc; uint8_t pan;  // the CRTC start and pel pan the flip set (sub_16775 mirror)
+    // the level's tile graphics and tile masks as they stood at this flip (a tile frame's passes read them;
+    // v2_render_funcs.h v2_tls_tgfx): the game thread rewrites both while the presenter still paints this flip —
+    // a level's load decompresses into them, the tile animation steps in the graphics
+    uint8_t tgfx[V2_SNAP_TGFX_SIZE];
+    uint8_t gsm[V2_SNAP_GSM_SIZE];
+    bool tiles_valid;           // both copied (a tile frame whose level has its segments)
     uint8_t hud[320 * 64];      // the HUD art as the HUD mirrors left it at this flip
     V2TextItem text[V2_TEXT_ITEMS];   // the CJK text items (app/locale.h) as the game had them at this flip, beside the cells in ds
     int rows;                   // v2_view_rows at the flip: 176 (HUD band below), 200 (LVX scene), 224 (LVX_TALL224)
@@ -179,6 +185,12 @@ void fill(Snap& snap, const uint8_t* s) {
     snap.vga_full = !snap.tile_frame;
     memcpy(snap.vga, snap.vga_full ? v2_vga : v2_vga_bg, sizeof snap.vga);   // the page's source: the whole shadow VGA, or the tile layer's plane
     snap.crtc = v2_vga_crtc; snap.pan = v2_vga_pan;
+    snap.tiles_valid = false;
+    if (snap.tile_frame) {
+        const uint8_t* tg = nullptr; const uint8_t* gm = nullptr;
+        v2_tile_bases(s, &tg, &gm);
+        if (tg && gm) { memcpy(snap.tgfx, tg, sizeof snap.tgfx); memcpy(snap.gsm, gm, sizeof snap.gsm); snap.tiles_valid = true; }
+    }
     memcpy(snap.hud, v2_hud_buf, sizeof snap.hud);
     memcpy(snap.text, v2_text_items, sizeof snap.text);
     snap.rows = v2_view_rows();
@@ -337,6 +349,7 @@ void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, co
     v2_tls_fs = cur.fs;
     v2_tls_par_acc = acc;
     v2_tls_presenter = true; v2_tls_view_rows = cur.rows;   // (the rows of this flip: v2_view_rows() of the passes)
+    if (cur.tiles_valid) { v2_tls_tgfx = cur.tgfx; v2_tls_gsm = cur.gsm; }   // and its tile graphics and masks
     v2_tls_tile_ovr = cur.tile_ovr_valid ? cur.tile_ovr : nullptr; v2_tls_ui_cells_from_page = cur.tile_ovr_valid; v2_tls_vga_bg = cur.vga;
     v2_tls_text_items = cur.text;
     v2_draw_tiles(0);
@@ -353,7 +366,7 @@ void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, co
     v2_draw_ui(0);
     v2_tls_text_items = nullptr;
     v2_tls_tile_ovr = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_vga_bg = nullptr;
-    v2_tls_presenter = false; v2_tls_view_rows = 0;
+    v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_tgfx = nullptr; v2_tls_gsm = nullptr;
     v2_tls_par_acc = nullptr;
     v2_tls_fs = nullptr;
     v2_tls_out = nullptr;
@@ -424,6 +437,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     v2_tls_fs = cur.fs;
     v2_tls_par_acc = acc;
     v2_tls_presenter = true; v2_tls_view_rows = cur.rows;   // (the rows of this flip: v2_view_rows() of the passes)
+    if (cur.tiles_valid) { v2_tls_tgfx = cur.tgfx; v2_tls_gsm = cur.gsm; }   // and its tile graphics and masks
     v2_tls_tile_ovr = cur.tile_ovr_valid ? cur.tile_ovr : nullptr; v2_tls_ui_cells_from_page = cur.tile_ovr_valid; v2_tls_vga_bg = cur.vga;
     const bool par = v2_parallax.on;
     layers->par0 = V2PresentLayer{ nullptr, nullptr, 0, 0, 0, 0, 0 };
@@ -529,7 +543,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     if (!cov_any(s_ui_cov, (size_t)W * (size_t)clip_h)) layers->ui.px = nullptr;   // no text this frame: no layer
     v2_tls_cov = nullptr;
     v2_tls_tile_ovr = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_vga_bg = nullptr;
-    v2_tls_presenter = false; v2_tls_view_rows = 0;
+    v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_tgfx = nullptr; v2_tls_gsm = nullptr;
     v2_tls_par_acc = nullptr;
     v2_tls_fs = nullptr;
     v2_tls_out = nullptr;

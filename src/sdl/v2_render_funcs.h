@@ -97,6 +97,16 @@ extern thread_local const uint8_t*  v2_tls_ds;
 extern thread_local int v2_tls_view_rows;
 extern thread_local uint8_t*        v2_tls_out;
 extern thread_local const uint8_t*  v2_tls_fs;
+// The tile graphics and the tile masks of the flip a presenter's pass composes (the snapshot's copies, compose.cpp;
+// nullptr on the game thread and while no tile frame is composed: the level's own segments). The game thread
+// rewrites both — a level's load decompresses into them, the tile animation steps in the graphics — while the
+// presenter still paints the flips before.
+extern thread_local const uint8_t*  v2_tls_tgfx;
+extern thread_local const uint8_t*  v2_tls_gsm;
+constexpr uint32_t V2_SNAP_TGFX_SIZE = 0x10000;   // a tile word's graphics offset is its top ten bits: any place of the 64 KB
+constexpr uint32_t V2_SNAP_GSM_SIZE  = 0x2000;    // its mask stands at the offset >> 3
+// The level's tile graphics and mask table as the passes take them, from the given DS (nullptr: no level's segments).
+void v2_tile_bases(const uint8_t* ds_base, const uint8_t** tgfx, const uint8_t** gs);
 extern thread_local const uint32_t* v2_tls_par_acc;   // {acc_x, acc_y} of the parallax autoscroll
 extern thread_local bool            v2_tls_presenter; // passes run outside the VM frame gate
 // Sub-pixel presentation (2026-09-15, V2PresentLayers of compose.h): the layer being composed carries a

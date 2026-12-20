@@ -45,6 +45,8 @@ bool v2_compose_at_flip = false;   // v2_render_funcs.h: the flip's page composi
 thread_local const uint8_t*  v2_tls_ds = nullptr;
 thread_local uint8_t*        v2_tls_out = nullptr;
 thread_local const uint8_t*  v2_tls_fs = nullptr;
+thread_local const uint8_t*  v2_tls_tgfx = nullptr;             // v2_render_funcs.h: the snapshot's tile graphics (presenter)
+thread_local const uint8_t*  v2_tls_gsm = nullptr;              // v2_render_funcs.h: the snapshot's tile masks (presenter)
 thread_local const uint32_t* v2_tls_par_acc = nullptr;
 thread_local bool            v2_tls_presenter = false;
 thread_local int             v2_tls_view_rows = 0;              // v2_render_funcs.h: the map rows of the flip a presenter's pass composes (0: none — the level's own)
@@ -1032,9 +1034,11 @@ void v2_draw_tiles(uint16_t ds_val) {
     const int lead8 = v2_tls_kx_lead / 8;   // the buffer's tile columns / rows left of / above the frame
 
 #ifdef V2_RENDER_FROM_SHADOW
-    uint8_t* fs_base = v2_resolve_segment(fs_seg);
-    uint8_t* tgfx_base = v2_resolve_segment(tgfx_seg);
-    if (v2_tls_fs) fs_base = (uint8_t*)v2_tls_fs;   // UX stage 9: the presenter's FS snapshot
+    // A presenter's pass paints from the flip's own copies — its FS snapshot (UX stage 9) and its tile graphics:
+    // the flip's, not the level the game has reached — and resolves no segment of the game's: the resolution
+    // reads the game's DS and the flags of its segments, which a level's load rewrites.
+    uint8_t* fs_base = v2_tls_presenter ? (uint8_t*)v2_tls_fs : v2_resolve_segment(fs_seg);
+    uint8_t* tgfx_base = v2_tls_presenter ? (uint8_t*)v2_tls_tgfx : v2_resolve_segment(tgfx_seg);
 #else
     uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
     uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
@@ -1057,7 +1061,8 @@ void v2_draw_tiles(uint16_t ds_val) {
     int pix_off_x = cam.pix_off_x, pix_off_y = cam.pix_off_y;
     int extra_tile_x = cam.tile_shift_x, extra_tile_y = cam.tile_shift_y;
 
-    for (int row_vis = 0; row_vis < v2_tile_rows; row_vis++) {
+    const int map_rows = (fs_base && tgfx_base) ? v2_tile_rows : 0;   // (a flip that carries no tile graphics has no map pass)
+    for (int row_vis = 0; row_vis < map_rows; row_vis++) {
         const int rv = row_vis - lead8;   // the frame's tile row (negative in the top margin)
         uint16_t row_scrolled = (uint16_t)(rv + scroll_x + extra_tile_y);
         // Orig sub_16ded has NO row_scrolled bound — just reads LUT and renders
@@ -1234,6 +1239,7 @@ void v2_draw_single_tile(uint16_t ds_val, uint16_t fs_offset, int abs_row, int a
     uint8_t* fs_base = v2_resolve_segment(fs_seg);
     uint8_t* tgfx_base = v2_resolve_segment(tgfx_seg);
     if (v2_tls_fs) fs_base = (uint8_t*)v2_tls_fs;   // UX stage 9: the presenter's FS snapshot
+    if (v2_tls_tgfx) tgfx_base = (uint8_t*)v2_tls_tgfx;   // and its tile graphics: the flip's, not the level the game has reached
 #else
     uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
     uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
@@ -1612,8 +1618,9 @@ static void v2_raster_glyph(uint8_t* buf, const uint8_t* ds_base, uint16_t glyph
     }
 }
 // the level's tile graphics and mask table for a flagged-tile repaint (V2_CMD_FGTILE): the
-// guards and the bases of v2_draw_flagged_tiles, from the given DS
-static void v2_fg_bases(uint8_t* ds_base, const uint8_t** tgfx, const uint8_t** gs) {
+// guards and the bases of v2_draw_flagged_tiles, from the given DS — the level's own segments
+// (v2_render_funcs.h v2_tile_bases: the flip's snapshot copies them from there)
+void v2_tile_bases(const uint8_t* ds_base, const uint8_t** tgfx, const uint8_t** gs) {
     *tgfx = nullptr; *gs = nullptr;
     V2StateViewC stv(ds_base);
     const uint16_t tgfx_seg = stv.seg_tilegfx(), gs_seg = stv.seg_gs();
@@ -1625,6 +1632,12 @@ static void v2_fg_bases(uint8_t* ds_base, const uint8_t** tgfx, const uint8_t** 
     *tgfx = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
     *gs = v2_m2c_base + ((uint32_t)gs_seg << 4);
 #endif
+}
+// the same for a pass: a presenter's pass takes the copies of the flip it composes — or none, when the flip
+// carries none — and resolves nothing of the game's
+static void v2_fg_bases(uint8_t* ds_base, const uint8_t** tgfx, const uint8_t** gs) {
+    if (v2_tls_presenter) { *tgfx = v2_tls_tgfx; *gs = v2_tls_gsm; return; }
+    v2_tile_bases(ds_base, tgfx, gs);
 }
 void v2_draw_list(const V2DrawList& L, const int16_t* pos_x, const int16_t* pos_y, int which) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
@@ -2641,20 +2654,22 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
     if (v2_tls_fg_from_page) return;   // the flagged tiles are the page's V2_CMD_FGTILE commands (v2_render_funcs.h)
 
 #ifdef V2_RENDER_FROM_SHADOW
-    uint8_t* fs_base = v2_resolve_segment(fs_seg);
-    uint8_t* tgfx_base = v2_resolve_segment(tgfx_seg);
-    if (v2_tls_fs) fs_base = (uint8_t*)v2_tls_fs;   // UX stage 9: the presenter's FS snapshot
+    // (a presenter's pass: the flip's own copies and nothing of the game's — the tile pass's note)
+    uint8_t* fs_base = v2_tls_presenter ? (uint8_t*)v2_tls_fs : v2_resolve_segment(fs_seg);
+    uint8_t* tgfx_base = v2_tls_presenter ? (uint8_t*)v2_tls_tgfx : v2_resolve_segment(tgfx_seg);
 #else
     uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
     uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
 #endif
 #ifdef V2_RENDER_FROM_SHADOW
-    uint8_t* gs_base = v2_vm_is_gs_shadow_valid()
+    uint8_t* gs_base = v2_tls_presenter ? (uint8_t*)v2_tls_gsm   // a presenter's pass: the masks of the flip it composes
+        : v2_vm_is_gs_shadow_valid()
         ? v2_vm_get_shadow_gs()
         : v2_m2c_base + ((uint32_t)gs_seg << 4);
 #else
     uint8_t* gs_base = v2_m2c_base + ((uint32_t)gs_seg << 4);
 #endif
+    if (!fs_base || !tgfx_base || !gs_base) return;   // (a flip that carries no tile graphics: no tiles to repaint)
 
     uint16_t scroll_x = st.scroll_row();
     uint16_t scroll_y = st.scroll_col();
