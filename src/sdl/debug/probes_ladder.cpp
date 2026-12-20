@@ -1,0 +1,180 @@
+// probes_ladder.cpp — V2_LADDER_TRACE / V2_LADDER_SNAP: the probes of the level-2 lift's palette saga (the DAC
+// window 0x75..0x78, the rotating slot 0 of the palette animation, the palette-write requests), taken out of the
+// functions they stood in. A closed investigation's instruments: env-gated, silent otherwise.
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include "debug/probes.h"
+#include "app/lvx.h"           // v2_view_rows
+#include "engine/loop.h"
+#include "engine/memory.h"
+#include "v2_ds_layout.h"
+#include "v2_gamestate.h"
+#include "v2_render_funcs.h"
+
+// A palette-write request (word_303DE = 4) is about to be raised; the sites:
+//   1 sub_10fa0's fade loop, 2 sub_1450b, 3 sub_10f5d's fade-in loop (engine/palette.cpp, engine/level.cpp),
+//   4 the password screen's exit in the frame's head, 5 the quit prompt of the init path's frame,
+//   6 the quit prompt of post_flip3, 7 the password screen's post-loop (engine/loop.cpp).
+void v2_probe_ladder_req4(int site) {
+    static int _lr=-1; if(_lr<0) _lr=getenv("V2_LADDER_TRACE")?1:0;
+    if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site%d\n", v2_dbg_pre_vm_iter, site);}
+}
+
+// The vsync mirror (v2_render_callback, sub_1797b) is about to dispatch on the palette request.
+void v2_probe_ladder_vsync(uint8_t* s, uint16_t pal_mode) {
+    // V2_LADDER_TRACE: which palette path serviced this vsync + the 0x75-0x78
+    // window of BOTH source buffers (7F02 src / 8202 out) at that moment.
+    {
+        static int _lt2 = -1;
+        if (_lt2 < 0) _lt2 = getenv("V2_LADDER_TRACE") ? 1 : 0;
+        if (_lt2 && pal_mode != 0) {
+            const uint8_t* p7 = s + DS_PAL_SRC + 0x75 * 3;
+            const uint8_t* p8 = s + DS_PAL_OUT + 0x75 * 3;
+            fprintf(stderr, "LADDER[f%d] req=%u 7F02:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X 8202:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X\n",
+                v2_dbg_pre_vm_iter, pal_mode,
+                p7[0],p7[1],p7[2],p7[3],p7[4],p7[5],p7[6],p7[7],p7[8],p7[9],p7[10],p7[11],
+                p8[0],p8[1],p8[2],p8[3],p8[4],p8[5],p8[6],p8[7],p8[8],p8[9],p8[10],p8[11]);
+        }
+    }
+}
+
+// The DAC is published to the presenter (v2_publish_dac_palette).
+void v2_probe_ladder_publish(void) {
+    // V2_LADDER_TRACE: log each publish with the 0x77 window byte — proves
+    // the per-tick publish carries BOTH intra-frame phases to the presenter.
+    { static int _lp = -1;
+      if (_lp < 0) _lp = getenv("V2_LADDER_TRACE") ? 1 : 0;
+      if (_lp) { 
+        fprintf(stderr, "LADDER[f%d] PUBLISH 77=%02X%02X%02X\n", v2_dbg_pre_vm_iter,
+            v2_dac_shadow[0x77*3], v2_dac_shadow[0x77*3+1], v2_dac_shadow[0x77*3+2]); } }
+}
+
+// The palette cycle (sub_101be) at its entry, past the console tick gate.
+void v2_probe_ladder_cycle_enable(uint8_t* s) {
+    // V2_LADDER_TRACE=1 (level2 ladder saga): log every pal_anim enable-mask
+    // change + every slot rotation with frame numbers. Env-gated.
+    static int _lt = -1;
+    if (_lt < 0) _lt = getenv("V2_LADDER_TRACE") ? 1 : 0;
+    if (_lt) {
+        static uint8_t prev_en = 0xFF;
+        uint8_t en = v2gs(s).pal_anim_en_b();
+        if (en != prev_en) {
+            fprintf(stderr, "LADDER[f%d] enable %02X->%02X timers=%02X %02X %02X %02X %02X %02X %02X %02X\n",
+                v2_dbg_pre_vm_iter, prev_en, en,
+                s[DS_PAL_ANIM_TIMER], s[1+DS_PAL_ANIM_TIMER], s[2+DS_PAL_ANIM_TIMER], s[3+DS_PAL_ANIM_TIMER],
+                s[4+DS_PAL_ANIM_TIMER], s[5+DS_PAL_ANIM_TIMER], s[6+DS_PAL_ANIM_TIMER], s[7+DS_PAL_ANIM_TIMER]);
+            prev_en = en;
+        }
+    }
+}
+
+// The palette cycle: slot si's timer has run out, its entries are about to rotate.
+void v2_probe_ladder_cycle_rot(uint8_t* s, int16_t si, uint8_t cur_idx, uint8_t end_idx) {
+    static int _lt = -1;
+    if (_lt < 0) _lt = getenv("V2_LADDER_TRACE") ? 1 : 0;
+    if (_lt) {
+        static int _rc[8] = {0};
+        if (_rc[si] < 8 || si == 0)
+            fprintf(stderr, "LADDER[f%d] slot%d ROT cur=%02X end=%02X en=%02X lut=%02X (#%d)\n",
+                v2_dbg_pre_vm_iter, si, cur_idx, end_idx,
+                v2gs(s).pal_anim_en_b(), s[(uint16_t)(si - LUT_BYTE_OR)], ++_rc[si]);
+    }
+}
+
+// The frame's begin once the frame is counted: the snapshots of the listed frames.
+void v2_probe_ladder_snap(void) {
+    // V2_LADDER_SNAP=<frame>[,<frame>...]: dump the v2 render buffer + DAC
+    // as a PPM at each listed frame (and frame+1) — visual check which
+    // pixels use 0x75-0x78; UX stage 1 uses the list form for the scene
+    // choreography strips (one run per scene instead of one per frame).
+    {
+        static int snapf[32];
+        static int nsnap = -1;
+        if (nsnap < 0) {
+            nsnap = 0;
+            if (const char* e = getenv("V2_LADDER_SNAP")) {
+                for (const char* p = e; *p && nsnap < 32; ) {
+                    int v = atoi(p);
+                    if (v > 0) snapf[nsnap++] = v;
+                    while (*p && *p != ',') p++;
+                    if (*p == ',') p++;
+                }
+            }
+        }
+        bool snap_now = false;
+        for (int i = 0; i < nsnap; i++)
+            if (v2_dbg_pre_vm_iter == snapf[i] || v2_dbg_pre_vm_iter == snapf[i] + 1) snap_now = true;
+        if (snap_now) {
+            char fn[64]; snprintf(fn, sizeof(fn), "/tmp/ladder_f%d.ppm", v2_dbg_pre_vm_iter);
+            if (v2_dbg_dump_frame_ppm(fn)) {
+                // raw index map alongside (visual index forensics)
+                char fn2[64]; snprintf(fn2, sizeof(fn2), "/tmp/ladder_f%d.idx", v2_dbg_pre_vm_iter);
+                FILE* f2 = fopen(fn2, "wb");
+                if (f2) { fwrite(v2_render_buf, 1, 320 * v2_view_rows(), f2); fclose(f2); }   // UX stage 9: 176/200/224 rows
+                // index histogram of the 0x75-0x78 range for the same frame
+                int cnt[4] = {0,0,0,0};
+                for (int i = 0; i < 320 * v2_view_rows(); i++) {
+                    uint8_t c = v2_render_buf[i];
+                    if (c >= 0x75 && c <= 0x78) cnt[c - 0x75]++;
+                }
+                fprintf(stderr, "LADDER-SNAP[f%d] %s px75=%d px76=%d px77=%d px78=%d\n",
+                    v2_dbg_pre_vm_iter, fn, cnt[0], cnt[1], cnt[2], cnt[3]);
+            }
+        }
+    }
+}
+
+// The frame's begin once the frame is counted: the slot LUT, the count of the window's pixels, the DAC window.
+void v2_probe_ladder_frame(void) {
+    // V2_LADDER_TRACE: watch the slot bit-LUT at ds:0x93BC (8 bytes) — the
+    // per-slot gate byte ANDed with the enable mask; level data loads it and
+    // the switch script is suspected to rewrite slot 0's byte.
+    {
+        static int _lw = -1;
+        if (_lw < 0) _lw = getenv("V2_LADDER_TRACE") ? 1 : 0;
+        if (_lw) {
+            static uint8_t prev[8]; static int primed = 0;
+            uint8_t* lut = v2_vm_shadow_ds + 0x93BC;
+            if (!primed || memcmp(prev, lut, 8) != 0) {
+                fprintf(stderr, "LADDER[f%d] LUT93BC = %02X %02X %02X %02X %02X %02X %02X %02X%s\n",
+                    v2_dbg_pre_vm_iter, lut[0],lut[1],lut[2],lut[3],lut[4],lut[5],lut[6],lut[7],
+                    primed ? "" : " (first)");
+                memcpy(prev, lut, 8); primed = 1;
+            }
+        }
+    }
+    // V2_LADDER_TRACE: per-frame count of on-screen pixels using indices
+    // 0x75-0x78 — locates the object the slot-0 window actually paints.
+    {
+        static int _pc = -1;
+        if (_pc < 0) _pc = getenv("V2_LADDER_TRACE") ? 1 : 0;
+        if (_pc) {
+            int n = 0;
+            for (int i = 0; i < 320 * 200; i++)
+                if (v2_render_buf[i] >= 0x75 && v2_render_buf[i] <= 0x78) n++;
+            static int prev_n = -1;
+            if ((n > 50) != (prev_n > 50) || (n > 50 && (v2_dbg_pre_vm_iter % 200) == 0))
+                fprintf(stderr, "LADDER[f%d] px7578=%d\n", v2_dbg_pre_vm_iter, n);
+            prev_n = n;
+        }
+    }
+    // V2_LADDER_TRACE: watch the DAC range 0x75..0x78 (the backward-rotating
+    // slot-0 window suspected to be the level2 ladder) — log on change.
+    {
+        static int _ldt = -1;
+        if (_ldt < 0) _ldt = getenv("V2_LADDER_TRACE") ? 1 : 0;
+        if (_ldt) {
+            static uint8_t prev[12];
+            static int primed = 0;
+            if (memcmp(prev, v2_dac_shadow + 0x75 * 3, 12) != 0) {
+                const uint8_t* d = v2_dac_shadow + 0x75 * 3;
+                fprintf(stderr, "LADDER[f%d] DAC75-78 = %02X%02X%02X %02X%02X%02X %02X%02X%02X %02X%02X%02X%s\n",
+                    v2_dbg_pre_vm_iter, d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7],d[8],d[9],d[10],d[11],
+                    primed ? "" : " (first)");
+                memcpy(prev, d, 12); primed = 1;
+            }
+        }
+    }
+}

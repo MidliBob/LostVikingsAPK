@@ -713,13 +713,7 @@ void v2_swap_render_buf() {
 // lets the 60 fps presenter show each phase, like the real screen (and
 // like the m2c orig window, whose setPalette writes land immediately).
 void v2_publish_dac_palette(void) {
-    // V2_LADDER_TRACE: log each publish with the 0x77 window byte — proves
-    // the per-tick publish carries BOTH intra-frame phases to the presenter.
-    { static int _lp = -1;
-      if (_lp < 0) _lp = getenv("V2_LADDER_TRACE") ? 1 : 0;
-      if (_lp) { 
-        fprintf(stderr, "LADDER[f%d] PUBLISH 77=%02X%02X%02X\n", v2_dbg_pre_vm_iter,
-            v2_dac_shadow[0x77*3], v2_dac_shadow[0x77*3+1], v2_dac_shadow[0x77*3+2]); } }
+    v2_probe_ladder_publish();              // V2_LADDER_TRACE: each publish with the 0x77 window byte
     for (int i = 0; i < 256; i++) {
         v2_display_palette[i].r = v2_dac_shadow[i*3 + 0] << 2;
         v2_display_palette[i].g = v2_dac_shadow[i*3 + 1] << 2;

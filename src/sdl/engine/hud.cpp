@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include "engine/hud.h"
 #include "app/lvx.h"
+#include "debug/probes.h"
 #include "engine/camera.h"
 #include "engine/fntest.h"
 #include "engine/input.h"
@@ -363,27 +364,10 @@ void v2_viking_blink_10813(uint8_t* shadow) {
     uint16_t prev = v2gs(shadow).prev_viking();   // word_288A4
 
     uint8_t flag_9a = v2gs(shadow).active_vk_sel_b(); // byte_2AA9A
-    // #88 forensics (V2_10813_LOG=1): entry state of the SHADOW blink gate —
-    // pairs with ORIG-10813 in seg000 to find where the verdicts split.
-    {
-        static int _bl = -1;
-        if (_bl < 0) _bl = getenv("V2_10813_LOG") ? 1 : 0;
-        if (_bl) {
-            // v2_dbg_pre_vm_iter: engine/loop.h
-            fprintf(stderr, "V2-10813[f%d]: flag=%02X act=%04X vx=%04X wx=%04X wy=%04X 3B6=%04X 3B8=%04X\n",
-                    v2_dbg_pre_vm_iter, flag_9a, active,
-                    *(uint16_t*)(shadow + (uint16_t)(active + OBJ_WORLD_X)),
-                    v2gs(shadow).viewport_x(), v2gs(shadow).viewport_y(),
-                    v2gs(shadow).input_keys(), v2gs(shadow).input_edges());
-        }
-    }
+    v2_probe_blink_entry(shadow, flag_9a, active);       // V2_10813_LOG=1: the gate's entry state
     if (flag_9a == 0) return;          // TEST ...,0xFF; JZ locret_1081C
 
-    { uint16_t _lv = v2gs(shadow).level(); static int _dm2=0;
-      if (_lv == 0x002B && _dm2 < 10) { _dm2++;
-      fprintf(stderr, "V2-PRE-BLINK[%d]: lv=%04X 117D=%04X 117F=%04X flag=%02X act=%d prev=%d blink=%04X\n",
-        _dm2, _lv, v2gs(shadow).render_117d(), v2gs(shadow).render_117f(),
-        flag_9a, active, prev, v2gs(shadow).blink_counter()); } }
+    v2_probe_blink_pre(shadow, flag_9a, active, prev);   // the first ten passes on level 2Bh
 
     // loc_1081D: on-screen bounds. SIGNED CMP di,6; JGE loc_10862.
     bool on_screen = false;
@@ -424,11 +408,7 @@ void v2_viking_blink_10813(uint8_t* shadow) {
         return;
     }
 
-    { static int _dbg = 0; if (_dbg < 5) { _dbg++;
-      uint16_t s_val = ObjMem{shadow, 0}.u16(OBJ_SUB_SLOT);
-      uint16_t r_val = v2_vm_real_ds_ptr ? *(uint16_t*)(v2_vm_real_ds_ptr + OBJ_SUB_SLOT) : 0xDEAD;
-      printf("V2-DBG-10813: active=%d prev=%d flag=%02X 414D=%02X s[1A85]=%04X r[1A85]=%04X\n",
-        active, prev, flag_9a, shadow[DS_PROBE_414D] /* diag probe INSIDE level_pal_chunks (color #x of pal slot) — raw by intent */, s_val, r_val); } }
+    v2_probe_blink_on_screen(shadow, flag_9a, active, prev);   // the first five passes with the viking on screen
 
     // loc_107A2: if active changed, clear previous viking's blink + reset counter
     if (active != prev) {
@@ -458,18 +438,14 @@ void v2_viking_blink_10813(uint8_t* shadow) {
             v2gs(shadow).blink_counter(blink);
             uint16_t sub_di = ObjMem{shadow, di}.sub_slot();
             ObjMem sub{shadow, sub_di};                          // hidden sub-sprite slot
-            { uint16_t _ta = (uint16_t)(sub_di + OBJ_DIRTY_MODE);
-              if (_ta >= 0x117D && _ta <= 0x1181) { static int _bh=0; if(_bh<5){_bh++;
-                fprintf(stderr,"V2-BLINK-HIDE: sub_di=%04X addr=%04X was=%04X\n",sub_di,_ta,*(uint16_t*)(shadow+_ta));} } }
+            v2_probe_blink_hide(shadow, sub_di);
             sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) | 0x2000);
             sub.w16(OBJ_DIRTY_MODE, 0x200);
         } else {
             // Bit 1 clear: show sprite
             uint16_t sub_di = ObjMem{shadow, di}.sub_slot();
             ObjMem sub{shadow, sub_di};                          // shown sub-sprite slot
-            { uint16_t _ta = (uint16_t)(sub_di + OBJ_DIRTY_MODE);
-              if (_ta >= 0x117D && _ta <= 0x1181) { static int _bs=0; if(_bs<5){_bs++;
-                fprintf(stderr,"V2-BLINK-SHOW: sub_di=%04X addr=%04X was=%04X\n",sub_di,_ta,*(uint16_t*)(shadow+_ta));} } }
+            v2_probe_blink_show(shadow, sub_di);
             sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) & 0xDFFF);
             sub.w16(OBJ_DIRTY_MODE, 2);
         }

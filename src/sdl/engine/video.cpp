@@ -153,17 +153,7 @@ static void v2_tile_row_16dc1(uint8_t* s, uint16_t bx_fs, uint16_t /*unused*/) {
     // di on entry = the freshly computed ds:930B (DRAW page row base + column) —
     // the caller (16DED mirror) stores it right before this call.
     uint16_t di_vga = v2gs(s).page_vga_2();
-    if (getenv("V2_VGAPARITY")) {
-        static int _t1 = 0;
-        static int _tcall = 0; _tcall++;
-        if ((_tcall % 25) == 1 && _t1 < 12) { _t1++;   // 1 line per 11439-mirror invocation (25 rows)
-            fprintf(stderr, "16DC1-MIR bx=%04X di(930B)=%04X fs[bx]=%04X fs[bx+2]=%04X fsseg=%04X 2581=%u\n",
-                bx_fs, di_vga,
-                bx_fs < V2_FS_SHADOW_SIZE-1 ? *(uint16_t*)(v2_vm_shadow_fs + bx_fs) : 0xEEEE,
-                bx_fs < V2_FS_SHADOW_SIZE-3 ? *(uint16_t*)(v2_vm_shadow_fs + bx_fs + 2) : 0xEEEE,
-                v2gs(s).seg_fs(), (unsigned)v2gs(s).scroll_row());
-        }
-    }
+    v2_probe_tile_row_base(s, bx_fs, di_vga);   // V2_VGAPARITY: one line per 25 rows, the first 12
     for (int c = 0; c < 0x2B; c++) {
         uint16_t moff = (uint16_t)(bx_fs + c * 2);
         uint16_t tw = (moff < V2_FS_SHADOW_SIZE - 1)
@@ -554,9 +544,7 @@ static void v2_sprite_draw_1CD7D(uint8_t* s, int16_t cx_x, int16_t dx_y, int16_t
     // line 665-668: compute skip and convert to word offsets
     int16_t dx_skip = ((int16_t)v2gs(s).clip_limit_x() - bp_w) * 2;  // (vw - bp) * 2
     si_off *= 2;                                                     // SHL si, 1
-    { static int _cd7d_t=0; if(_cd7d_t < 5 && si_off >= 0x5580 && si_off <= 0x5590) { _cd7d_t++;
-      fprintf(stderr,"V2-CD7D[%d]: cx=%d dx=%d si=%04X bp=%d ax=%d skip=%d\n",
-        _cd7d_t, cx_x, dx_y, (uint16_t)si_off, bp_w, ax_h, dx_skip); } }
+    v2_probe_dirty_rect(cx_x, dx_y, si_off, bp_w, ax_h, dx_skip);   // the first five rectangles at 5580h..5590h
 
     // line 670-679: mark dirty flags
     for (int16_t row = 0; row < ax_h; row++) {                      // loc_1CDDE
@@ -646,20 +634,7 @@ void v2_glyph_flush_1E0C7(uint8_t* s) {
         dx += 4;                                                     // ADD dx, 4
         dx <<= 1;                                                    // SHL dx, 1
         di += dx;                                                    // ADD di, dx
-        // #39 GROUND TRUTH: for the box top-left cell (buffer row 2, i.e. pos 82..),
-        // log the EXACT orig di and back-convert to screen y via myOffset.
-        if (getenv("V2_DILOG")) {
-            uint16_t bpos = bx - DS_GLYPH_BUF;
-            if (bpos >= 82 && bpos <= 125) {   // rows 2-3
-                uint32_t moff = myDrawInfo ? myDrawInfo->myOffset : 0;
-                static int _dn = 0;
-                if (_dn < 30) { _dn++;
-                    fprintf(stderr, "DILOG pos=%d(row%d,col%d) di=%04X page(92F9)=%04X myOffset=%04X screen_y=%d scroll_x=%d\n",
-                            bpos, bpos/40, bpos%40, di, v2gs(s).page_shown(), moff,
-                            ((int)di - (int)moff)/86, v2gs(s).scroll_row());
-                }
-            }
-        }
+        v2_probe_glyph_cell(s, bx, di);     // V2_DILOG: the cell addresses of buffer rows 2-3 (first 30)
         // line 3081-3082: es = 0xA000                               ; VGA segment
         // es = 0xA000; — commented, VGA not used in v2
 
@@ -1722,22 +1697,7 @@ void v2_do_render() {
     v2_glyph_flush_1E0C7(v2_vm_shadow_ds);  // CALLF sub_1E0C7 (DS side effects before UI render)
     v2_draw_ui(v2_current_ds_val);
 
-    // Debug: count active sprites in shadow DS
-    static int dbg_cnt = 0;
-    dbg_cnt++;
-    if (dbg_cnt <= 5 || (dbg_cnt % 120 == 0 && dbg_cnt <= 3600)) {
-        int active = 0;
-        for (int di = 0xFE; di >= 0; di -= 2) {
-            uint16_t f = *(uint16_t*)(v2_vm_shadow_ds + di + OBJ_SPRITE_FLAGS);
-            if (f & 0x8000) active++;
-        }
-        printf("V2-RENDER[%d]: lvl=%d spr=%d vp=(%d,%d) scr=(%d,%d)\n",
-               dbg_cnt, v2_current_level, active,
-               *(int16_t*)(v2_vm_shadow_ds + DS_VIEWPORT_X),
-               *(int16_t*)(v2_vm_shadow_ds + DS_VIEWPORT_Y),
-               v2gs(v2_vm_shadow_ds).scroll_row(),
-               v2gs(v2_vm_shadow_ds).scroll_col());
-    }
+    v2_probe_render_count();                // the first five passes, then every 120th up to 3600
 }
 
 // ======================================================================
@@ -1751,29 +1711,8 @@ void v2_do_render() {
 int v2_pageflip_count = 0;
 void v2_page_flip_16775(uint8_t* s) {
     v2_cc_v2_hit(1);   // M1 call-parity CC_16775 (#65)
-    // Cross-mode pixel parity probe (task #25): env V2_FRAMESUM=1 prints a
-    // CRC of the v2 frame at every page flip — the SAME call sites exist in
-    // the default and V2_ONLY builds, so the two streams compare 1:1.
-    if (getenv("V2_FRAMESUM")) {
-        static long _fsn = 0;
-        uint32_t h = 2166136261u;
-        for (uint32_t i = 0; i < 320u * 176u; i++)
-            h = (h ^ v2_render_buf[i]) * 16777619u;
-        fprintf(stderr, "V2-FRAMESUM[%ld]=%08X\n", ++_fsn, h);
-    }
-    // #32 localization probe: per-flip context — frame counter, the vsync
-    // counter value about to gate sub_10130, and the current level. A diff
-    // of two builds' traces shows the exact flip where the counts diverge.
-    // Ring variant (V2_FLIPRING): env cached once, entries stored in memory,
-    // dumped at exit — near-zero hot-path cost so the probe itself does not
-    // shift the timing-sensitive count (the printf variant does: 1625→1631).
-    if (getenv("V2_FLIPTRACE")) {
-        static long _ftn = 0;
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        fprintf(stderr, "V2-FLIP[%ld] f=%d a39c=%04X lv=%04X ra=%p\n",   // ra = the loop that flipped (addr2line -e vikings)
-                ++_ftn, v2_dbg_pre_vm_iter,
-                v2gs(s).vsync_count(), v2gs(s).level(), __builtin_return_address(0));
-    }
+    v2_probe_frame_sum();                   // V2_FRAMESUM=1: a CRC of the frame at every page flip
+    v2_probe_flip(s, __builtin_return_address(0));   // V2_FLIPTRACE: every flip with its context and the loop that flipped
     {
         // #32 groove trap: always record (user decision 2026-07-22 — keep the
         // trap armed so a rare anomalous run leaves its trace on disk).
@@ -1829,8 +1768,7 @@ void v2_page_flip_16775(uint8_t* s) {
     // The frame of this flip = the shown page [92F9]: tiles at the camera, the page's
     // sprite list, flagged tiles, UI (v2_render_funcs.h, the page lists). Composed here, at the
     // orig's publish point, in both builds — the flips of the blocking loops included.
-    { static int tr = -2; if (tr == -2) { const char* e = getenv("V2_PAGELIST_TRACE"); tr = e ? (int)strtol(e, nullptr, 16) : -1; }
-      if (tr >= 0) v2_pl_trace_ds("16775-flip", s, tr); }
+    v2_probe_pagelist_flip(s);              // V2_PAGELIST_TRACE=<hex slot>: the slot's words at the flip
     v2_compose_page(v2_current_ds_val, *(uint16_t*)(s + 0x92F9));
     // VGA buffer swap (equivalent of page flip)
     v2_swap_render_buf();

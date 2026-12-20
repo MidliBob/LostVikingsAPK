@@ -656,8 +656,9 @@ src/
   sdl/verify/             test mode's verification layer: DS / segment compares, phase snapshots,
                           VM traces, the SFX audit; watch.cpp listens to the engine's points there —
                           the game is built without that listener
-  sdl/debug/              debug probes; watch.cpp is what listens in every build (the mirror's own
-                          invariants)
+  sdl/debug/              debug probes (probes_*.cpp: those taken out of the engine's functions, by
+                          subject); watch.cpp is what listens in every build — the mirror's own
+                          invariants and the probes of the frame's begin and of the VM's DS stores
   sdl/v2_hash_hot.cpp     verify hash kernels (per-file -O2 island)
   sdl/v2_gamestate.{h,cpp} phase-D typed DS model + serializer (golden/teleport)
   sdl/v2_render_funcs.cpp v2 render path (tiles, sprites, HUD, glyphs)

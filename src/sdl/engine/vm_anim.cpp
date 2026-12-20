@@ -407,9 +407,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             // must NOT match (0x00FF != 0xFFFF) — a byte-vs-byte compare did.
             ObjRef self{vm, obj_d}, subs{vm, si_s};
             if ((uint16_t)spr_idx == self.u16(OBJ_CUR_SPRITE_IDX)) {
-                static int _skip = 0;
-                if (_skip++ < 5) fprintf(stderr, "V2-134DC-SKIP[%d]: si=%04X spr=%02X same as 191D\n",
-                                          _skip, si_s, spr_idx);
+                v2_probe_134dc_skip(si_s, spr_idx);   // the first five
                 return true;
             }
             self.w16(OBJ_CUR_SPRITE_IDX, spr_idx);
@@ -435,16 +433,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             if (!dst_base) return true;
             V2FarCursor dst(dst_seg, dst_off, true);                              // es:di of the STOSBs (34FC mov di,[si+84Dh] / dec di)
             uint8_t flags = (0x70 & (uint8_t)subs.u16(OBJ_SPRITE_FLAGS)) | 0x80;
-            // Trace: identify if this invocation hits offset 0x2000 in GS_tiledata
-            { static int _trace = 0;
-              uint16_t gs_seg_now = vm.ds_read(DS_SEG_TILEDATA);
-              bool is_gs = (dst_seg == gs_seg_now) && (dst_base == v2_vm_shadow_gs_tiledata);
-              if (_trace < 30 && is_gs && dst_off >= 0x1F00 && dst_off <= 0x2100) {
-                  _trace++;
-                  fprintf(stderr, "V2-134DC-TRACE[%d]: si=%04X spr=%02X dst_seg=%04X dst_off=%04X (writes ~0x2000 in shadow GS)\n",
-                          _trace, si_s, spr_idx, dst_seg, dst_off);
-              }
-            }
+            v2_probe_134dc_dest(vm, si_s, spr_idx, dst_seg, dst_off, dst_base);   // the first 30 loads landing near 2000h of the GS tile data
 
             // Decompress 128 strips
             // Each strip: 1 mask byte + up to 8 data bytes
@@ -774,18 +763,7 @@ void v2_vm_anim_interp_1303a(V2VM& vm) {
     uint16_t anim_bx = ObjRef{vm, di}.u16(OBJ_ANIM_PC);
     if (anim_bx == 0xFFFF) return;
 
-    // Debug: log anim frame entry for problematic cases
-    static bool anim_debug = false;
-    if (!anim_debug && vm.obj == 0) {
-        uint8_t first_byte = vm.es[anim_bx];
-        if (first_byte > 0x1A) {
-            anim_debug = true;
-            printf("V2-VM: anim frame entry: obj=%d anim_bx=0x%04X first_byte=0x%02X timer(0x78)=0x%04X timer_saved(OBJ_ANIM_TIMER)=0x%04X\n",
-                   vm.obj, anim_bx, first_byte, vm.ds_read(DS_ANIM_TIMER), ObjRef{vm, di}.u16(OBJ_ANIM_TIMER));
-            printf("  es=%p code_seg=0x%04X\n", (void*)vm.es,
-                   ObjRef{vm, di}.u16(OBJ_CODE_SEG));
-        }
-    }
+    v2_probe_anim_frame_entry(vm, anim_bx, di);   // object 0 entering a frame whose first byte is no anim command (once)
 
     vm.ds_write(DS_ANIM_TIMER, ObjRef{vm, di}.u16(OBJ_ANIM_TIMER));
     vm.ds_write(DS_ANIM_CONT, ObjRef{vm, di}.u16(OBJ_ANIM_CONT));

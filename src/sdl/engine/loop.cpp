@@ -94,14 +94,7 @@ bool v2_in_115d2_transition_render = false;  // #88: transition-path flag (see n
 // ============================================================================
 void v2_vsync_wait_10130(uint8_t* s) {
     v2_cc_v2_hit(0);   // M1 call-parity CC_10130 (#65)
-    // #32 localization probe: entry counter value = deterministic iteration
-    // count of this wait (v2_render_callback DECs once per loop pass).
-    if (getenv("V2_FLIPTRACE")) {
-        static long _wn = 0;
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        fprintf(stderr, "V2-WAIT[%ld] f=%d a39c=%04X\n",
-                ++_wn, v2_dbg_pre_vm_iter, v2gs(s).vsync_count());
-    }
+    v2_probe_flip_wait(s);                  // V2_FLIPTRACE: the entry counter of this wait
     {
         // #32 groove trap: always record (see the flip-site note).
         // v2_dbg_pre_vm_iter: engine/loop.h
@@ -214,20 +207,7 @@ void v2_render_callback() {
     // off_17974[word_303DE]: 0=nullsub_1, 2=sub_10ffc, 4=sub_10fe6.
     // sub_10fe6/sub_10ffc clear shadow[0x7EFE] = 0.
     uint16_t pal_mode = v2gs(s).pal_req();
-    // V2_LADDER_TRACE: which palette path serviced this vsync + the 0x75-0x78
-    // window of BOTH source buffers (7F02 src / 8202 out) at that moment.
-    {
-        static int _lt2 = -1;
-        if (_lt2 < 0) _lt2 = getenv("V2_LADDER_TRACE") ? 1 : 0;
-        if (_lt2 && pal_mode != 0) {
-            const uint8_t* p7 = s + DS_PAL_SRC + 0x75 * 3;
-            const uint8_t* p8 = s + DS_PAL_OUT + 0x75 * 3;
-            fprintf(stderr, "LADDER[f%d] req=%u 7F02:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X 8202:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X\n",
-                v2_dbg_pre_vm_iter, pal_mode,
-                p7[0],p7[1],p7[2],p7[3],p7[4],p7[5],p7[6],p7[7],p7[8],p7[9],p7[10],p7[11],
-                p8[0],p8[1],p8[2],p8[3],p8[4],p8[5],p8[6],p8[7],p8[8],p8[9],p8[10],p8[11]);
-        }
-    }
+    v2_probe_ladder_vsync(s, pal_mode);     // V2_LADDER_TRACE: which palette path serviced this vsync
     if (pal_mode == 4) v2_pal_dac_write_10fe6(s);
     else if (pal_mode == 2) v2_pal_anim_10ffc(s);
     // #87: publish the DAC to the presenter on every dispatch tick — the DOS
@@ -287,45 +267,12 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     v2_demo_input_12d72(shadow);
     v2_parallax_tick();                     // UX stage 2: autoscroll axes, once per tick
 
+    v2_probe_vik_slots(shadow);             // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
     // Task #104: V2_START_LEVEL=<n> — jump straight to level n (playtest/
     // dev hook). One-shot, a few frames in: does exactly what the game's
     // own transition sites do (op_D3 password verify writes DS_LEVEL_LOAD;
     // sub_102ad arms frame_flags bit 0) — the regular buttons&3 path below
     // then runs v2_run_transition_chain -> sub_11080.
-    // V2_VIK_DBG=1: viking-slot forensics for the scene trio bug — every 16
-    // frames dump slots 0/2/4/6/8: flags/code_seg/pc/sprite_flags + mode.
-    // V2_VIK_DBG=2: the same line EVERY frame (UX stage 1: the walk-in
-    // choreography is tuned on the per-tick trajectories of the trio).
-    {
-        static int vd = -1;
-        if (vd < 0) { const char* e = getenv("V2_VIK_DBG"); vd = e ? atoi(e) : 0; }
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        if (vd && (vd >= 2 || (v2_dbg_pre_vm_iter % 16) == 0)) {
-            fprintf(stderr, "VIKDBG f%d SLOTS lvl=%d 25BA=%02X 3C2=%04X vp=(%d,%d) |",
-                    v2_dbg_pre_vm_iter, v2gs(shadow).level(), shadow[0x25BA],
-                    v2gs(shadow).active_viking(),
-                    (int16_t)*(uint16_t*)(shadow + DS_VIEWPORT_X),
-                    (int16_t)*(uint16_t*)(shadow + DS_VIEWPORT_X + 2));
-            for (uint16_t sl = 0; sl <= (vd >= 3 ? 0xFE : 10); sl += 2) {   // V2_VIK_DBG=3: every slot
-                ObjMem o{shadow, sl};
-                if (vd >= 3 && o.u16(OBJ_CODE_SEG) == 0 && o.u16(OBJ_FLAGS) == 0) continue;
-                fprintf(stderr, " [%d]cs=%04X fl=%04X pc=%04X anim=%04X as=%04X apc=%04X x=%d y=%d",
-                        sl, o.u16(OBJ_CODE_SEG), o.u16(OBJ_FLAGS),
-                        o.u16(OBJ_PC), o.u16(OBJ_ANIM_IDX), o.u16(OBJ_ANIM_SUB),
-                        o.u16(OBJ_ANIM_PC),
-                        (int16_t)o.u16(OBJ_X_PREV), (int16_t)o.u16(OBJ_Y_PREV));
-                uint16_t ss = o.u16(OBJ_SUB_SLOT);
-                if (ss && ss != 0xFFFF) {
-                    ObjMem sub{shadow, ss};
-                    fprintf(stderr, "{sub=%04X sf=%04X off=%04X strips=%d sx=%d sy=%d}",
-                            ss, sub.u16(OBJ_SPRITE_FLAGS), sub.u16(OBJ_SPRITE_OFF),
-                            sub.u16(OBJ_STRIP_COUNT),
-                            (int16_t)sub.u16(OBJ_SPRITE_X), (int16_t)sub.u16(OBJ_SPRITE_Y));
-                }
-            }
-            fprintf(stderr, "\n");
-        }
-    }
     {
         static int want = -2;
         if (want == -2) {
@@ -397,8 +344,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
             v2gs(shadow).pal_flags_b(v2gs(shadow).pal_flags_b() & (0xFE));
             if (v2gs(shadow).pal_flags_b() == 0)
                 v2gs(shadow).pal_src_ptr(DS_PAL_SRC);
-            { static int _lr=-1; if(_lr<0) _lr=getenv("V2_LADDER_TRACE")?1:0;
-              if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site4\n", v2_dbg_pre_vm_iter);} }
+            v2_probe_ladder_req4(4);
             v2gs(shadow).pal_req(4);
             v2_pal_correct_10e99(shadow);
         }
@@ -425,12 +371,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
         }
         // Check bit 1 (also reached by bit 2 fall-through):
         if ((buttons & 3) && !(buttons & 4)) {
-            { static int _vt = 0;
-              if (++_vt <= 10)
-                fprintf(stderr, "V2-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d buttons=%04X cur_lv=%04X next_lv=%04X\n",
-                    _vt, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame, buttons,
-                    v2gs(shadow).level(), v2gs(shadow).level_load());
-            }
+            v2_probe_transition_entry(shadow, buttons);   // the first ten transitions
             // Original: clear buttons, sub_1774f, INC word_2880F, sub_14207, JMP sub_11080.
             v2gs(shadow).frame_flags(0);
             // sub_1774f: level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF].
@@ -849,8 +790,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
                         v2gs(s).pal_flags_b(v2gs(s).pal_flags_b() & (0xFE));
                         if (v2gs(s).pal_flags_b() == 0)
                             v2gs(s).pal_src_ptr(DS_PAL_SRC);
-                        { static int _lr=-1; if(_lr<0) _lr=getenv("V2_LADDER_TRACE")?1:0;
-                          if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site5\n", v2_dbg_pre_vm_iter);} }
+                        v2_probe_ladder_req4(5);
                         v2gs(s).pal_req(4);
                         v2_pal_correct_10e99(s);            // JMP sub_10E99 tail
                     }
@@ -888,234 +828,19 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
     (void)ds_val;
     v2_watch_frame_begin(V2_FRAME_BEGIN_ENTRY);
-    // (VI.1) generic HW-watchpoint channel: V2_WP_DS=<hex-offset> arms the
-    // REAL DS byte once (writer hunt: samples log store IP + symbol); the
-    // drain below prints them. One-shot tool, env-gated, zero cost when off.
-    {
-        static int wp_state = -1;   // -1 unparsed, 0 off, 1 armed
-        if (wp_state < 0) {
-            const char* e = getenv("V2_WP_DS");
-            wp_state = 0;
-            if (e && *e && v2_vm_real_ds_ptr) {
-                unsigned off = (unsigned)strtoul(e, nullptr, 16) & 0xFFFF;
-                static char lbl[32];
-                snprintf(lbl, sizeof(lbl), "real_ds[0x%04X]", off);
-                v2_hw_wp_arm(v2_vm_real_ds_ptr + off, lbl);
-                wp_state = 1;
-            }
-            // stage-4 writer hunt: V2_WP_SHADOW=<hex-offset> — same channel,
-            // SHADOW DS byte (the evac image). Reuses the single HW slot.
-            const char* e2 = getenv("V2_WP_SHADOW");
-            if (!wp_state && e2 && *e2) {
-                unsigned off = (unsigned)strtoul(e2, nullptr, 16) & 0xFFFF;
-                v2_hw_wp_arm_ds((uint16_t)off);
-                wp_state = 1;
-            }
-        }
-        if (wp_state == 1) v2_hw_wp_drain();
-    }
     // Increment frame counter at FRAME_BEGIN barrier — single sync point both
     // orig and v2 cross together. Counter stays constant for entire outer
     // frame (incl. sub_115d2 internal sub-frames where orig doesn't signal
     // intermediate phases). Both sides read same value at SFX fire moment →
     // deterministic handle hash with frame entropy works correctly.
     v2_dbg_pre_vm_iter++;
-    // Phase map for scenario authoring (#47): V2_PHASE_LOG=1 prints the
-    // frame counter + the phase-defining DS words every 50 frames, so a
-    // synthetic .inp can target exact game phases instead of guessing.
-    {
-        static int phase_log = -1;
-        if (phase_log < 0) { const char* e = getenv("V2_PHASE_LOG"); phase_log = (e && e[0] == '1') ? 1 : 0; }
-        if (phase_log && (v2_dbg_pre_vm_iter % 50) == 0) {
-            uint8_t* s_ = v2_vm_shadow_ds;
-            fprintf(stderr,
-                "V2-PHASE: frame=%d 25CF=%02X 25BA=%02X 3CC=%04X 25C9=%04X 3B8=%04X 447=%04X\n",
-                v2_dbg_pre_vm_iter, s_[0x25CF], s_[0x25BA],
-                v2gs(s_).game_mode_ac(), v2gs(s_).level_load(),
-                v2gs(s_).input_edges(), v2gs(s_).quit_mode());
-        }
-    }
-    // V2_PW_TRACE=1: password-screen input forensics (level2 replay saga) —
-    // log every change of the 4 password char words (ds:0x310..0x316) and the
-    // N/P/Q selector word_28923 (ds:0x443) with the frame it landed on.
-    {
-        static int pw_trace = -1;
-        if (pw_trace < 0) { const char* e = getenv("V2_PW_TRACE"); pw_trace = (e && e[0]=='1') ? 1 : 0; }
-        if (pw_trace) {
-            static uint16_t prev[5] = {0xFFFF,0xFFFF,0xFFFF,0xFFFF,0xFFFF};
-            uint8_t* s_ = v2_vm_shadow_ds;
-            uint16_t cur[5] = {
-                v2gs(s_).pw_chars(0), v2gs(s_).pw_chars(1),
-                v2gs(s_).pw_chars(2), v2gs(s_).pw_chars(3),
-                v2gs(s_).quit_active(),
-            };
-            for (int i = 0; i < 5; i++) if (cur[i] != prev[i]) {
-                fprintf(stderr, "V2-PW: f%d %s[%d] %04X->%04X ('%c')\n",
-                    v2_dbg_pre_vm_iter, i < 4 ? "char" : "sel", i < 4 ? i : 0,
-                    prev[i], cur[i],
-                    (cur[i] & 0x7F) >= 0x20 ? (char)(cur[i] & 0x7F) : '?');
-                prev[i] = cur[i];
-            }
-        }
-    }
-    // V2_LADDER_SNAP=<frame>[,<frame>...]: dump the v2 render buffer + DAC
-    // as a PPM at each listed frame (and frame+1) — visual check which
-    // pixels use 0x75-0x78; UX stage 1 uses the list form for the scene
-    // choreography strips (one run per scene instead of one per frame).
-    {
-        static int snapf[32];
-        static int nsnap = -1;
-        if (nsnap < 0) {
-            nsnap = 0;
-            if (const char* e = getenv("V2_LADDER_SNAP")) {
-                for (const char* p = e; *p && nsnap < 32; ) {
-                    int v = atoi(p);
-                    if (v > 0) snapf[nsnap++] = v;
-                    while (*p && *p != ',') p++;
-                    if (*p == ',') p++;
-                }
-            }
-        }
-        bool snap_now = false;
-        for (int i = 0; i < nsnap; i++)
-            if (v2_dbg_pre_vm_iter == snapf[i] || v2_dbg_pre_vm_iter == snapf[i] + 1) snap_now = true;
-        if (snap_now) {
-            char fn[64]; snprintf(fn, sizeof(fn), "/tmp/ladder_f%d.ppm", v2_dbg_pre_vm_iter);
-            if (v2_dbg_dump_frame_ppm(fn)) {
-                // raw index map alongside (visual index forensics)
-                char fn2[64]; snprintf(fn2, sizeof(fn2), "/tmp/ladder_f%d.idx", v2_dbg_pre_vm_iter);
-                FILE* f2 = fopen(fn2, "wb");
-                if (f2) { fwrite(v2_render_buf, 1, 320 * v2_view_rows(), f2); fclose(f2); }   // UX stage 9: 176/200/224 rows
-                // index histogram of the 0x75-0x78 range for the same frame
-                int cnt[4] = {0,0,0,0};
-                for (int i = 0; i < 320 * v2_view_rows(); i++) {
-                    uint8_t c = v2_render_buf[i];
-                    if (c >= 0x75 && c <= 0x78) cnt[c - 0x75]++;
-                }
-                fprintf(stderr, "LADDER-SNAP[f%d] %s px75=%d px76=%d px77=%d px78=%d\n",
-                    v2_dbg_pre_vm_iter, fn, cnt[0], cnt[1], cnt[2], cnt[3]);
-            }
-        }
-    }
-    // V2_LADDER_TRACE: watch the slot bit-LUT at ds:0x93BC (8 bytes) — the
-    // per-slot gate byte ANDed with the enable mask; level data loads it and
-    // the switch script is suspected to rewrite slot 0's byte.
-    {
-        static int _lw = -1;
-        if (_lw < 0) _lw = getenv("V2_LADDER_TRACE") ? 1 : 0;
-        if (_lw) {
-            static uint8_t prev[8]; static int primed = 0;
-            uint8_t* lut = v2_vm_shadow_ds + 0x93BC;
-            if (!primed || memcmp(prev, lut, 8) != 0) {
-                fprintf(stderr, "LADDER[f%d] LUT93BC = %02X %02X %02X %02X %02X %02X %02X %02X%s\n",
-                    v2_dbg_pre_vm_iter, lut[0],lut[1],lut[2],lut[3],lut[4],lut[5],lut[6],lut[7],
-                    primed ? "" : " (first)");
-                memcpy(prev, lut, 8); primed = 1;
-            }
-        }
-    }
-    // V2_LADDER_TRACE: per-frame count of on-screen pixels using indices
-    // 0x75-0x78 — locates the object the slot-0 window actually paints.
-    {
-        static int _pc = -1;
-        if (_pc < 0) _pc = getenv("V2_LADDER_TRACE") ? 1 : 0;
-        if (_pc) {
-            int n = 0;
-            for (int i = 0; i < 320 * 200; i++)
-                if (v2_render_buf[i] >= 0x75 && v2_render_buf[i] <= 0x78) n++;
-            static int prev_n = -1;
-            if ((n > 50) != (prev_n > 50) || (n > 50 && (v2_dbg_pre_vm_iter % 200) == 0))
-                fprintf(stderr, "LADDER[f%d] px7578=%d\n", v2_dbg_pre_vm_iter, n);
-            prev_n = n;
-        }
-    }
-    // V2_LADDER_TRACE: watch the DAC range 0x75..0x78 (the backward-rotating
-    // slot-0 window suspected to be the level2 ladder) — log on change.
-    {
-        static int _ldt = -1;
-        if (_ldt < 0) _ldt = getenv("V2_LADDER_TRACE") ? 1 : 0;
-        if (_ldt) {
-            static uint8_t prev[12];
-            static int primed = 0;
-            if (memcmp(prev, v2_dac_shadow + 0x75 * 3, 12) != 0) {
-                const uint8_t* d = v2_dac_shadow + 0x75 * 3;
-                fprintf(stderr, "LADDER[f%d] DAC75-78 = %02X%02X%02X %02X%02X%02X %02X%02X%02X %02X%02X%02X%s\n",
-                    v2_dbg_pre_vm_iter, d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7],d[8],d[9],d[10],d[11],
-                    primed ? "" : " (first)");
-                memcpy(prev, d, 12); primed = 1;
-            }
-        }
-    }
+    v2_watch_frame_begin(V2_FRAME_BEGIN_COUNTED);
     v2_watch_frame_begin(V2_FRAME_BEGIN_BEFORE_PUMP);
-    // Phase D step 1: GameState serializer roundtrip on the live shadow DS
-    // (V2_GS_ROUNDTRIP=1). Every frame: DS -> typed struct -> DS' must be
-    // byte-identical — proves field encodings + coverage on real data.
-    {
-        static int gs_rt = -1;
-        if (gs_rt < 0) { const char* e = getenv("V2_GS_ROUNDTRIP"); gs_rt = (e && e[0]=='1') ? 1 : 0; }
-        if (gs_rt) {
-            // one-shot live-DS dump for carve research (V2_GS_DUMP_DS=<path>)
-            static int dumped = 0;
-            const char* df = getenv("V2_GS_DUMP_DS");
-            int dumpf = 300;
-            if (const char* fe = getenv("V2_GS_DUMP_FRAME")) dumpf = atoi(fe);
-            if (df && !dumped && v2_dbg_pre_vm_iter >= dumpf) {
-                FILE* f = fopen(df, "wb");
-                if (f) { fwrite(v2_vm_shadow_ds, 1, 0x10000, f); fclose(f); dumped = 1; }
-            }
-            // named-field text snapshot (V2_GS_DUMP_TEXT=<path>), same pacing
-            static int tdumped = 0;
-            const char* tf = getenv("V2_GS_DUMP_TEXT");
-            if (tf && !tdumped && v2_dbg_pre_vm_iter >= dumpf) {
-                v2_gs_dump_text(v2_vm_shadow_ds, tf);
-                tdumped = 1;
-            }
-            char tag[32]; snprintf(tag, sizeof(tag), "f%d", v2_dbg_pre_vm_iter);
-            int gs_diffs = v2_gs_roundtrip_check(v2_vm_shadow_ds, tag);
-#ifdef HEADLESS
-            // canon: a serializer identity break is a divergence, not a log line
-            if (gs_diffs > 0) {
-                char buf[64]; snprintf(buf, sizeof(buf), "%d roundtrip byte diffs", gs_diffs);
-                headless_dump_divergence("gs-roundtrip", v2_dbg_pre_vm_iter, buf);
-            }
-#else
-            (void)gs_diffs;
-#endif
-        }
-    }
     // #61 native AIL: pump the verify-pair sequencer (V2_ONLY: the audible
     // one). Default is frame-based again (#83) — the audible sink ticks on
     // the audio thread instead.
     v2_nopl_pump();
     v2_watch_frame_begin(V2_FRAME_BEGIN_AFTER_PUMP);
-    // (#85 batch 3) semantic GameState invariants on the shadow image —
-    // catches corruption classes byte-diff only shows post-factum. Iron
-    // ones only (each proven by construction):
-    //   (a) the three VGA page roles are a permutation of {0,0x34,0x68};
-    //   (b) the command-buffer cursors keep read <= write (108a5 resets
-    //       both to 0; write grows, read chases).
-    {
-        uint8_t* s_ = v2_vm_shadow_ds;
-        uint16_t p1 = v2gs(s_).page_draw();
-        uint16_t p2 = v2gs(s_).page_shown();
-        uint16_t p3 = v2gs(s_).page_bg();
-        uint16_t lo = p1 < p2 ? (p1 < p3 ? p1 : p3) : (p2 < p3 ? p2 : p3);
-        uint16_t hi = p1 > p2 ? (p1 > p3 ? p1 : p3) : (p2 > p3 ? p2 : p3);
-        uint16_t mid = (uint16_t)(p1 ^ p2 ^ p3 ^ lo ^ hi);
-        bool pages_ok = (lo == 0 && mid == 0x34 && hi == 0x68);
-        uint16_t crd = v2gs(s_).cmd_read();
-        uint16_t cwr = v2gs(s_).cmd_write();
-        bool cmd_ok = (crd <= cwr);
-        if (!pages_ok || !cmd_ok) {
-            fprintf(stderr, "V2-GSINV-DIVERGE[f%d]: pages=%04X/%04X/%04X%s cmd=%04X..%04X%s\n",
-                    v2_dbg_pre_vm_iter, p1, p2, p3, pages_ok ? "" : " BAD",
-                    crd, cwr, cmd_ok ? "" : " BAD");
-#ifdef HEADLESS
-            headless_dump_divergence("gs-invariant", v2_dbg_pre_vm_iter,
-                                     pages_ok ? "cmd cursor order" : "page role permutation");
-#endif
-        }
-    }
     // v2_input_snapshot set by seg000 right after orig sub_12352 reads input_keys
     // SDL spec-key snapshot — covers V2_ONLY where seg000 sub_12352 doesn't run.
     // In test mode seg000 also takes snapshot at sub_12352 line 5623; both
@@ -1231,18 +956,7 @@ void v2_phase_post_vm(uint16_t ds_val) {
     v2_dbg_post_vm_iter++;
     v2_in_phase_post_vm = true;
     v2_watch_phase_entry(V2_AT_POST_VM);
-    // #88 forensics (V2_CMDQ_LOG=1): post-VM cmd-queue pointers of BOTH worlds.
-    {
-        static int _cq = -1;
-        if (_cq < 0) _cq = getenv("V2_CMDQ_LOG") ? 1 : 0;
-        if (_cq && v2_m2c_base && v2_current_ds_val) {
-            uint8_t* rds = v2_m2c_base + ((uint32_t)v2_current_ds_val << 4);
-            fprintf(stderr, "CMDQ-POSTVM[f%d]: orig wr=%04X rd=%04X | v2 wr=%04X rd=%04X\n",
-                    v2_dbg_pre_vm_iter,
-                    v2gs(rds).cmd_write(), v2gs(rds).cmd_read(),
-                    v2gs(v2_vm_shadow_ds).cmd_write(), v2gs(v2_vm_shadow_ds).cmd_read());
-        }
-    }
+    v2_probe_cmdq_post_vm();                // V2_CMDQ_LOG=1: the command queue pointers of both worlds
     v2_watch_post_vm(V2_POST_VM_BEFORE_CHAIN, ds_val);
     v2_game_loop_post_vm(v2_vm_shadow_ds);
     v2_watch_post_vm(V2_POST_VM_AFTER_CHAIN, ds_val);
@@ -1574,8 +1288,7 @@ void v2_phase_post_flip3(uint16_t ds_val) {
                     v2gs(s).pal_flags_b(v2gs(s).pal_flags_b() & (0xFE));
                     if (v2gs(s).pal_flags_b() == 0)
                         v2gs(s).pal_src_ptr(DS_PAL_SRC);
-                    { static int _lr=-1; if(_lr<0) _lr=getenv("V2_LADDER_TRACE")?1:0;
-                      if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site6\n", v2_dbg_pre_vm_iter);} }
+                    v2_probe_ladder_req4(6);
                     v2gs(s).pal_req(4);
                     v2_pal_correct_10e99(s);
                 }
@@ -1758,8 +1471,7 @@ static inline void v2_blocking_loop_tick(const char* site) {   // site: the loop
     // V2_DRAIN_LOG tags the events this tick delivers "loop" (v2_input_recorder.cpp): a
     // recording made by the game build before the read-then-tick order of these loops
     // lands such an event one iteration later now — the tag tells which ones to move.
-    { static int on = -1; if (on < 0) on = getenv("V2_DRAIN_LOG") ? 1 : 0;
-      if (on) fprintf(stderr, "LOOPTICK f=%d %s\n", v2_dbg_pre_vm_iter, site); }   // the counter this tick produced
+    v2_probe_loop_tick(site);               // V2_DRAIN_LOG: the counter this tick produced
     v2_replay_drain_in_loop = true; v2_replay_drain_site = site;
     v2_replay_drain_to_state();
     v2_replay_drain_in_loop = false; v2_replay_drain_site = nullptr;
@@ -1807,15 +1519,7 @@ bool v2_run_viking_switch_loop(uint8_t* shadow) {
     }
 
     // sub_101be: palette animation DEC pass (writes ds:[7EFE] = 2 if loop ran)
-    // ROOT-CAUSE diag: tag this callsite (viking switch loop, mirror of eip 0x0174).
-    { static int _vc = 0; _vc++;
-      if (v2gs(shadow).pal_anim_en_b() != 0 && _vc <= 300) {
-        fprintf(stderr, "V2-101BE-VSW[#%d] 2583=%02X cnt[0..7]=%02X %02X %02X %02X %02X %02X %02X %02X\n",
-            _vc, v2gs(shadow).pal_anim_en_b(),
-            v2gs(shadow).pal_anim_timer_bytes()[0], v2gs(shadow).pal_anim_timer_bytes()[1], v2gs(shadow).pal_anim_timer_bytes()[2], v2gs(shadow).pal_anim_timer_bytes()[3],
-            v2gs(shadow).pal_anim_timer_bytes()[4], v2gs(shadow).pal_anim_timer_bytes()[5], v2gs(shadow).pal_anim_timer_bytes()[6], v2gs(shadow).pal_anim_timer_bytes()[7]);
-      }
-    }
+    v2_probe_101be_viking_switch(shadow);   // the first 300 passes of the viking switch loop with the palette animation on
     v2_pal_ui_cycle_101be(shadow);
 
     // 3× sub-frame. orig (eips 0x0177..0x018C) is asymmetric:
@@ -2306,8 +2010,7 @@ static void v2_pw_post_loop(uint8_t* shadow) {
         v2gs(shadow).pal_flags_b(v2gs(shadow).pal_flags_b() & (0xFE));
         if (v2gs(shadow).pal_flags_b() == 0)
             v2gs(shadow).pal_src_ptr(DS_PAL_SRC);
-        { static int _lr=-1; if(_lr<0) _lr=getenv("V2_LADDER_TRACE")?1:0;
-          if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site7\n", v2_dbg_pre_vm_iter);} }
+        v2_probe_ladder_req4(7);
         v2gs(shadow).pal_req(4);
         v2_pal_correct_10e99(shadow);
         v2_pw_did_save_1450b = false;

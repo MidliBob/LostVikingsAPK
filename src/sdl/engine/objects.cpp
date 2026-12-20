@@ -432,37 +432,27 @@ static bool v2_obj_template_init_13e52(uint8_t* s, uint16_t si, uint16_t bx) {
 int32_t v2_spawn_object_13809(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn,
                           uint16_t si_anim) {
     v2_cc_v2_hit(CC_13809);   // M1 wave-2 (#65)
-    // V2_VIK_DBG=1: scene-spawn forensics (viking trio disappearing after the
-    // vortex, user report) — log every spawn call with its args and outcome.
-    // v2_dbg_pre_vm_iter: engine/loop.h
-    static int vik_dbg = -1;
-    if (vik_dbg < 0) { const char* e = getenv("V2_VIK_DBG"); vik_dbg = (e && *e=='1') ? 1 : 0; }
+    // V2_VIK_DBG=1 logs every spawn call with its args and outcome: the v2_probe_vik_spawn_* calls below
+    // (debug/probes_vik.cpp).
     v2gs(s).scratch_34(code_seg_idx);                    // 0x3809
     v2gs(s).scratch_36(di_spawn);                        // 0x380c
     v2gs(s).scratch_38(si_anim);                         // 0x3810
     // sub_13d30 gate + sub_13d52 slot probe (extracted, units 121-122).
     if (v2_spawn_gate_13d30(s, di_spawn)) {
-        if (vik_dbg) fprintf(stderr, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> GATE-DENY\n",
-                             v2_dbg_pre_vm_iter, code_seg_idx, di_spawn, si_anim,
-                             (int16_t)v2gs(s).text_col(), (int16_t)v2gs(s).text_row());
+        v2_probe_vik_spawn_denied(s, code_seg_idx, di_spawn, si_anim, "GATE-DENY");
         return -1;   // 0x3817 JC loc_13866 (denied)
     }
     int32_t slot = v2_spawn_slot_13d52(s);             // 0x3819
     if (slot < 0) {
-        if (vik_dbg) fprintf(stderr, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> TABLE-FULL\n",
-                             v2_dbg_pre_vm_iter, code_seg_idx, di_spawn, si_anim,
-                             (int16_t)v2gs(s).text_col(), (int16_t)v2gs(s).text_row());
+        v2_probe_vik_spawn_denied(s, code_seg_idx, di_spawn, si_anim, "TABLE-FULL");
         return -1;                           // 0x381c JC loc_13866 (table full)
     }
-    if (vik_dbg) fprintf(stderr, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> slot=%04X\n",
-                         v2_dbg_pre_vm_iter, code_seg_idx, di_spawn, si_anim,
-                         (int16_t)v2gs(s).text_col(), (int16_t)v2gs(s).text_row(), (uint16_t)slot);
+    v2_probe_vik_spawn_slot(s, code_seg_idx, di_spawn, si_anim, (uint16_t)slot);
     uint16_t new_si = (uint16_t)slot;
     uint16_t bx = (uint16_t)(code_seg_idx * 0x15);     // 0x381e..0x3826 ax*15h -> bx
     if (v2_obj_template_init_13e52(s, new_si, bx)) {   // 0x3828 call sub_13E52
         // 0x382b JC loc_13860: free the slot, creation fails.
-        if (vik_dbg) fprintf(stderr, "VIKDBG f%d SPAWN code=%04X -> TEMPLATE-FAIL\n",
-                             v2_dbg_pre_vm_iter, code_seg_idx);
+        v2_probe_vik_spawn_failed(code_seg_idx, "TEMPLATE-FAIL");
         ObjMem{s, (uint16_t)(new_si)}.w16(OBJ_CODE_SEG, 0);       // [si+1355] = 0
         return -1;                                     // loc_13866: DI=0, STC
     }
@@ -474,8 +464,7 @@ int32_t v2_spawn_object_13809(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spa
     if (obj.u16(OBJ_SUB_COUNT) != 0) {                 // 0x382d CMP [si+1AD5],0
         if (v2_slot_alloc_13d68(s, new_si)) {          // 0x3834 call sub_13D68
             // 0x3837 JC loc_13860: no space — clear slot, creation fails.
-            if (vik_dbg) fprintf(stderr, "VIKDBG f%d SPAWN code=%04X -> SUBALLOC-FAIL\n",
-                                 v2_dbg_pre_vm_iter, code_seg_idx);
+            v2_probe_vik_spawn_failed(code_seg_idx, "SUBALLOC-FAIL");
             obj.w16(OBJ_CODE_SEG, 0);
             return -1;
         }

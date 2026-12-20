@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include "engine/palette.h"
 #include "app/lvx.h"
+#include "debug/probes.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/video.h"
@@ -108,8 +109,7 @@ void v2_pal_fade_seq_10fa0(uint8_t* s) {
         v2gs(s).pal_shade_g_b((uint8_t)bx); // byte_28823
         v2gs(s).pal_shade_b_b((uint8_t)bx); // byte_28824
         v2_pal_shade_10f03(s);                    // sub_10f03: palette shading → ds:0x8202
-        { static int _lr=-1; if(_lr<0) _lr=getenv("V2_LADDER_TRACE")?1:0;
-          if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site1\n", v2_dbg_pre_vm_iter);} }
+        v2_probe_ladder_req4(1);
         v2gs(s).pal_req(4);       // word_303DE = 4 (request palette write)
         v2gs(s).pal_src_ptr(DS_PAL_OUT);  // word_303E0 = shaded palette pointer
         // Original: CALL sub_16775; CALL sub_10130
@@ -190,21 +190,7 @@ void v2_pal_ui_cycle_101be(uint8_t* s) {
         if (v2_pal_tick_acc < 7) return;
         v2_pal_tick_acc = (uint8_t)(v2_pal_tick_acc - 7);
     }
-    // V2_LADDER_TRACE=1 (level2 ladder saga): log every pal_anim enable-mask
-    // change + every slot rotation with frame numbers. Env-gated.
-    static int _lt = -1;
-    if (_lt < 0) _lt = getenv("V2_LADDER_TRACE") ? 1 : 0;
-    if (_lt) {
-        static uint8_t prev_en = 0xFF;
-        uint8_t en = v2gs(s).pal_anim_en_b();
-        if (en != prev_en) {
-            fprintf(stderr, "LADDER[f%d] enable %02X->%02X timers=%02X %02X %02X %02X %02X %02X %02X %02X\n",
-                v2_dbg_pre_vm_iter, prev_en, en,
-                s[DS_PAL_ANIM_TIMER], s[1+DS_PAL_ANIM_TIMER], s[2+DS_PAL_ANIM_TIMER], s[3+DS_PAL_ANIM_TIMER],
-                s[4+DS_PAL_ANIM_TIMER], s[5+DS_PAL_ANIM_TIMER], s[6+DS_PAL_ANIM_TIMER], s[7+DS_PAL_ANIM_TIMER]);
-            prev_en = en;
-        }
-    }
+    v2_probe_ladder_cycle_enable(s);        // V2_LADDER_TRACE: every change of the pal_anim enable mask
     if (v2gs(s).pal_anim_en_b() == 0)                                     // TEST byte_2AA63, 0FFh; JZ loc_1020b
         return;                                                     // early exit — NO word_303DE write
     for (int16_t si = 7; si >= 0; si--) {                           // si=7; DEC si; JNS
@@ -217,13 +203,7 @@ void v2_pal_ui_cycle_101be(uint8_t* s) {
         // Counter reached 0: rotate palette entries
         uint8_t cur_idx = s[si + DS_PAL_ANIM_END];                          // [si+259Ch] = current
         uint8_t end_idx = s[si + DS_PAL_ANIM_START];                          // [si+2594h] = end
-        if (_lt) {
-            static int _rc[8] = {0};
-            if (_rc[si] < 8 || si == 0)
-                fprintf(stderr, "LADDER[f%d] slot%d ROT cur=%02X end=%02X en=%02X lut=%02X (#%d)\n",
-                    v2_dbg_pre_vm_iter, si, cur_idx, end_idx,
-                    v2gs(s).pal_anim_en_b(), s[(uint16_t)(si - LUT_BYTE_OR)], ++_rc[si]);
-        }
+        v2_probe_ladder_cycle_rot(s, si, cur_idx, end_idx);   // V2_LADDER_TRACE: every slot rotation
         // word_309e4 is at linear 0x309E4 = ds:0x8504 (NOT 0x7944).
         if (cur_idx < end_idx) {
             // orig: mov dx,8202h; call sub_10255; mov dx,7F02h; call sub_10255
@@ -321,8 +301,7 @@ void v2_pal_fade_in_10f5d(uint8_t* s) {
         v2gs(s).pal_shade_g_b((uint8_t)bx);
         v2gs(s).pal_shade_b_b((uint8_t)bx);
         v2_pal_shade_10f03(s);                       // sub_10F03: shade -> ds:0x8202
-        { static int _lr=-1; if(_lr<0) _lr=getenv("V2_LADDER_TRACE")?1:0;
-          if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site3\n", v2_dbg_pre_vm_iter);} }
+        v2_probe_ladder_req4(3);
         v2gs(s).pal_req(4);            // word_303DE = 4 (request)
         v2gs(s).pal_src_ptr(DS_PAL_OUT); // word_303E0 = 0x8202
         v2_page_flip_16775(s);

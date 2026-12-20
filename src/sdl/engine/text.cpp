@@ -30,11 +30,7 @@ void v2_glyph_put_1241e(uint8_t* s, uint8_t ch, uint16_t& si_col, uint16_t di_ro
     uint16_t addr = (uint16_t)(si_col + row_off - 0x6A94);           // ADD si,[...]; [si-6A94h]
     v2_gs_evac_mirror_b(s, addr, ch);
     s[addr] = ch;                                                     // MOV [si-6A94h], al
-    if (addr >= 0x8200 && addr <= 0x82FF) {
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        fprintf(stderr, "V2-1241E-WRITE[f%d]: addr=%04X val=%02X si_col=%04X di_row=%04X row_off=%04X\n",
-                v2_dbg_pre_vm_iter, addr, (uint8_t)ch, si_col, di_row, row_off);
-    }
+    v2_probe_glyph_put(addr, ch, si_col, di_row, row_off);   // a glyph landing in 8200h..82FFh
     si_col++;                                                         // INC si (after POP restores original)
 }
 
@@ -47,9 +43,7 @@ void v2_text_lookup_12515(uint8_t* s, uint16_t ax) {
     uint8_t* seg001 = v2_m2c_base + 0x9480;
     uint16_t text_off = v2_text_ptr_of(seg001, ax);                  // es:[si+0] (UX6: the language bank first)
     v2gs(s).text_idx(text_off);                               // MOV word_2850A, ax
-    { 
-      fprintf(stderr, "V2-2850A-HELPER[f%d]: ax_in=%04X seg001_off=%04X text_off=%04X\n",
-              v2_dbg_pre_vm_iter, ax, si, text_off); }
+    v2_probe_text_lookup(ax, si, text_off);
 }
 
 // sub_12529: read text dimensions from seg001.
@@ -229,9 +223,7 @@ void v2_text_render_124c5(uint8_t* s, uint16_t si, uint16_t di, uint16_t bx) {
 
 // sub_12816: clear UI glyph list — byte_31A4B=0, clear 0x1B8 words at ds:0x956C
 void v2_glyph_list_clear_12816(uint8_t* s) {
-    // v2_dbg_pre_vm_iter: engine/loop.h
-    fprintf(stderr, "V2-DLG-CLR[f%d]: sub_12816 lvl=%04X 956B_before=%02X\n",
-        v2_dbg_pre_vm_iter, v2gs(s).level(), v2gs(s).glyph_dirty_b());
+    v2_probe_glyph_list_clear(s);
     v2gs(s).glyph_dirty_b(0); // byte_31A4B
     memset(s + DS_GLYPH_BUF, 0, 0x1B8 * 2); // REP STOSW
     v2_gs_evac_mirror_span(s, DS_GLYPH_BUF, 0x1B8 * 2);
@@ -263,18 +255,7 @@ void v2_cmd_loop_1086f(uint8_t* s) {
     v2_objmem_w8(s, (uint16_t)((di_v) + OBJ_DIRTY_MODE), (uint8_t)(2));
 
     uint16_t cmd_type = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_BUF));
-    // #88: also show the REAL-world queue pointers at this exact moment —
-    // detects real-side clobber/consumption while orig waits on the barrier.
-    {
-        uint16_t rwr = 0xDEAD, rrd = 0xDEAD;
-        if (v2_m2c_base && v2_current_ds_val) {
-            uint8_t* rds = v2_m2c_base + ((uint32_t)v2_current_ds_val << 4);
-            rwr = v2gs(rds).cmd_write();
-            rrd = v2gs(rds).cmd_read();
-        }
-        fprintf(stderr, "V2-1086f[lv=%04X]: rd=%04X wr=%04X cmd=%d | real rd=%04X wr=%04X\n",
-                v2gs(s).level(), bx_read, bx_write, cmd_type, rrd, rwr);
-    }
+    v2_probe_cmd_loop(s, bx_read, bx_write, cmd_type);   // #88: the queue pointers of both sides at every command
 
     // Dispatch one cmd (handlers verified line-by-line vs orig off_2b086 table)
     if (cmd_type == 0) {

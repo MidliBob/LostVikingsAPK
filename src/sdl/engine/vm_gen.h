@@ -25,6 +25,7 @@
 #include "engine/loop.h"      // v2_dbg_pre_vm_iter (the game-frame counter)
 #include "engine/memory.h"    // V2_VM_SHADOW_SIZE
 #include "engine/watch.h"     // the instruction's two watch points of the macros below
+#include "debug/probes.h"     // v2_probe_obj_trace of G_POST
 
 // (the text accessors v2_text_ptr_of / v2_text_byte the inlined op 41/44 call
 // are declared with the other helpers in v2_vm_gen_decls.gen.inc, generated
@@ -59,7 +60,7 @@ struct V2AccProxy {
 };
 extern V2AccProxy v2_vm_accumulator;
 
-extern uint16_t v2_trace_object;      // V2_TRACE_OBJECT=<hex>: G_POST prints that object's steps
+extern uint16_t v2_trace_object;      // V2_TRACE_OBJECT=<hex>: G_POST prints that object's steps (v2_probe_obj_trace, debug/probes.h)
 
 // The anim commands run so far — by the anim cmd loop and by the anim executors alike (engine/vm_anim.cpp).
 // Free-running: test mode's listener takes each frame's share (verify/watch.cpp, v2_watch_vm_end).
@@ -130,19 +131,9 @@ struct V2VM {
     // DS write: write to shadow if within range (never write to real DS)
     void ds_write(uint16_t addr, uint16_t val) {
         if (addr < V2_VM_SHADOW_SIZE - 1) {
-            // V2_NEXTLVL_TRACE=1 (#104 progression): log every VM write into
-            // DS_LEVEL_LOAD with the executing object + bytecode pc — the
-            // "who sets the next level" forensics channel.
-            if (addr == DS_LEVEL_LOAD) {
-                static int trace = -1;
-                if (trace < 0) { const char* e = getenv("V2_NEXTLVL_TRACE"); trace = (e && e[0]=='1') ? 1 : 0; }
-                if (trace) {
-                    // v2_dbg_pre_vm_iter: engine/loop.h
-                    fprintf(stderr, "V2-NEXTLVL: f%d obj=%02X pc=%04X val=%04X (level=%04X)\n",
-                            v2_dbg_pre_vm_iter, obj, pc,
-                            val, *(uint16_t*)(shadow + DS_LEVEL));
-                }
-            }
+            // The store is reported while a listener is armed (engine/watch.h) — the V2_NEXTLVL_TRACE=1
+            // forensics channel of the writes into DS_LEVEL_LOAD listens here.
+            if (v2_watch_ds_write_armed) v2_watch_ds_write(obj, pc, addr, val, shadow);
             // stage-4 II.c: the operand write path mirrors evacuated fields
             // (interpreter bodies/helpers reach them with computed addresses).
             v2_gs_evac_mirror_w(shadow, addr, val);
@@ -199,11 +190,7 @@ bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx, int& max);
           vm.si_track = (uint16_t)((OP) << 1);
 #define G_POST(PC, OP) \
           v2_watch_vm_step_end(_ws, vm.shadow, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, v2_vm_accumulator, vm.es); \
-          if (vm.obj == v2_trace_object) \
-              fprintf(stderr, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X\xe2\x86\x92%04X " \
-                      "acc=%04X\xe2\x86\x92%04X es=%04X\n", vm.obj, (OP), _pcb, vm.pc, \
-                      _accb, (uint16_t)v2_vm_accumulator, \
-                      *(uint16_t*)(vm.shadow + vm.obj + OBJ_CODE_SEG)); \
+          if (vm.obj == v2_trace_object) v2_probe_obj_trace(vm, (OP), _pcb, _accb); \
           if (!vm.running) return true; }
 #endif // V2_GENCODE
 

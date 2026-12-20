@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include "engine/vm_ops_logic.h"
 #include "app/lvx.h"
+#include "debug/probes.h"
 #include "engine/camera.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
@@ -376,12 +377,11 @@ void v2_vm_op_14(V2VM& vm) {
     // If di < ds:0x42: ds:[ds:0x376 + 0x378] = di; ds:0x376++
     if ((int16_t)di_new < (int16_t)vm.global_r(DS_CUR_OBJ)) {
         uint16_t idx376 = vm.ds_read(DS_PRIO_COUNT);
-        { static int _p=0; _p++; if(_p<=200) fprintf(stderr,"V2-PRIO-W[#%d]: ds:376=%04X writing di=%04X (parent ds:42=%04X)\n", _p, idx376, di_new, vm.global_r(DS_CUR_OBJ)); }
+        v2_probe_prio_append(vm, idx376, di_new);   // the first 200 appends
         vm.ds_write(idx376 + DS_PRIO_QUEUE, di_new);
         vm.ds_write(DS_PRIO_COUNT, idx376 + 1);
     } else {
-        static int _ps=0; _ps++;
-        if(_ps<=200) fprintf(stderr,"V2-PRIO-SKIP[#%d]: di=%04X >= ds:42=%04X (no append)\n", _ps, di_new, vm.global_r(DS_CUR_OBJ));
+        v2_probe_prio_skip(vm, di_new);             // the first 200 spawns that append nothing
     }
 }
 
@@ -985,9 +985,7 @@ void v2_vm_op_D3(V2VM& vm) {
     uint16_t pw1 = vm.ds_read(DS_PW_CHAR1);
     uint16_t pw2 = vm.ds_read(DS_PW_CHAR2);
     uint16_t pw3 = vm.ds_read(DS_PW_CHAR3);
-    if (getenv("V2_PW_TRACE"))
-        fprintf(stderr, "V2-PW: f%d op_D3 verify '%c%c%c%c'\n", v2_dbg_pre_vm_iter,
-            (char)(pw0 & 0x7F), (char)(pw1 & 0x7F), (char)(pw2 & 0x7F), (char)(pw3 & 0x7F));
+    v2_probe_pw_verify(pw0, pw1, pw2, pw3);     // V2_PW_TRACE: the four characters under verification
 
     // #104: LVX passwords first (they are NOT in the ds:0x85A5 table —
     // that table is exactly 0x94/4 = 37 entries and the loop below is
@@ -1521,25 +1519,7 @@ void v2_vm_op_load_acc_indexed_1995(V2VM& vm) {
 // si=es:[bx]; bx+=2; ax=ds:0x8A; ds:[si]=ax
 void v2_vm_op_57(V2VM& vm) {
     uint16_t addr = vm.read_u16();
-    // V2-OP57-3E4: trap writes to item slot region (0x3E4 master + 0x3FC mirror)
-    if (addr >= 0x3E4 && addr <= 0x413) {
-        static int _op57 = 0; _op57++;
-        if (_op57 <= 500)
-            fprintf(stderr,
-              "V2-OP57-3E4[%d]: obj=%02X pc=%04X addr=%04X(slot=%d) val=%04X lvl=%04X\n",
-              _op57, vm.obj, (uint16_t)(vm.pc - 2), addr, (addr - (DS_HUD_ITEMS)) / 2,
-              (uint16_t)v2_vm_accumulator,   // the proxy read as its word: an object through the varargs prints garbage
-              v2gs(vm.shadow).level());
-    }
-    // V2-OP57-302: trap writes to music mute flag (sound dispatch sees 0=play, 1=mute).
-    // Anim script in cutscene levels writes 0 here to force-unmute music.
-    if (addr == 0x302 || addr == 0x304) {
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        fprintf(stderr,
-          "V2-OP57-302[f%d]: obj=%02X pc=%04X addr=%04X val=%04X lvl=%04X — writing music mute\n",
-          v2_dbg_pre_vm_iter, vm.obj, (uint16_t)(vm.pc - 2), addr,
-          (uint16_t)v2_vm_accumulator, v2gs(vm.shadow).level());
-    }
+    v2_probe_op_57(vm, addr);               // the stores into the item slots (first 500) and into the mute words
     vm.ds_write(addr, v2_vm_accumulator);
 }
 

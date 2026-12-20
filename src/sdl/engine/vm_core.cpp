@@ -386,30 +386,8 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
     uint16_t code_seg = *(uint16_t*)(shadow + obj_idx + OBJ_CODE_SEG);
     if (!code_seg) return;
 
-    // Debug: verify shadow vs real DS for animation update flag
-    if (v2_vm_real_ds_ptr) {
-        uint8_t* real = v2_vm_real_ds_ptr;
-        uint16_t shadow_flags = *(uint16_t*)(shadow + obj_idx + OBJ_FLAGS);
-        uint16_t real_flags = *(uint16_t*)(real + obj_idx + OBJ_FLAGS);
-        uint16_t shadow_32F = v2gs(shadow).transition();
-        uint16_t real_32F = v2gs(real).transition();
-        bool shadow_update = (shadow_flags & 0x200) || (shadow_32F != 0);
-        bool real_update = (real_flags & 0x200) || (real_32F != 0);
-        if (obj_idx == 0 && shadow_update != real_update) {
-            // ds:0x32F can differ at this verify point because v2 pre-VM INC's it
-            // before original's sub_10138 does. Use snapshot taken before pre-VM.
-            uint16_t snap_32F = v2_pre_vm_32F_snapshot;
-            bool snap_update = (shadow_flags & 0x200) || (snap_32F != 0);
-            if (snap_update != real_update) {
-                static bool flag_dbg = false;
-                if (!flag_dbg) {
-                    flag_dbg = true;
-                    printf("V2-VM: FLAG MISMATCH obj=0: shadow=0x%04X/0x%04X(snap:%04X) real=0x%04X/0x%04X\n",
-                           shadow_flags, shadow_32F, snap_32F, real_flags, real_32F);
-                }
-            }
-        }
-    }
+    // The object has code: its pass is entered (test mode compares the animation-update flag of both sides here).
+    v2_watch_vm_object_entry(shadow, obj_idx);
 
     // Exact replica of sub_1424c init logic:
     // 1. Check timer flag (0x1000) + timer countdown
@@ -540,11 +518,7 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
         v2_vm_optable[opcode](vm);
 
         // Per-object detailed trace (configurable via v2_trace_object)
-        if (obj_idx == v2_trace_object) {
-            fprintf(stderr, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X→%04X acc=%04X→%04X es=%04X\n",
-                obj_idx, opcode, pc_before, vm.pc, acc_before, (uint16_t)v2_vm_accumulator,
-                *(uint16_t*)(shadow + obj_idx + OBJ_CODE_SEG));
-        }
+        if (obj_idx == v2_trace_object) v2_probe_obj_trace(vm, opcode, pc_before, acc_before);
 
         // The instruction has run: test mode records its trace entry here — for ALL opcodes, used by
         // trace_compare to find first divergence between orig and v2 — and the per-slot ring.

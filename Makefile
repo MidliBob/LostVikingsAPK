@@ -252,6 +252,17 @@ ENGINE_SRCS := \
   src/sdl/verify/judge.cpp \
   src/sdl/verify/watch.cpp \
   src/sdl/debug/probes.cpp \
+  src/sdl/debug/probes_camera.cpp \
+  src/sdl/debug/probes_frame.cpp \
+  src/sdl/debug/probes_hud.cpp \
+  src/sdl/debug/probes_input.cpp \
+  src/sdl/debug/probes_ladder.cpp \
+  src/sdl/debug/probes_level.cpp \
+  src/sdl/debug/probes_load.cpp \
+  src/sdl/debug/probes_text.cpp \
+  src/sdl/debug/probes_video.cpp \
+  src/sdl/debug/probes_vik.cpp \
+  src/sdl/debug/probes_vm.cpp \
   src/sdl/debug/watch.cpp
 ENGINE_OBJS := $(patsubst %.cpp, $(OBJDIR)/%.o, $(ENGINE_SRCS))
 

@@ -7,6 +7,7 @@
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_ops.h"
+#include "debug/probes.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -136,10 +137,7 @@ static void v2_vm_subdispatch_unimpl(V2VM& vm, uint16_t cs_addr) {
 // 0x0F (sub_1431c): Exit VM + set flag ds:0x334 |= 1. Same as yield.
 // 0x0F = sub_1431c: [si+0x132D] = bx; OR [si+0x1585], 0x200; POP ax; RETN
 void v2_vm_op_exit_with_flag(V2VM& vm) {
-    { static int _vc = 0; if (++_vc <= 10)
-        fprintf(stderr, "V2-op_0F[%d]: pre=%d post=%d rec=%d obj=%d pc=%04X 334before=%04X\n",
-            _vc, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame,
-            vm.obj, vm.pc, v2gs(vm.shadow).frame_flags()); }
+    v2_probe_op_0f(vm);                     // the first ten exits with the flag
     v2gs(vm.shadow).frame_flags(v2gs(vm.shadow).frame_flags() | (1));
     vm.running = false;
 }
@@ -387,7 +385,7 @@ uint16_t v2_vm_dispatch_30C98(V2VM& vm, uint8_t mode,
 
 // sub_142cf: simple jump — pc = es:[pc]
 void v2_vm_do_jump(V2VM& vm) {
-    if (vm.pc >= 0xC000) { static int _h=0; _h++; if(_h<=5) fprintf(stderr,"V2-ES-JUMP: pc=%04X obj=%d\n",vm.pc,vm.obj); }
+    v2_probe_es_jump(vm);                   // the first five jumps read at C000h and above
     vm.pc = *(uint16_t*)(vm.es + vm.pc);
 }
 

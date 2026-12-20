@@ -32,7 +32,7 @@ FILE* v2_data_handle = nullptr; // v2's own DATA.DAT handle
 // Returns number of bytes written.
 // ring_out: if non-null, receives the final ring buffer state (LZSS sliding window).
 // In the original, this is FS[0..0xFFF] — written by the decompressor during operation.
-static bool v2_lzss_trace = false; // set before call to enable tracing
+// (the tracing of a decompression — armed around chunk 1AAh's — is debug/probes_load.cpp's: v2_probe_lzss_on)
 uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t decompressed_size,
                                     uint8_t* ring_out /* = nullptr */) {
     uint8_t ring[4096]; // 4KB ring buffer (ds:0..0xFFF in original)
@@ -41,8 +41,7 @@ uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t decompre
     uint16_t si = 0;    // source read pos
     uint16_t di = 0;    // dest write pos
     uint16_t dx = decompressed_size;
-    int _trace_n = 0;
-    if (v2_lzss_trace) fprintf(stderr, "LZSS-TRACE: START decomp_size=%d src[0..3]=%02X%02X%02X%02X\n", decompressed_size, src[0], src[1], src[2], src[3]);
+    if (v2_probe_lzss_on) v2_probe_lzss_start(decompressed_size, src);
 
     auto finish = [&]() {
         if (ring_out) memcpy(ring_out, ring, 4096);
@@ -55,7 +54,7 @@ uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t decompre
             if (flags & 1) {
                 // Literal byte
                 uint8_t val = src[si++];
-                if (v2_lzss_trace && _trace_n < 30) { _trace_n++; fprintf(stderr, "LZSS[%d]: LIT si=%04X val=%02X → di=%04X bx=%04X\n", _trace_n, si-1, val, di, bx); }
+                if (v2_probe_lzss_on) v2_probe_lzss_lit(si, val, di, bx);
                 ring[bx] = val;
                 bx = (bx + 1) & 0xFFF;
                 dest[di++] = val;
@@ -67,7 +66,7 @@ uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t decompre
                 si += 2;
                 uint16_t length = ((ref >> 12) & 0xF) + 3;
                 uint16_t offset = ref & 0xFFF;
-                if (v2_lzss_trace && _trace_n < 30) { _trace_n++; fprintf(stderr, "LZSS[%d]: REF si=%04X ref=%04X off=%03X len=%d → di=%04X bx=%04X ring[off]=%02X\n", _trace_n, si-2, ref, offset, length, di, bx, ring[offset]); }
+                if (v2_probe_lzss_on) v2_probe_lzss_ref(si, ref, offset, length, di, bx, ring[offset]);
                 for (uint16_t j = 0; j < length; j++) {
                     uint8_t val = ring[offset];
                     ring[bx] = val;
@@ -299,26 +298,10 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
 
     // LZSS decompress. When using FS as temp, the sliding window (ring buffer)
     // is written to shadow_fs[0..0xFFF] — replicating the original's ds:[bx] writes.
-    if (chunk_id == 0x1AA) {
-        v2_lzss_trace = true;
-        fprintf(stderr, "V2-CHUNK-LZSS: chunk 0x1AA decomp=%d comp=%d use_fs=%d\n", decompressed_size, (int)compressed_size, use_fs_temp);
-    }
+    v2_probe_lzss_chunk_begin(chunk_id, decompressed_size, compressed_size, use_fs_temp);   // chunk 1AAh: the trace of its decompression
     auto result = v2_lzss_decompress(comp_buf, dest, decompressed_size,
                               use_fs_temp ? v2_vm_shadow_fs : nullptr);
-    if (chunk_id == 0x1AA) {
-        v2_lzss_trace = false;
-        // Compare decompressed output with orig segment IMMEDIATELY
-        if (v2_m2c_base && v2_vm_real_ds_ptr) {
-            uint16_t gs_seg = *(uint16_t*)(v2_vm_real_ds_ptr + 0x2E5D);
-            if (gs_seg) {
-                uint8_t* orig_gs = v2_m2c_base + (uint32_t)gs_seg * 16;
-                fprintf(stderr, "V2-LZSS-IMMED: orig_gs[0..7]: %02X %02X %02X %02X %02X %02X %02X %02X\n",
-                    orig_gs[0],orig_gs[1],orig_gs[2],orig_gs[3],orig_gs[4],orig_gs[5],orig_gs[6],orig_gs[7]);
-                fprintf(stderr, "V2-LZSS-IMMED: v2_dest[0..7]: %02X %02X %02X %02X %02X %02X %02X %02X\n",
-                    dest[0],dest[1],dest[2],dest[3],dest[4],dest[5],dest[6],dest[7]);
-            }
-        }
-    }
+    v2_probe_lzss_chunk_end(chunk_id, dest);   // chunk 1AAh: the trace ends; test mode shows the first bytes of both sides
     v2_chunk_trace_note('C', chunk_id, dest, result, __builtin_return_address(0));
     // stage-4 bridge: chunk payloads land straight in a DS image (fread +
     // LZSS write dest directly). When dest is inside the canonical shadow,

@@ -13,6 +13,7 @@
 #include "engine/level.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
+#include "engine/vm_core.h"  // v2_pre_vm_32F_snapshot
 #include "engine/vm_gen.h"   // v2_ds_hash (the generated declarations)
 #include "v2_ail.h"
 #include "v2_ds_layout.h"
@@ -96,11 +97,14 @@ void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at) {
     }
 }
 
-// The frame's begin (v2_phase_frame_begin).
-void v2_watch_frame_begin(V2FrameBeginPoint at) {
+// The frame's begin (v2_phase_frame_begin): test mode's part of the point — the listener of every build
+// (debug/watch.cpp, v2_watch_frame_begin) calls it before its own.
+void v2_verify_frame_begin(V2FrameBeginPoint at) {
     switch (at) {
     case V2_FRAME_BEGIN_ENTRY:
         v2_judge_fault("frame", v2_vm_shadow_ds);   // V2_JUDGE_FAULT: the judge's own test (tests/judge_alive.sh)
+        break;
+    case V2_FRAME_BEGIN_COUNTED:
         break;
     case V2_FRAME_BEGIN_BEFORE_PUMP:
         v2_audit_reset_fire_counters();
@@ -537,6 +541,34 @@ void v2_watch_sprite_strips(int16_t slot, uint16_t seg, uint16_t start, uint32_t
     v2_verify_sprite_stream(slot, seg, start, n, strips);
 }
 
+// The world-script VM: an object's pass is entered.
+void v2_watch_vm_object_entry(uint8_t* shadow, uint16_t obj_idx) {
+    // Debug: verify shadow vs real DS for animation update flag
+    if (v2_vm_real_ds_ptr) {
+        uint8_t* real = v2_vm_real_ds_ptr;
+        uint16_t shadow_flags = *(uint16_t*)(shadow + obj_idx + OBJ_FLAGS);
+        uint16_t real_flags = *(uint16_t*)(real + obj_idx + OBJ_FLAGS);
+        uint16_t shadow_32F = v2gs(shadow).transition();
+        uint16_t real_32F = v2gs(real).transition();
+        bool shadow_update = (shadow_flags & 0x200) || (shadow_32F != 0);
+        bool real_update = (real_flags & 0x200) || (real_32F != 0);
+        if (obj_idx == 0 && shadow_update != real_update) {
+            // ds:0x32F can differ at this verify point because v2 pre-VM INC's it
+            // before original's sub_10138 does. Use snapshot taken before pre-VM.
+            uint16_t snap_32F = v2_pre_vm_32F_snapshot;
+            bool snap_update = (shadow_flags & 0x200) || (snap_32F != 0);
+            if (snap_update != real_update) {
+                static bool flag_dbg = false;
+                if (!flag_dbg) {
+                    flag_dbg = true;
+                    printf("V2-VM: FLAG MISMATCH obj=0: shadow=0x%04X/0x%04X(snap:%04X) real=0x%04X/0x%04X\n",
+                           shadow_flags, shadow_32F, snap_32F, real_flags, real_32F);
+                }
+            }
+        }
+    }
+}
+
 // The world-script VM: an object's pass begins, before its animation update.
 void v2_watch_vm_object_begin(uint8_t* shadow, uint16_t obj, int slot) {
     // Record pre-animation DS hash (opcode=0xFE marker, before animation update)
@@ -585,11 +617,38 @@ void v2_watch_vm_step_end(const V2WatchStep& before, uint8_t* shadow, uint16_t o
     }
 }
 
-// An instruction of the collision VM has run.
-void v2_watch_coll_step(uint8_t* shadow, uint16_t obj, uint8_t opcode, uint16_t pc_before, uint16_t pc_after) {
+// Watch list: addresses scanned for changes around every opcode dispatch.
+// Keep in sync with _postvm_diverge_trap watch list.
+// 0x14E5/0x150D/0x1765 = obj 0 Y_start/Y_end/Y_world specifically (track per-obj fields).
+static const uint16_t v2_coll_watch_addrs[] = { 0x0034, 0x0036, 0x14E4, 0x150C, 0x1764, OBJ_BBOX_Y0, OBJ_BBOX_Y1, OBJ_WORLD_Y };
+static const int v2_coll_watch_count = (int)(sizeof(v2_coll_watch_addrs)/sizeof(v2_coll_watch_addrs[0]));
+static_assert(sizeof(v2_coll_watch_addrs) == sizeof(V2WatchCollStep::pre), "the token of the collision step carries one word per watched address");
+
+// An instruction of the collision VM is about to run: the watched words before it.
+V2WatchCollStep v2_watch_coll_step_begin(uint8_t* shadow) {
+    V2WatchCollStep before;
+    uint16_t* pre_w = before.pre;
+    for (int wi = 0; wi < v2_coll_watch_count; wi++)
+        pre_w[wi] = *(uint16_t*)(shadow + v2_coll_watch_addrs[wi]);
+    return before;
+}
+
+// The instruction has run.
+void v2_watch_coll_step_end(const V2WatchCollStep& before, uint8_t* shadow, uint16_t obj_si, uint8_t opcode,
+                            uint16_t pc_before, uint16_t pc_after) {
     // #175: collision-VM trace coverage — record every collision opcode for
     // index-by-index compare against orig (v2_vm_coll_trace_compare).
-    v2_coll_trace_record_v2(obj, opcode, pc_before, pc_after, shadow);
+    {
+        v2_coll_trace_record_v2(obj_si, opcode, pc_before, pc_after, shadow);
+    }
+    const uint16_t* pre_w = before.pre;
+    for (int wi = 0; wi < v2_coll_watch_count; wi++) {
+        uint16_t post_w = *(uint16_t*)(shadow + v2_coll_watch_addrs[wi]);
+        if (post_w != pre_w[wi]) {
+            v2_coll_ring_push(v2_orig_post_vm_frame, obj_si, v2_coll_watch_addrs[wi],
+                              opcode, pc_before, pre_w[wi], post_w);
+        }
+    }
 }
 
 // The frame state is reset (every frame's begin; the init path's full frame): the per-slot ring starts over.

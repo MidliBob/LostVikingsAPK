@@ -7,6 +7,7 @@
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_collision.h"
+#include "debug/probes.h"
 #include "engine/fntest.h"
 #include "engine/memory.h"
 #include "engine/vm_core.h"
@@ -20,8 +21,6 @@
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"
 #include "verify/coverage.h"
-#include "verify/psnap.h"
-#include "verify/vm_trace.h"
 
 // sub_15911/15c93/15d3c/15d42: Collision helpers. Defined below.
 
@@ -457,20 +456,7 @@ static bool v2_vm_tile_search(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uin
             uint8_t fval = *(uint8_t*)(vm.shadow +(uint16_t)(flt - LUT_SCAN_FILTER));
             if (al < fval) break;
             if (al == fval) {
-                // Debug: compare shadow tilemap vs real tilemap
-                static bool loc15a70_dbg = false;
-                if (!loc15a70_dbg && v2_vm_real_ds_ptr) {
-                    loc15a70_dbg = true;
-                    uint16_t real_tile_seg = *(uint16_t*)(v2_vm_real_ds_ptr + DS_SEG_TILEMAP);
-                    uint16_t di2 = di_div16 << 1, si2 = si_div16 << 1;
-                    uint16_t row_off_s = *(uint16_t*)(vm.shadow + (uint16_t)(di2 - LUT_ROW_BASE));
-                    uint16_t shadow_tile = *(uint16_t*)(v2_vm_shadow_tilemap + si2 + row_off_s);
-                    uint16_t row_off_r = *(uint16_t*)(v2_vm_real_ds_ptr + (uint16_t)(di2 - LUT_ROW_BASE));
-                    uint8_t* real_tm = v2_m2c_base + (uint32_t)real_tile_seg * 16;
-                    uint16_t real_tile = *(uint16_t*)(real_tm + si2 + row_off_r);
-                    printf("V2-DBG-15A70: MATCH! si=%d di=%d al=%d fval=%d shadow_tile=0x%04X real_tile=0x%04X filter=%d obj=%d\n",
-                           si, y_start, al, fval, shadow_tile, real_tile, filter_si, vm.obj);
-                }
+                v2_probe_tile_search_match(vm, si, y_start, al, fval, filter_si, si_div16, di_div16);   // the first match: the tile of both sides
                 vm.ds_write(DS_SEARCH_RES_TYPE, al);
                 return true;
             }
@@ -1022,11 +1008,7 @@ void v2_vm_op_23(V2VM& vm) {
 // di = object index
 static void v2_vm_y_snap_tile_15972(V2VM& vm, int16_t ax, uint16_t di) {
     uint16_t dx;
-    if (di == 0) {
-        static int _s15972 = 0; if (++_s15972 <= 30)
-            fprintf(stderr, "V2-15972[%d]: di=0 ax=%04X(s=%d) Y=%04X Y_end=%04X Y_start=%04X\n",
-                _s15972, (uint16_t)ax, ax, vm.ds_read(OBJ_WORLD_Y), vm.ds_read(OBJ_BBOX_Y1), vm.ds_read(OBJ_BBOX_Y0));
-    }
+    v2_probe_y_snap_tile(vm, ax, di);       // object 0: the first 30 snaps
     if (ax == 0) {
         // loc_15984: snap Y_end to tile boundary
         uint16_t y_end = ObjRef{vm, di}.u16(OBJ_BBOX_Y1);
@@ -1156,12 +1138,7 @@ static bool v2_vm_obj_coll_scan_1614e(V2VM& vm, uint16_t filter_si, uint16_t obj
 // ax = direction (0 = moved down, !0 = moved up). si = partner, di = self.
 static void v2_vm_y_snap_obj_15DA8(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t di) {
     uint16_t dx;
-    if (di == 0) {
-        static int _s15da8 = 0; if (++_s15da8 <= 30)
-            fprintf(stderr, "V2-15DA8[%d]: di=0 ax_dir=%d si=%04X Y=%04X Y_end=%04X p_Y_end=%04X p_Y_start=%04X\n",
-                _s15da8, ax_dir, si_partner, vm.ds_read(OBJ_WORLD_Y), vm.ds_read(OBJ_BBOX_Y1),
-                ObjRef{vm, si_partner}.u16(OBJ_BBOX_Y1), ObjRef{vm, si_partner}.u16(OBJ_BBOX_Y0));
-    }
+    v2_probe_y_snap_obj(vm, ax_dir, si_partner, di);   // object 0: the first 30 snaps
     ObjRef self{vm, di}, partner{vm, si_partner};
     if (ax_dir == 0) {
         // Moved down: snap up. dx = self.Y_end - partner.Y_start + 1
@@ -2376,11 +2353,8 @@ void v2_vm_op_4F(V2VM& vm) {
         v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // si=2 byte offset = word[1]
     }
 }
-// Watch list: addresses scanned for changes around every opcode dispatch.
-// Keep in sync with _postvm_diverge_trap watch list.
-// 0x14E5/0x150D/0x1765 = obj 0 Y_start/Y_end/Y_world specifically (track per-obj fields).
-static const uint16_t v2_coll_watch_addrs[] = { 0x0034, 0x0036, 0x14E4, 0x150C, 0x1764, OBJ_BBOX_Y0, OBJ_BBOX_Y1, OBJ_WORLD_Y };
-static const int v2_coll_watch_count = (int)(sizeof(v2_coll_watch_addrs)/sizeof(v2_coll_watch_addrs[0]));
+// (The watch list — the addresses scanned for changes around every opcode dispatch, for the write ring a divergence
+// dumps — is test mode's listener's: verify/watch.cpp, v2_watch_coll_step_begin / _end.)
 
 // sub_15569: collision detection VM — runs from [si+0x132D] using off_30CAC table.
 // Stops when opcode 0x01 is encountered (checked before dispatch, unlike main VM).
@@ -2403,14 +2377,6 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
                                     // the 8086 register carries through (task #15)
 
     int max_ops = 5000;
-    [[maybe_unused]] uint16_t y_in = (obj_si == 0) ? ObjMem{shadow, 0}.u16(OBJ_WORLD_Y) : 0;
-    static int _coll0_trace = 0;
-    [[maybe_unused]] bool trace_this = (obj_si == 0) && (_coll0_trace < 30);
-    [[maybe_unused]] bool trace_36 = true;
-    [[maybe_unused]] uint16_t initial_36 = v2gs(shadow).scratch_36();
-    [[maybe_unused]] uint16_t pre_watch[v2_coll_watch_count];
-    for (int wi = 0; wi < v2_coll_watch_count; wi++)
-        pre_watch[wi] = *(uint16_t*)(shadow + v2_coll_watch_addrs[wi]);
     while (vm.running && max_ops-- > 0) {
         uint16_t pc_before = vm.pc;
         uint8_t opcode = vm.es[vm.pc];
@@ -2428,29 +2394,15 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
             need_quit = true; SDL_Delay(50); _exit(1);
         }
         v2_op_main_count[opcode]++;  // B5 coverage
-        uint16_t y_pre = (obj_si == 0) ? ObjMem{shadow, 0}.u16(OBJ_WORLD_Y) : 0;
-        uint16_t pre_w[v2_coll_watch_count];
-        for (int wi = 0; wi < v2_coll_watch_count; wi++)
-            pre_w[wi] = *(uint16_t*)(shadow + v2_coll_watch_addrs[wi]);
+        // The instruction's two ends are reported (engine/watch.h): test mode keeps the watched words from before
+        // it and, after it, records the collision opcode for the index-by-index compare against orig (#175,
+        // v2_vm_coll_trace_compare) and the changed words for its write ring. The probe of object 0's Y
+        // (debug/probes_vm.cpp) stands on both sides of them, as its lines did.
+        const uint16_t probe_y = v2_probe_coll_step_begin(shadow, obj_si);
+        const V2WatchCollStep step_watch = v2_watch_coll_step_begin(shadow);
         v2_vm_optable[opcode](vm);
-        // #175: collision-VM trace coverage — test mode records every collision opcode here for
-        // index-by-index compare against orig (v2_vm_coll_trace_compare).
-        v2_watch_coll_step(shadow, obj_si, opcode, pc_before, vm.pc);
-        for (int wi = 0; wi < v2_coll_watch_count; wi++) {
-            uint16_t post_w = *(uint16_t*)(shadow + v2_coll_watch_addrs[wi]);
-            if (post_w != pre_w[wi]) {
-                v2_coll_ring_push(v2_orig_post_vm_frame, obj_si, v2_coll_watch_addrs[wi],
-                                  opcode, pc_before, pre_w[wi], post_w);
-            }
-        }
-        if (obj_si == 0) {
-            uint16_t y_post = ObjMem{shadow, 0}.u16(OBJ_WORLD_Y);
-            if (y_post != y_pre && _coll0_trace < 30) {
-                _coll0_trace++;
-                fprintf(stderr, "V2-COLL-VM-Y[%d]: obj0 op=%02X pc=%04X Y %04X->%04X\n",
-                    _coll0_trace, opcode, pc_before, y_pre, y_post);
-            }
-        }
+        v2_watch_coll_step_end(step_watch, shadow, obj_si, opcode, pc_before, vm.pc);
+        v2_probe_coll_step_end(probe_y, shadow, obj_si, opcode, pc_before);
     }
     v2_vm_di_track = vm.di_track;   // persist exit di (task #15)
 }

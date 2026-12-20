@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include "engine/camera.h"
 #include "app/lvx.h"
+#include "debug/probes.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -88,10 +89,7 @@ void v2_scroll_limits_113b0(uint8_t* s) {
             v2gs(s).scroll_limit_x(lx->pin_x);
             v2gs(s).scroll_limit_y(lx->pin_y);
         }
-        if (getenv("V2_LVX_TRACE"))
-            fprintf(stderr, "LVX-TRACE scroll_limits: level=%u (level_load=%u) flags=%04X pin %u,%u map %ux%u view %d -> limits %u,%u\n",
-                    v2gs(s).level(), v2gs(s).level_load(), fl, lx ? lx->pin_x : 0, lx ? lx->pin_y : 0,
-                    width, height, v2_view_w, v2gs(s).scroll_limit_x(), v2gs(s).scroll_limit_y());
+        v2_probe_lvx_scroll_limits(s, fl, lx, width, height);   // V2_LVX_TRACE
     }
     // jmp loc_16595: build row lookup table at ds:0x8F68 (256 entries).
     // ax = ds:0x25DC (from above), shl 1 = row stride in tilemap words.
@@ -149,7 +147,7 @@ void v2_scroll_init_173c7(uint8_t* s) {
     }
     // Normal tile level: build FS from ES (tilemap) + GS (tile masks)
     uint16_t cols = v2gs(s).map_bp();  // map width in tiles
-    printf("V2-173C7: cols=%d rows=%d bp=%d flag=%02X\n", cols, v2gs(s).map_height(), cols*4, v2gs(s).level_flags_b());
+    v2_probe_173c7_dims(s, cols);
     uint16_t rows = v2gs(s).map_height();  // map height in tiles
     uint16_t bp = cols * 4;  // FS row stride (4 bytes per tile in FS)
     uint8_t* es = v2_vm_shadow_tilemap;       // tilemap (ES = ds:0x2E63)
@@ -182,8 +180,7 @@ void v2_scroll_init_173c7(uint8_t* s) {
     // Source: GS (ds:0x2E5D) at offset 0
     // Dest: ES (tilemap ds:0x2E63) at offset ds:0x2E65 (= decompressed tilemap size)
     uint16_t di_dest = v2gs(s).decomp_di_end();
-    fprintf(stderr, "V2-173C7-GSCOPY: di_dest=%04X (0x78 words → %04X..%04X)\n",
-            di_dest, di_dest, di_dest + 0x78*2);
+    v2_probe_173c7_gscopy(di_dest);
     for (uint16_t i = 0; i < 0x78; i++) {
         *(uint16_t*)(es + di_dest + i * 2) = *(uint16_t*)(gs + i * 2);
     }
@@ -428,11 +425,11 @@ void v2_scroll_tracker_16661(uint8_t* shadow) {
     uint16_t cx_y = v2gs(shadow).scroll_disp_x();          // 0x6664
     if (ax_y != cx_y) {                                               // 0x666a JZ
         if ((int16_t)ax_y < (int16_t)cx_y) {                          // 0x666c JG
-            if (getenv("V2_VGAPARITY")) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V16E75 f%d\n", v2_dbg_pre_vm_iter);} }
+            v2_probe_scroll_mark_left();   // V2_VGAPARITY: the first 200
             v2_vga_scroll_col_left_16e75(shadow);      // 0x666e CALL sub_16E75
             v2_mark_dirty_left_166e8(shadow);          // 0x6671 CALL sub_166E8
         } else {
-            if (getenv("V2_VGAPARITY")) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V16F5F f%d\n", v2_dbg_pre_vm_iter);} }
+            v2_probe_scroll_mark_right();   // V2_VGAPARITY: the first 200
             v2_vga_scroll_col_right_16f5f(shadow);     // 0x6676 CALL sub_16F5F
             v2_mark_dirty_right_16710(shadow);         // 0x6679 CALL sub_16710
         }
@@ -441,11 +438,11 @@ void v2_scroll_tracker_16661(uint8_t* shadow) {
     uint16_t cx_x = v2gs(shadow).scroll_disp_y();          // 0x667f
     if (ax_x != cx_x) {                                               // 0x6685 JZ -> RETN
         if ((int16_t)ax_x < (int16_t)cx_x) {                          // 0x6687 JG
-            if (getenv("V2_VGAPARITY")) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V17049 f%d\n", v2_dbg_pre_vm_iter);} }
+            v2_probe_scroll_mark_top();   // V2_VGAPARITY: the first 200
             v2_vga_scroll_row_top_17049(shadow);       // 0x6689 CALL sub_17049
             v2_mark_dirty_top_16694(shadow);           // loc_16694 tail
         } else {
-            if (getenv("V2_VGAPARITY")) { static int _c=0; if(_c<200){_c++; fprintf(stderr, "V170B9 f%d\n", v2_dbg_pre_vm_iter);} }
+            v2_probe_scroll_mark_bottom();   // V2_VGAPARITY: the first 200
             v2_vga_scroll_row_bottom_170b9(shadow);    // 0x668e CALL sub_170B9
             v2_mark_dirty_bottom_166bc(shadow);        // loc_166bc tail
         }

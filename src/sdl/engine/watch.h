@@ -36,11 +36,6 @@ V2_WATCH(void v2_watch_main_step(uint8_t* shadow, V2MainStep step))
 enum V2TransitionPoint { V2_TRANSITION_BEFORE_VM, V2_TRANSITION_AFTER_VM, V2_TRANSITION_AFTER_11080 };
 V2_WATCH(void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at))
 
-// The frame's begin (v2_phase_frame_begin; the original's thread is parked on the FRAME_BEGIN signal): at its entry,
-// before and after the sequencer's pump, and after the special keys' snapshot.
-enum V2FrameBeginPoint { V2_FRAME_BEGIN_ENTRY, V2_FRAME_BEGIN_BEFORE_PUMP, V2_FRAME_BEGIN_AFTER_PUMP, V2_FRAME_BEGIN_KEYS_TAKEN };
-V2_WATCH(void v2_watch_frame_begin(V2FrameBeginPoint at))
-
 // A phase of the frame at its entry (v2_phase_*, each called at the original's matching eip; the frame's end — once
 // the frame is closed), and a frame phase done (v2_run_phase; frame_end: it was the frame's last).
 enum V2PhaseAt {
@@ -58,18 +53,24 @@ V2_WATCH(void v2_watch_vm_begin(void))
 V2_WATCH(void v2_watch_vm_end(void))
 
 // The world-script VM (engine/vm_core.cpp v2_vm_execute_object; the generated executors' G_PRE / G_POST,
-// engine/vm_gen.h). An object's pass begins: ds:42h names the object, its animation update is still ahead. And one
+// engine/vm_gen.h). An object's pass is entered — the object has code, nothing of it has run; it begins: ds:42h
+// names the object, its animation update is still ahead. And one
 // instruction: before it runs, and after — what a listener took before it travels to the end in V2WatchStep (the
 // engine carries the token, the listener keeps no state of its own between the two ends).
 struct V2WatchStep { uint32_t ds_hash = 0, obj_hash = 0; };
+V2_WATCH(void v2_watch_vm_object_entry(uint8_t* shadow, uint16_t obj))
 V2_WATCH(void v2_watch_vm_object_begin(uint8_t* shadow, uint16_t obj, int slot))
 V2_WATCH_R(V2WatchStep, v2_watch_vm_step_begin(uint8_t* shadow, uint16_t obj))
 V2_WATCH(void v2_watch_vm_step_end(const V2WatchStep& before, uint8_t* shadow, uint16_t obj, int slot, uint8_t opcode,
                                    uint16_t pc_before, uint16_t pc_after, uint16_t acc_before, uint16_t acc_after,
                                    const uint8_t* es))
 
-// The collision VM (engine/vm_collision.cpp v2_run_collision_vm): an instruction has run.
-V2_WATCH(void v2_watch_coll_step(uint8_t* shadow, uint16_t obj, uint8_t opcode, uint16_t pc_before, uint16_t pc_after))
+// The collision VM (engine/vm_collision.cpp v2_run_collision_vm): one instruction — before it runs, and after;
+// what a listener took before it travels to the end in V2WatchCollStep.
+struct V2WatchCollStep { uint16_t pre[8] = {}; };
+V2_WATCH_R(V2WatchCollStep, v2_watch_coll_step_begin(uint8_t* shadow))
+V2_WATCH(void v2_watch_coll_step_end(const V2WatchCollStep& before, uint8_t* shadow, uint16_t obj, uint8_t opcode,
+                                     uint16_t pc_before, uint16_t pc_after))
 
 // The frame state is reset (engine/vm_core.cpp v2_vm_frame_update: at every frame's begin, and in the init path's
 // full frame).
@@ -114,12 +115,30 @@ V2_WATCH(void v2_watch_sfx_start(uint16_t seq, uint16_t obj))
 // v2_shadow_input_and_not: the mirror of the original's INT 9 write, called from render.cpp's event handling).
 V2_WATCH(void v2_watch_input_bit(uint16_t bit, bool press))
 
-// What every build has a listener for (debug/watch.cpp): the end of the init path's full frame
-// (v2_run_animation_vm), the end of a frame (v2_phase_frame_end, its work done), and a level loaded (the end of
-// v2_load_level_11080).
+// ---------------------------------------------------------------------------------------------------------------------
+// What every build has a listener for (debug/watch.cpp): the mirror's own invariants and the debug probes. Where test
+// mode's verification listens at the same point, it is called first.
+// ---------------------------------------------------------------------------------------------------------------------
+
+// The frame's begin (v2_phase_frame_begin; the original's thread is parked on the FRAME_BEGIN signal): at its entry,
+// once the frame is counted (v2_dbg_pre_vm_iter is this frame's), before and after the sequencer's pump, and after
+// the special keys' snapshot.
+enum V2FrameBeginPoint {
+    V2_FRAME_BEGIN_ENTRY, V2_FRAME_BEGIN_COUNTED, V2_FRAME_BEGIN_BEFORE_PUMP, V2_FRAME_BEGIN_AFTER_PUMP,
+    V2_FRAME_BEGIN_KEYS_TAKEN,
+};
+void v2_watch_frame_begin(V2FrameBeginPoint at);
+
+// The end of the init path's full frame (v2_run_animation_vm), the end of a frame (v2_phase_frame_end, its work
+// done), and a level loaded (the end of v2_load_level_11080).
 void v2_watch_init_frame_end(uint8_t* shadow);
 void v2_watch_frame_end(uint8_t* shadow);
 void v2_watch_level_loaded(uint8_t* s);
+
+// The VM stores a word into the shadow DS (V2VM::ds_write, engine/vm_gen.h). Reported only while a listener is
+// armed: the write path tests the flag inline and pays nothing else.
+extern bool v2_watch_ds_write_armed;
+void v2_watch_ds_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const uint8_t* shadow);
 
 // The run is about to end through _exit, which passes the atexit handlers by (the headless builds: the clean end at
 // the frame budget, and the exit a divergence dump ends with): the time of the final reports. Every build has a

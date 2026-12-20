@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "engine/memory.h"
+#include "debug/probes.h"
 #include "app/lvx.h"
 #include "engine/fntest.h"
 #include "engine/resources.h"
@@ -532,20 +533,7 @@ void v2_alloc_segments_12ab8(uint8_t* s) {
     // Decompress chunk 2 → ds:0x687D (password/level select table)
     v2_read_chunk(2, s + 0x687D, 0x10000 - 0x687D, s);  // ds_ctx (class #22)
 
-    // V2_PWD_DUMP=1: dump the password table (37 levels × 4 bytes at
-    // ds:0x85A5..0x8639; orig sub_12829 reads them with mask 0x7F → ASCII).
-    // Handy when planning record.sh scenarios that need level passwords.
-    if (getenv("V2_PWD_DUMP")) {
-        fprintf(stderr, "V2-PWD-TABLE:\n");
-        for (int lvl = 0; lvl < 37; lvl++) {
-            uint16_t off = 0x85A5 + lvl * 4;
-            char pw[5] = {0};
-            for (int i = 0; i < 4; i++) pw[i] = s[off + i] & 0x7F;
-            fprintf(stderr, "  level %2d (0x%02X): '%c%c%c%c'  raw=%02X %02X %02X %02X\n",
-                lvl, lvl, pw[0], pw[1], pw[2], pw[3],
-                s[off], s[off+1], s[off+2], s[off+3]);
-        }
-    }
+    v2_probe_pwd_table(s);                  // V2_PWD_DUMP=1: the password table as loaded
 
     // Post-chunk init: "STRT" marker + VGA/rendering constants
     // Original: lines 6454-6478 in seg000 (eip 0x2C12..0x2CA2)

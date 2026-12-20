@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include "debug/probes.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
@@ -157,10 +158,7 @@ static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode) {
     uint16_t seg001_off = result * 2;
     uint16_t text_ptr = v2_text_ptr_of(v2_m2c_base + 0x9480, result);   // UX6: the language bank first
     vm.ds_write(DS_TEXT_IDX, text_ptr);
-    { static int _t = -1; if (_t < 0) _t = getenv("V2_CH_TRACE") ? 1 : 0;
-      if (_t) { 
-      fprintf(stderr, "V2-2850A-VMOP[f%d]: mode=%02X dispatch_result=%04X seg001_off=%04X text_ptr=%04X\n",
-              v2_dbg_pre_vm_iter, (uint8_t)out_mode, result, seg001_off, text_ptr); } }
+    v2_probe_text_ptr(out_mode, result, seg001_off, text_ptr);   // V2_CH_TRACE: the text pointer of the channel dispatch
     return false;
 }
 
@@ -245,12 +243,7 @@ void v2_vm_op_41(V2VM& vm) {
         vm.ds_write(DS_SCRATCH_34, w);                // word_28514
         uint16_t h = v2_text_byte(seg001, (uint16_t)(text_ptr + 1));
         vm.ds_write(DS_SCRATCH_36, h);                // word_28516
-        // diag (V2_CMDQ_LOG=1): which text record a box shows — the scene
-        // review pipeline maps the seg001 pointer back to the SMD line
-        { static int _tl = -1; if (_tl < 0) _tl = getenv("V2_CMDQ_LOG") ? 1 : 0;
-          if (_tl) { 
-            fprintf(stderr, "V2-TEXT41[f%d obj=%02X]: ptr=%04X w=%u h=%u\n",
-                    v2_dbg_pre_vm_iter, vm.global_r(DS_CUR_OBJ), text_ptr, w, h); } }
+        v2_probe_text_box(vm, text_ptr, w, h);   // V2_CMDQ_LOG=1: which text record a box shows
     }
 
     // 3. sub_12543: second dispatch — orig re-reads the FULL mode word from

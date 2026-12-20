@@ -11,6 +11,7 @@
 #include "engine/level.h"
 #include "app/lvx.h"
 #include "app/parallax.h"
+#include "debug/probes.h"
 #include "engine/camera.h"
 #include "engine/fntest.h"
 #include "engine/hud.h"
@@ -66,8 +67,7 @@ void v2_load_chunk_10cd8(uint8_t* shadow, uint16_t ax, uint16_t di) {
                                             shadow + DS_CHUNK_HDR);
     if (plane_size == 0) return;    // orig error paths → sub_10dba DOS-abort (class E)
     v2gs(shadow).decomp_size(plane_size); // ds:0x2BBC = plane_size (mirror orig)
-    { static int tr = -1; if (tr < 0) tr = getenv("V2_FLIP_DUMP") ? 1 : 0;   // debug: every raw picture chunk the game shows
-      if (tr) fprintf(stderr, "V2-CHUNKBLIT: chunk %04X di %04X plane_size %u level %d seg %04X\n", ax, di, plane_size, (int)v2gs(shadow).level(), chunk_seg); }
+    v2_probe_chunk_blit(shadow, ax, di, plane_size, chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
     if (di == 0) {
         v2_draw_hud_background(v2_current_ds_val, chunk_seg, plane_size);
     } else {
@@ -100,8 +100,7 @@ void v2_save_game_1450b(uint8_t* s, uint8_t al, uint16_t si, uint16_t di) {
     v2gs(s).pal_shade_g_b((uint8_t)((uint8_t)si << 1));                       // SHL al, 1; MOV ds:343h, al
     v2gs(s).pal_shade_b_b((uint8_t)((uint8_t)di << 1));                       // SHL al, 1; MOV ds:344h, al
     v2gs(s).pal_flags_b(v2gs(s).pal_flags_b() | (1));                                                 // OR byte ptr ds:7EFDh, 1
-    { static int _lr=-1; if(_lr<0) _lr=getenv("V2_LADDER_TRACE")?1:0;
-      if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site2\n", v2_dbg_pre_vm_iter);} }
+    v2_probe_ladder_req4(2);
     v2gs(s).pal_req(4);                                   // MOV word ptr ds:7EFEh, 4
     v2gs(s).pal_src_ptr(DS_PAL_OUT);                              // MOV word ptr ds:7F00h, 8202h
     // JMP sub_10E99: palette correction — writes 768 bytes to ds:0x8202
@@ -167,11 +166,7 @@ static void v2_render_flag_init_11439(uint8_t* s) {
 static uint16_t v2_load_sprites_1167a(uint8_t* s, uint16_t di) {
     // Init sprite shadow base from current sprite segment.
     uint16_t spr_seg = v2gs(s).seg_sprite();
-    static uint16_t prev_spr_seg = 0;
-    if (spr_seg && spr_seg != prev_spr_seg) {
-        printf("V2-SPRSEG: sprite segment changed 0x%04X → 0x%04X\n", prev_spr_seg, spr_seg);
-        prev_spr_seg = spr_seg;
-    }
+    v2_probe_sprite_seg(spr_seg);           // a line when the sprite segment changes
     if (spr_seg) {
         v2_sprite_shadow_base = (uint32_t)spr_seg << 4;
         v2_sprite_shadow_active = true;
@@ -190,20 +185,8 @@ static uint16_t v2_load_sprites_1167a(uint8_t* s, uint16_t di) {
         // Original: es = word_2B353 (ds:0x2E73 = sprite segment), di = bx.
         // For v2: decompress into v2_sprite_shadow linear buffer.
         uint32_t dest_sz = v2_read_chunk(chunk_id, v2_sprite_shadow + bx, V2_SPRITE_SHADOW_SIZE - bx, s);
-        // Stage 5.1 tail: bank layout record for the sprite-usage trace.
-        {
-            static FILE* _st2 = nullptr; static int _st2s = -1;
-            if (_st2s < 0) { const char* e = getenv("V2_SPRITE_TRACE");
-                _st2s = (e && *e) ? 1 : 0; if (_st2s) _st2 = fopen(e, "a"); }
-            if (_st2s && _st2) {
-                fprintf(_st2, "T %04X %04X %u\n", chunk_id, (uint16_t)(bx + 1), dest_sz);
-                fflush(_st2);
-            }
-        }
-        printf("V2-SPRINIT: chunk=%d bx=%04x decompressed=%d first4=%02x%02x%02x%02x\n",
-               chunk_id, bx, dest_sz,
-               v2_sprite_shadow[bx], v2_sprite_shadow[bx+1],
-               v2_sprite_shadow[bx+2], v2_sprite_shadow[bx+3]);
+        v2_probe_sprite_bank(chunk_id, bx, dest_sz);   // V2_SPRITE_TRACE=<file>: the bank layout record
+        v2_probe_sprite_init(chunk_id, bx, dest_sz);
         if ((uint32_t)bx + dest_sz > v2_sprite_loaded_end) v2_sprite_loaded_end = (uint32_t)bx + dest_sz;
         bx += (uint16_t)dest_sz;
         di += 6;
@@ -271,17 +254,7 @@ static void v2_collision_lut_init_11397(uint8_t* s) {
 static void v2_game_mode_init_11446(uint8_t* s) {
     v2gs(s).obj_scan_start(0);                 // 2713 word_2881C = 0
     uint16_t mode = v2gs(s).active_vk_sel_b() & 0xFF;              // 2714-2715 byte_2AA9A
-    { // V2_VIK_DBG forensics (scene trio)
-        static int vd = -1;
-        if (vd < 0) { const char* e = getenv("V2_VIK_DBG"); vd = (e && *e=='1') ? 1 : 0; }
-        if (vd) {
-            // v2_dbg_pre_vm_iter: engine/loop.h
-            fprintf(stderr, "VIKDBG f%d MODE-INIT level=%d mode=%02X spawn=(%d,%d) code=%04X anim=%04X pool0=%04X\n",
-                    v2_dbg_pre_vm_iter, v2gs(s).level(), mode,
-                    (int16_t)v2gs(s).spawn_x(), (int16_t)v2gs(s).spawn_y(),
-                    v2gs(s).spawn_code(), v2gs(s).spawn_anim(), v2gs(s).spawn_pool0());
-        }
-    }
+    v2_probe_vik_mode_init(s, mode);        // V2_VIK_DBG=1
     if (mode == 0) {
         // loc_1146A (2729-2741): normal gameplay — single spawn, early RETN.
         v2gs(s).spawn_pool_sel(v2gs(s).spawn_pool0());
@@ -378,8 +351,7 @@ static uint16_t v2_load_viking_cfg_112ae(uint8_t* s, uint16_t di_start) {
 // sub_12ce4: viking health init. Exact replica.
 void v2_viking_health_init_12ce4(uint8_t* s) {
     v2_cc_v2_hit(CC_12CE4);   // M1 wave-2 (#65)
-    { static int _n = 0; if (++_n <= 8)   // capped: selftest calls this thousands of times
-        fprintf(stderr, "V2-12CE4: called, 0x423 before=%02X\n", s[(DS_PORTRAIT_PREV)]); }
+    v2_probe_health_init(s);                      // the first eight calls
     v2gs(s).hud_sel(0, 0);
     v2gs(s).hud_sel(1, 0);
     v2gs(s).hud_sel(2, 0);

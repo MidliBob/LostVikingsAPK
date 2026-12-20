@@ -1,8 +1,10 @@
 // watch.cpp — who listens to the engine's watch points (engine/watch.h) in every build, the game too: the mirror's
-// own invariants and post-conditions. Test mode's compares with the original listen in verify/watch.cpp.
+// own invariants and post-conditions, and the debug probes (debug/probes*.cpp). Test mode's compares with the
+// original listen in verify/watch.cpp; where both listen at one point, this file calls test mode's part first.
 #include <cstdint>
 #include <cstdio>
 #include "engine/watch.h"
+#include "debug/probes.h"
 #include "presenter.h"   // input_keys_v2
 #include "render.h"      // input_keys
 #include "verify/coverage.h"
@@ -16,6 +18,38 @@ static void v2_watch_invariants(uint8_t* shadow) {
     v2_vm_verify_object_consistency(shadow);
     v2_vm_verify_page_state(shadow);
     v2_vm_verify_object_refs(shadow);
+}
+
+// The frame's begin (v2_phase_frame_begin).
+void v2_watch_frame_begin(V2FrameBeginPoint at) {
+#ifndef V2_ONLY
+    v2_verify_frame_begin(at);
+#endif
+    switch (at) {
+    case V2_FRAME_BEGIN_ENTRY:
+        v2_probe_hw_wp_channel();
+        break;
+    case V2_FRAME_BEGIN_COUNTED:
+        v2_probe_phase_log();
+        v2_probe_pw_frame();
+        v2_probe_ladder_snap();
+        v2_probe_ladder_frame();
+        break;
+    case V2_FRAME_BEGIN_BEFORE_PUMP:
+        v2_probe_gs_roundtrip();
+        break;
+    case V2_FRAME_BEGIN_AFTER_PUMP:
+        v2_probe_gs_invariants();
+        break;
+    case V2_FRAME_BEGIN_KEYS_TAKEN:
+        break;
+    }
+}
+
+// The VM stores a word into the shadow DS — reported while armed, and armed while a listener wants the stores.
+bool v2_watch_ds_write_armed = v2_probe_nextlvl_armed();
+void v2_watch_ds_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const uint8_t* shadow) {
+    v2_probe_nextlvl_write(obj, pc, addr, val, shadow);
 }
 
 // The end of the init path's full frame (v2_run_animation_vm).
