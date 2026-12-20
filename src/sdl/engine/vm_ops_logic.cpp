@@ -655,8 +655,9 @@ void v2_vm_pal_correct_10e99(V2VM& vm) {
     uint8_t g_off = v2gs(vm.shadow).pal_shade_g_b() | v2gs(vm.shadow).pal_shade_g2_b();
     uint8_t b_off = v2gs(vm.shadow).pal_shade_b_b() | v2gs(vm.shadow).pal_shade_b2_b();
 
-    // Note: original m2c sub_10e99 doesn't correctly update palette buffer
-    // (STOSB/es segment issue in m2c translation). v2 implementation is more correct.
+    // (A note stood here that the m2c translation of sub_10e99 did not update the palette buffer and this
+    // form was "more correct". It is not so: the unit of sub_10e99 runs this form too, since 2026-12, and
+    // the two agree on the whole image, palette included — as the raw-shadow form of palette.cpp does.)
 
     uint16_t si = DS_PAL_SRC; // source
     uint16_t di = DS_PAL_OUT; // destination

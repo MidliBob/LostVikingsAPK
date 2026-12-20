@@ -107,16 +107,20 @@ static void v2_vga_selector_118ad(uint8_t* s, uint16_t di_in) {
 // probe up to two next slots (wrap 6→0, skipping the [3C2] start); all dead →
 // 0xFFFF. Compares against ds:0x3C2 (unmodified inside — equivalent to the
 // entry value).
+// The compares with 6 are signed (CMP si,6 / JGE at 2E2D, / JL at 2E4B and 2E63): a negative si —
+// 0xFFFF is the [3C2] of "nobody left" — is not ">= 6" and goes on to the word at [si+16ED], the
+// address wrapped to 16 bits (16EC for 0xFFFF). They stood here as unsigned compares, which
+// returned a negative si at once.
 static uint16_t v2_viking_death_scan_12e2d(uint8_t* s, uint16_t si) {
-    if (si >= 6) return si;
-    if ((int16_t)*(uint16_t*)(s + si + OBJ_ANIM_IDX) >= 0) return si;
+    if ((int16_t)si >= 6) return si;                                                   // 2E2D CMP si,6 / JGE
+    if ((int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si;      // 2E32 CMP [si+16ED],0 / JNS
     v2gs(s).scroll_delta_x(5);
     v2gs(s).scroll_delta_y(5);
     uint16_t start = v2gs(s).active_viking();
-    si += 2; if (si >= 6) si = 0;
-    if (si != start && (int16_t)*(uint16_t*)(s + si + OBJ_ANIM_IDX) >= 0) return si;
-    si += 2; if (si >= 6) si = 0;
-    if (si != start && (int16_t)*(uint16_t*)(s + si + OBJ_ANIM_IDX) >= 0) return si;
+    si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E45 ADD si,2; CMP si,6; JL
+    if (si != start && (int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si;
+    si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E5D ADD si,2; CMP si,6; JL
+    if (si != start && (int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si;
     return 0xFFFF;
 }
 
@@ -593,19 +597,22 @@ void v2_portrait_sync_11b0b_per_frame(uint8_t* s) {
 // to two steps to the first living slot; 0xFFFF when nobody is left.
 // Orig compares against ds:3C2, which still holds the start slot until the
 // caller stores the result.
+// The compares with 6 are signed (JGE / JL), the slot addresses wrap at 16 bits, and the skipped
+// slot is the one ds:3C2 holds — the caller passes [3C2] as si, but the function reads the word
+// itself: a caller with another si gets the original's answer, not a compare with its own si.
 uint16_t v2_viking_pick_next_12e2d(uint8_t* s, uint16_t si) {
-    if (si >= 6) return si;                                          // 6065-6066
-    if ((int16_t)*(uint16_t*)(s + si + OBJ_ANIM_IDX) >= 0) return si; // 6067-6068
-    uint16_t start = si;
+    if ((int16_t)si >= 6) return si;                                 // 6065-6066 (JGE: signed)
+    if ((int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si; // 6067-6068
+    uint16_t start = v2gs(s).active_viking();                        // ds:3C2 (6077, 6089)
     v2gs(s).scroll_delta_x(5);                         // 6069
     v2gs(s).scroll_delta_y(5);                         // 6070
-    si += 2; if (si >= 6) si = 0;                                    // 6071-6074
+    si += 2; if ((int16_t)si >= 6) si = 0;                           // 6071-6074 (JL: signed)
     if (si != start &&                                               // 6077-6078
-        (int16_t)*(uint16_t*)(s + si + OBJ_ANIM_IDX) >= 0)           // 6079-6080
+        (int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) // 6079-6080
         return si;
-    si += 2; if (si >= 6) si = 0;                                    // 6083-6086
+    si += 2; if ((int16_t)si >= 6) si = 0;                           // 6083-6086 (JL: signed)
     if (si != start &&                                               // 6089-6090
-        (int16_t)*(uint16_t*)(s + si + OBJ_ANIM_IDX) >= 0)           // 6091-6092
+        (int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) // 6091-6092
         return si;
     return 0xFFFF;                                                   // 6095
 }
