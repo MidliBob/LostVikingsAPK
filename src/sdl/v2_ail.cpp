@@ -254,7 +254,9 @@ static uint16_t sh_call(uint16_t fn_code, const uint16_t* args, int argc) {
 
 static void wrw(uint8_t* s, uint16_t off, uint16_t v) {
     st16_wrap(s, off, v);
-    v2_gs_evac_mirror_w(s, off, v);  // stage-4 bridge: host-side AIL DS writes
+    // stage-4 bridge: host-side AIL DS writes. The store wraps at FFFFh, and its mirror with it: byte by byte.
+    v2_gs_evac_mirror_b(s, off, (uint8_t)v);
+    v2_gs_evac_mirror_b(s, (uint16_t)(off + 1), (uint8_t)(v >> 8));
 }
 
 // ---------------------------------------------------------------------------

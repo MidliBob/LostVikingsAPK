@@ -309,13 +309,19 @@ void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val) {
     if (t != ds + addr) *t = val;   // evacuated byte: land in the member
 }
 
+// The mirror of a word stored with st16: the low byte at addr, the high byte in the image's next byte. At FFFFh the
+// next byte lies behind the segment — st16 does not wrap, and the translated original's store (MOV [ea], reg in its
+// flat memory, the units' oracle) does not either — and no member has it: the byte at 0000h is another word's.
+// (The high byte went into the member at 0000h, which the image store never touched: the units found it once their
+// worlds went through the carrier — sub_13dd6, [di+44Dh] at FFFFh. A store that does wrap, v2_ail.cpp's wrw, mirrors
+// its two bytes by themselves.)
 void v2_gs_evac_mirror_w(const uint8_t* ds, uint16_t addr, uint16_t val) {
     if (!v2_gs_evac_on(ds)) return;
-    uint16_t a1 = (uint16_t)(addr + 1);
     uint8_t* lo = v2_gs_route[addr];
-    uint8_t* hi = v2_gs_route[a1];
     if (lo != ds + addr) *lo = (uint8_t)val;
-    if (hi != ds + a1) *hi = (uint8_t)(val >> 8);
+    if (addr == 0xFFFF) return;
+    uint8_t* hi = v2_gs_route[addr + 1];
+    if (hi != ds + addr + 1) *hi = (uint8_t)(val >> 8);
 }
 
 void v2_gs_evac_mirror_span(const uint8_t* ds, uint32_t addr, uint32_t len) {
