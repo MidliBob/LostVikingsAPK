@@ -744,6 +744,10 @@ src/
   sdl/audio_device.cpp    SDL audio device (mixes the native OPL3 render)
   sdl/v2_ail_interp.cpp   8086 interpreter running the ORIGINAL SBPFM.ADV
   sdl/v2_ail.cpp          AIL glue: driver boot, seg002 bridge, tick pump
+  sdl/v2_ail_native.cpp   the driver ported to C++ function by function: the game's sound engine
+  sdl/v2_ail_driver.h     the driver's data by the names of its source (AIL 2.14, XMIDI.ASM and YAMAHA.INC):
+                          its tables and variables at their addresses in the blob, the fields of a
+                          sequence's state, of the controller log and of a timbre record
   sdl/v2_native_opl.cpp   Nuked OPL3 chip model + tick pacing + mixdown
   rendering/seg003_*.{c,h}  hand-written seg003 helpers
   adlmidi/                git submodule; ONLY chips/nuked/nukedopl3.c is built
