@@ -340,18 +340,6 @@
   FR(obj_vel_x,       OBJ_VEL_X,       20, obj_rec, vel_x) \
   FR(obj_vel_y,       OBJ_VEL_Y,       20, obj_rec, vel_y) \
   FR(obj_partner,     OBJ_PARTNER,     20, obj_rec, partner) \
-// bulk-copies on level switch — the evac check caught the desync on the
-// level-3→4 transition. They evacuate only after that copy goes through
-// the view (deserialize-based level load); until then they stay flat.
-
-// Core globals + input + scroll + collision scratch
-#define V2_GS_FIELDS_CORE(F1, FN, FR)
-
-// HUD / vikings / quit prompt
-#define V2_GS_FIELDS_HUD(F1, FN, FR) 
-
-// Level / scroll state / palette-anim / sound-track / spawn descriptors
-#define V2_GS_FIELDS_LEVEL(F1, FN, FR) \
   F1(spawn_pool0,        DS_SPAWN_POOL0) \
   F1(chunk_cur,          DS_CHUNK_CUR) \
   F1(chunk_tile,         DS_CHUNK_TILE) \
@@ -363,6 +351,20 @@
   FN(transition_chunk_tbl, DS_TRANSITION_CHUNK_TBL, 6) \
   FN(scroll_px_lut,      DS_SCROLL_STEP2_TBL, 19) \
   F1(decomp_size,        DS_DECOMP_SIZE)
+// The eleven fields from spawn_pool0 on were the last flat ones (the LEVEL group below): a level's switch
+// bulk-copies over the level head's — the evac check caught the desync on the level-3→4 transition — and they
+// waited for that copy to go through the view. It does: the stripe's writer refreshes every member the stripe
+// covers (v2_gs_evac_mirror_span, engine/level.cpp), as every bulk writer of the image does. With them the
+// carrier holds every word of the DS.
+
+// Core globals + input + scroll + collision scratch
+#define V2_GS_FIELDS_CORE(F1, FN, FR)
+
+// HUD / vikings / quit prompt
+#define V2_GS_FIELDS_HUD(F1, FN, FR) 
+
+// Level / scroll state / palette-anim / sound-track / spawn descriptors
+#define V2_GS_FIELDS_LEVEL(F1, FN, FR)
 
 // Segment registry + loader cursors + sound/config words
 #define V2_GS_FIELDS_SEG(F1, FN, FR)

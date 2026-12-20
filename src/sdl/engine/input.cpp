@@ -292,9 +292,9 @@ void v2_demo_input_12d72(uint8_t* s) {
                 // the counter overwrites the keys word (original artifact).
                 uint16_t bx = v2gs(s).obj_queue_head();
                 st16(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD), prev);
-                v2gs(s).obj_queue_head_ref() += 2;
+                v2gs(s).obj_queue_head((uint16_t)(v2gs(s).obj_queue_head() + 2));   // add word_2A671, 2
                 st16(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD), v2gs(s).scratch_3ce());
-                v2gs(s).obj_queue_head_ref() += 2;
+                v2gs(s).obj_queue_head((uint16_t)(v2gs(s).obj_queue_head() + 2));   // add word_2A671, 2
                 v2gs(s).scratch_3d0(cur);
                 v2gs(s).scratch_3ce(1);
             }

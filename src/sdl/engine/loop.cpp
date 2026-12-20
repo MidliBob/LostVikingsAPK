@@ -1610,7 +1610,7 @@ void v2_transition_kick_102ad(uint8_t* s) {
         uint16_t bx = v2gs(s).obj_queue_head();
         st16(s + (uint16_t)(bx + DS_TRANSITION_CHUNK_BUF), 0x1000);
         st16(s + (uint16_t)(bx + 0x2195), 0xFFFF);
-        v2gs(s).obj_queue_head_ref() += 2;
+        v2gs(s).obj_queue_head((uint16_t)(v2gs(s).obj_queue_head() + 2));   // add word_2A671, 2
         v2gs(s).game_mode_ac(GAME_MODE_REPLAY);
         v2gs(s).level_load(v2gs(s).level());
     }
