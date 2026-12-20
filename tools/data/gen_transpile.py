@@ -808,8 +808,7 @@ def inline_wave4(op, body, kind, tgt, nxt, pc):
         L.append('  bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;')
         cond = '_flip' if right_on_flip else '!_flip'
         L.append(f'  if ({cond})')
-        L.append(f'      vm.carry = v2_vm_obj_scan_x_15dfd(vm, 0x{f:02X}, _di, '
-                 '(uint16_t)(ObjRef{vm, _di}.u16(OBJ_BBOX_X1) + 1));')
+        L.append(f'      vm.carry = v2_vm_obj_search_right_15df2(vm, 0x{f:02X}, _di);')
         L.append('  else')
         L.append(f'      vm.carry = v2_vm_obj_search_left_15de5(vm, 0x{f:02X}, _di);')
         L.append('  vm.ds_write(DS_OBJ_COUNT, _saved);')

@@ -730,7 +730,13 @@ void v2_ground_snap_1625d(uint8_t* shadow) {
                 // loc_162e0: all other tile types (including >= 0x30)
                 // Viking platform check: sub_15fbe(0x89)
                 if (di < 6) {
-                    if (v2_gameloop_obj_search_down_15fbe(shadow, 0x89, di)) continue; // carry → loc_1637f
+                    // sub_15fbe is one function, the VM's (the opcodes and the generated code call it with theirs):
+                    // here it runs on a VM of this object over the same image.
+                    V2VM vm{};
+                    vm.ds = shadow;
+                    vm.shadow = shadow;
+                    vm.obj = di;
+                    if (v2_vm_obj_search_down_15fbe(vm, 0x89, di)) continue; // carry → loc_1637f
                 }
 
                 // loc_162f4: re-read tile at feet (same result as tile_type)

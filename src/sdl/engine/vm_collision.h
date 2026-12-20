@@ -4,8 +4,6 @@
 #include <cstdint>
 struct V2VM;
 
-// Standalone sub_15fbe for use in game loop (before V2VM struct is defined).
-bool v2_gameloop_obj_search_down_15fbe(uint8_t* ds, uint16_t filter_si, uint16_t obj_di);
 void v2_coll_sweep_15530(uint8_t* shadow);
 void v2_clear_coll_run_vm_15546(uint8_t* shadow);
 void v2_vm_op_C0_j_scan_c0(V2VM& vm);

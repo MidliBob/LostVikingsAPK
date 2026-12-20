@@ -33,15 +33,6 @@ void v2_fntest_set_animdata(const uint8_t* data, uint32_t len) {
 uint8_t* v2_fntest_vga_ptr(void) {
     return v2_vga;
 }
-// Units 102-103: sub_16235 (partner stash) / sub_16243 (partner fetch).
-void v2_fntest_call_sub_16235(uint8_t* test_shadow, uint16_t si, uint16_t di) {
-    uint16_t addr = (uint16_t)((uint16_t)(di << 4) + v2gs(test_shadow).coll_bit_idx() + 0x1B25);
-    st16(test_shadow + addr, si);
-}
-uint16_t v2_fntest_call_sub_16243(uint8_t* test_shadow, uint16_t di) {
-    uint16_t addr = (uint16_t)((uint16_t)(di << 4) + v2gs(test_shadow).coll_bit_idx() + 0x1B25);
-    return ld16u(test_shadow + addr);
-}
 
 void v2_fntest_reset_v2_dac(void) { memset(v2_dac_shadow, 0, 768); }
 uint8_t* v2_fntest_dac_shadow_ptr(void) { return v2_dac_shadow; }

@@ -1328,7 +1328,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (_flip)
-              vm.carry = v2_vm_obj_scan_x_15dfd(vm, 0x79, _di, (uint16_t)(ObjRef{vm, _di}.u16(OBJ_BBOX_X1) + 1));
+              vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
               vm.carry = v2_vm_obj_search_left_15de5(vm, 0x79, _di);
           vm.ds_write(DS_OBJ_COUNT, _saved);
@@ -1412,7 +1412,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (!_flip)
-              vm.carry = v2_vm_obj_scan_x_15dfd(vm, 0x79, _di, (uint16_t)(ObjRef{vm, _di}.u16(OBJ_BBOX_X1) + 1));
+              vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
               vm.carry = v2_vm_obj_search_left_15de5(vm, 0x79, _di);
           vm.ds_write(DS_OBJ_COUNT, _saved);
@@ -3545,7 +3545,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (!_flip)
-              vm.carry = v2_vm_obj_scan_x_15dfd(vm, 0x79, _di, (uint16_t)(ObjRef{vm, _di}.u16(OBJ_BBOX_X1) + 1));
+              vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
               vm.carry = v2_vm_obj_search_left_15de5(vm, 0x79, _di);
           vm.ds_write(DS_OBJ_COUNT, _saved);
@@ -4068,7 +4068,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (!_flip)
-              vm.carry = v2_vm_obj_scan_x_15dfd(vm, 0x79, _di, (uint16_t)(ObjRef{vm, _di}.u16(OBJ_BBOX_X1) + 1));
+              vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
               vm.carry = v2_vm_obj_search_left_15de5(vm, 0x79, _di);
           vm.ds_write(DS_OBJ_COUNT, _saved);
@@ -4470,7 +4470,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (!_flip)
-              vm.carry = v2_vm_obj_scan_x_15dfd(vm, 0x79, _di, (uint16_t)(ObjRef{vm, _di}.u16(OBJ_BBOX_X1) + 1));
+              vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
               vm.carry = v2_vm_obj_search_left_15de5(vm, 0x79, _di);
           vm.ds_write(DS_OBJ_COUNT, _saved);
@@ -13269,7 +13269,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p2(V2VM& vm, int& max_ops)
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (!_flip)
-              vm.carry = v2_vm_obj_scan_x_15dfd(vm, 0x79, _di, (uint16_t)(ObjRef{vm, _di}.u16(OBJ_BBOX_X1) + 1));
+              vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
               vm.carry = v2_vm_obj_search_left_15de5(vm, 0x79, _di);
           vm.ds_write(DS_OBJ_COUNT, _saved);
@@ -13491,7 +13491,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p2(V2VM& vm, int& max_ops)
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (_flip)
-              vm.carry = v2_vm_obj_scan_x_15dfd(vm, 0x79, _di, (uint16_t)(ObjRef{vm, _di}.u16(OBJ_BBOX_X1) + 1));
+              vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
               vm.carry = v2_vm_obj_search_left_15de5(vm, 0x79, _di);
           vm.ds_write(DS_OBJ_COUNT, _saved);
