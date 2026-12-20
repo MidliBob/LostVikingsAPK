@@ -2,8 +2,20 @@
 // language, the CJK text items.
 #pragma once
 #include <cstdint>
+#include <memory>
+
+// One language's bank: its chunk as it decompresses, and where the header and the trailers put its parts. The
+// activation that makes a bank is its only writer; nothing writes it once it is the active one — the next
+// activation makes another. A flip's snapshot keeps the bank that was active at the flip (compose.cpp), and a
+// presenter's pass reads that one (v2_tls_lang): the game thread activates another language meanwhile, and the
+// cells and the text items of the flip were written under the flip's.
+struct V2LangBank;
+using V2LangRef = std::shared_ptr<const V2LangBank>;
+V2LangRef v2_lang_ref();                            // the game thread's: the active bank (empty: the original English)
+extern thread_local const V2LangRef* v2_tls_lang;   // a presenter's pass: the flip's bank in place of the active one
 
 // Glyph cell data: the language bank's page for its codes, ds:0x687D + idx * 72 otherwise.
+// (The bank: the active one, or the flip's in a presenter's pass — v2_tls_lang; v2_lang_wide_glyph the same.)
 const uint8_t* v2_glyph_bytes(const uint8_t* s, uint16_t glyph_index);
 
 // UX stage 6 phase 2: a text item of a CJK language bank — a box's UTF-8 text
@@ -23,8 +35,8 @@ const uint8_t* v2_lang_wide_glyph(uint32_t cp, uint8_t* w);   // 16 rows u16 LE,
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
-extern bool v2_lang_on;
-extern const uint8_t * v2_lang_wide;
+extern bool v2_lang_on;                  // a bank is active (the game thread's)
+extern const uint8_t * v2_lang_wide;     // the active bank's wide-glyph table, null when it has none (the game thread's)
 void v2_text_items_clear();
 void v2_locale_scan();
 int v2_locale_index_of(const char* code);

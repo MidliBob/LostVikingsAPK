@@ -1593,7 +1593,7 @@ void v2_draw_sprites_late(uint16_t ds_val) { v2_draw_sprites_impl(ds_val, 1); }
 // (the same one v2_draw_ui uses), the dead-cell test as for a sprite.
 static void v2_raster_glyph(uint8_t* buf, const uint8_t* ds_base, uint16_t glyph_index, int sx0, int sy0,
                             const uint64_t* dead, int ox, int oy, const uint8_t* rec_data) {
-    const uint8_t* glyph = rec_data ? rec_data : v2_glyph_bytes(ds_base, glyph_index);   // the record's own bytes, else the live page
+    const uint8_t* glyph = rec_data ? rec_data : v2_glyph_bytes(ds_base, glyph_index);   // the record's own bytes, else the page (of the flip's language bank in a presenter's pass)
     auto put = [&](int lx, int ly, uint8_t v) {
         const int cc = (ox + lx) >> 3, cr = (oy + ly) >> 3;
         if ((unsigned)cc < 8u && (unsigned)cr < 32u && ((dead[cr >> 3] >> (((cr & 7) << 3) | cc)) & 1u)) return;

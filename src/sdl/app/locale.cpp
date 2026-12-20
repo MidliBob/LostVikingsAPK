@@ -23,36 +23,45 @@
 // original never activates one — its path is byte-identical to before.
 // ============================================================================
 struct V2Locale { char code[8]; uint16_t cid; };
+// One language's bank (app/locale.h): the chunk's bytes and where its parts stand in them. v2_locale_activate
+// fills a new one and makes it the active bank; from there on it is only read.
+struct V2LangBank {
+    alignas(uint16_t) uint8_t bytes[0x10000];   // records < 0x8000 (virtual pointers), the wide-glyph table beyond
+    uint16_t nstr = 0, nglyph = 0, g0 = 0x60, nascii = 0;
+    const uint16_t* offs = nullptr;
+    const uint8_t* page = nullptr;
+    const uint8_t* wide = nullptr;       // WGLY table: u16 count, entries [u16 cp][u8 w][u8 0][16 x u16 rows]
+    uint16_t wide_n = 0;
+    // the bank's XTRA table: (text index >= the 390 of the EXE table, record offset)
+    // pairs for the strings the content build appends past the table — the scene
+    // lines of the Genesis interludes at 0x3BA0+ (build_locale.xtra_trailer)
+    const uint16_t* xtra = nullptr;
+    uint16_t xtra_n = 0;
+};
 namespace {
 V2Locale v2_locales[16];
 int v2_locale_n = 0;                  // slot 0 = the original English (no bank)
-uint8_t v2_lang_bank[0x10000];       // records < 0x8000 (virtual pointers), the wide-glyph table beyond
-// the bank's XTRA table: (text index >= the 390 of the EXE table, record offset)
-// pairs for the strings the content build appends past the table — the scene
-// lines of the Genesis interludes at 0x3BA0+ (build_locale.xtra_trailer)
-const uint16_t* v2_lang_xtra = nullptr;
-uint16_t v2_lang_xtra_n = 0;
+V2LangRef g_lang;                     // the active bank (the game thread's); empty: the original English
 }  // namespace
+thread_local const V2LangRef* v2_tls_lang = nullptr;   // app/locale.h: a presenter's pass reads the flip's bank
+V2LangRef v2_lang_ref() { return g_lang; }
 bool v2_lang_on = false;
 namespace {
-uint16_t v2_lang_nstr = 0, v2_lang_nglyph = 0, v2_lang_g0 = 0x60, v2_lang_nascii = 0;
-const uint16_t* v2_lang_offs = nullptr;
-const uint8_t* v2_lang_page = nullptr;
 int v2_lang_current = 0;
+// the bank a pass reads: the flip's in a presenter's pass, the active one on the game thread
+inline const V2LangBank* lang_of_pass() { return v2_tls_lang ? v2_tls_lang->get() : g_lang.get(); }
 }  // namespace
-const uint8_t* v2_lang_wide = nullptr;   // WGLY table: u16 count, entries [u16 cp][u8 w][u8 0][16 x u16 rows]
-namespace {
-uint16_t v2_lang_wide_n = 0;
-}  // namespace
+const uint8_t* v2_lang_wide = nullptr;   // the active bank's WGLY table (V2LangBank::wide)
 enum { V2_LANG_CID0 = 0x300 };
 V2TextItem v2_text_items[V2_TEXT_ITEMS];
 void v2_text_items_clear() { memset(v2_text_items, 0, sizeof v2_text_items); }
 const uint8_t* v2_lang_wide_glyph(uint32_t cp, uint8_t* w) {
-    if (!v2_lang_wide || cp > 0xFFFF) return nullptr;
-    int lo = 0, hi = (int)v2_lang_wide_n - 1;
+    const V2LangBank* const b = lang_of_pass();
+    if (!b || !b->wide || cp > 0xFFFF) return nullptr;
+    int lo = 0, hi = (int)b->wide_n - 1;
     while (lo <= hi) {
         int mid = (lo + hi) >> 1;
-        const uint8_t* e = v2_lang_wide + mid * 36;
+        const uint8_t* e = b->wide + mid * 36;
         uint32_t k = (uint32_t)(e[0] | (e[1] << 8));
         if (k == cp) { *w = e[2]; return e + 4; }
         if (k < cp) lo = mid + 1; else hi = mid - 1;
@@ -83,36 +92,40 @@ int v2_locale_index_of(const char* code) {
     return 0;
 }
 bool v2_locale_activate(int idx) {
-    v2_lang_on = false; v2_lang_current = 0; v2_text_items_clear();
+    // no bank from here: the one that was active stays as it is for the flips that still show it
+    v2_lang_on = false; v2_lang_current = 0; g_lang.reset(); v2_lang_wide = nullptr; v2_text_items_clear();
     if (idx <= 0 || idx >= v2_locale_n) return true;
     uint32_t len = 0;
-    if (!v2_parallax_read_private(v2_locales[idx].cid, v2_lang_bank, sizeof v2_lang_bank, &len) || len < 0x14) {
+    const std::shared_ptr<V2LangBank> bank = std::make_shared<V2LangBank>();   // a new bank for this language
+    V2LangBank& b = *bank; uint8_t* const raw = b.bytes;
+    if (!v2_parallax_read_private(v2_locales[idx].cid, raw, sizeof b.bytes, &len) || len < 0x14) {
         v2_log(Log::Content, "V2-LOCALE: bank %04X (%s) failed to load\n", v2_locales[idx].cid, v2_locales[idx].code);
         return false;
     }
-    v2_lang_nstr = (uint16_t)(v2_lang_bank[0x0C] | (v2_lang_bank[0x0D] << 8));
-    v2_lang_nglyph = (uint16_t)(v2_lang_bank[0x0E] | (v2_lang_bank[0x0F] << 8));
-    v2_lang_g0 = (uint16_t)(v2_lang_bank[0x10] | (v2_lang_bank[0x11] << 8));
-    v2_lang_nascii = (uint16_t)(v2_lang_bank[0x12] | (v2_lang_bank[0x13] << 8));   // 0x21.. page after the main page
-    v2_lang_offs = (const uint16_t*)(v2_lang_bank + 0x14);
-    v2_lang_page = v2_lang_bank + 0x14 + 2 * v2_lang_nstr;
-    v2_lang_wide = nullptr; v2_lang_wide_n = 0;
-    v2_lang_xtra = nullptr; v2_lang_xtra_n = 0;
+    b.nstr = (uint16_t)(raw[0x0C] | (raw[0x0D] << 8));
+    b.nglyph = (uint16_t)(raw[0x0E] | (raw[0x0F] << 8));
+    b.g0 = (uint16_t)(raw[0x10] | (raw[0x11] << 8));
+    b.nascii = (uint16_t)(raw[0x12] | (raw[0x13] << 8));   // 0x21.. page after the main page
+    b.offs = (const uint16_t*)(raw + 0x14);
+    b.page = raw + 0x14 + 2 * b.nstr;
+    b.wide = nullptr; b.wide_n = 0;
+    b.xtra = nullptr; b.xtra_n = 0;
     // the trailers, last first: [u32 offset]"XTRA" (the records past the EXE table), then
     // [u32 offset]"WGLY" (the wide-glyph table of a CJK bank) in front of it
     uint32_t end = len;
-    if (end >= 8 && memcmp(v2_lang_bank + end - 4, "XTRA", 4) == 0) {
-        uint32_t off = (uint32_t)(v2_lang_bank[end - 8] | (v2_lang_bank[end - 7] << 8) | (v2_lang_bank[end - 6] << 16) | (v2_lang_bank[end - 5] << 24));
-        if (off + 2 <= end) { v2_lang_xtra_n = (uint16_t)(v2_lang_bank[off] | (v2_lang_bank[off + 1] << 8)); v2_lang_xtra = (const uint16_t*)(v2_lang_bank + off + 2); }
+    if (end >= 8 && memcmp(raw + end - 4, "XTRA", 4) == 0) {
+        uint32_t off = (uint32_t)(raw[end - 8] | (raw[end - 7] << 8) | (raw[end - 6] << 16) | (raw[end - 5] << 24));
+        if (off + 2 <= end) { b.xtra_n = (uint16_t)(raw[off] | (raw[off + 1] << 8)); b.xtra = (const uint16_t*)(raw + off + 2); }
         end = off;
     }
-    if (end >= 8 && memcmp(v2_lang_bank + end - 4, "WGLY", 4) == 0) {
-        uint32_t off = (uint32_t)(v2_lang_bank[end - 8] | (v2_lang_bank[end - 7] << 8) | (v2_lang_bank[end - 6] << 16) | (v2_lang_bank[end - 5] << 24));
-        if (off + 2 <= end) { v2_lang_wide_n = (uint16_t)(v2_lang_bank[off] | (v2_lang_bank[off + 1] << 8)); v2_lang_wide = v2_lang_bank + off + 2; }
+    if (end >= 8 && memcmp(raw + end - 4, "WGLY", 4) == 0) {
+        uint32_t off = (uint32_t)(raw[end - 8] | (raw[end - 7] << 8) | (raw[end - 6] << 16) | (raw[end - 5] << 24));
+        if (off + 2 <= end) { b.wide_n = (uint16_t)(raw[off] | (raw[off + 1] << 8)); b.wide = raw + off + 2; }
     }
     v2_text_items_clear();
+    g_lang = bank; v2_lang_wide = b.wide;   // the active bank: nothing writes it from here on
     v2_lang_on = true; v2_lang_current = idx;
-    v2_log(Log::Content, "V2-LOCALE: %s active (%u strings, %u glyphs, %u wide, %u B)\n", v2_locales[idx].code, v2_lang_nstr, v2_lang_nglyph, v2_lang_wide_n, len);
+    v2_log(Log::Content, "V2-LOCALE: %s active (%u strings, %u glyphs, %u wide, %u B)\n", v2_locales[idx].code, b.nstr, b.nglyph, b.wide_n, len);
     return true;
 }
 // text index -> record pointer (sub_12515): the bank's record when it has one
@@ -121,28 +134,29 @@ bool v2_locale_activate(int idx) {
 // and must read through the same two accessors, or the level dialogues of the
 // canonical worlds stay English while the interpreted ones translate.
 uint16_t v2_text_ptr_of(const uint8_t* seg001, uint16_t idx) {
-    if (v2_lang_on) {
-        if (idx < v2_lang_nstr) {
-            if (v2_lang_offs[idx]) return (uint16_t)(0x8000 + v2_lang_offs[idx]);
-        } else if (v2_lang_xtra) {              // past the EXE table: the scene lines (XTRA pairs)
-            for (uint16_t k = 0; k < v2_lang_xtra_n; k++)
-                if (v2_lang_xtra[2 * k] == idx) return (uint16_t)(0x8000 + v2_lang_xtra[2 * k + 1]);
+    if (const V2LangBank* const b = g_lang.get()) {
+        if (idx < b->nstr) {
+            if (b->offs[idx]) return (uint16_t)(0x8000 + b->offs[idx]);
+        } else if (b->xtra) {                   // past the EXE table: the scene lines (XTRA pairs)
+            for (uint16_t k = 0; k < b->xtra_n; k++)
+                if (b->xtra[2 * k] == idx) return (uint16_t)(0x8000 + b->xtra[2 * k + 1]);
         }
     }
     return ld16u(seg001 + (uint16_t)(idx << 1));
 }
 // one byte of a text record by its (possibly virtual) seg001 pointer
 uint8_t v2_text_byte(const uint8_t* seg001, uint16_t ptr) {
-    if (v2_lang_on && ptr >= 0x8000) return v2_lang_bank[ptr - 0x8000];
+    if (const V2LangBank* const b = g_lang.get()) { if (ptr >= 0x8000) return b->bytes[ptr - 0x8000]; }
     return seg001[ptr];
 }
 // glyph cell data: the bank's page for its codes, ds:0x687D + idx*72 otherwise
 const uint8_t* v2_glyph_bytes(const uint8_t* s, uint16_t glyph_index) {
     uint16_t code = (uint16_t)(glyph_index + 0x10);
-    if (v2_lang_on && code >= v2_lang_g0 && code < (uint16_t)(v2_lang_g0 + v2_lang_nglyph))
-        return v2_lang_page + (code - v2_lang_g0) * 72;
-    if (v2_lang_on && code >= 0x21 && code < (uint16_t)(0x21 + v2_lang_nascii))   // the language's face for the DOS codes
-        return v2_lang_page + (v2_lang_nglyph + (code - 0x21)) * 72;
+    const V2LangBank* const b = lang_of_pass();
+    if (b && code >= b->g0 && code < (uint16_t)(b->g0 + b->nglyph))
+        return b->page + (code - b->g0) * 72;
+    if (b && code >= 0x21 && code < (uint16_t)(0x21 + b->nascii))   // the language's face for the DOS codes
+        return b->page + (b->nglyph + (code - 0x21)) * 72;
     return s + (uint16_t)(0x687Du + glyph_index * 72u);
 }
 
@@ -160,9 +174,10 @@ void v2_text_item_add(uint8_t* s, uint16_t si, uint16_t di, uint16_t bx) {
     if (!it) for (auto& t : v2_text_items) if (!t.on) { it = &t; break; }
     if (!it) it = &v2_text_items[0];
     memset(it, 0, sizeof *it); it->on = 1; it->col = si; it->row = di;
+    const V2LangBank* const b = g_lang.get();   // the active bank (there is one: the caller's test, engine/text.cpp)
     size_t n = 0;
-    while (n + 1 < sizeof it->utf8) {
-        uint8_t c = v2_lang_bank[(uint16_t)(bx - 0x8000)];
+    while (b && n + 1 < sizeof it->utf8) {
+        uint8_t c = b->bytes[(uint16_t)(bx - 0x8000)];
         if (!c) break;
         it->utf8[n++] = (char)c; bx++;
     }
