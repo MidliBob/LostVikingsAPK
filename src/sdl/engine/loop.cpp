@@ -332,7 +332,11 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     {
         bool need_save = !(v2gs(shadow).pal_shade_r_b() | v2gs(shadow).pal_shade_g_b() | v2gs(shadow).pal_shade_b_b());
         v2_pw_pre_loop(shadow);
-        for (int safety = 10000; safety > 0; safety--) {
+        // loc_104c3 .. 04EE jmp loc_104c3: the prompt turns until sub_105cb answers with the carry — a choice made.
+        // The original has no other way out and no count; neither has this loop. (It counted 10000 turns and then
+        // went on as if a choice had been made: a prompt left alone for 143 s answered itself.) A frame budget
+        // ends the run inside v2_pw_iter_body's tick; need_quit leaves the loop.
+        for (;;) {
             if (need_quit) break;                 // Ctrl-C / SIGTERM exits dialog
             if (v2_pw_iter_body(shadow)) break;
             v2_do_render();
@@ -433,7 +437,10 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
         // Mirror orig sub_11ba5 loc_11c1f loop: continue while CF clear (no cbb_exit
         // and no transition+ESC). v2_run_pause_loop_iter_exit returns true on exit
         // matching orig's CF semantics.
-        for (int safety = 10000; safety > 0; safety--) {
+        // 1C4C jnb loc_11C1F: the original turns for as long as the carry stays clear, with no count — and so does
+        // this loop. (It counted 10000 turns: an inventory left open closed itself after 143 s and the game ran
+        // on.) A frame budget ends the run inside the iteration's tick; need_quit leaves the loop.
+        for (;;) {
             if (need_quit) break;                       // Ctrl-C / SIGTERM exits pause
             if (v2_run_pause_loop_iter_exit(shadow)) break;
             v2_do_render();
@@ -777,7 +784,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
                     // wrong sub_14590 mirror and a direct sub_11080 call).
                     bool need_save = !(v2gs(s).pal_shade_r_b() | v2gs(s).pal_shade_g_b() | v2gs(s).pal_shade_b_b());
                     v2_pw_pre_loop(s);
-                    for (int safety = 100000; safety > 0; safety--) {
+                    for (;;) {                       // (loc_104c3: no count — the pre_vm prompt's note)
                         if (need_quit) break;
                         if (v2_pw_iter_body(s)) break;
                         v2_do_render();
@@ -1276,7 +1283,7 @@ void v2_phase_post_flip3(uint16_t ds_val) {
                 // (palette clear, text/glyphs draw, password chars, prelude).
                 bool need_save = !(v2gs(s).pal_shade_r_b() | v2gs(s).pal_shade_g_b() | v2gs(s).pal_shade_b_b());
                 v2_pw_pre_loop(s);
-                for (int safety = 10000; safety > 0; safety--) {
+                for (;;) {                           // (loc_104c3: no count — the pre_vm prompt's note)
                     if (need_quit) break;
                     if (v2_pw_iter_body(s)) break;
                     v2_do_render();
