@@ -182,7 +182,7 @@ SDL_Texture* myTexture = NULL;
 SDL_PixelFormat *myFormat = NULL;
 
 std::atomic<uint16_t> input_keys{0};   // render.h
-bool need_quit = false;
+std::atomic<bool> need_quit{false};   // render.h
 
 // Phase 1: mirror orig DOS INT 9 ISR semantics — render thread updates
 // word_30bbe (ds:0x86DE) DIRECTLY on KEYDOWN/KEYUP via atomic OR/AND.

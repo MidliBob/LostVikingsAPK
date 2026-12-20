@@ -54,7 +54,10 @@ void render_init(void* state);
 // build), the game thread reads them at its input reads and clears them at a level's load: an atomic word, every
 // `|=`, `&=` and `=` of it one step.
 extern std::atomic<uint16_t> input_keys;
-extern bool need_quit;        // the process is asked to stop: every loop leaves at its next boundary
+// The process is asked to stop: every loop leaves at its next boundary. Any thread sets it — the window's event
+// loop, the game thread at its quit to DOS or at a fatal, the --max-frames watch — and every thread's loops read
+// it: an atomic flag.
+extern std::atomic<bool> need_quit;
 
 // SDL spec-key state (replaces the orig int 9 ISR's writes to byte_31669 etc.); the roles of the keys and the
 // two-stage atomic → snapshot model are described at the definitions in render.cpp.
