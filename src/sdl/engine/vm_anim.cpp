@@ -15,6 +15,7 @@
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
 #include "engine/words.h"
+#include "engine/x86.h"
 #include "render.h"
 #include "v2_ds_layout.h"
 #include "v2_fn_test.h"
@@ -804,9 +805,9 @@ void v2_vm_anim_tail_135cf(V2VM& vm) {
     if (vx >= 0) {                                   // 0x35fc JL
         if (vx >= max_vx) vx = max_vx;               // 0x3602 JL keep
     } else {
-        int16_t nx = (int16_t)(uint16_t)(0u - (uint16_t)vx);   // 0x360a NEG
+        int16_t nx = (int16_t)neg16((uint16_t)vx);             // 0x360a NEG
         if (nx >= max_vx) nx = max_vx;               // 0x3610 JL keep
-        vx = (int16_t)(uint16_t)(0u - (uint16_t)nx); // 0x3616 NEG
+        vx = (int16_t)neg16((uint16_t)nx);           // 0x3616 NEG
     }
     self.w16(OBJ_ANIM_DX, (uint16_t)vx);             // 0x3618
 
@@ -816,18 +817,18 @@ void v2_vm_anim_tail_135cf(V2VM& vm) {
     if (vy >= 0) {                                   // 0x3623 JL
         if (vy >= max_vy) vy = max_vy;               // 0x3629 JL keep
     } else {
-        int16_t ny = (int16_t)(uint16_t)(0u - (uint16_t)vy);   // 0x3631 NEG
+        int16_t ny = (int16_t)neg16((uint16_t)vy);             // 0x3631 NEG
         if (ny >= max_vy) ny = max_vy;               // 0x3637 JL keep
-        vy = (int16_t)(uint16_t)(0u - (uint16_t)ny); // 0x363d NEG
+        vy = (int16_t)neg16((uint16_t)ny);           // 0x363d NEG
     }
     self.w16(OBJ_ANIM_DY, (uint16_t)vy);             // 0x363f
 
     // Apply velocity to accumulators with flip (NEG shape: 0x8000 stays).
     uint16_t dx_acc = (self.flags() & 0x40)
-        ? (uint16_t)(0u - (uint16_t)vx) : (uint16_t)vx;   // 0x3643/0x3655
+        ? neg16((uint16_t)vx) : (uint16_t)vx;             // 0x3643/0x3655
     self.w16(OBJ_VEL_X, self.u16(OBJ_VEL_X) + dx_acc);    // 0x3657
     uint16_t dy_acc = (self.flags() & 0x80)
-        ? (uint16_t)(0u - (uint16_t)vy) : (uint16_t)vy;   // 0x365b/0x366d
+        ? neg16((uint16_t)vy) : (uint16_t)vy;             // 0x365b/0x366d
     self.w16(OBJ_VEL_Y, self.u16(OBJ_VEL_Y) + dy_acc);    // 0x366f
 }
 

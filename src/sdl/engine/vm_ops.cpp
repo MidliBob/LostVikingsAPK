@@ -20,6 +20,7 @@
 #include "engine/vm_ops_logic.h"
 #include "engine/vm_ops_sound.h"
 #include "engine/words.h"
+#include "engine/x86.h"
 #include "render.h"
 #include "v2_ds_layout.h"
 #include "v2_fn_test.h"
@@ -295,13 +296,11 @@ uint16_t v2_vm_read_random(V2VM& vm) {
     if (mode_flag != 0) {
         // Path 2: LFSR — xchg ah,al; word_28832 = ax; RCL ax,3; word_28832 ^= ax
         uint16_t val = vm.ds_read(DS_RNG_TIMER);    // word_28832
-        val = (uint16_t)((val >> 8) | (val << 8)); // xchg ah, al
+        val = xchg_bytes(val); // xchg ah, al
         vm.ds_write(DS_RNG_TIMER, val);
         // RCL ax, 3: 17-bit rotate left (CF=0 from VM dispatch SHL).
         // {CF, ax} = 17 bits. CF=0 at entry (SHL si,1 in dispatch clears CF for opcode < 128).
-        uint32_t val17 = (uint32_t)val; // CF=0 → bit 16 = 0
-        val17 = ((val17 << 3) | (val17 >> 14)) & 0x1FFFF;
-        uint16_t rotated = (uint16_t)(val17 & 0xFFFF);
+        uint16_t rotated = rcl(val, 3, 0); // CF=0 → bit 16 = 0
         vm.ds_write(DS_RNG_TIMER, vm.ds_read(DS_RNG_TIMER) ^ rotated); // XOR [mem], ax — modifies memory
         return rotated; // Original returns ax (the rotated value), NOT the XOR'd memory
     }
@@ -314,7 +313,7 @@ uint16_t v2_vm_read_random(V2VM& vm) {
     seed = seed * 0x15A4E35 + 1;
     { v2gs(vm.shadow).rng_seed_lo((uint16_t)seed); v2gs(vm.shadow).startup_cx((uint16_t)(seed >> 16)); }
     v2_gs_evac_mirror_span(vm.shadow, DS_RNG_SEED, 4);  // stage-4 bridge: hi word overlays startup_cx
-    uint32_t rot = (seed >> 16) | (seed << 16); // ROR eax, 16
+    uint32_t rot = ror32(seed, 16); // ROR eax, 16
     return (uint16_t)rot;
 }
 

@@ -14,6 +14,7 @@
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops_logic.h"
 #include "engine/words.h"
+#include "engine/x86.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
@@ -512,7 +513,7 @@ static void v2_subsprite_delta_apply(uint8_t* s, uint16_t di, uint16_t tx, uint1
 // sub_1227e (type 0, bx=0): reduce d by 2/3|d| (round the reduction up at r>=2).
 static int16_t v2_delta_1227e(int16_t d) {
     if (d < 0) {                                        // JGE loc_122A5
-        uint16_t a = (uint16_t)(0 - (uint16_t)d);       // NEG ax
+        uint16_t a = neg16((uint16_t)d);                // NEG ax
         uint16_t q = (uint16_t)((uint32_t)a / 3);       // DX=0; IDIV bx(3)
         uint16_t r = (uint16_t)((uint32_t)a % 3);
         uint16_t red = (uint16_t)(q << 1);              // SHL ax,1 → bx
@@ -528,11 +529,11 @@ static int16_t v2_delta_1227e(int16_t d) {
 // sub_122c0 (type 1, bx=2): |d|/3 rounded up at r>=2, sign restored.
 static int16_t v2_delta_122c0(int16_t d) {
     if (d < 0) {
-        uint16_t a = (uint16_t)(0 - (uint16_t)d);
+        uint16_t a = neg16((uint16_t)d);
         uint16_t q = (uint16_t)((uint32_t)a / 3);
         uint16_t r = (uint16_t)((uint32_t)a % 3);
         if ((int16_t)r >= 2) q++;                       // loc_122DB: INC ax
-        return (int16_t)(0 - q);                        // NEG ax
+        return (int16_t)neg16(q);                       // NEG ax
     }
     int16_t q = (int16_t)(d / 3), r = (int16_t)(d % 3);
     if (r >= 2) q++;                                    // loc_122EF: INC ax
@@ -542,9 +543,9 @@ static int16_t v2_delta_122c0(int16_t d) {
 // sub_122f3 (type 2, bx=4): |d|/3 truncated, sign restored.
 static int16_t v2_delta_122f3(int16_t d) {
     if (d < 0) {
-        uint16_t a = (uint16_t)(0 - (uint16_t)d);
+        uint16_t a = neg16((uint16_t)d);
         uint16_t q = (uint16_t)((uint32_t)a / 3);
-        return (int16_t)(0 - q);                        // NEG ax
+        return (int16_t)neg16(q);                       // NEG ax
     }
     return (int16_t)(d / 3);                            // CWD; IDIV
 }
@@ -637,7 +638,7 @@ void v2_apply_velocity_1386b(uint8_t* shadow) {
                 v2_objmem_w8(shadow, (uint16_t)((di) + OBJ_FRAC_X), (uint8_t)((uint8_t)add_result));
                 uint8_t cf = (add_result >> 8) & 1;
                 ah += cf;
-                ax = (int16_t)(int8_t)ah; // SAR ax, 8
+                ax = sext8(ah); // SAR ax, 8
                 ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_VEL_X, (uint16_t)ax);
                 ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_WORLD_X, (uint16_t)(ObjMem{shadow, (uint16_t)(di)}.u16(OBJ_WORLD_X) + ((uint16_t)ax))); // X world
                 ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_BBOX_X0, (uint16_t)(ObjMem{shadow, (uint16_t)(di)}.u16(OBJ_BBOX_X0) + ((uint16_t)ax))); // X start
@@ -662,7 +663,7 @@ void v2_apply_velocity_1386b(uint8_t* shadow) {
                 v2_objmem_w8(shadow, (uint16_t)((di) + OBJ_FRAC_Y), (uint8_t)((uint8_t)add_result));
                 uint8_t cf = (add_result >> 8) & 1;
                 ah += cf;
-                ax = (int16_t)(int8_t)ah; // SAR ax, 8
+                ax = sext8(ah); // SAR ax, 8
                 ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_VEL_Y, (uint16_t)ax);
                 ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_WORLD_Y, (uint16_t)(ObjMem{shadow, (uint16_t)(di)}.u16(OBJ_WORLD_Y) + ((uint16_t)ax))); // Y world
                 ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_BBOX_Y0, (uint16_t)(ObjMem{shadow, (uint16_t)(di)}.u16(OBJ_BBOX_Y0) + ((uint16_t)ax))); // Y start

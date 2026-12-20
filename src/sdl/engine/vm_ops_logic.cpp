@@ -16,6 +16,7 @@
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
 #include "engine/words.h"
+#include "engine/x86.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
 #include "v2_ds_layout.h"
 #include "v2_fn_test.h"
@@ -111,11 +112,11 @@ void v2_vm_op_D4(V2VM& vm) {
         uint16_t v6c = vm.ds_read(DS_TEXT_COL);
         carry = v6c & 1; vm.ds_write(DS_TEXT_COL, v6c >> 1);       // SHR [6C], 1
         uint16_t v34 = vm.ds_read(DS_SCRATCH_34);
-        vm.ds_write(DS_SCRATCH_34, (v34 >> 1) | (carry << 15));       // RCR [34], 1
+        vm.ds_write(DS_SCRATCH_34, rcr1(v34, carry));                // RCR [34], 1
         uint16_t v6e = vm.ds_read(DS_TEXT_ROW);
         carry = v6e & 1; vm.ds_write(DS_TEXT_ROW, v6e >> 1);       // SHR [6E], 1
         uint16_t v36 = vm.ds_read(DS_SCRATCH_36);
-        vm.ds_write(DS_SCRATCH_36, (v36 >> 1) | (carry << 15));       // RCR [36], 1
+        vm.ds_write(DS_SCRATCH_36, rcr1(v36, carry));                // RCR [36], 1
     }
     // Flip flag adjustments
     si = vm.global_r(DS_CUR_OBJ);
@@ -125,12 +126,12 @@ void v2_vm_op_D4(V2VM& vm) {
     // the FULL word at 0x6C (it exceeds a byte when the halving loop didn't
     // run), NOT just its low byte. Then XCHG ah,al.
     uint16_t xr = (uint16_t)((vm.ds_read(DS_SCRATCH_34) & 0xFF00) | vm.ds_read(DS_TEXT_COL));
-    xr = (uint16_t)(((xr >> 8) & 0xFF) | ((xr & 0xFF) << 8)); // XCHG ah, al
-    if (vm.ds_read(DS_AIM_SIGN_X) != 0) xr = (uint16_t)(-(int16_t)xr);
+    xr = xchg_bytes(xr); // XCHG ah, al
+    if (vm.ds_read(DS_AIM_SIGN_X) != 0) xr = neg16(xr);
     ObjRef{vm, si}.w16(OBJ_ANIM_DX, xr);
     uint16_t yr = (uint16_t)((vm.ds_read(DS_SCRATCH_36) & 0xFF00) | vm.ds_read(DS_TEXT_ROW));
-    yr = (uint16_t)(((yr >> 8) & 0xFF) | ((yr & 0xFF) << 8));
-    if (vm.ds_read(DS_AIM_SIGN_Y) != 0) yr = (uint16_t)(-(int16_t)yr);
+    yr = xchg_bytes(yr);
+    if (vm.ds_read(DS_AIM_SIGN_Y) != 0) yr = neg16(yr);
     ObjRef{vm, si}.w16(OBJ_ANIM_DY, yr);
 }
 
@@ -140,9 +141,9 @@ void v2_vm_op_1B(V2VM& vm) {
     vm.ds_write(OBJ_ANIM_TABLE, vm.global_r(DS_CUR_OBJ)); // obj0.collision = self
     // loc_14415: 2 signed bytes → velocity
     int8_t vx = (int8_t)vm.read_u8();
-    ObjRef{vm, si}.w16(OBJ_VEL_X, (uint16_t)(int16_t)vx); // CBW
+    ObjRef{vm, si}.w16(OBJ_VEL_X, (uint16_t)sext8(vx)); // CBW
     int8_t vy = (int8_t)vm.read_u8();
-    ObjRef{vm, si}.w16(OBJ_VEL_Y, (uint16_t)(int16_t)vy); // CBW
+    ObjRef{vm, si}.w16(OBJ_VEL_Y, (uint16_t)sext8(vy)); // CBW
 }
 
 // 0x61 (sub_147cb): AND [field_A + 0x14E5], acc. 1 byte.
@@ -572,9 +573,9 @@ void v2_vm_op_17(V2VM& vm) {
     ObjRef{vm, si}.w16(OBJ_ANIM_TABLE, 0);
     // loc_14415: read signed byte → X velocity, read signed byte → Y velocity
     int8_t vx = (int8_t)vm.es[vm.pc]; vm.pc++;
-    ObjRef{vm, si}.w16(OBJ_VEL_X, (uint16_t)(int16_t)vx); // CBW: sign-extend
+    ObjRef{vm, si}.w16(OBJ_VEL_X, (uint16_t)sext8(vx)); // CBW: sign-extend
     int8_t vy = (int8_t)vm.es[vm.pc]; vm.pc++;
-    ObjRef{vm, si}.w16(OBJ_VEL_Y, (uint16_t)(int16_t)vy);
+    ObjRef{vm, si}.w16(OBJ_VEL_Y, (uint16_t)sext8(vy));
 }
 
 void v2_vm_pal_correct_10e99(V2VM& vm); // forward decl
@@ -864,7 +865,7 @@ void v2_vm_op_2B(V2VM& vm) {
     uint16_t tile_raw = v2_vm_dispatch_30C98(vm, mode2, 0x504F, &ch_intr);
     if (ch_intr) return;   // clean
     // Transform: xchg ah,al → shl ax,2 → and ax,0xFC00
-    uint16_t swapped = (uint16_t)((tile_raw >> 8) | (tile_raw << 8));
+    uint16_t swapped = xchg_bytes(tile_raw);
     uint16_t transformed = (swapped << 2) & 0xFC00;
     vm.ds_write(DS_SCRATCH_34, transformed);
     // sub_141b3: read current tile (& 0x3FF = lower 10 bits)
@@ -1185,10 +1186,10 @@ void v2_vm_op_55(V2VM& vm) {
         // Alternate XOR random — orig: ax=word_28832; XCHG ah,al; word_28832=ax;
         //                              RCL ax,3; XOR word_28832, ax; acc=ax (rotated)
         uint16_t ax = v2gs(vm.shadow).rng_timer();   // ax = word_28832
-        ax = (ax >> 8) | (ax << 8);                        // XCHG ah,al
+        ax = xchg_bytes(ax);                               // XCHG ah,al
         v2gs(vm.shadow).rng_timer(ax);             // word_28832 = ax
         // RCL ax,3 — 17-bit rotate (CF=0 from dispatch SHL)
-        { uint32_t v17 = (uint32_t)ax; v17 = ((v17 << 3) | (v17 >> 14)) & 0x1FFFF; ax = (uint16_t)(v17 & 0xFFFF); }
+        ax = rcl(ax, 3, 0);
         v2gs(vm.shadow).rng_timer((uint16_t)(v2gs(vm.shadow).rng_timer() ^ ax));            // XOR word_28832, ax
         v2_vm_accumulator = ax; // Original returns ax (rotated), NOT the XOR'd memory
     } else {
@@ -1200,7 +1201,7 @@ void v2_vm_op_55(V2VM& vm) {
         seed = (uint32_t)(tmp + 1);
         { v2gs(vm.shadow).rng_seed_lo((uint16_t)seed); v2gs(vm.shadow).startup_cx((uint16_t)(seed >> 16)); }
         v2_gs_evac_mirror_span(vm.shadow, DS_RNG_SEED, 4);  // stage-4 bridge: hi word overlays startup_cx
-        uint32_t result = (seed >> 16) | (seed << 16);     // ROR 16 = swap halves
+        uint32_t result = ror32(seed, 16);                 // ROR 16 = swap halves
         v2_vm_accumulator = (uint16_t)result;
     }
 }
@@ -1474,9 +1475,9 @@ void v2_vm_op_67(V2VM& vm) {
 void v2_vm_op_18(V2VM& vm) {
     vm.field_w(OBJ_ANIM_TABLE, vm.field_r(OBJ_PARTNER));
     int8_t vx = (int8_t)vm.read_u8();
-    vm.field_w(OBJ_VEL_X, (uint16_t)(int16_t)vx);
+    vm.field_w(OBJ_VEL_X, (uint16_t)sext8(vx));
     int8_t vy = (int8_t)vm.read_u8();
-    vm.field_w(OBJ_VEL_Y, (uint16_t)(int16_t)vy);
+    vm.field_w(OBJ_VEL_Y, (uint16_t)sext8(vy));
 }
 
 // 0x9A (sub_14b60→sub_15445): Bit test with indexed field + 0x1995. 2 bytes consumed. Sets acc.

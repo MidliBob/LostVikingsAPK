@@ -20,6 +20,7 @@
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
 #include "engine/words.h"
+#include "engine/x86.h"
 #include "render.h"
 #include "v2_ail_interp.h"
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
@@ -225,7 +226,7 @@ uint16_t v2_vm_tile_low_141b3(V2VM& vm, uint16_t si, uint16_t di) {
 // AND 0xFC00; XCHG ah,al; SHR ax,2 (== high 6 bits >> 10, in place).
 uint16_t v2_vm_tile_type_141a7(V2VM& vm, uint16_t si, uint16_t di) {
     uint16_t t = (uint16_t)(v2_vm_tile_read_141ba(vm, si, di) & 0xFC00);
-    t = (uint16_t)((t >> 8) | (t << 8));   // XCHG ah, al
+    t = xchg_bytes(t);   // XCHG ah, al
     return (uint16_t)(t >> 2);
 }
 

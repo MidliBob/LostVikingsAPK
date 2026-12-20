@@ -6,6 +6,7 @@
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
 #include "engine/words.h"
+#include "engine/x86.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
@@ -589,17 +590,11 @@ void v2_vm_op_B6(V2VM& vm) {
         // Timer path: ds:0x352 (word_28832)
         // xchg ah, al; mov word_28832, ax; rcl ax, 3; xor word_28832, ax
         uint16_t v = vm.ds_read(DS_RNG_TIMER);
-        v = (v >> 8) | (v << 8); // xchg ah, al
+        v = xchg_bytes(v); // xchg ah, al
         vm.ds_write(DS_RNG_TIMER, v);
         // rcl ax, 3: rotate left through carry, 3 times.
         // CF=0 at entry (from CMP word_288ac, 0 — non-zero minus 0 = no borrow)
-        uint16_t r = v;
-        bool cf = false;
-        for (int i = 0; i < 3; i++) {
-            bool new_cf = (r >> 15) & 1;
-            r = (r << 1) | (cf ? 1 : 0);
-            cf = new_cf;
-        }
+        uint16_t r = rcl(v, 3, 0);
         // xor word_28832, ax — ax still holds rcl result
         vm.ds_write(DS_RNG_TIMER, vm.ds_read(DS_RNG_TIMER) ^ r);
         ax = r;
