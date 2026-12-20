@@ -45,6 +45,7 @@ struct V2Options {
 };
 extern V2Options v2_options;
 void v2_options_ensure_loaded();        // cwd/v2_options.cfg, once
+void v2_options_apply_line(const char* line);   // one `key = value` line of that file (a line that names no option is passed over)
 void v2_options_save();
 // The options that shape the simulation (a different world at the next level or read): one
 // "k=v k=v ..." line — the host's go to the clients in HELLO (v2_net.cpp), a recording's go

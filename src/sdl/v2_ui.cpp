@@ -33,43 +33,47 @@ const char* OPT_PATH = "v2_options.cfg";
 char v2_options_lang_code[8] = "en";
 char v2_options_sc55_roms[256] = "";
 char v2_options_mt32_roms[256] = "";
+// One line of v2_options.cfg — `key = value` — applied to v2_options (the language code and the two ROM directories
+// to their texts beside it). A value out of an option's range gives the option's default; a line that names no
+// option is passed over.
+void v2_options_apply_line(const char* line) {
+    char key[64]; int val = 0; char sval[16];
+    if (sscanf(line, " language = %15[A-Za-z-]", sval) == 1) { strncpy(v2_options_lang_code, sval, 7); v2_options_lang_code[7] = 0; return; }
+    { char pv[256]; if (sscanf(line, " sc55_roms = %255s", pv) == 1) { snprintf(v2_options_sc55_roms, sizeof v2_options_sc55_roms, "%s", pv); return; } }
+    { char pv[256]; if (sscanf(line, " mt32_roms = %255s", pv) == 1) { snprintf(v2_options_mt32_roms, sizeof v2_options_mt32_roms, "%s", pv); return; } }
+    if (sscanf(line, " %63[a-z_] = %d", key, &val) == 2) {
+        if (!strcmp(key, "parallax")) v2_options.parallax = val != 0;
+        else if (!strcmp(key, "scenes")) v2_options.scenes = val != 0;
+        else if (!strcmp(key, "snes_balance")) v2_options.snes_balance = val != 0;
+        else if (!strcmp(key, "smooth")) v2_options.smooth = (Smooth)((val >= 0 && val <= 2) ? val : 1);   // 0 NONE, 1 AUTO (an old cfg's ON = the new default), 2 ON
+        else if (!strcmp(key, "console_finale")) v2_options.console_finale = val != 0;
+        else if (!strcmp(key, "filter")) v2_options.filter = (Filter)((val >= 0 && val <= 5) ? val : 1);   // out of range: the default, SHARP
+        else if (!strcmp(key, "subpixel")) v2_options.subpixel = val != 0;   // 2026-09-15: the sub-pixel presentation (compose.h V2PresentLayers)
+        else if (!strcmp(key, "motion")) v2_options.motion = (Motion)((val >= 0 && val <= 1) ? val : 1);   // 2026-09-15: MOTION < ORIGINAL | EXACT >
+        else if (!strcmp(key, "camera")) v2_options.camera = (Camera)((val >= 0 && val <= 1) ? val : 1);   // 2026-09-15: CAMERA < ORIGINAL | SMOOTH >
+        else if (!strcmp(key, "frame_delay")) v2_options.frame_delay = val != 0;   // 2026-09-15: FRAME DLY (v2_timing.h)
+        else if (!strcmp(key, "viking_keys")) v2_options.viking_keys = val != 0;   // 2026-10-06: KEYS 1/2/3 (direct viking selection)
+        else if (!strcmp(key, "integer_scale")) v2_options.integer_scale = val != 0;
+        // (square_pixels — the step-3 ASPECT toggle — is gone, 2026-09-06: the
+        // canvas is always the 320x240 raster; an old cfg's key is ignored here)
+        else if (!strcmp(key, "border")) v2_options.border = (Border)((val >= 0 && val <= 1) ? val : 0);
+        else if (!strcmp(key, "snes_sound")) { if (val != 0) v2_options.sound_mode = SoundMode::Snes; }   // the pre-UX11 key
+        else if (!strcmp(key, "sound")) v2_options.sound_mode = (SoundMode)((val >= 0 && val <= 3) ? val : 0);
+        else if (!strcmp(key, "wide")) v2_options.wide = (Wide)((val >= 0 && val <= 2) ? val : 0);
+        else if (!strcmp(key, "audio_buffer")) v2_options.audio_buffer = (val == 256 || val == 512 || val == 1024) ? val : 512;
+        else if (!strcmp(key, "pacing")) v2_options.pacing = (Pacing)((val >= 0 && val <= 1) ? val : 0);
+        else if (!strcmp(key, "stats")) v2_options.stats = val != 0;
+        else if (!strcmp(key, "music_volume")) v2_options.music_volume = (val >= 0 && val <= 100) ? val : 100;
+        else if (!strcmp(key, "sfx_volume")) v2_options.sfx_volume = (val >= 0 && val <= 100) ? val : 100;
+    }
+}
 void v2_options_ensure_loaded() {
     static std::atomic<bool> done{false};
     if (done.exchange(true)) return;
     FILE* f = fopen(OPT_PATH, "r");
     if (!f) return;
     char line[128];
-    while (fgets(line, sizeof line, f)) {
-        char key[64]; int val = 0; char sval[16];
-        if (sscanf(line, " language = %15[A-Za-z-]", sval) == 1) { strncpy(v2_options_lang_code, sval, 7); v2_options_lang_code[7] = 0; continue; }
-        { char pv[256]; if (sscanf(line, " sc55_roms = %255s", pv) == 1) { snprintf(v2_options_sc55_roms, sizeof v2_options_sc55_roms, "%s", pv); continue; } }
-        { char pv[256]; if (sscanf(line, " mt32_roms = %255s", pv) == 1) { snprintf(v2_options_mt32_roms, sizeof v2_options_mt32_roms, "%s", pv); continue; } }
-        if (sscanf(line, " %63[a-z_] = %d", key, &val) == 2) {
-            if (!strcmp(key, "parallax")) v2_options.parallax = val != 0;
-            else if (!strcmp(key, "scenes")) v2_options.scenes = val != 0;
-            else if (!strcmp(key, "snes_balance")) v2_options.snes_balance = val != 0;
-            else if (!strcmp(key, "smooth")) v2_options.smooth = (Smooth)((val >= 0 && val <= 2) ? val : 1);   // 0 NONE, 1 AUTO (an old cfg's ON = the new default), 2 ON
-            else if (!strcmp(key, "console_finale")) v2_options.console_finale = val != 0;
-            else if (!strcmp(key, "filter")) v2_options.filter = (Filter)((val >= 0 && val <= 5) ? val : 1);   // out of range: the default, SHARP
-            else if (!strcmp(key, "subpixel")) v2_options.subpixel = val != 0;   // 2026-09-15: the sub-pixel presentation (compose.h V2PresentLayers)
-            else if (!strcmp(key, "motion")) v2_options.motion = (Motion)((val >= 0 && val <= 1) ? val : 1);   // 2026-09-15: MOTION < ORIGINAL | EXACT >
-            else if (!strcmp(key, "camera")) v2_options.camera = (Camera)((val >= 0 && val <= 1) ? val : 1);   // 2026-09-15: CAMERA < ORIGINAL | SMOOTH >
-            else if (!strcmp(key, "frame_delay")) v2_options.frame_delay = val != 0;   // 2026-09-15: FRAME DLY (v2_timing.h)
-            else if (!strcmp(key, "viking_keys")) v2_options.viking_keys = val != 0;   // 2026-10-06: KEYS 1/2/3 (direct viking selection)
-            else if (!strcmp(key, "integer_scale")) v2_options.integer_scale = val != 0;
-            // (square_pixels — the step-3 ASPECT toggle — is gone, 2026-09-06: the
-            // canvas is always the 320x240 raster; an old cfg's key is ignored here)
-            else if (!strcmp(key, "border")) v2_options.border = (Border)((val >= 0 && val <= 1) ? val : 0);
-            else if (!strcmp(key, "snes_sound")) { if (val != 0) v2_options.sound_mode = SoundMode::Snes; }   // the pre-UX11 key
-            else if (!strcmp(key, "sound")) v2_options.sound_mode = (SoundMode)((val >= 0 && val <= 3) ? val : 0);
-            else if (!strcmp(key, "wide")) v2_options.wide = (Wide)((val >= 0 && val <= 2) ? val : 0);
-            else if (!strcmp(key, "audio_buffer")) v2_options.audio_buffer = (val == 256 || val == 512 || val == 1024) ? val : 512;
-            else if (!strcmp(key, "pacing")) v2_options.pacing = (Pacing)((val >= 0 && val <= 1) ? val : 0);
-            else if (!strcmp(key, "stats")) v2_options.stats = val != 0;
-            else if (!strcmp(key, "music_volume")) v2_options.music_volume = (val >= 0 && val <= 100) ? val : 100;
-            else if (!strcmp(key, "sfx_volume")) v2_options.sfx_volume = (val >= 0 && val <= 100) ? val : 100;
-        }
-    }
+    while (fgets(line, sizeof line, f)) v2_options_apply_line(line);
     fclose(f);
 }
 // UX9 step 4: the WIDE option's view width. The DOS raster is 320x240 Mode X —

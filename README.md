@@ -203,6 +203,12 @@ system's temporary directory (`TMPDIR`, or `/tmp`; on Windows `TMP`, `TEMP`,
 or the working directory). A stand that reads a dump back sets
 `V2_DUMP_DIR` to a directory of its own (`make dump-dir-check`).
 
+The port's pure parts have unit tests of their own (`tests/unit/`, `make
+unit-tests`): the command line's table, the LZSS decompressor, the options
+file's lines, the keymap file, the lockstep's batch line — one binary,
+`vikings_unit`, linked from the game build's objects with the tests' `main`
+in place of the game's; nothing of the game starts and no game data is read.
+
 Example: full static, optimised, Windows release:
 
 ```sh

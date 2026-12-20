@@ -189,6 +189,13 @@ jobs:
           free -g | sed -n 2p | sed 's/^/::notice::runner memory before the build: /'
           ${{ matrix.test && 'TEST=1' || '' }} make CXX=clang++-18 RELEASE=1 WERROR=1 STATIC=1 SDL_STATIC=1 -j$(nproc) 2>&1 | tee build.log || { grep -n -m20 -E "(^| )error:|Error [0-9]+|Killed|internal compiler|virtual memory exhausted|cannot allocate|out of memory|too many|file too big|Segmentation fault" build.log | sed "s/^/::error::/"; exit 1; }
 
+      - name: Unit tests of the pure parts (tests/unit/ — the game's objects with the tests' main; no game data)
+        if: ${{ !matrix.test }}
+        run: |
+          ulimit -s unlimited
+          PKG_CONFIG_PATH="$HOME/sdl2/lib/pkgconfig" make unit-tests CXX=clang++-18 RELEASE=1 WERROR=1 STATIC=1 SDL_STATIC=1 -j$(nproc)
+          BIN=vikings bash tests/cli_check.sh
+
       - name: Build keymap editor
         run: PKG_CONFIG_PATH="$HOME/sdl2/lib/pkgconfig" make keymap_editor CXX=clang++-18 STATIC=1 SDL_STATIC=1 WERROR=1
 

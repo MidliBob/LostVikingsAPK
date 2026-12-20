@@ -15,6 +15,7 @@
 //   P <ticks>                               client -> host -> client: a ping, echoed as is
 //   B <player>                              a player left (relayed by the host)
 #include "v2_net.h"
+#include "net/wire.h"
 #include "v2_coop.h"
 #include "v2_ui.h"
 #include <SDL2/SDL.h>
@@ -151,41 +152,7 @@ std::vector<Peer*> peers_snapshot() {
 }
 
 // ---------------------------------------------------------------- messages
-std::string encode_batch(int player, long read_n, const std::vector<V2NetEvent>& evs) {
-    std::string s = "I " + std::to_string(player) + " " + std::to_string(read_n) + " " + std::to_string(evs.size());
-    for (const V2NetEvent& e : evs) {
-        s += " " + std::to_string(e.frame) + "/" + (e.kind == 0 ? "KD" : e.kind == 1 ? "KU" : "KR") + "/" + e.action;
-    }
-    s += "\n";
-    return s;
-}
-bool decode_batch(const std::string& line, int& player, long& read_n, std::vector<V2NetEvent>& evs) {
-    // "I p n c f/k/a f/k/a ..."
-    const char* c = line.c_str() + 1;
-    char* end = nullptr;
-    player = (int)strtol(c, &end, 10); if (end == c) return false; c = end;
-    read_n = strtol(c, &end, 10);      if (end == c) return false; c = end;
-    long cnt = strtol(c, &end, 10);    if (end == c) return false; c = end;
-    evs.clear();
-    for (long i = 0; i < cnt; i++) {
-        while (*c == ' ') c++;
-        if (!*c) return false;
-        V2NetEvent e;
-        e.frame = (int)strtol(c, &end, 10); if (end == c || *end != '/') return false; c = end + 1;
-        if      (!strncmp(c, "KD/", 3)) e.kind = 0;
-        else if (!strncmp(c, "KU/", 3)) e.kind = 1;
-        else if (!strncmp(c, "KR/", 3)) e.kind = 2;
-        else return false;
-        c += 3;
-        const char* sp = c;
-        while (*sp && *sp != ' ') sp++;
-        e.action.assign(c, (size_t)(sp - c));
-        c = sp;
-        evs.push_back(e);
-    }
-    return true;
-}
-
+// (a batch's line — its text and its reading — is net/wire.cpp's: v2_net_encode_batch, v2_net_decode_batch)
 void relay(const std::string& line, Peer* from) {
     if (!g_host) return;
     for (Peer* p : peers_snapshot()) if (p != from && p->alive && p->started) send_all(p, line);
@@ -223,7 +190,7 @@ void handle_line(Peer* from, const std::string& line) {
     switch (line[0]) {
     case 'I': {
         int player; long read_n; std::vector<V2NetEvent> evs;
-        if (!decode_batch(line, player, read_n, evs) || player < 0 || player >= V2_COOP_MAX) {
+        if (!v2_net_decode_batch(line, player, read_n, evs) || player < 0 || player >= V2_COOP_MAX) {
             fprintf(stderr, "V2-NET: bad batch line '%.60s'\n", line.c_str());
             return;
         }
@@ -613,7 +580,7 @@ void v2_net_send_batch(long read_n, const std::vector<V2NetEvent>& evs) {
     }
     std::vector<Peer*> peers = peers_snapshot();
     if (peers.empty()) return;
-    const std::string line = encode_batch(g_local, read_n, evs);
+    const std::string line = v2_net_encode_batch(g_local, read_n, evs);
     for (Peer* p : peers) if (p->alive && p->started) send_all(p, line);
 }
 
@@ -684,7 +651,7 @@ void v2_net_send_image(long read_n, const std::vector<uint8_t>& img, bool everyo
     {
         std::lock_guard<std::mutex> lk(g_mx);
         for (int k = 0; k < g_players; k++)
-            for (auto& kv : g_inbox[k]) if (kv.first >= read_n) future.push_back(encode_batch(k, kv.first, kv.second));
+            for (auto& kv : g_inbox[k]) if (kv.first >= read_n) future.push_back(v2_net_encode_batch(k, kv.first, kv.second));
     }
     for (Peer* p : peers) {
         if (!p->alive || !p->needs_image) continue;

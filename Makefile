@@ -258,6 +258,7 @@ ENGINE_SRCS := \
   src/sdl/app/lvx.cpp \
   src/sdl/app/cli.cpp \
   src/sdl/net/coop_engine.cpp \
+  src/sdl/net/wire.cpp \
   $(VERIFY_SRCS) \
   src/sdl/debug/callcount.cpp \
   src/sdl/debug/coverage.cpp \
@@ -541,7 +542,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check debug-vars-check declarations-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check unit-tests debug-vars-check declarations-check compdb
 
 all: $(EXE_NAME)
 
@@ -631,6 +632,26 @@ $(KEYMAP_EDITOR_OBJDIR)/%.o: %.cpp
 $(EXE_NAME): $(ALL_OBJS)
 	$(CXX) $(DBG) $(SAN_FLAGS) $(PLATFORM_LDFLAGS) $(COV_LDFLAGS) -o $@ $^ $(SDL) $(PLATFORM_LIBS)
 
+# The unit tests of the port's pure parts (tests/unit/): the command line's table, the LZSS decompressor, the
+# options file's lines, the keymap file, the lockstep's batch line. One binary: the game's own objects and the
+# tests, with the tests' main — the game's entry file stays in the link (the other files use what it defines),
+# compiled once more with its main under another name. The game's configuration only; `make unit-tests` takes
+# the variables of the build, whose objects it reuses.
+ifndef TEST
+UNIT_EXE  := vikings_unit
+UNIT_SRCS := $(wildcard tests/unit/*.cpp)
+UNIT_OBJS := $(patsubst %.cpp, $(OBJDIR)/%.o, $(UNIT_SRCS))
+$(UNIT_OBJS): CXXFLAGS += $(WARN) -I tests/unit
+$(OBJDIR)/unit/v2_main.o: src/sdl/v2_main.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) -c $(CXXFLAGS) $(WARN) $(ADL_DEFINES) -Dmain=v2_game_main -MMD -MP -o $@ $<
+$(UNIT_EXE): $(filter-out $(OBJDIR)/src/sdl/v2_main.o,$(ALL_OBJS)) $(OBJDIR)/unit/v2_main.o $(UNIT_OBJS)
+	$(CXX) $(DBG) $(SAN_FLAGS) $(PLATFORM_LDFLAGS) -o $@ $^ $(SDL) $(PLATFORM_LIBS)
+unit-tests: $(UNIT_EXE)
+	./$(UNIT_EXE)
+-include $(UNIT_OBJS:.o=.d) $(OBJDIR)/unit/v2_main.d
+endif
+
 ifdef COV_SEG000
 $(OBJDIR)/src/vikings.exe_seg000.o: CXXFLAGS += --coverage
 endif
@@ -644,6 +665,6 @@ $(OBJDIR)/%.o: %.c
 	$(CC) -c $(CFLAGS) $(ADL_DEFINES) -MMD -MP -o $@ $<
 
 clean:
-	rm -rf .obj .obj-* vikings vikings.exe vikings_headless vikings_keymap_editor vikings_keymap_editor.exe
+	rm -rf .obj .obj-* vikings vikings.exe vikings_headless vikings_unit vikings_keymap_editor vikings_keymap_editor.exe
 
 -include $(DEPS)
