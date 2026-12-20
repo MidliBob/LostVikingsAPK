@@ -427,7 +427,9 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     v2_ail_interp_lock();
     g_booted = true;
     v2_ail_interp_unlock();
-    // stage 6.1 w3: native-port self-test (unit sweeps vs the interpreter).
+#ifndef V2_ONLY
+    // stage 6.1 w3: native-port self-test (unit sweeps vs the interpreter) — the test build's
+    // (v2_ail_native_selftest.inc; tests/ailnat_selftest.sh runs it on the canon binary).
     if (getenv("V2_AILNAT_SELFTEST")) {
         v2_ail_interp_lock();
         v2_ail_interp_use(0);
@@ -435,6 +437,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         v2_ail_interp_unlock();
         fprintf(stderr, "V2-AILNAT: selftest %s\n", ok ? "PASS" : "FAIL");
     }
+#endif
     fprintf(stderr, "V2-AIL: boot OK — drv=0 desc=%04X:%04X tick=%.0f Hz cache=%04X\n",
             rdw(s, (uint16_t)(DS_98E8_DESC + 2)), rdw(s, DS_98E8_DESC), g_tick_hz, cache_size);
     return 1;

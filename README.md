@@ -546,6 +546,7 @@ TEST=1 HEADLESS=1 RELEASE=1 make -j$(nproc)
 ./tests/scenarios.sh                          # all replays + golden end-state check
 GOLDEN=update ./tests/scenarios.sh            # (re)take tests/golden_states/ from a green run
 ./tests/fnselftest_parallel.sh                # ~500 direct per-function units (orig-oracle vs v2)
+./tests/ailnat_selftest.sh                    # the sound engine's C port against the driver's own code, function by function
 ./tests/fuzz_harness.sh 600 5                 # 5×600-frame random fuzz
 ./tests/fuzz_coverage.py --max-frames 1200    # coverage-guided fuzz
 ```

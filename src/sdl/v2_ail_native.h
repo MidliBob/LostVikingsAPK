@@ -60,5 +60,5 @@ void v2_ailnat_release_channel_3EA3(uint16_t ch_plus_1);   // fnC1
 uint16_t v2_ailnat_fnC2_get_map_3B3C(uint16_t handle, uint16_t ch);
 
 // V2_AILNAT_SELFTEST=1 (after the AIL boot): randomized unit sweeps of each ported function against the interpreter
-// on an identical data image; any mismatch is fatal-loud.
+// on an identical data image; any mismatch is fatal-loud. The test build's alone (v2_ail_native_selftest.inc).
 int v2_ailnat_selftest(void);
