@@ -159,7 +159,7 @@ OBJDIR := $(OBJDIR)-bounds
 endif
 
 # COV_SEG000=1: instrument ONLY the m2c oracle (vikings.exe_seg000.cpp) with
-# gcov, for the fn-test coverage report (task #47). Everything else compiles
+# gcov, for the fn-test coverage report. Everything else compiles
 # as usual; the link adds --coverage for the gcov runtime. Use with HEADLESS:
 #   COV_SEG000=1 TEST=1 HEADLESS=1 make -j$(nproc)
 #   FNSELFTEST=all ./vikings_headless > /tmp/fnst_cov.log 2>&1
@@ -298,7 +298,7 @@ $(ENGINE_OBJS): CXXFLAGS += -g1
 $(OBJDIR)/src/sdl/gen/exec_01c%.o: CXXFLAGS += -g1
 endif
 
-# (#85) The m2c world is NOT -O2-clean: at -O2 the translated goto-labyrinth
+# The m2c world is NOT -O2-clean: at -O2 the translated goto-labyrinth
 # miscompiles (attract: a stray stack word inside seg002 sub_1c155 shifts the
 # far-ret frame — "Return address wasn't created by native CALL"; inserting
 # opaque no-op probes made it vanish, the classic UB-sensitive-codegen smell).
@@ -498,7 +498,7 @@ CXX_SRCS += \
 endif
 # The C sources of every build: the presenter's HQ scalers and the Nuked OPL3
 # core — the render chip of the native interpreted AIL driver
-# (v2_native_opl.cpp; #79: the adlmidi player library around it is gone, and a
+# (v2_native_opl.cpp; the adlmidi player library around it is gone, and a
 # HEADLESS build renders silently for the V2_OPL_TRACE verification channel).
 C_SRCS := \
   src/sdl/third_party/hqx/init.c \

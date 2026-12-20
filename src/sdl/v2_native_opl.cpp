@@ -1,4 +1,4 @@
-// v2_native_opl.cpp — #61: native AIL sound channel, OPL3 model.
+// v2_native_opl.cpp — native AIL sound channel, OPL3 model.
 //
 // The interpreted SBPFM.ADV driver (v2_ail_interp/v2_ail) addresses
 // base+0/1 and base+2/3 (base = 0x220 from the DATA.DAT config tail) plus
@@ -308,7 +308,7 @@ void v2_nopl_force_frame_ticks(void) {
 
 namespace {
 // ---------------------------------------------------------------------------
-// (#83) SINK port model — audio thread. Same SBPro translation, but the
+// SINK port model — audio thread. Same SBPro translation, but the
 // register write goes STRAIGHT into the chip (we are already on the mixer
 // thread, right before sample generation) — no ring, no timestamps, sample-
 // accurate like DOSBox. Separate index latches/regs: the game-thread model
@@ -488,7 +488,7 @@ void v2_nopl_pump(void) {
     // thousands of iterations per frame and multiplied the ticks).
     // Counter-based accrual keeps the tick schedule a pure function of
     // the frame number on every pacing mode.
-    // v2_render_frame (#32) is the DETERMINISTIC per-game-frame index;
+    // v2_render_frame is the DETERMINISTIC per-game-frame index;
     // v2_dbg_pre_vm_iter is documented-inflated by the blocking-loop
     // wall-clock spins and multiplied the ticks ~600x under NOVSYNC.
     int& last_frame = g_last_frame;
@@ -557,7 +557,7 @@ uint32_t nopl_ticks_on_clock(uint64_t pos, uint32_t chunk) {
 }
 
 // Tick pacing mode, decided once.
-// (#83) default/verify: ALWAYS frame-paced again — real+shadow are the
+// Default/verify: ALWAYS frame-paced again — real+shadow are the
 // deterministic verify pair and no longer feed the chip (the audible path
 // is the sink instance, ticked on the sample clock in v2_nopl_mix).
 // V2_ONLY: the single (audible) instance ticks on the audio clock (the audio
@@ -587,7 +587,7 @@ int nopl_frame_mode(void) {
 // chips, ADD into the caller's stereo buffer (chip0 → L, chip1 → R).
 // ---------------------------------------------------------------------------
 void v2_nopl_mix(int16_t* stereo, uint32_t frames) {
-    // (#83) audible sink: BEFORE the g_inited gate — the chip now comes up
+    // Audible sink: BEFORE the g_inited gate — the chip now comes up
     // via the sink's own OPL writes (fn65 probe during the drained init
     // chain), so the sink must get its first pump while the chip is still
     // down or neither ever starts. No-op until the bridge publishes
@@ -600,7 +600,7 @@ void v2_nopl_mix(int16_t* stereo, uint32_t frames) {
     uint32_t donef = 0;
     int16_t buf[256 * 2];
     while (donef < frames) {
-        // (#83) per-chunk sink service: sample-clock fn67 ticks + call drain
+        // Per-chunk sink service: sample-clock fn67 ticks + call drain
         // right before generating this chunk — DOS INT8 semantics.
         v2_ail_sink_pump(pos);
         v2_mt32_pump(pos, donef, g_rate);   // UX stage 11: the MT-32 world (its driver ticks on the same sample clock)

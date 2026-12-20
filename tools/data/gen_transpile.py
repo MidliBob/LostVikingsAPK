@@ -279,7 +279,7 @@ def apply_gs_names(text):
 # line-by-line copy of its verified handler body with the stream operands
 # folded to constants (field LUT resolved via the static DS, exactly what
 # the handler computed at runtime). si_track/di_track shadow-register
-# effects (task #15) are reproduced verbatim; DS access stays on the
+# effects are reproduced verbatim; DS access stays on the
 # vm.ds_read/ds_write methods so every verify ring keeps firing.
 # Returns list of C++ lines or None (-> keep the handler call).
 # ============================================================================
@@ -772,7 +772,7 @@ def inline_wave4(op, body, kind, tgt, nxt, pc):
         L.append('{')
         L.append('  vm.carry = v2_vm_platform_check_163ac(vm);')
         # orig: 4E = PUSH 0 (word[0]), 4F = PUSH 2 (byte offset 2 = word[1]).
-        # #97: both dispatch honestly through the table.
+        # Both dispatch honestly through the table.
         _dispatch_c8e(L, 0 if op == 0x4E else 1, tgt, nxt)
         L.append('}')
         return L
@@ -825,7 +825,7 @@ def inline_wave4(op, body, kind, tgt, nxt, pc):
         L.append('{')
         L.append('  uint16_t _di = vm.global_r(DS_CUR_OBJ);')
         if op in (0x1E, 0x1F, 0x22, 0x23, 0x24, 0x25, 0x31):
-            L.append('  vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)')
+            L.append('  vm.di_track = _di;   // orig: MOV di,ds:42h')
         if op in (0x20, 0x21, 0x24, 0x25):
             L.append('  bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;')
             first_left = op in (0x20, 0x24)   # !flip -> left for 20/24
@@ -842,7 +842,7 @@ def inline_wave4(op, body, kind, tgt, nxt, pc):
             L.append(f'  v2_vm_probe_front_158e6(vm, 0x{f:02X}, _di);')
         # table index per body (orig: PUSH 0/2 -> JMP off_30C8E[si], si is a
         # BYTE offset): 1E/1F/20/21/30 use off_30C8E[0] (word[0]),
-        # 22/23/24/25/31 use off_30C8E[2] (byte offset -> word index 1). #97:
+        # 22/23/24/25/31 use off_30C8E[2] (byte offset -> word index 1).
         # 24/30 dispatch honestly like the rest (no fixed branch).
         tbl = 0 if op in (0x1E, 0x1F, 0x20, 0x21, 0x30) else 1
         _dispatch_c8e(L, tbl, tgt, nxt)
@@ -983,7 +983,7 @@ def inline_wave5(op, body, kind, tgt, nxt, pc):
             L.append('  uint16_t _ss = vm.ds_read(DS_ACTIVE_VIKING);')
         elif op == 0x16:
             L.append('  uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);')
-        else:   # 0x34: nearest-viking scan (task #94 exact semantics)
+        else:   # 0x34: nearest-viking scan (exact semantics)
             L.append('  uint16_t _bd = 0xFFFF;')
             L.append('  for (uint16_t _si = 0; _si < 6; _si += 2) {')
             L.append('      if (ObjRef{vm, _si}.u16(OBJ_RES_HANDLE) == 0) continue;')
@@ -1163,7 +1163,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         anim = body[o]
         L.append(f'  v2_vm_probe_at_pos_1589b(vm, 0x{anim:02X});')
         # orig: 49 = PUSH 0 (word[0]), 4A = PUSH 2 (byte offset 2 = word[1]).
-        # #97: both dispatch honestly through the table.
+        # Both dispatch honestly through the table.
         _dispatch_c8e(L, 0 if op == 0x49 else 1, tgt, nxt)
         L.append('}')
         return L
@@ -1364,7 +1364,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         L.append('  if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0')
         L.append('  else {')
         L.append('      uint16_t _dn = (uint16_t)_slot;')
-        L.append('      vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)')
+        L.append('      vm.di_track = _dn;   // orig loc_1385C: MOV di,si')
         L.append('      uint16_t _obj = vm.global_r(DS_CUR_OBJ);')
         L.append('      ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);')
         L.append('      if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {')
@@ -1500,7 +1500,7 @@ def handler_map():
     return tbl
 
 def transpile(cid, outdir='src/sdl/gen'):
-    d, seen, table = lf.full_walk(cid, rec_scan=True)   # #96: all records are entries
+    d, seen, table = lf.full_walk(cid, rec_scan=True)   # all records are entries
     tbl = handler_map()
     LAY = dz.load_layout_names()
     lines = []

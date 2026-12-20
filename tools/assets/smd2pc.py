@@ -4,7 +4,7 @@
 The SMD exclusives are NOT gameplay levels: five 33x33 between-world
 cutscenes (the Spaceship one is the game-completion finale) plus the
 24x16 Candy bonus room. Ported the same way as the SNES levels
-(snes2pc.py), from formats verified in task #110:
+(snes2pc.py), from verified formats:
 
   - chunk table @ROM 0x30000 (348 BE u32 entries, flag byte ignored);
     LZSS = our model, header stores the size itself;
@@ -21,7 +21,7 @@ cutscenes (the Spaceship one is the game-completion finale) plus the
     5-7 G, 9-11 B);
   - spawns: classes/anims carry the SMD numbering; the majority maps
     onto PC ids via the position-matched pairs of the 42 shared levels
-    (tools: the mapping ships in smd2pc_map.json built by #110 code);
+    (tools: the mapping ships in smd2pc_map.json);
     scene actors E0/E1 and bonus props 4B/4C/4E exist in the PC .lvs
     class tables under the SAME ids (sprites 0x1B4/0x1B5/0xF0), so
     they pass through unmapped — their PC bytecode is the shared
@@ -160,7 +160,7 @@ def parse_tail(c, spawn_end):
 def build_de_backdrop(de_bg, CW, CH):
     """DE (SNES Definitive Edition) world-entry field -> the scene map.
 
-    Task #114 final: the DE builds these fields PROCEDURALLY (no field
+    The DE builds these fields PROCEDURALLY (no field
     map chunk exists anywhere in the ROM — full scans) out of the
     world's unified quad table, so the ground truth for the composition
     is the game's own output. tools/assets/scene_bake.py grabs the
@@ -631,7 +631,7 @@ def convert_scene(smd_id, donor_cid, scratch, new_cids, next_level=None,
         spawns = kept
         de_bg = gen_bg       # downstream: the 'shipped in PC shapes' path
     elif scene_mode and de_bg:
-        # DE world-entry scenes (task #114): the field is the START AREA
+        # DE world-entry scenes: the field is the START AREA
         # of the world's first DE level composited over its backdrop
         # pair; the SMD room is dropped whole (only the banner bank +
         # head music bytes survive from the SMD chunk)

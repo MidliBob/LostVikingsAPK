@@ -46,7 +46,7 @@
 // This VM runs in parallel for the second window.
 // ============================================================================
 
-// #96: the interpreter loops survive ONLY for fn-test units (bytecode in a
+// The interpreter loops survive ONLY for fn-test units (bytecode in a
 // test segment outside the gen's domain). The unit runner raises this flag;
 // battle builds keep it 0 and FATAL on any loop entry / gen miss.
 int v2_fntest_loop_allowed = 0;
@@ -74,7 +74,7 @@ V2AccProxy v2_vm_accumulator;   // extern in engine/vm_gen.h
 // Set to 0xFFFF to disable. Traces to stderr with PC, opcode, accumulator, key DS reads.
 uint16_t v2_trace_object = 0xFFFF;   // extern in engine/vm_gen.h (G_POST)
 
-// Carries the shadow DI across objects within a VM pass (task #15): the
+// Carries the shadow DI across objects within a VM pass: the
 // dispatcher itself never writes di, so each object's entry di is the
 // previous object's exit di / the priority-loop counter at sub_14207.
 uint16_t v2_vm_di_track = 0;
@@ -87,7 +87,7 @@ void v2_vm_pass_14207_init(uint8_t* ds) {
 
 // sub_14207 (eip 0x4207..0x424B): sub_15517 + the full per-object VM sweep
 // with the priority drain queue. Extracted from THREE drifted inline copies
-// (task #31): the inlines hoisted the [376] drain bound — orig CMP di,[376]
+// The inlines hoisted the [376] drain bound — orig CMP di,[376]
 // re-reads it LIVE every iteration (a drained object's spawn op at
 // op site can append to the queue mid-drain). [372] is also
 // re-read live (op_14 creates objects).
@@ -195,7 +195,7 @@ uint16_t v2_vm_tile_read_141ba(V2VM& vm, uint16_t si, uint16_t di) {
     uint16_t di2 = di << 1;
     uint16_t si2 = si << 1;
     si2 += vm.ds_read((uint16_t)(di2 - LUT_ROW_BASE));
-    vm.di_track = di2;   // orig SHL di,1 on the success path (task #15)
+    vm.di_track = di2;   // orig SHL di,1 on the success path
     vm.si_track = si2;   // orig si*2 + row base
     // fn-test: a unit may point [2E63] at the game DS segment (see
     // v2_fntest_ds_seg_override) — read the scratch DS then, like the
@@ -306,7 +306,7 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
         uint16_t bp2 = bp_val + vm.ds_read(DS_FS_PAGE_STRIDE);
         st16(v2_vm_shadow_fs + bp2, w2 | 1);
         st16(v2_vm_shadow_fs + (uint16_t)(bp2 + 2), w3 | 1);
-        vm.si_track = w3;   // orig: last MOV si, es:[bx+6] (task #15)
+        vm.si_track = w3;   // orig: last MOV si, es:[bx+6]
     }
 
     // Tracking arrays: store tile position + pixel coords.
@@ -319,7 +319,7 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
     vm.ds_write((uint16_t)(bx_idx - 0x78C8), x_pix);
     vm.ds_write((uint16_t)(bx_idx - 0x78C6), y_pix);
 
-    // Register exits (task #15): orig SHL di,4 / SHR di,2 leaves di = di*4;
+    // Register exits: orig SHL di,4 / SHR di,2 leaves di = di*4;
     // si ends as the last tile word read (es:[bx+6]); the bounds-check tail
     // (0x4047-0x406C) touches neither.
     vm.di_track = (uint16_t)(di << 4) >> 2;
@@ -448,7 +448,7 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
 
     int max_ops = 10000; // safety limit
 #ifdef V2_GENCODE
-    // Stage 3A / #96: transpiled dispatch for the world template chunk.
+    // Stage 3A: transpiled dispatch for the world template chunk.
     // The generated model is TOTAL (rec_scan entries + anim continuations;
     // fallback counter 0/0 across canon 58 + monkey 37) — a false return
     // (pc outside the model) is a hard bug, not a fallback case.
@@ -477,8 +477,8 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
         }
         // unknown chunk: synthetic world — loop below (guarded).
     }
-    // #96: the interpreter loop survives ONLY for the fn-test units (their
-    // bytecode lives in a test segment the gen cannot claim) and, #112 tail,
+    // The interpreter loop survives ONLY for the fn-test units (their
+    // bytecode lives in a test segment the gen cannot claim) and
     // for a modded template chunk (v2_gen_tmpl_dirty). Battle builds on canon
     // data never reach it — guard against silent regressions.
     if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !v2_gen_tmpl_dirty) {
@@ -488,7 +488,7 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
     }
 #endif
     while (vm.running && max_ops-- > 0) {
-        v2_interp_fallback_note(0, vm.pc);   // #96 probe: ops executed by the loop
+        v2_interp_fallback_note(0, vm.pc);   // probe: ops executed by the loop
         uint16_t pc_before = vm.pc;
         uint16_t acc_before = v2_vm_accumulator; // save BEFORE opcode
         // The instruction is about to run: test mode snapshots the DS hashes BEFORE the opcode here — they
@@ -501,7 +501,7 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
         // the gencode path records the same stream from G_PRE.
         v2_pcdump_note(shadow, pc_before, opcode);
         // Orig loc_142A6: MOV si,es:[bx]; AND si,0xFF; SHL si,1 — si enters
-        // every handler as opcode*2 (task #15 shadow-register model).
+        // every handler as opcode*2 (the shadow-register model).
         vm.si_track = (uint16_t)(opcode << 1);
 
         if (opcode > 0xD7) {
@@ -524,7 +524,7 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
         v2_watch_vm_step_end(step_watch, shadow, obj_idx, vm.slot, opcode, pc_before, vm.pc,
                              acc_before, v2_vm_accumulator, vm.es);
     }
-    v2_vm_di_track = vm.di_track;   // persist exit di for the next object (task #15)
+    v2_vm_di_track = vm.di_track;   // persist exit di for the next object
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

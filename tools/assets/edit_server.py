@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""edit_server.py — local editor server (task #106): the full edit loop
+"""edit_server.py — local editor server: the full edit loop
 (save -> pack -> play) driven from the browser, no downloads.
 
 Serves the level_edit pages rendered from a SCRATCH copy of assets/
@@ -83,7 +83,7 @@ def do_pack():
             # the original string zone) — baking on the canonical image dropped
             # them (2026-09-06: a pack after a logic edit zeroed seg001+0x7740..).
             # The text compiler touches only the original zone. Keep whatever
-            # trailer the image carries past the 0x29F00 static image (task #104
+            # trailer the image carries past the 0x29F00 static image (the
             # LVX1 extra-level records, LVX4) as well.
             tail = b""
             if os.path.exists(out):
@@ -399,14 +399,14 @@ def texts_page():
 MOD_DIRS = ("tilemaps", "level_headers", "tilesets", "bg_tilesets",
             "tile_masks", "palettes", "level_scripts", "sprite_banks",
             "unreferenced")
-# #112 tail: scratch-root files a mod may legitimately carry. extras.json
+# Scratch-root files a mod may legitimately carry. extras.json
 # registers fresh chunk ids (console levels/scenes), exe_static.bin carries
 # the LVX trailer (slots 48+ passwords/chunk ids), texts_exe.json carries
-# dialog edits (#108). Compared against their own canon counterparts.
+# dialog edits. Compared against their own canon counterparts.
 MOD_ROOT_FILES = ("extras.json", "exe_static.bin", "texts_exe.json")
 
 
-# task #104: the five console-exclusive levels of the extended SNES build.
+# the five console-exclusive levels of the extended SNES build.
 # Every field verified against the ROM (chunk table @0x58000, stripe grammar,
 # per-class configs @0x010000); the donor is a PC slot of the SAME world, so
 # the port reuses PC-native classes/banks/anims. pal = an unreferenced
@@ -546,7 +546,7 @@ def mod_export():
                     if f.read() == sdata:
                         continue
             out[f"{sub}/{fn}"] = b64mod.b64encode(sdata).decode()
-    # #112 tail: scratch-root carriers. Canon counterparts: extras.json →
+    # Scratch-root carriers. Canon counterparts: extras.json →
     # assets/extras.json (usually absent), exe_static.bin → the repo-root
     # image (no LVX trailer), texts_exe.json → none (its presence means the
     # /texts page materialized it; exporting it is harmless and keeps any
@@ -1042,7 +1042,7 @@ class H(BaseHTTPRequestHandler):
 
     def api_snes_convert(self, body):
         """Convert one SNES-exclusive level into the scratch tree over a
-        donor PC slot of the same world (task #104)."""
+        donor PC slot of the same world."""
         import snes2pc as SP
         snes = int(body.get("snes", 0))
         donor = str(body.get("donor", "")).upper()
@@ -1065,7 +1065,7 @@ class H(BaseHTTPRequestHandler):
 
     def api_snes_integrate(self, body):
         """Put all five exclusives into the progression as NEW slots 48-52
-        (task #104): own chunk ids, +0x16 next-level chain, LVX1 trailer
+: own chunk ids, +0x16 next-level chain, LVX1 trailer
         with the console passwords. The donors keep their levels."""
         import integrate_snes as IS
         import snes2pc as SP
@@ -1224,7 +1224,7 @@ def main():
     ap.add_argument("--scratch", default=SCRATCH)
     ap.add_argument("--fresh", action="store_true",
                     help="recreate the scratch tree from assets/")
-    # #112 tail: headless mod package I/O (same model as /api/mod/*).
+    # Headless mod package I/O (same model as /api/mod/*).
     ap.add_argument("--export-mod", metavar="OUT.json",
                     help="write the scratch-vs-canon mod package and exit")
     ap.add_argument("--import-mod", metavar="MOD.json",

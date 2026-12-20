@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Merged-профиль покрытия (#47, шаг 1): unit-прогоны + headless-реплеи в
+# Merged-профиль покрытия (шаг 1): unit-прогоны + headless-реплеи в
 # один gcda. Выход: /tmp/fncov_unit.json.gz (только юниты) и
 # /tmp/fncov_merged.json.gz (юниты+live), отчёт с колонкой +live.
 set -u

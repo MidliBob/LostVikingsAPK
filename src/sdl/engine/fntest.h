@@ -6,7 +6,7 @@
 #pragma once
 #include <cstdint>
 
-// The unit world's switches in the engine: the interpreter loops stay allowed (#96: bytecode in a test segment is
+// The unit world's switches in the engine: the interpreter loops stay allowed (bytecode in a test segment is
 // outside the generated code's domain); a unit may point a segment word at the game DS segment — the mirror then
 // reads and writes the unit's scratch DS (override = the segment value, ptr = the scratch image; 0 = off).
 extern int v2_fntest_loop_allowed;

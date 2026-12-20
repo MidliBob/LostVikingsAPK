@@ -1,5 +1,5 @@
 // v2_ail_interp.cpp — 8086 real-mode interpreter for the AIL .ADV driver blob
-// (task #61, "interpreter as oracle" architecture).
+// ("interpreter as oracle" architecture).
 //
 // The OPL synthesis code of the game is NOT in seg002 (that is only the AIL
 // timer/dispatcher layer) — it lives in a .ADV driver blob loaded AS DATA
@@ -110,14 +110,14 @@ public:
     bool trace = false;          // V2_AIL_TRACE=1 — per-instruction log
     int  fault = 0;              // non-zero: interpreter hit something unmodeled
     char fault_msg[128] = {0};
-    // (#82) Code paragraph the blob RUNS at. Shadow instance keeps the fake
+    // Code paragraph the blob RUNS at. Shadow instance keeps the fake
     // DRV_PARA + drv_copy arena (its world never dereferences the value).
     // The REAL instance sets this to the game's actual blob segment ([992C])
     // so code fetches AND intra-blob data (the fn64 descriptor, the fn65
     // config writes, the cs:0x2957 callback cell) all resolve through the
     // flat DOS-arena mapping — the ORIGINAL m2c code then reads the very
     // same bytes (LES bx,[98E8] with dx=cs=real segment), which is what the
-    // pre-#79 SDL init stubs used to fake. drv_copy stays a dead placeholder
+    // former SDL init stubs used to fake. drv_copy stays a dead placeholder
     // for the real instance.
     uint16_t code_para = DRV_PARA;
 
@@ -827,7 +827,7 @@ void* v2_ail_interp_lock() {           // CLI-model guard
     g_ail_mtx.lock(); return &g_ail_mtx;
 }
 void v2_ail_interp_unlock() { g_ail_mtx.unlock(); }
-// (#85) which instance is currently selected (0=shadow, 1=real) — the
+// Which instance is currently selected (0=shadow, 1=real) — the
 // silent-IO hook uses it to attribute the OPL stream hash per world.
 int v2_ail_interp_current(void) { return g_ail_cur; }
 
@@ -865,7 +865,7 @@ uint16_t v2_ail_interp_peek(uint16_t off) {
     return g_ail.rd16(g_ail.code_para, off);
 }
 
-// (#82) Run the blob at its REAL paragraph (flat-arena resolve for code and
+// Run the blob at its REAL paragraph (flat-arena resolve for code and
 // intra-blob data) instead of the fake DRV_PARA copy. Real instance only.
 void v2_ail_interp_set_code_para(uint16_t para) {
     g_ail.code_para = para;
@@ -901,7 +901,7 @@ void v2_ail_interp_set_callback(uint16_t (*cb)()) { g_ail.ail_callback_hook = cb
 void v2_ail_interp_set_midi_tap(void (*fn)(uint16_t, uint16_t, uint16_t)) { g_ail.midi_tap = fn; }   // UX stage 11: the current instance
 
 // ---------------------------------------------------------------------------
-// (#83) SINK instance — the audible "speaker" of the default/verify build.
+// SINK instance — the audible "speaker" of the default/verify build.
 // A third, verification-free driver instance that mirrors every bridged real
 // call and ticks in the AUDIO callback by the sample clock — i.e. it behaves
 // exactly like the one DOS instance (real-time INT8), while the real+shadow

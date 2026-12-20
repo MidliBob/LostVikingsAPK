@@ -1,6 +1,6 @@
 // audio_device.cpp — SDL audio device layer.
 //
-// #79: the AudioPool/adlmidi channel (per-side pools, XMID player threads,
+// The AudioPool/adlmidi channel (per-side pools, XMID player threads,
 // SPSC rings, deterministic-handle bookkeeping — the old "decoupled mixer")
 // is REMOVED. Sound is the native interpreted AIL driver (v2_ail /
 // v2_ail_interp) rendered by the Nuked OPL3 core in v2_native_opl. This file
@@ -193,7 +193,7 @@ void sound_init()
         v2_log(Log::Sound, "SOUND-INIT: WARNING obtained format 0x%X != S16SYS — "
                 "native mix assumes s16 stereo\n", myFormat);
 
-    // #61 native AIL channel renders at the obtained device rate.
+    // The native AIL channel renders at the obtained device rate.
     v2_nopl_set_mix_rate((uint32_t)obtained.freq);
     g_snes_mix_rate = (uint32_t)obtained.freq;
     v2_mt32_set_mix_rate((uint32_t)obtained.freq);   // the MT-32 world opens Munt at this rate before the game boots (v2_mt32_prepare)

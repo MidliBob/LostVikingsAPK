@@ -15,7 +15,7 @@
 #include "engine/vm_ops_logic.h"
 #include "engine/words.h"
 #include "engine/x86.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -181,7 +181,7 @@ void v2_spawn_visible_13a0e(uint8_t* s) {
 // Table: 3 entries × (X word, Y word, anim_flags word) = 18 bytes.
 // Code_seg indices: 1 (first), 0 (second), 2 (third).
 void v2_spawn_vikings_11569(uint8_t* s, uint16_t di_table) {
-    v2_cc_v2_hit(CC_11569);   // M1 wave-2 (#65)
+    v2_cc_v2_hit(CC_11569);   // M1 wave-2
     // First viking (code_seg = 1)
     v2gs(s).text_col(ld16u(s + di_table));
     v2gs(s).text_row(ld16u(s + di_table + 2));
@@ -212,7 +212,7 @@ uint16_t v2_spawn_table_end_11383(uint8_t* s) {
 // ============================================================================
 // sub_13d68 / sub_13dd6 / sub_13e15 — sub-sprite slot allocation family.
 // Extracted from the two divergent inline copies (v2_spawn_object_13809 and
-// v2_vm_op_14_spawn, task #176 drift) and rewritten line-by-line against the orig
+// v2_vm_op_14_spawn) and rewritten line-by-line against the orig
 // asm; both former inline sites now call these. Covered by FNSELFTEST
 // (synthetic differential vs the isolated orig oracle).
 // ============================================================================
@@ -350,7 +350,7 @@ static bool v2_obj_template_init_13e52(uint8_t* s, uint16_t si, uint16_t bx) {
     // (v2_resolve_segment maps the segment word onto it).
     if (!v2_replay_verify_active && !v2_animdata_shadow_valid) return true;
     uint8_t* aes = v2_resolve_segment(v2gs(s).seg_anim(), s); // 0x3e52 mov es, ds:2E67h
-    ObjMem obj{s, si};   // #38: spawned object slot view
+    ObjMem obj{s, si};   // spawned object slot view
     obj.w16(OBJ_ANIM_IDX, v2gs(s).scratch_34());            // 0x3e56 [si+16ED] = ds:34
     obj.w16(OBJ_ANIM_SUB, v2gs(s).scratch_36());            // 0x3e5d [si+16C5] = ds:36
     obj.w16(OBJ_FLAGS,    v2gs(s).scratch_38());            // 0x3e64 [si+1585] = ds:38
@@ -433,7 +433,7 @@ static bool v2_obj_template_init_13e52(uint8_t* s, uint16_t si, uint16_t bx) {
 // Returns the new slot (orig: DI, CLC) or -1 (orig: DI=0, STC).
 int32_t v2_spawn_object_13809(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn,
                           uint16_t si_anim) {
-    v2_cc_v2_hit(CC_13809);   // M1 wave-2 (#65)
+    v2_cc_v2_hit(CC_13809);   // M1 wave-2
     // V2_VIK_DBG=1 logs every spawn call with its args and outcome: the v2_probe_vik_spawn_* calls below
     // (debug/probes_vik.cpp).
     v2gs(s).scratch_34(code_seg_idx);                    // 0x3809
@@ -461,7 +461,7 @@ int32_t v2_spawn_object_13809(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spa
     ObjMem obj{s, new_si};
     // sub_13d68 + sub_13dd6 + sub_13e15: sub-sprite allocation + init.
     // Extracted shared functions (see definitions above) — this used to be an
-    // inline copy that drifted from the op_14 one (task #176): pre-tested
+    // inline copy that drifted from the op_14 one: pre-tested
     // loops instead of orig's do-while, hoisted per-iteration reads.
     if (obj.u16(OBJ_SUB_COUNT) != 0) {                 // 0x382d CMP [si+1AD5],0
         if (v2_slot_alloc_13d68(s, new_si)) {          // 0x3834 call sub_13D68
@@ -841,7 +841,7 @@ void v2_collision_resolve_13916(uint8_t* shadow) {
 // the first entry runs even when count-3 wrapped negative; the bottom test
 // is SUB cx,3 / JNS.
 void v2_anim_queue_1406d(uint8_t* shadow) {
-    v2_cc_v2_hit(CC_1406D);   // M1 wave-2 (#65)
+    v2_cc_v2_hit(CC_1406D);   // M1 wave-2
     uint16_t count = v2gs(shadow).counter_8734();   // 0x406d cx=[8734]
     if (count == 0) return;                                    // 0x4071 JCXZ
     int16_t cx = (int16_t)(count - 3);                         // loc_14078 SUB cx,3

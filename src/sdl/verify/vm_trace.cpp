@@ -175,7 +175,7 @@ int orig_trace_len = 0;
 int g_v2_verify_step = 0;
 
 // ============================================================================
-// Collision-VM trace coverage (#175).
+// Collision-VM trace coverage.
 // The anim-VM trace (above) does not cover the collision VM (sub_15569), a
 // separate bytecode interpreter. Collision-VM divergences therefore slip past
 // trace_compare and only surface far downstream (PSNAP / frame-end). This is
@@ -406,7 +406,7 @@ void v2_vm_trace_compare() {
     int len_min = (v2_trace_len < orig_trace_len) ? v2_trace_len : orig_trace_len;
     int len_max = (v2_trace_len > orig_trace_len) ? v2_trace_len : orig_trace_len;
     v2_judge_add(V2_JS_TRACE_MAIN, (uint64_t)len_min);
-    // #88 forensics (V2_TRACE_LEN_LOG=1): per-frame trace lengths — a silent
+    // Forensics (V2_TRACE_LEN_LOG=1): per-frame trace lengths — a silent
     // compare with len 0/0 looks identical to a clean compare otherwise.
     {
         static const bool _tl = dbg::is_set("V2_TRACE_LEN_LOG");

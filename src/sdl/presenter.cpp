@@ -912,7 +912,7 @@ void v2_presenter_init(void* _state)
 {
   g_presenter_state = _state;
   // myDrawInfo_v2 is allocated in render_init_v2() on the game thread BEFORE this
-  // detached thread starts (#179). It doubles as the "v2 mirror enabled" gate
+  // detached thread starts. It doubles as the "v2 mirror enabled" gate
   // (`if (myDrawInfo_v2)` throughout seg000); calloc'ing it here raced both the
   // game thread's first drawPixel (NULL deref @ f0) AND v2 activation timing
   // (under load v2 could fail to start → false-pass with no verification).
@@ -1133,12 +1133,12 @@ void v2_presenter_iteration(void)
               v2_keymap_lookup_sdl(event.key.keysym.sym, &key_val, &spec_off);
               key_val = v2_input_bits_mask(key_val);   // KEYS 1/2/3: the digits' bits only with the option on
               if (event.type == SDL_KEYDOWN) {
-                  // #62: the INT9 letter channel ([28C] = LUT[scancode]) was
+                  // The INT9 letter channel ([28C] = LUT[scancode]) was
                   // fed ONLY by the default-window handler — in V2_ONLY the
                   // password screen never received letters/Enter. Same shared
                   // writer as render.cpp (typematic repeats included).
                   sdl_int9_note_keydown(event.key.keysym.scancode);
-                  // (#81) tap accumulator: without this V2_ONLY lost any
+                  // Tap accumulator: without this V2_ONLY lost any
                   // KEYDOWN+KEYUP shorter than one 12352 interval (the
                   // default-window handler feeds it in render.cpp:794).
                   if (key_val && !event.key.repeat) {
@@ -1238,7 +1238,7 @@ void v2_presenter_iteration(void)
 #ifndef HEADLESS
       updateDraw_v2();             // читает только stableBuffer
 #else
-      // task #36: headless dummy video — pure presenter blit skipped (the
+      // Headless dummy video — pure presenter blit skipped (the
       // stableBuffer snapshot above still runs: it feeds the A2 extraction).
 #endif
       // Frame counter in the window title (updated every ~10 frames) — handy
@@ -1280,7 +1280,7 @@ void render_init_v2(void* state)
   // Allocate myDrawInfo_v2 synchronously on the game thread BEFORE spawning the
   // detached v2 render thread — it gates the entire v2 mirror and is written via
   // drawPixel from frame 0. Async calloc in the thread raced startup under heavy
-  // parallel load → NULL deref @ f0 / nondeterministic v2 activation (#179).
+  // parallel load → NULL deref @ f0 / nondeterministic v2 activation.
   if (!myDrawInfo_v2) {
     myDrawInfo_v2 = (myDrawInfoS_v2 *)calloc(1, sizeof(myDrawInfoS_v2));
     assert(myDrawInfo_v2);

@@ -2,7 +2,7 @@
 // declares them). A part of sound.cpp's translation unit in test mode: the file includes this one at its end under
 // #ifndef V2_ONLY — the wrappers reach its static replicas, and the game is built without them.
 
-// (#84) unit sub_17749/sub_1774f pair-diff: a call wrapper of the music
+// Unit sub_17749/sub_1774f pair-diff: a call wrapper of the music
 // dispatcher mirror.
 void v2_fntest_call_music_dispatch(uint8_t* shadow, uint16_t off) {
     v2_music_dispatch(shadow, off);

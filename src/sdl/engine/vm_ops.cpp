@@ -157,7 +157,7 @@ uint16_t v2_field_addr_A(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint16_t di = (uint16_t)(off + ObjRef{vm, si}.u16(OBJ_PARTNER));
     vm.si_track = si;               // orig: MOV si,ds:42h
-    vm.di_track = di;               // orig: slot address left in DI (task #15)
+    vm.di_track = di;               // orig: slot address left in DI
     return di;
 }
 // Pattern B address: indexed byte → off_30CA2 lookup → + ds:0x42 → addr
@@ -187,7 +187,7 @@ uint16_t v2_vm_indexed_1995_target(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     di += ObjRef{vm, si}.u16(OBJ_PARTNER);
     vm.si_track = si;               // orig: MOV si,ds:42h
-    vm.di_track = di;               // orig: slot address left in DI (task #15)
+    vm.di_track = di;               // orig: slot address left in DI
     return (uint16_t)(di + OBJ_FIELD_BASE);
 }
 

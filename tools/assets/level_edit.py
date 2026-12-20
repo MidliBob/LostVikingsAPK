@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""level_edit.py — quad-map editor page (task #103 v1-v2, #106 v3).
+"""level_edit.py — quad-map editor page.
 
 Generates the HTML editor for one level:
   - the level rendered on a canvas (same verified pipeline as

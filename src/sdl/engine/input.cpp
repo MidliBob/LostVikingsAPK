@@ -79,7 +79,7 @@ uint16_t v2_input_or(uint8_t* shadow, uint16_t ax_prev) {
     // V2_ONLY: render thread keeps shadow[0x86DE] (word_30bbe) updated correctly
     // for both intro mode (writes 0xFFFF) and normal mode (OR-bit). Read shadow
     // directly — no input_keys/input mask layer needed. Race-free atomic read.
-    // (#81) no press_snap: tap delivery is new_kd-based in v2_read_input_12352_iter.
+    // No press_snap: tap delivery is new_kd-based in v2_read_input_12352_iter.
     uint16_t shadow_30bbe = *(volatile uint16_t*)(shadow + DS_INPUT_ACCUM);
     return ax_prev | shadow_30bbe;
 #else
@@ -105,7 +105,7 @@ uint16_t v2_input_or(uint8_t* shadow, uint16_t ax_prev) {
 uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t input) {
     static uint16_t prev_intro_keys = 0;
     static bool     intro_signal_sticky = false;
-    // (#81) press_snap removed: it OR'd a consumed press into the LEVEL word
+    // press_snap removed: it OR'd a consumed press into the LEVEL word
     // for a whole extra frame. Taps are delivered by the draining sub_12352
     // call itself (new_kd OR at both call sites).
     if (word_288ac != GAME_MODE_DEMO) {
@@ -127,7 +127,7 @@ uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t 
 }
 [[maybe_unused]] static uint16_t v2_word30BBE_snapshot = 0; // snapshot of word_30BBE at barrier sync point
 
-// Task #37: mirror of the orig INT9 line eip 0x647F-0x6483 —
+// Mirror of the orig INT9 line eip 0x647F-0x6483 —
 //   ax = ds:[si-0x7198] (si = scancode*2); word_2876C = ax.
 // Fired from the SDL KEYDOWN handler for EVERY key press (typematic repeats
 // included — DOS hardware repeat re-sent make codes, and the password
@@ -176,7 +176,7 @@ void v2_input_clear_12345(uint8_t* s) {
 //   ds:[03B8] = (ax ^ ds:[03BA]) & ax    // newly pressed (edge-trigger)
 //   ds:[03BA] = ax                       // previous frame
 void v2_read_input_12352_iter(uint8_t* shadow) {
-    // SDL adapter compensation mirror — see seg000 sub_12352 (#81) comment:
+    // SDL adapter compensation mirror — see seg000 sub_12352 comment:
     // single-delivery, no cross-frame latch. new_kd forces the prev word so
     // the edge fires in THIS call, and is OR'd into this call's ax below.
     uint16_t new_kd;
@@ -216,7 +216,7 @@ void v2_read_input_12352_iter(uint8_t* shadow) {
     ax |= v2gs(shadow).input_accum();
     uint16_t w288ac = v2gs(shadow).game_mode_ac();
     ax = v2_input_intro_mask(ax, w288ac, input_keys);
-    // (#81) tap delivery — same OR as the orig call site (normal mode only).
+    // Tap delivery — same OR as the orig call site (normal mode only).
     if (w288ac != GAME_MODE_DEMO) ax |= new_kd;
 #else
     // Test mode: orig sub_12352 already folded the replay word (word_30bbc /
@@ -230,7 +230,7 @@ void v2_read_input_12352_iter(uint8_t* shadow) {
     // thread updates asynchronously on each SDL/replay KEYDOWN. A key edge (e.g.
     // 0x8000 Enter) landing between orig's latch and v2's read made v2's 0x03B6
     // carry a bit orig's didn't — an intermittent current_input divergence
-    // (#83/#105 input-layer race; surfaced as a flaky intro.inp PSNAP fail at
+    // (an input-layer race; surfaced as a flaky intro.inp PSNAP fail at
     // PRE_VM_END). word_30bbe is already inside v2_input_snapshot, so the re-read
     // was both redundant and racy.
     uint16_t ax = v2_input_snapshot;

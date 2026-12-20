@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""state_render.py — viewer v1 (task #103): compose the level image from a
+"""state_render.py — viewer v1: compose the level image from a
 V2 save-state (V2S1) EXACTLY as the engine draws it — zero re-implementation:
 
   FS block   : the engine's TRANSLATED render map (the dd9c cascade output);

@@ -25,7 +25,7 @@ dc = importlib.util.module_from_spec(spec2)
 spec2.loader.exec_module(dc)
 
 def full_walk(cid, with_entries=False, rec_scan=False):
-    """rec_scan=True (the GEN model, #96): seed entries from EVERY record
+    """rec_scan=True (the GEN model): seed entries from EVERY record
     slot — spawn codes are runtime-retargeted data (e.g. BBLS writes
     0xD1/0xD2/0xD8 into ds:0x25BF), so any valid record can become an
     entry. Phantom entries from code-overlay slots are harmless in the
@@ -164,7 +164,7 @@ def anim_layer(cid):
         dynlens[cid][pc] = {pc + 1 + L}
     table = dz.load_draft()
     pt = dz.spawn_entries()
-    # #96: rec_scan — op_19 operands inside record-seeded strands feed the
+    # rec_scan — op_19 operands inside record-seeded strands feed the
     # anim entry set too (the gen model covers every record's code).
     # Level C: the STRICT entry model, like the object listing itself — the
     # op 19 sites of the walked object code (rec_scan=True seeded phantom
@@ -203,7 +203,7 @@ def anim_layer(cid):
                 if 0 < ln <= 64:
                     out[pc] = (cmd, ln, 'fall', None)
                     continue
-            # #96: unmeasured/ambiguous VAR — include anyway. The anim gen
+            # Unmeasured/ambiguous VAR — include anyway. The anim gen
             # only needs the cmd byte (exec_anim_cmd consumes operands and
             # advances anim_bx itself); the walker already pushed the static
             # superset of continuations.

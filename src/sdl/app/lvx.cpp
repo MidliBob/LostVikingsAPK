@@ -84,7 +84,7 @@ void v2_gen_tmpl_check(uint16_t chunk, const uint8_t* p, uint32_t n) {
     // opens the loop for them anyway) and, UX stage 1, the scene slots'
     // template copies from the LVX trailer (integrate_snes.
     // build_scene_templates: a world template + the D8/D9 scene blocks
-    // under a fresh id) — modded content by definition, exactly the #112
+    // under a fresh id) — modded content by definition, exactly the
     // "dirty template" case, so the loop gate opens for it.
     v2_gen_tmpl_dirty = true;
     if (!v2_fntest_loop_allowed)
@@ -93,7 +93,7 @@ void v2_gen_tmpl_check(uint16_t chunk, const uint8_t* p, uint32_t n) {
 }
 
 // ---------------------------------------------------------------------------
-// Task #104 progression: LVX exe_static trailer — extra level slots beyond
+// Progression: LVX exe_static trailer — extra level slots beyond
 // the 48-entry header/template tables (SNES DE exclusives at slots 48-52,
 // SMD interlude scenes at 53-57).
 // Format (appended to exe_static.bin):
@@ -149,7 +149,7 @@ const V2LvxEntry* v2_lvx_find_alt(uint16_t level, uint16_t kind) {
     return nullptr;
 }
 
-// #113: demo stream chunk of an LVX slot (0 = none / not an LVX slot).
+// Demo stream chunk of an LVX slot (0 = none / not an LVX slot).
 uint16_t v2_lvx_demo_cid(uint16_t level) {
     const V2LvxEntry* lx = v2_lvx_find(level);
     return lx ? lx->demo_cid : 0;

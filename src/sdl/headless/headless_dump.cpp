@@ -57,7 +57,7 @@ void write_binary(const char* path, const void* data, size_t size) {
     fclose(f);
 }
 
-// CRTC unfold of the visible orig page (task #19): drawBuffer models VGA
+// CRTC unfold of the visible orig page: drawBuffer models VGA
 // Mode X memory ×4 (byte_addr*4 + plane); the CRT scans each screen row from
 // myOffset + y*0x56 (CRTC offset reg 0x13 = 0x2B words = 86 bytes/row), plus
 // pixel pan myPixelOffset (0..3). A flat 320-wide read shears 24 px/row.
@@ -200,7 +200,7 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
     }
 
     // 4. PPM dumps — both render buffers (viewport region 320x176).
-    // Orig side CRTC-unfolded (pitch 0x56 bytes/row — task #19).
+    // Orig side CRTC-unfolded (pitch 0x56 bytes/row).
     if (const uint8_t* orig_px = orig_page_unfold()) {
         char p[768];
         snprintf(p, sizeof(p), "%s/orig_buffer.ppm", subdir);
@@ -225,7 +225,7 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
     v2_watch_final_reports();
     headless_dump_render_diff_summary();
 
-    // HEADLESS_KEEP_GOING=1 (#88 forensics): dump the FIRST divergence but
+    // HEADLESS_KEEP_GOING=1 (forensics): dump the FIRST divergence but
     // keep the run alive so later verify channels (per-opcode trace_compare
     // after RENDER3) still fire and localize the split precisely. Default
     // behavior (exit 1 on first divergence) is unchanged.
@@ -307,7 +307,7 @@ void headless_log_render_diff(int frame, int viewport_diff, int x, int y,
 }
 
 void headless_dump_render_diff_summary(void) {
-    // Dirty-lag stats (task #20/#21): frames whose only pixel diffs matched
+    // Dirty-lag stats: frames whose only pixel diffs matched
     // another page of the 3-page rotation (orig dirty channels repaint a
     // changed object on [obj+0x114D]-counted pages only — the 0x202
     // sub-sprite channel covers 2 of 3, so one page lags a phase on real

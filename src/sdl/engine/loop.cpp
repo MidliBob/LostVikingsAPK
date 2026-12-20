@@ -40,7 +40,7 @@
 #include "render.h"
 #include "presenter.h"
 #include "v2_ail.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -67,10 +67,10 @@ bool v2_run_pause_loop_iter_exit(uint8_t* shadow);
 extern bool v2_pw_did_save_1450b;
 extern std::atomic<int64_t> v2_dbg_signal_phase_calls;
 extern std::atomic<int64_t> v2_dbg_phase_complete;
-int v2_render_frame = 0;   // #32: deterministic render-frame index (see below)
+int v2_render_frame = 0;   // deterministic render-frame index (see below)
 static bool v2_pw_gate_1041c(const uint8_t* s); // fwd (V2_ONLY phase + fn-test)
 bool v2_frame_active = false; // true between frame_begin and frame_end, false when JMP sub_11080 skips rest
-bool v2_in_115d2_transition_render = false;  // #88: transition-path flag (see note at v2_game_loop_post_vm)
+bool v2_in_115d2_transition_render = false;  // transition-path flag (see note at v2_game_loop_post_vm)
 
 // ============================================================================
 // sub_10130: VGA vsync wait. Original (DOS, eip 0x0130-0x0137):
@@ -96,10 +96,10 @@ bool v2_in_115d2_transition_render = false;  // #88: transition-path flag (see n
 // sub_10130 at every page-flip site.
 // ============================================================================
 void v2_vsync_wait_10130(uint8_t* s) {
-    v2_cc_v2_hit(0);   // M1 call-parity CC_10130 (#65)
+    v2_cc_v2_hit(0);   // M1 call-parity CC_10130
     v2_probe_flip_wait(s);                  // V2_FLIPTRACE: the entry counter of this wait
     {
-        // #32 groove trap: always record (see the flip-site note).
+        // Groove trap: always record (see the flip-site note).
         // v2_dbg_pre_vm_iter: engine/loop.h
         v2_flipring_push(2, (uint16_t)v2_dbg_pre_vm_iter,
                          v2gs(s).vsync_count(), 0,
@@ -107,7 +107,7 @@ void v2_vsync_wait_10130(uint8_t* s) {
     }
     while ((int16_t)v2gs(s).vsync_count() >= 1) {
         if (need_quit) return;
-        // #61 native AIL: the DOS INT8 kept firing during vsync waits - every
+        // Native AIL: the DOS INT8 kept firing during vsync waits - every
         // blocking loop in the game funnels through here (fades, transitions,
         // level loads), so pumping per wait iteration keeps the sequencer fed
         // instead of building tick debt that would burst-replay afterwards
@@ -213,7 +213,7 @@ void v2_render_callback() {
     v2_probe_ladder_vsync(s, pal_mode);     // V2_LADDER_TRACE: which palette path serviced this vsync
     if (pal_mode == 4) v2_pal_dac_write_10fe6(s);
     else if (pal_mode == 2) v2_pal_anim_10ffc(s);
-    // #87: publish the DAC to the presenter on every dispatch tick — the DOS
+    // Publish the DAC to the presenter on every dispatch tick — the DOS
     // DAC legitimately changes mid-frame (red full-upload phase vs slot-0
     // burst phase on the level-2 lift); one-snap-per-frame publishing turned
     // that into hard 35 Hz flicker. See v2_publish_dac_palette (v2_render_funcs.cpp).
@@ -271,7 +271,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     v2_parallax_tick();                     // UX stage 2: autoscroll axes, once per tick
 
     v2_probe_vik_slots(shadow);             // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
-    // Task #104: V2_START_LEVEL=<n> — jump straight to level n (playtest/
+    // V2_START_LEVEL=<n> — jump straight to level n (playtest/
     // dev hook). One-shot, a few frames in: does exactly what the game's
     // own transition sites do (op_D3 password verify writes DS_LEVEL_LOAD;
     // sub_102ad arms frame_flags bit 0) — the regular buttons&3 path below
@@ -341,7 +341,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
         v2_pw_post_loop(shadow);
         if (need_save) {
             // sub_14590 (only from loc_10469 path)
-            v2_cc_v2_hit(CC_14590);   // M1 wave-2 (#65) — pw-path copy
+            v2_cc_v2_hit(CC_14590);   // M1 wave-2 — pw-path copy
             v2gs(shadow).pal_shade_r_b(0); v2gs(shadow).pal_shade_g_b(0); v2gs(shadow).pal_shade_b_b(0);
             v2gs(shadow).pal_flags_b(v2gs(shadow).pal_flags_b() & (0xFE));
             if (v2gs(shadow).pal_flags_b() == 0)
@@ -360,7 +360,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     //                 same iter on shadow). pre_vm does NOTHING here — if shadow has
     //                 bit 4 but real doesn't, that's a divergence to surface for fix.
     //   V2_ONLY: orig not running → no signal. pre_vm currently does nothing for bit 4;
-    //            V2_ONLY viking switch support is a separate task (#108 family).
+    //            V2_ONLY viking switch support is a separate task.
     // bit 1 (mask 0x1): transition: clear buttons, sub_1774f, INC, sub_14207, sub_11080.
     // bit 2 (mask 0x2): set word_2AAA9=0x25, then bit 1 path.
     // No bits set → RETN.
@@ -478,7 +478,7 @@ uint32_t v2_world_gen = 0;
 // check_hash so it doesn't compare against stale snapshot during level init.
 bool v2_in_phase_post_vm = false;
 
-// #88: v2_game_loop_post_vm is ALSO the SF1 body of the transition render
+// v2_game_loop_post_vm is ALSO the SF1 body of the transition render
 // (v2_level_init_render_115d2, mirroring orig sub_115d2) — v2_in_115d2_transition_render,
 // defined near the top of this file, is set there. What that means for the compares of its
 // steps is told at their listener (verify/watch.cpp, v2_watch_main_step).
@@ -771,7 +771,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
                     // shade!=0 -> plain JMP sub_103ca. All of that lives in
                     // v2_pw_pre_loop/iter/post_loop — the same helpers the
                     // V2_PHASE_PW_* barriers and the pre_vm V2_ONLY path use
-                    // (#73: this branch was an old inline copy with a cap=1
+                    // (this branch was an old inline copy with a cap=1
                     // blocking loop, an invented sub_1450b(5,0x10,0xF) call, a
                     // wrong sub_14590 mirror and a direct sub_11080 call).
                     bool need_save = !(v2gs(s).pal_shade_r_b() | v2gs(s).pal_shade_g_b() | v2gs(s).pal_shade_b_b());
@@ -809,7 +809,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
     // v2_vm_verify_game_loop called from seg000 AFTER original VM (line 1918) — correct timing.
     v2_watch_init_frame_end(v2_vm_shadow_ds);
 
-    // NOTE (task #19): do NOT clear v2_vm_in_frame here. This function was
+    // NOTE: do NOT clear v2_vm_in_frame here. This function was
     // once the monolithic per-frame path (drew inside itself, so closing the
     // window at its exit was correct — 840ad4e); after the phase split it runs
     // as the VM phase, and clearing here shut the gate BEFORE the render
@@ -838,8 +838,8 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     v2_dbg_pre_vm_iter++;
     v2_watch_frame_begin(V2_FRAME_BEGIN_COUNTED);
     v2_watch_frame_begin(V2_FRAME_BEGIN_BEFORE_PUMP);
-    // #61 native AIL: pump the verify-pair sequencer (V2_ONLY: the audible
-    // one). Default is frame-based again (#83) — the audible sink ticks on
+    // Native AIL: pump the verify-pair sequencer (V2_ONLY: the audible
+    // one). Default is frame-based again — the audible sink ticks on
     // the audio thread instead.
     v2_nopl_pump();
     v2_watch_frame_begin(V2_FRAME_BEGIN_AFTER_PUMP);
@@ -848,7 +848,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     // In test mode seg000 also takes snapshot at sub_12352 line 5623; both
     // paths update the same buffer so worst case it's refreshed twice/frame.
     sdl_spec_snapshot_take();
-    // SFX stale-slot cleanup (fix #126 elevator sound regression).
+    // SFX stale-slot cleanup (the fix of the elevator sound regression).
     //
     // Orig DOS used AIL ISR callback to clear DS slot on natural-end immediately.
     // Our SDL port doesn't have that, so DS slot stays stale after audio ends
@@ -866,7 +866,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     // Fix done HERE at FRAME_BEGIN sync point: orig main thread is blocked on
     // v2_signal_phase, no race possible. Both real_ds and shadow_ds updated
     // with same is_handle_active result → byte-identical mirror preserved.
-    // #79: the SDL-pool stale-slot machinery is gone — the native driver owns
+    // The SDL-pool stale-slot machinery is gone — the native driver owns
     // slot reuse (fnAE status + fn98 release, the DOS mechanism). Only the
     // DS-vs-DS symmetry check remains in test mode (the listener's, at this point).
     v2_watch_frame_begin(V2_FRAME_BEGIN_KEYS_TAKEN);
@@ -1136,7 +1136,7 @@ void v2_phase_post_flip2(uint16_t ds_val) {
     // sub_101be: palette cycling (eip 0xB5). DECs ds:[si+0x258C] for 8 channels;
     // when timer→0, rotates palette buffer at 0x8202+ and 0x7F02+, signals
     // word_303DE=2 (handled by v2_render_callback dispatch to sub_10ffc).
-    // Without this call ds:0x258C..0x2591 diverges from orig — task #65 root.
+    // Without this call ds:0x258C..0x2591 diverges from orig.
     v2_pal_ui_cycle_101be(s);
     // sub_10130: VGA vsync wait (eip 0xB8) — last in POST_FLIP2 block (matches orig).
     v2_vsync_wait_10130(s);
@@ -1172,7 +1172,7 @@ void v2_phase_render3(uint16_t ds_val) {
     v2_pixwatch_stage("r3-ui");
     // sub_16775 (page flip 3)
     v2_page_flip_16775(v2_vm_shadow_ds);
-    // (#32) One per game frame, never inflated by the blocking loops: the sound sink's frame mode accrues its ticks
+    // One per game frame, never inflated by the blocking loops: the sound sink's frame mode accrues its ticks
     // by this index (v2_native_opl.cpp), and the pixel compare labels its frames with it.
     ++v2_render_frame;
     v2_watch_render3_end();
@@ -1207,7 +1207,7 @@ void v2_phase_post_flip3(uint16_t ds_val) {
     // because v2 PRE_SUB_1086F barriers (cmd dispatch) fired BETWEEN orig RENDER3_END
     // snap and orig POST_FLIP3 signal, leaving v2 shadow ahead of snap by cmd dispatch
     // effects (ds:0x117D sub-sprite mode bytes, ds:0x34/0x956A/B dialog cmd state,
-    // ds:0x98DC etc). Task #115 + task #124 — both manifest as same architectural issue.
+    // ds:0x98DC etc). Two found divergences were this one architectural issue.
     uint8_t* s = v2_vm_shadow_ds;
     // orig block 9 tail (eips 0xE4-0xE7): sub_10350, sub_1086f. №59: the
     // 0xDB/0xE1 pair (word_30C14=0 + sub_108c8) moved to the dedicated
@@ -1324,7 +1324,7 @@ void v2_phase_post_flip3(uint16_t ds_val) {
         }
     }
 #endif
-    // PSNAP compare at END of body — fixes task #115/#124.
+    // PSNAP compare at END of body.
     //
     // Orig timeline:
     //   eip 0x00D8: sub_16775 → snap RENDER3_END (idx 8) captured here
@@ -1370,7 +1370,7 @@ void v2_phase_frame_end(uint16_t ds_val) {
         // Ensure shadow word_286E2 stays set in --debug mode after level reloads
         // (sub_11080 wipes it). Mirrors what orig startup did once at boot.
         if (g_debug_mode) v2gs(s).flag_202(1);
-        // #104 dev: the F5/F6 cheats also work on LVX extra slots (48+) —
+        // Dev: the F5/F6 cheats also work on LVX extra slots (48+) —
         // they are regular gameplay levels past the 0x25 scene boundary.
         // Debug-build behavior only (the whole block is word_286E2-gated).
         if (level < LEVEL_SCENES_FIRST || v2_lvx_find((uint16_t)level)) {
@@ -1446,7 +1446,7 @@ void v2_phase_frame_end(uint16_t ds_val) {
 // false if iteration continued (palette anim + 3 page flips). V2_ONLY outer
 // loop uses the return value — cannot check ds:0x3B8 after return because
 // the loc_10191 second sub_12352 resets it to 0.
-// #180: one "tick" per blocking wait-loop iteration. (1) Advance the game-loop
+// One "tick" per blocking wait-loop iteration. (1) Advance the game-loop
 // frame counter — the main loop bumps v2_dbg_pre_vm_iter once per frame in
 // v2_phase_frame_begin, but blocking loops (viking-switch / pause / quit-prompt)
 // never reach FRAME_BEGIN so it froze there. The input recorder tags key edges
@@ -1462,14 +1462,14 @@ void v2_phase_frame_end(uint16_t ds_val) {
 // per-iteration counts.
 static inline void v2_blocking_loop_tick(const char* site) {   // site: the loop mirror, for V2_DRAIN_LOG
     v2_dbg_pre_vm_iter++;
-    // №52: replay events must keep flowing INSIDE blocking loops too. #59
+    // №52: replay events must keep flowing INSIDE blocking loops too. The replay-determinism change
     // moved the drain onto sdl_spec_snapshot_take (FRAME_BEGIN) — but a
     // blocking loop never reaches FRAME_BEGIN, so due events piled up
     // undrained, input_keys stayed frozen and BOTH sides (orig per-iter
     // 12352 reads the same input_keys global) waited until max-frames.
     // Every scenario whose replay tail crossed such a loop "passed" in
     // silence (no compares ran past the freeze). Same game thread as the
-    // snapshot drain — the #59 race-free invariant holds.
+    // snapshot drain — the race-free invariant holds.
     // V2_DRAIN_LOG tags the events this tick delivers "loop" (v2_input_recorder.cpp): a
     // recording made by the game build before the read-then-tick order of these loops
     // lands such an event one iteration later now — the tag tells which ones to move.
@@ -1477,7 +1477,7 @@ static inline void v2_blocking_loop_tick(const char* site) {   // site: the loop
     v2_replay_drain_in_loop = true; v2_replay_drain_site = site;
     v2_replay_drain_to_state();
     v2_replay_drain_in_loop = false; v2_replay_drain_site = nullptr;
-    // #61 native AIL: the DOS INT8 kept ticking through blocking loops —
+    // Native AIL: the DOS INT8 kept ticking through blocking loops —
     // pump the (frame-based) verify-pair sequencer here too; in V2_ONLY this
     // is the audible instance.
     v2_nopl_pump();
@@ -1565,7 +1565,7 @@ void v2_transition_kick_102ad(uint8_t* s) {
     uint16_t ac_u = (uint16_t)ac;
     if (ac_u == GAME_MODE_DEMO) {
         uint16_t level = v2gs(s).level();
-        // #113 demo interludes: ESC during the scene demo = skip the scene.
+        // Demo interludes: ESC during the scene demo = skip the scene.
         // DS_LEVEL_LOAD already carries the scene head's next level (the
         // stripe decompression wrote it), so stopping the demo and falling
         // into the shared frame_flags|=1 tail transitions straight there.
@@ -1690,7 +1690,7 @@ bool v2_run_pause_loop_iter_exit(uint8_t* shadow) {
 #ifdef V2_ONLY
     v2_read_input_12352_iter(shadow);
 #endif
-    v2_blocking_loop_tick("pause");  // #180: counter + HEADLESS max-frames (see v2_run_viking_switch_loop)
+    v2_blocking_loop_tick("pause");  // counter + HEADLESS max-frames (see v2_run_viking_switch_loop)
     // Per orig loc_11c1f iter (eip 0x1c1f..0x1c4c):
     //   sub_12352 → sub_11cbb → sub_11c52 → sub_11792 → sub_16775 → sub_10130
     //   → sub_108c8 → sub_12d72 (if word_288AC bit15 set).
@@ -1818,7 +1818,7 @@ void v2_pw_pre_loop(uint8_t* shadow) {
     // 0x448-0x455 do this; ESC path uses word_303eb at ds:0x340B aliasing).
     // Both orig paths also OUT color 3 = (0,0,0) (eip 0x38B / 0x43D).
     v2gs(shadow).pal_src_bset(DS_DAC_R - DS_PAL_SRC, 0); v2gs(shadow).pal_src_bset(DS_DAC_G - DS_PAL_SRC, 0); v2gs(shadow).pal_src_bset(DS_DAC_B - DS_PAL_SRC, 0);
-    v2_dac_shadow[9] = 0; v2_dac_shadow[10] = 0; v2_dac_shadow[11] = 0; // shadow DAC (task #22)
+    v2_dac_shadow[9] = 0; v2_dac_shadow[10] = 0; v2_dac_shadow[11] = 0; // shadow DAC
    
     // Conditional sub_1450b: orig loc_10389 eip 0x3A8-0x3B3 (F10 path) and
     // sub_103ca eip 0x45A-0x465 (ESC path) check `byte_28822|28823|28824`. If
@@ -1886,7 +1886,7 @@ void v2_pw_pre_loop(uint8_t* shadow) {
 // ax=1; spec-key Y ([9181], live SDL state — the m2c port refreshes the DS
 // byte right before the TEST) → CF=1 ax=0; N ([919D]) → CF=1 ax=1; else
 // CF=0. The port also consumes the taken Enter/ESC edge from
-// (#81: the press_snap consume that was inline in orig sub_105cb is gone
+// (the press_snap consume that was inline in orig sub_105cb is gone
 // with the snap itself).
 static bool v2_pw_exit_check_105cb(uint8_t* shadow, uint16_t* out_ax) {
     uint16_t ni = v2gs(shadow).input_edges();
@@ -1917,7 +1917,7 @@ static bool v2_pw_exit_check_105cb(uint8_t* shadow, uint16_t* out_ax) {
             else { exit_ax = 0; exit = false; }
         }
     }
-    // (#81) the explicit press_snap consume that lived here is gone with the
+    // The explicit press_snap consume that lived here is gone with the
     // snap itself: the orig post-loop sub_12352 (eip 0x04F1) now kills the
     // edge exactly like DOS, and nothing resurrects it next frame.
     *out_ax = exit_ax;
@@ -1951,7 +1951,7 @@ static bool v2_pw_iter_body(uint8_t* shadow) {
     // this iteration's read — the orig signals V2_PHASE_TRANSITION_TEXT after its sub_12352,
     // so the test-mode mirror body (this function) always ran after the read; V2_ONLY now
     // reads first too (see v2_run_viking_switch_loop).
-    v2_blocking_loop_tick("pw_body");  // #180: counter + HEADLESS max-frames (see v2_run_viking_switch_loop)
+    v2_blocking_loop_tick("pw_body");  // counter + HEADLESS max-frames (see v2_run_viking_switch_loop)
     // sub_10555: password blink (extracted).
     v2_pw_blink_10555(shadow);
     // sub_105CB: password exit check (extracted).
@@ -2035,9 +2035,9 @@ void v2_run_input_update(uint8_t* shadow) { v2_read_input_12352_iter(shadow); }
 // CF result) — orig's main thread observes it via its own jump; v2's exit
 // signal is V2_PHASE_PW_EXIT below.
 void v2_run_transition_text_loop(uint8_t* shadow) {
-    // One tick per iteration, and it is v2_pw_iter_body's (#180: after this iteration's
+    // One tick per iteration, and it is v2_pw_iter_body's (after this iteration's
     // read, before the blink — the same place the V2_ONLY inline loops tick, so both
-    // builds run the same replay clock here). #58 had added a second tick in this
+    // builds run the same replay clock here). An earlier fix had added a second tick in this
     // handler on the belief that the loop did not bump the counter at all; the body
     // already did, and the test build stepped the counter twice per iteration of the
     // quit prompt / text box (2026-09-12: a frame-tagged event inside the box landed
@@ -2337,7 +2337,7 @@ std::atomic<int64_t> v2_dbg_phase_complete{0};
 void v2_signal_phase(V2Phase phase, uint16_t ds_val) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
     v2_dbg_signal_phase_calls++;
-    // #88 forensics (V2_PHASE_LOG=1): exact signal order with the frame
+    // Forensics (V2_PHASE_LOG=1): exact signal order with the frame
     // counter — resolves which world-phase interleaving produced a split.
     {
         static const bool _pl = dbg::is_set("V2_PHASE_LOG");

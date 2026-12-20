@@ -90,12 +90,12 @@ struct V2VM {
     bool running;         // False when opcode 0x00 yields
     bool carry;           // Carry flag (set by animation load functions)
     int slot;             // Object slot index (obj / 2)
-    // Shadow SI register (task #15): NOT carried across opcodes — the orig
+    // Shadow SI register: NOT carried across opcodes — the orig
     // dispatcher rewrites si = opcode*2 at every fetch (loc_142a6). Handlers'
     // local si writers (channel getters, 12515 tail) update it; the op
     // 41/44/45 ch6/7 escapes store it into [bx+0x1DA9].
     uint16_t si_track = 0;
-    // Shadow DI register (task #15): mirrors the 8086 DI value the orig VM
+    // Shadow DI register: mirrors the 8086 DI value the orig VM
     // carries across opcodes/objects. Written by the deterministic DI writers
     // (ch3 field addressing, search scans, per-opcode MOV di sites) and read
     // by the ch6/7 escape paths of op 41/44/45, which store the STALE di into

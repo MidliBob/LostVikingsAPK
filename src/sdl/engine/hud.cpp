@@ -17,7 +17,7 @@
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/words.h"
 #include "render.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -74,7 +74,7 @@ static void v2_vga_portrait_11aa4(uint8_t* s, uint16_t si_in, uint16_t di_in) {
 // 0x7A9E]; passes (3 @di), (0 @di+1), (1 @di+1), (2 @di+1); 16 rows × 2×MOVSW
 // (4 bytes), stride 0x52+4 = 0x56; SI contiguous (16×4 per pass).
 static void v2_vga_hud_item_1183d(uint8_t* s, uint16_t di_in, uint16_t ax_item) {
-    v2_cc_v2_hit(2);   // M1 call-parity CC_1183D (#65)
+    v2_cc_v2_hit(2);   // M1 call-parity CC_1183D
     if (di_in == 0x18 && ax_item == 0) ax_item = 0x17;
     uint16_t si = (uint16_t)(0x507D + (ax_item << 8));
     uint16_t dv = ld16u(s + (uint16_t)(di_in - 0x7A9E));
@@ -92,7 +92,7 @@ static void v2_vga_hud_item_1183d(uint8_t* s, uint16_t di_in, uint16_t ax_item) 
 // (plane, si_off, di_off, width) writes extracted VERBATIM from the m2c inline
 // hooks of display_selector. si = 0x637D fixed; di = ds:[di_in − 0x7A9E].
 static void v2_vga_selector_118ad(uint8_t* s, uint16_t di_in) {
-    v2_cc_v2_hit(3);   // M1 call-parity CC_118AD (#65)
+    v2_cc_v2_hit(3);   // M1 call-parity CC_118AD
     static const struct { uint8_t pl; uint16_t so, dofs; uint8_t w; } T[] = {
         // generated from src inlines (56 entries, planes 3/0/1/2 groups of 14)
         #include "v2_selector_table.inc"
@@ -177,7 +177,7 @@ static void v2_portrait_sync_11b0b(uint8_t* s);
 // alive viking (portrait != 0): |dx|+|dy| to the active one < 0x40 →
 // byte [si>>1 + 0x449] = 0. Uses signed JNS/NEG absolute values.
 void v2_viking_proximity_11f47(uint8_t* s) {
-    v2_cc_v2_hit(5);   // M1 call-parity CC_11F47 (#65)
+    v2_cc_v2_hit(5);   // M1 call-parity CC_11F47
     v2gs(s).hud_field_449(0xFFFF);     // word_28929
     v2gs(s).hud_force_b(0xFF);                          // byte_2892B
     uint16_t di = v2gs(s).active_viking();
@@ -235,7 +235,7 @@ void v2_hud_update_11792(uint8_t* s) {
 // continues from that value (genuine DOS bug, replicated bit-exact).
 // Returns the clobbered DI.
 static uint16_t v2_hud_selectors_120d1(uint8_t* s) {
-    v2_cc_v2_hit(4);   // M1 call-parity CC_120D1 (#65)
+    v2_cc_v2_hit(4);   // M1 call-parity CC_120D1
     uint16_t dsv = v2_current_ds_val;
     // viking 1: word_288fa (0x41A) = word_288f4 (0x414)
     uint16_t v1 = v2gs(s).hud_sel(0);
@@ -387,7 +387,7 @@ void v2_viking_blink_10813(uint8_t* shadow) {
             }
         }
     }
-    // UX stage 1 (task #114): the Genesis interlude scenes drive the trio
+    // UX stage 1: the Genesis interlude scenes drive the trio
     // with the SMD's own input recordings, which walk the vikings in from
     // x -68 with the camera pinned; the SMD engine has no off-screen input
     // gate (no 0x14C/0x0C bounds test anywhere in its 68k code — docs2/
@@ -604,7 +604,7 @@ uint16_t v2_viking_pick_next_12e2d(uint8_t* s, uint16_t si) {
 // slot (1183d di3,0), retarget [di3>>2&~1 +414]=found>>1 &3, [443]=found>>1;
 // none → [441]=0.
 static void v2_item_take_next_121f6(uint8_t* s, uint16_t di_in) {
-    v2_cc_v2_hit(8);   // M1 call-parity CC_121F6 (#65)
+    v2_cc_v2_hit(8);   // M1 call-parity CC_121F6
     uint16_t ax_r = ld16u(s + di_in + (DS_HUD_SEL));
     uint16_t di_s = (uint16_t)((di_in << 1) + ax_r);
     v2gs(s).quit_active(di_s);
@@ -635,7 +635,7 @@ static void v2_item_take_next_121f6(uint8_t* s, uint16_t di_in) {
 // clear-render it and retarget [si+414]. Common tail loc_11FFB:
 // take-next via 121f6(di=[421]), [447]=1, CLC. Returns true = CARRY (refused).
 static bool v2_item_place_11f93(uint8_t* s) {
-    v2_cc_v2_hit(6);   // M1 call-parity CC_11F93 (#65)
+    v2_cc_v2_hit(6);   // M1 call-parity CC_11F93
     uint16_t di = (uint16_t)(v2gs(s).quit_active() << 1);
     if (di == 0x18) {
         uint16_t item = v2gs(s).hud_blink_field();
@@ -671,7 +671,7 @@ static bool v2_item_place_11f93(uint8_t* s) {
 // di=[3C2]; [421]=di; slot=((di<<1)+[di+414])<<1; empty → return; else
 // [441]=item, [slot+3E4]=0, [443]=slot>>1, [447]=0, [445]=9, SFX 2.
 static void v2_item_pop_121b9(uint8_t* s) {
-    v2_cc_v2_hit(7);   // M1 call-parity CC_121B9 (#65)
+    v2_cc_v2_hit(7);   // M1 call-parity CC_121B9
     uint16_t di = v2gs(s).active_viking();
     v2gs(s).hud_draw_di(di);
     uint16_t ax = ld16u(s + di + (DS_HUD_SEL));

@@ -29,7 +29,7 @@
 // Proactively detects stale handles in DS slot table (ds:0x990C..0x991E)
 // BEFORE the FRAME_BEGIN cleanup hides them. Frame-level signal is much faster
 // than ear-test for catching bugs like the elevator/platform sound regression
-// (#126): a slot holding handle X where X is no longer active in the pool means
+// A slot holding handle X where X is no longer active in the pool means
 // the natural-end of that SFX wasn't propagated back to DS by the AIL ISR
 // (which SDL port can't replicate without race). Reports also when the count
 // of "DS-tracked slots" disagrees with "pool active SFX count" — net leak.
@@ -43,7 +43,7 @@ static const uint16_t v2_audio_slot_s_off[4] = {0x9918, 0x991A, 0x991C, 0x991E};
 // Per-(side, slot) one-shot first-leak log gate.
 [[maybe_unused]] static bool v2_audio_first_leak_logged[2][4] = {{false}};
 
-// #79: v2_verify_audio_slots (SDL-pool leak checker) removed with the pools —
+// v2_verify_audio_slots (SDL-pool leak checker) removed with the pools —
 // the native driver owns slot lifecycle; the DS-vs-DS symmetry check remains.
 
 // Symmetry verify: orig + v2 DS slot tables must show identical staleness pattern

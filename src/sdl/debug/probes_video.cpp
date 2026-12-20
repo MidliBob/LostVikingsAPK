@@ -45,7 +45,7 @@ void v2_probe_dirty_rect(int16_t cx_x, int16_t dx_y, int16_t si_off, int16_t bp_
 
 // sub_1E0C7 (the glyph flush): a cell's VGA offset is computed.
 void v2_probe_glyph_cell(uint8_t* s, uint16_t bx, uint16_t di) {
-    // #39 GROUND TRUTH: for the box top-left cell (buffer row 2, i.e. pos 82..),
+    // GROUND TRUTH: for the box top-left cell (buffer row 2, i.e. pos 82..),
     // log the EXACT orig di and back-convert to screen y via myOffset.
     static const bool on = dbg::is_set("V2_DILOG");
     if (on) {
@@ -84,7 +84,7 @@ void v2_probe_render_count(void) {
 
 // sub_16775 (the page flip) at its entry.
 void v2_probe_frame_sum(void) {
-    // Cross-mode pixel parity probe (task #25): env V2_FRAMESUM=1 prints a
+    // Cross-mode pixel parity probe: env V2_FRAMESUM=1 prints a
     // CRC of the v2 frame at every page flip — the SAME call sites exist in
     // the default and V2_ONLY builds, so the two streams compare 1:1.
     static const bool on = dbg::is_set("V2_FRAMESUM");
@@ -126,7 +126,7 @@ void v2_probe_134dc_dest(V2VM& vm, uint16_t si_s, uint8_t spr_idx, uint16_t dst_
 
 // sub_16775 at its entry, after the frame checksum: ra = the return address of the flip, i.e. the loop that flipped.
 void v2_probe_flip(uint8_t* s, void* ra) {
-    // #32 localization probe: per-flip context — frame counter, the vsync
+    // Localization probe: per-flip context — frame counter, the vsync
     // counter value about to gate sub_10130, and the current level. A diff
     // of two builds' traces shows the exact flip where the counts diverge.
     // Ring variant (V2_FLIPRING): env cached once, entries stored in memory,

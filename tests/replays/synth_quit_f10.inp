@@ -1,4 +1,4 @@
-# Synthetic scenario (#47 coverage): built on the level1.inp prefix
+# Synthetic scenario (coverage): built on the level1.inp prefix
 # (frames <3580 — title skip; world state identical to level1 replay).
 # Long holds: the [3B8] input-word gates sample once per frame and some
 # consumers add a %4 frame gate — short taps can miss the window.

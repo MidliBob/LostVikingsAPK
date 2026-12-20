@@ -1,4 +1,4 @@
-// v2_ail.cpp — #61: native AIL music path (interpreted Miles .ADV driver).
+// v2_ail.cpp — native AIL music path (interpreted Miles .ADV driver).
 //
 // The v2 startup mirror (engine/memory.cpp, seg000:6458-6480 replica) already loads
 // the whole DOS sound arena into v2_vm_shadow_sound:
@@ -38,7 +38,7 @@
 // the orig world plays SDL adlmidi and v2 mirrors muted slots; running the
 // native driver there would desync shadow DS from real DS. The test-mode
 // symmetric design (a second interpreter instance fed from real memory) is a
-// later #61 stage.
+// later stage.
 
 #include "v2_midi.h"        // UX stage 11: the MIDI lane on the audible instance
 #include <atomic>
@@ -192,11 +192,11 @@ struct SilentOpl {
     uint8_t mixer_idx = 0;
     uint8_t mixer[256] = {0};
 };
-// (#85) per-instance silent state: both worlds run on silent IO now (the
+// Per-instance silent state: both worlds run on silent IO now (the
 // audible path is the sink) — a SHARED latch would let one world's index
 // write leak into the other's data write. Indexed by the interp cursor.
 static SilentOpl g_silent[2];
-// (#85) verify channels, reset+compared at the FRAME_BEGIN barrier:
+// Verify channels, reset+compared at the FRAME_BEGIN barrier:
 //  - OPL stream hash/count per world: FNV over every (port,val) the driver
 //    would have sent to the chip. Catches timing-sensitive register traffic
 //    whose DS footprint cancels out.
@@ -241,7 +241,7 @@ static uint8_t silent_in(uint16_t port) {
 static uint16_t sh_call(uint16_t fn_code, const uint16_t* args, int argc) {
     v2_ail_interp_lock();
     v2_ail_interp_use(0);
-    v2_ailpar_note(0, v2_ail_fn_lookup(fn_code));   // (#85) call parity, shadow leg
+    v2_ailpar_note(0, v2_ail_fn_lookup(fn_code));   // call parity, shadow leg
     uint16_t ax = v2_ailnat_mode()
         ? v2_ailnat_dispatch(fn_code, args, argc)   // increment 7: native surface
         : v2_ail_call_fn_code(fn_code, args, argc);
@@ -272,7 +272,7 @@ int v2_ail_native_on() {
     // V2_NATIVE_AIL=0 is the emergency fallback while the legacy SDL channel
     // is being dismantled. The unit world stays OFF: synthetic DS holds
     // garbage segment words and must never boot the interpreter.
-    // #79 B5: the emergency fallback env gate is gone with the legacy channel —
+    // The emergency fallback env gate is gone with the legacy channel —
     // native is unconditional outside the unit world.
     return !v2_fntest_running;
 }
@@ -280,7 +280,7 @@ int v2_ail_native_on() {
 // seg002 ret_d4f_a53 callback model: returns cs:word_1BBF2 — the PIT divisor
 // snapshot seg002 keeps for the AIL timer (the LIVE m2c install wrapper
 // sub_1c0b7 writes it when it programs the PIT with the driver's rate).
-// (#82b) test mode returns the REAL cell byte-for-byte: with the real
+// Test mode returns the REAL cell byte-for-byte: with the real
 // instance running the arena blob (code_para fix) the driver actually SEES
 // the callback ptr sub_1c537 installed at [2957] and calls here for its
 // tempo bookkeeping — the old 0x7FFF constant made music run ~3.4x slow
@@ -543,7 +543,7 @@ void v2_ail_seq_stop_slot(uint8_t* s, uint16_t si) {
 // ---------------------------------------------------------------------------
 void v2_ail_music_fade(uint8_t* s) {
     if (!g_booted) return;
-    // (#85 call-parity catch) NO handle gate: orig sub_178f1 tests only
+    // (call-parity catch) NO handle gate: orig sub_178f1 tests only
     // [302] and always issues fnB1 with [990C] as-is — a stopped-music
     // transition passes handle 0xFFFF and the driver no-ops it itself.
     // The old `handle==FFFF return` here broke per-frame call parity.
@@ -571,7 +571,7 @@ void v2_ail_music_fade(uint8_t* s) {
 // effect below) and again on the playing music when the setting changes; at
 // 100 % nothing is issued, so the default keeps the original's call stream
 // byte for byte. The MT-32 world mirrors the call through its ring, so the
-// SC-55 and MT-32 outputs follow. Never in test mode (the call parity of #85).
+// SC-55 and MT-32 outputs follow. Never in test mode (the call parity).
 // ---------------------------------------------------------------------------
 static int vol_trace_on() { static const bool on = dbg::is_one("V2_VOL_TRACE"); return on; }
 void v2_ail_seq_set_volume(uint8_t* s, uint16_t handle, uint16_t pct) {
@@ -692,13 +692,13 @@ static int v2_ail_orig_lazy_init() {
     // BANK_PARA sits above 640K so the copy is a mere placeholder (the real
     // bank is addressed through the flat DOS mapping below).
     v2_ail_interp_load(blob, 0x10000, bank, 0x10000);
-    // (#83) The real instance is SILENT again: the audible path is the SINK
+    // The real instance is SILENT again: the audible path is the SINK
     // instance (audio thread, sample-clock ticks). Real+shadow are the
     // deterministic frame-tick verify pair — neither feeds the chip.
     v2_ail_interp_set_io(silent_out, silent_in);
     v2_ail_interp_set_callback(v2_ail_pit_callback);
     v2_ail_interp_map_segment(0, base, 0xA0000);                 // whole DOS arena
-    // (#82) run the blob AT its real segment: descriptor/config live in the
+    // Run the blob AT its real segment: descriptor/config live in the
     // arena, so the orig init chain (LES bx,[98E8] with dx=cs) reads what
     // fn64/fn65 actually produced. With the fake DRV_PARA the descriptor far
     // ptr came back F000:00C7 → fn66 got zero IO base → silent OPL.
@@ -712,7 +712,7 @@ static int v2_ail_orig_lazy_init() {
     }
     v2_log(Log::Ail, "V2-AIL-ORIG: bridge instance up (blob seg=%04X ds=%04X)\n",
             blob_seg, ds_val);
-    // (#83) publish the sink build parameters — the audio thread constructs
+    // Publish the sink build parameters — the audio thread constructs
     // the sink lazily from these on its first pump.
     v2_ail_sink_publish(base, blob_seg, bank_seg, ds_val);
 #ifndef HEADLESS
@@ -722,7 +722,7 @@ static int v2_ail_orig_lazy_init() {
 }
 
 // ---------------------------------------------------------------------------
-// (#83) SINK — the audible instance. Design: v2_ail_orig_bridge duplicates
+// SINK — the audible instance. Design: v2_ail_orig_bridge duplicates
 // every bridged call into a SPSC ring (game thread side). The audio callback
 // (v2_nopl_mix → v2_ail_sink_pump) builds the instance on first use, drains
 // the ring with a per-callback budget and runs fn67 ticks on the SAMPLE
@@ -857,11 +857,11 @@ uint16_t v2_ail_orig_bridge(uint16_t handler_off,
     v2_ail_interp_lock();
     if (!v2_ail_orig_lazy_init()) { v2_ail_interp_unlock(); return 0; }
     v2_ail_interp_use(1);
-    v2_ailpar_note(1, handler_off);                 // (#85) call parity, real leg
+    v2_ailpar_note(1, handler_off);                 // call parity, real leg
     uint16_t ax = v2_ail_interp_call(handler_off, args, argc);
     g_orig_dx = v2_ail_interp_last_dx();
     v2_ail_interp_unlock();
-    // (#83) mirror the call into the audible sink (audio thread consumes).
+    // Mirror the call into the audible sink (audio thread consumes).
     // HEADLESS has no audio device → no consumer: don't queue (the ring
     // would only fill up and spam drop warnings).
 #ifndef HEADLESS
@@ -919,7 +919,7 @@ void v2_ail_tick() {
     if (g_orig_inited) {
         v2_ail_interp_lock();
         v2_ail_interp_use(1);
-        v2_ailpar_note(1, v2_ail_fn_lookup(0x67));  // (#85) real tick leg
+        v2_ailpar_note(1, v2_ail_fn_lookup(0x67));  // real tick leg
         v2_ail_call_fn_code(0x67, a, 1);
         v2_ail_interp_unlock();
     }
@@ -928,7 +928,7 @@ void v2_ail_tick() {
 int v2_ail_booted() { return (g_booted || g_orig_inited) ? 1 : 0; }
 
 // ---------------------------------------------------------------------------
-// (#85) FRAME_BEGIN barrier verify: AIL call parity + OPL stream parity.
+// FRAME_BEGIN barrier verify: AIL call parity + OPL stream parity.
 // Called from v2_phase_frame_begin (v2 thread; the orig thread is parked on
 // the signal, so both worlds' counters are quiescent). Any mismatch is a
 // divergence: same fatality path as the DS verify in headless.

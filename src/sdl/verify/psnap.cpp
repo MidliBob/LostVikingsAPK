@@ -12,7 +12,7 @@
 #include "engine/words.h"
 #include "headless/headless_dump.h"
 #include "render.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_ds_layout.h"
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
@@ -73,7 +73,7 @@ uint32_t v2_orig_post_vm_ds_hash[5] = {0,0,0,0,0};
 static uint8_t v2_orig_post_vm_ds_bytes[5][0x10000];
 static bool    v2_orig_post_vm_ds_valid[5] = {0};
 int v2_orig_post_vm_frame = 0; // bumps on each idx=0 record (once per game frame)
-// (#83) The former snap-pair hold + spin-pump + AIL-checkpoint scaffolding
+// The former snap-pair hold + spin-pump + AIL-checkpoint scaffolding
 // is GONE: the audible path is the sink instance (audio thread, sample-clock
 // ticks — v2_ail.cpp), and the real+shadow verify pair is back on purely
 // frame-based ticks at the phase barriers, where no snap race exists.
@@ -251,8 +251,8 @@ static const uint16_t v2_psnap_watch[] = {
     0x423, 0x425, 0x427, 0x429, 0x42B, 0x42D, 0x42F,           // viking item slots
     0x431, 0x433, 0x435, 0x437, 0x439, 0x43B, 0x43D,           // viking HUD healthbar prev
     0x414, 0x416, 0x418, 0x41A, 0x41C, 0x41E,                  // selector slot tracking
-    // Object data bytes — open bug #122/#123 (f2580 divergence at 0x0441/0x0443)
-    // + #116 (HUD item slot 0x03E4/0x03FC)
+    // Object data bytes — open bug (f2580 divergence at 0x0441/0x0443)
+    // + the HUD item slot 0x03E4/0x03FC
     0x0440, 0x0441, 0x0443, 0x0445, 0x0447, 0x0449,            // word_28920..28929
     0x03E4, 0x03E6, 0x03E8, 0x03EA, 0x03EC, 0x03EE,            // HUD item state
     0x03F0, 0x03F2, 0x03F4, 0x03F6, 0x03F8, 0x03FA, 0x03FC,
@@ -290,7 +290,7 @@ static const uint16_t v2_psnap_watch[] = {
 static const int v2_psnap_watch_count = (int)(sizeof(v2_psnap_watch)/sizeof(v2_psnap_watch[0]));
 
 
-// ---- M1 call-parity channel (task #65, docs2/VERIFICATION_GAPS_ANALYSIS) ----
+// ---- M1 call-parity channel (docs2/VERIFICATION_GAPS_ANALYSIS) ----
 // Cumulative per-procedure call counters on both mirror sides. The orig
 // vector is snapshotted alongside each phase snap; v2's vector is compared
 // against the snapshot at the same logical point. Catches calls invisible
@@ -319,7 +319,7 @@ void v2_record_orig_phase_snap(int phase_idx) {
     v2_psnap_valid[phase_idx] = true;
     v2_psnap_frame[phase_idx] = v2_orig_post_vm_frame;
     memcpy(v2_cc_snap[phase_idx], v2_cc_orig, sizeof(v2_cc_orig));  // M1 vector
-    // Soft watchpoint (task #21 letter classes): report which phase window
+    // Soft watchpoint (letter classes): report which phase window
     // rewrote the watched page byte (armed by v2_a2_snapshot_page, V2_A2_WP).
     {
         static uint32_t prev_sum = 0;
@@ -500,8 +500,8 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
     };
     // Async INT9 pair word_30bbc/30bbe: render thread updates it at its own
     // tick — a snap taken mid-frame can differ from shadow by pure timing
-    // (#39: fired PRE_VM_END on the replay's FINAL frame). DS-verify already
-    // skips this pair in v2_ds_skip_ranges (#83/#105). PSNAP soft-skips it
+    // (it fired PRE_VM_END on the replay's FINAL frame). DS-verify already
+    // skips this pair in v2_ds_skip_ranges. PSNAP soft-skips it
     // SYMMETRICALLY but keeps the event VISIBLE (never-weaken-verify rule):
     // logged + counted in the summary, just not fatal.
     auto soft_skip_async = [&](uint16_t addr, uint16_t snap_v, uint16_t shadow_v) -> bool {

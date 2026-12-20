@@ -15,17 +15,17 @@ struct V2LvxEntry;   // an LVX slot's record (v2_lvx.h)
 void v2_log_write_ring(uint16_t addr, uint16_t old_val, uint16_t new_val, bool is_shadow, const char* src);
 void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step);
 
-// (Task #21) the ring of one object's draw decisions on both sides — the traced object's index (env
+// The ring of one object's draw decisions on both sides — the traced object's index (env
 // V2_OBJTRACE_DI; 0xFFFF = off) and a record.
 extern int v2_objtrace_di;
 void v2_objtrace(const char* tag, int a, int b, int c, int d);
-// (#32) the flip ring's dump at exit: page flips and sub_10130 entries.
+// The flip ring's dump at exit: page flips and sub_10130 entries.
 void v2_flipring_dump(void);
 // The hardware watchpoint of the writer hunts (Linux; no-ops elsewhere): arm it on a byte, drain its samples.
 void v2_hw_wp_arm(uint8_t* ptr, const char* label);
 void v2_hw_wp_drain();
 
-// Task #21 ring: per-sub-frame trace of one object's draw decisions on BOTH
+// Ring: per-sub-frame trace of one object's draw decisions on BOTH
 // sides. Writers: orig sub_1dd9c head (gate path), orig type-2 renderer entry,
 // v2 draw_sprites layers. Dumped on the first hard events (event-based).
 struct V2ObjTrace { uint32_t seq; char tag[12]; int16_t a, b, c, d; };

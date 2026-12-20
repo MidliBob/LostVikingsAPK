@@ -47,8 +47,8 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
     // Stage 3A anim: transpiled cmd dispatch; unknown bx falls back to
     // the interpreter loop below (shared max budget).
     if (v2_gen_anim_dispatch(vm, anim_bx, max)) return;
-    // #96: unknown anim bx — the generated model is total on live data;
-    // the loop below survives only for the fn-test units (and, #112 tail,
+    // Unknown anim bx — the generated model is total on live data;
+    // the loop below survives only for the fn-test units (and
     // for a modded template chunk the gen constants no longer describe).
     if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !v2_gen_tmpl_dirty) {
         fprintf(stderr, "FATAL: #96 anim bx 0x%04X outside the generated model "
@@ -57,7 +57,7 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
     }
 #endif
     while (max-- > 0) {
-        v2_interp_fallback_note(1, anim_bx);   // #96 probe: anim cmds by the loop
+        v2_interp_fallback_note(1, anim_bx);   // probe: anim cmds by the loop
         v2_v2_anim_cmd_count++;
         uint16_t bx_before = anim_bx;
         uint8_t cmd = vm.es[anim_bx++];
@@ -140,7 +140,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             //   ADD bx, 2
             //   AND ax, 0FFh      ; take low byte = sequence number
             //   fall-through to sub_177bb → play SFX
-            // Task #85: this was a stub — orig fires SFX from animation (e.g., dinosaur
+            // This was a stub — orig fires SFX from animation (e.g., dinosaur
             // bite seq=0x50, mouth seq=0x26). Without this, v2 silently drops anim sounds.
             uint16_t ax_word = ld16u(vm.es + anim_bx);
             anim_bx += 2;
@@ -164,7 +164,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint16_t dx_base = self.u16(OBJ_WORLD_X);
             uint16_t end_si = vm.ds_read(DS_ANIM_SLOT_END);
             do {
-                ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                 int16_t off = ld16s(vm.es + anim_bx); anim_bx += 2;
                 uint16_t x = (uint16_t)(dx_base + off);
                 sub.w16(OBJ_SPRITE_X, x);
@@ -188,7 +188,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                     uint16_t cx_end = hobj.u16(OBJ_SUB_END);
                     uint16_t d = hobj.u16(OBJ_SUB_SLOT);
                     do {
-                        ObjRef sd{vm, d};   // #38: sub-sprite view (cursor d)
+                        ObjRef sd{vm, d};   // sub-sprite view (cursor d)
                         uint16_t ax_flip = dx2 - sd.u16(OBJ_SPRITE_X) - sd.u16(OBJ_STRIP_COUNT);
                         sd.w16(OBJ_SPRITE_X, ax_flip);
                         sd.w16(OBJ_SPRITE_FLAGS, sd.u16(OBJ_SPRITE_FLAGS) | 0x200); // OR, not XOR!
@@ -212,7 +212,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint16_t dx_base = self.u16(OBJ_WORLD_Y);
             uint16_t end_si = vm.ds_read(DS_ANIM_SLOT_END);
             do {
-                ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                 int16_t off = ld16s(vm.es + anim_bx); anim_bx += 2;
                 uint16_t y = (uint16_t)(dx_base + off);
                 sub.w16(OBJ_SPRITE_Y, y);
@@ -227,7 +227,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             // After loop: vflip check using si (loop exit value, NOT ds:42h!)
             // Original: TEST [si+1585h], 80h; JZ ret; JMP loc_137B8
             // si at this point = end_si (post-loop). loc_137B8 uses si as object.
-            ObjRef vobj{vm, si};   // #38: si is now the post-loop OBJECT, not the cursor
+            ObjRef vobj{vm, si};   // si is now the post-loop OBJECT, not the cursor
             if (vobj.flags() & OBJF_VFLIP) {
                 // loc_137B8: flip Y for all sub-sprites. Orig loop loc_137CE
                 // is a DO-WHILE — at least one iteration when [si+1AD5h] != 0.
@@ -236,7 +236,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                     uint16_t cx_end = vobj.u16(OBJ_SUB_END);
                     uint16_t d = vobj.u16(OBJ_SUB_SLOT);
                     do {
-                        ObjRef sd{vm, d};   // #38: sub-sprite view (cursor d)
+                        ObjRef sd{vm, d};   // sub-sprite view (cursor d)
                         uint16_t ay = dx2 - sd.u16(OBJ_SPRITE_Y) - sd.u16(OBJ_STRIP_COUNT);
                         sd.w16(OBJ_SPRITE_Y, ay);
                         sd.w16(OBJ_SPRITE_FLAGS, sd.u16(OBJ_SPRITE_FLAGS) | 0x400);
@@ -263,7 +263,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             if (vm.ds_read(DS_ANIM_SUB_MASK) != 0) {
                 uint16_t dx = vm.ds_read(DS_ANIM_SUB_MASK);
                 do {
-                    ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                    ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     if (sub.u16(OBJ_SUB_CLASS) & dx) {   // 0x54D: sub-sprite class mask (unnamed)
                         sub.w16(OBJ_SPRITE_X, sub.u16(OBJ_SPRITE_X) + (uint16_t)off);
                         sub.w16(OBJ_DIRTY_MODE, 0x202);
@@ -293,7 +293,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 // Masked: loop, ADD offset to matching sub-sprites' Y position
                 uint16_t dx = vm.ds_read(DS_ANIM_SUB_MASK);
                 do {
-                    ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                    ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     if (sub.u16(OBJ_SUB_CLASS) & dx) {   // 0x54D: sub-sprite class mask (unnamed)
                         sub.w16(OBJ_SPRITE_Y, sub.u16(OBJ_SPRITE_Y) + (uint16_t)off);
                         sub.w16(OBJ_DIRTY_MODE, 0x202);
@@ -341,7 +341,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint16_t end = vm.ds_read(DS_ANIM_SLOT_END);
             if (mask_val != 0) {
                 do {                                          // loc_130C1
-                    ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                    ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     if (sub.u16(OBJ_SUB_CLASS) & mask_val) {   // 0x54D: sub-sprite class mask (unnamed)
                         sub.w16(OBJ_SPRITE_OFF, sub.u16(OBJ_SPRITE_OFF) + offset);
                         sub.w16(OBJ_DIRTY_MODE, 0x202);
@@ -350,7 +350,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 } while ((int16_t)si < (int16_t)end);
             } else {
                 do {                                          // loc_130DB
-                    ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                    ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     sub.w16(OBJ_SPRITE_OFF, sub.u16(OBJ_SPRITE_OFF) + offset);
                     sub.w16(OBJ_DIRTY_MODE, 0x202);
                     si += 2;
@@ -375,7 +375,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             if (mask_val != 0) {
                 uint16_t mdi = mask_val;
                 do {                                          // loc_13106
-                    ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                    ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     if (sub.u16(OBJ_SUB_CLASS) & mdi) {   // 0x54D: sub-sprite class mask (unnamed)
                         uint8_t frm = vm.es[anim_bx++];
                         uint16_t offset = (uint16_t)(frm * 72);
@@ -386,7 +386,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 } while ((int16_t)si < (int16_t)end);
             } else {
                 do {                                          // loc_13132
-                    ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                    ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     uint8_t frm = vm.es[anim_bx++];
                     uint16_t offset = (uint16_t)(frm * 72);
                     sub.w16(OBJ_SPRITE_OFF, cx + offset);
@@ -493,7 +493,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 // Masked: gate test on [di+54Dh] where di = cmd*2 (FIXED, not iterating)
                 uint16_t dx = vm.ds_read(DS_ANIM_SUB_MASK);
                 do {                                          // loc_13297
-                    ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                    ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     if (ObjRef{vm, di_dispatch}.u16(OBJ_SUB_CLASS) & dx) {   // 0x54D: sub-sprite class mask (unnamed, dispatch gate)
                         uint8_t val = vm.es[anim_bx++];
                         uint16_t bits = ((uint16_t)val << 3) & 0x70;
@@ -504,7 +504,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             } else {
                 // Unmasked: 1 byte PER sub-sprite (NO dirty write — original has none)
                 do {                                          // loc_132BA
-                    ObjRef sub{vm, si};   // #38: sub-sprite slot view (cursor si)
+                    ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     uint8_t val = vm.es[anim_bx++];
                     uint16_t bits = ((uint16_t)val << 3) & 0x70;
                     sub.w16(OBJ_SPRITE_FLAGS, (sub.u16(OBJ_SPRITE_FLAGS) & 0xFF8F) | bits);

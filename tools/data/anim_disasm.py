@@ -92,7 +92,7 @@ def walk_anim(cid, entries, dynlens):
             seen[pc] = cmd   # dynamic target (loop head) — reached via loopstart
         elif kind == 'stop':
             seen[pc] = cmd
-            # #96: 0x0E/0x0F end the FRAME, not the stream — OBJ_ANIM_PC saves
+            # 0x0E/0x0F end the FRAME, not the stream — OBJ_ANIM_PC saves
             # pc+1+operands and the next frame resumes there. Only 0x1A
             # (end_anim, bx=FFFF) truly terminates.
             if cmd != 0x1A:
@@ -104,7 +104,7 @@ def walk_anim(cid, entries, dynlens):
                 for b1 in nxts:
                     if 0 < b1 < len(d):
                         q.append(b1)
-            # #96: static superset of possible payload lengths — consumption
+            # Static superset of possible payload lengths — consumption
             # depends on the object's sub-sprite window (do-while over
             # [ANIM_SLOT..ANIM_SLOT_END), masked paths may eat 0). A pushed
             # pc only survives if it decodes as a valid command (<= 0x1A);

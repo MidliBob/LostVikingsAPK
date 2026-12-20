@@ -1,6 +1,6 @@
 // v2_ds_layout.h — named DS-segment layout for the v2 reimplementation.
 //
-// Task #38 (humanization phase A). PURE NAMING LAYER: every constant below is
+// Humanization phase A. PURE NAMING LAYER: every constant below is
 // a verified DS offset from the original game (sources: unit oracles,
 // docs2/ref, reference_ds_data_map, line-by-line asm reads). The shadow DS
 // stays a flat 64K byte array — these names change only how the code READS,
@@ -31,7 +31,7 @@ constexpr uint16_t DS_SCRATCH_3A     = 0x003A; // word_2851A: text align Y / sca
 constexpr uint16_t DS_TEXT_COL       = 0x006C; // word_2854C: text column / X result
 constexpr uint16_t DS_TEXT_ROW       = 0x006E; // word_2854E: text row / Y result
 constexpr uint16_t DS_ACCUMULATOR    = 0x008A; // VM accumulator (acc_base macro target)
-constexpr uint16_t DS_LAST_CHAR      = 0x028C; // word_2876C: INT9 last-key char (ASCII / 0x81 confirm; task #37)
+constexpr uint16_t DS_LAST_CHAR      = 0x028C; // word_2876C: INT9 last-key char (ASCII / 0x81 confirm)
 constexpr uint16_t DS_MUSIC_MUTE     = 0x0302; // music mute flag
 constexpr uint16_t DS_SFX_MUTE       = 0x0304; // SFX mute flag (gates sub_177bb)
 constexpr uint16_t DS_PW_CHAR0       = 0x0310; // word_287F0..F6: password chars (4 words)
@@ -172,7 +172,7 @@ constexpr uint16_t LUT_BIT_MASK      = 0x6C34; // subtractive base: DATA at ds:0
 constexpr uint16_t LUT_BIT_CLEAR     = 0x6C14; // subtractive base: DATA at ds:0x93EC (16 words ~(1<<i)); [idx-0x6C14]
 constexpr uint16_t LUT_BYTE_AND      = 0x6C3C; // subtractive base: DATA at ds:0x93C4 (8 bytes FE FD FB F7 EF DF BF 7F); [bit-0x6C3C]
 constexpr uint16_t LUT_BYTE_OR       = 0x6C44; // subtractive base: DATA at ds:0x93BC (8 bytes 01..80); [bit-0x6C44]
-constexpr uint16_t LUT_KBD_ASCII     = 0x8E68; // INT9 scancode->ASCII word LUT, 128 entries: read as ds:[scan*2 - 0x7198] (uint16 wrap lands here; #37/#62); '1'..'9','0' at scan 2..11, ENTER->0x81, vowels->0
+constexpr uint16_t LUT_KBD_ASCII     = 0x8E68; // INT9 scancode->ASCII word LUT, 128 entries: read as ds:[scan*2 - 0x7198] (uint16 wrap lands here); '1'..'9','0' at scan 2..11, ENTER->0x81, vowels->0
 constexpr uint16_t DS_AUDIO_CMD_TBL  = 0x2BA6; // off_2B086: sub_1086f command dispatch table, 6 CS handler addrs + null (call off_2B086[si] @eip 0x890)
 constexpr uint16_t LUT_ROW_BASE      = 0x7098; // subtractive base: DATA IS fs_row_off_tbl at ds:0x8F68 (wrap of 0-0x7098); ds:[row*2 - 0x7098]
 
@@ -470,11 +470,11 @@ constexpr uint16_t DS_SFX_MUTE_SRC          = 0x86B4; // word_30B94: config sfx-
 constexpr uint16_t DS_SOUND_CARD            = 0x86B6; // word_30B96: sound-card/driver select (==8 gate)
 constexpr uint16_t DS_MUSIC_CARD            = 0x86B8; // word_30B98: music-card/driver select (==3 gate)
 constexpr uint16_t DS_DATADAT_MAGIC         = 0x86C4; // word_30BA4: DATA.DAT magic word (expected 0x6969)
-constexpr uint16_t DS_BIOS_CHECKSUM         = 0x86D0; // word_30BB0: BIOS checksum probe (#95)
+constexpr uint16_t DS_BIOS_CHECKSUM         = 0x86D0; // word_30BB0: BIOS checksum probe
 constexpr uint16_t DS_JOYSTICK_PRESENT      = 0x86DA; // word_30BBA: joystick present flag (0 = no joystick)
 constexpr uint16_t DS_CMD_HANDLER_TBL       = 0x86E6; // word_30BC6: command handler jump table base (handler=[+cmd*2])
 constexpr uint16_t DS_VM_DISPATCH_TBL       = 0x87AE; // word_30C8E: VM runtime sub-dispatch table (off_30C8E, 10 words to off_30CA2; sub-bases off_30C92/94/98 alias inside)
-constexpr uint16_t DS_VM_SETTER_TBL         = 0x87C2; // off_30CA2: VM setter dispatch table (5 words to off_30CAC; #41 setter family)
+constexpr uint16_t DS_VM_SETTER_TBL         = 0x87C2; // off_30CA2: VM setter dispatch table (5 words to off_30CAC; the setter family)
 constexpr uint16_t DS_VM_OPTABLE            = 0x87CC; // off_30CAC: THE unified VM opcode table, 216 words (0x00-0xD7); bounds proven by the EXE image dw-run ending exactly at 0x897C (db[32] blocks follow)
 constexpr uint16_t DS_ROW38_8FB4            = 0x8FB4; // word_31494: verify-probed field (row38; no orig symbol reader)
 constexpr uint16_t DS_CLIP_LIMIT_X          = 0x9168; // word_31648: sprite clip limit X (CMP cx; JGE skip)
@@ -494,7 +494,7 @@ constexpr uint16_t DS_SND_DESC_OFF_TBL      = 0xA384; // music track -> chunk-id
 constexpr uint16_t DS_SOUND_INIT_92A        = 0x992A; // word_31E0A: sound-init field (cleared 0)
 constexpr uint16_t DS_SEG_SOUND_BASE        = 0x992C; // word_31E0C: sound resource base segment (snd_base)
 constexpr uint16_t DS_SOUND_INIT_932        = 0x9932; // word_31E12: sound-init field (cleared 0)
-constexpr uint16_t DS_XMI_BUF_PTR           = 0x9934; // word_31E14: XMI music buffer pointer (#99)
+constexpr uint16_t DS_XMI_BUF_PTR           = 0x9934; // word_31E14: XMI music buffer pointer
 constexpr uint16_t DS_SOUND_FIELD_942       = 0x9942; // word_31E22: sound-init field (set 0x0E00)
 constexpr uint16_t DS_AIL_MUSIC_STATE       = 0xA378; // AIL music/card-8 driver state flag (v2_ail_init_17561: gated on DS_SOUND_CARD==8 / DS_MUSIC_CARD==3, toggled around play_music)
 constexpr uint16_t DS_AIL_INIT_DONE         = 0xA39A; // AIL sound-init complete flag (v2_ail_init_17561: 0 at entry, 1 when ready or sound disabled)

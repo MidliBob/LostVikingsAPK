@@ -14,7 +14,7 @@
 #include "engine/video.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/words.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_lvx.h"
@@ -422,7 +422,7 @@ void v2_camera_follow_1064b(uint8_t* s) {
 // marks. Axis 1: [257F] vs [92EF] — JL: 16e75+166e8, JG: 16f5f+16710.
 // Axis 2: [2581] vs [92F1] — JZ: RETN, JL: 17049+loc_16694, JG: 170b9+loc_166bc.
 void v2_scroll_tracker_16661(uint8_t* shadow) {
-    v2_cc_v2_hit(14);   // M1 call-parity CC_16661 (#65)
+    v2_cc_v2_hit(14);   // M1 call-parity CC_16661
     uint16_t ax_y = v2gs(shadow).scroll_col();             // 0x6661
     uint16_t cx_y = v2gs(shadow).scroll_disp_x();          // 0x6664
     if (ax_y != cx_y) {                                               // 0x666a JZ

@@ -96,7 +96,7 @@ void v2_ui_service(uint8_t* s) {
         // AIL music handle is the slot-0 word [990C] (FFFF = no music registered; the driver
         // no-ops that itself), the SNES engine gets a command for its music track. SFX VOL
         // applies to every effect at its start (v2_ail_sfx_play, the SNES glue). The game build
-        // only: test mode keeps the AIL call parity of #85 (nothing beyond the original's calls).
+        // only: test mode keeps the AIL call parity (nothing beyond the original's calls).
 #ifdef V2_ONLY
         { static Watched<int> music_volume{-1};   // -1: the first tick's value is where the watch starts, no change
           on_change(music_volume, v2_options.music_volume.load(), [s](int mv, int before) {

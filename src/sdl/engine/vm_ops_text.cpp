@@ -19,10 +19,10 @@ static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode);
 
 // sub_125fa: mode byte + X/Y dispatch pair → si=[6C], di=Y (plain RETN).
 // A ch6/7 X-site escape is orig-UB (soft guard); a Y-site escape returns
-// true with the stale 8086 registers in si/di_track (task #15).
+// true with the stale 8086 registers in si/di_track.
 // Returns 0 = clean, 1 = X-site ch6/7 escape (orig-UB; guard printed, caller
 // must exit like the orig RETN-through), 2 = Y-site escape (stale si/di_track
-// delivered — the orig continues through the caller's writes, task #15).
+// delivered — the orig continues through the caller's writes).
 static int v2_vm_text_xy_125fa(V2VM& vm, uint16_t& si_out, uint16_t& di_out) {
     uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
@@ -98,7 +98,7 @@ void v2_vm_op_45_cmdq_push_a(V2VM& vm) {
     v2_vm_ch_dispatch_1250b(vm, mode1);
 
     // sub_125fa: mode byte + 2 dispatches → si (word_2854C = ds:0x6C), di.
-    // A live Y escape (task #15) falls through into the buffer writes with
+    // A live Y escape falls through into the buffer writes with
     // the stale registers (no sub_12613 in this opcode); an X escape is
     // orig-UB and exits via the soft guard inside the helper.
     uint16_t si_val = 0, di_val = 0;
@@ -175,7 +175,7 @@ static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode) {
 // Writes word_2854C (DS:0x006C). Returns si = word_2854C, di = Y result.
 // Returns true when a ch6/7 dispatch escaped the routine: the caller opcode
 // continues through its wrapper tail with the STALE si/di registers (carried
-// in vm.si_track/vm.di_track — task #15). X-site escapes are orig-UB (the
+// in vm.si_track/vm.di_track). X-site escapes are orig-UB (the
 // escape RETN lands on the PUSHed mode DATA word at 0x25A7 → jump into
 // arbitrary code); they keep the soft guard and never reach the caller
 // comparison (the oracle escapes the isolator on those inputs too).
@@ -274,7 +274,7 @@ void v2_vm_op_41_text(V2VM& vm) {
     // 5. sub_125a3: X/Y position from bytecode. A Y-site ch6/7 escape returns
     // true with the STALE 8086 registers in vm.si_track/vm.di_track — the
     // orig wrapper then runs sub_12613 + the buffer writes on those values
-    // (task #15 shadow-register model). X-site escapes are orig-UB and left
+    // (the shadow-register model). X-site escapes are orig-UB and left
     // the routine via the soft guard (fn-test skips them like the oracle).
     uint16_t si_pos = 0, di_pos = 0;
     bool escaped = v2_vm_ch_escape_125a3(vm, si_pos, di_pos);
@@ -326,7 +326,7 @@ void v2_vm_op_44_text_menu(V2VM& vm) {
     // 4. sub_125fa: simple position dispatch — writes word_2854C (0x6C).
     // Y-site ch6/7 escapes are LIVE (mode word POPped at 0x2605): the wrapper
     // continues into sub_12613 + the buffer writes with the stale registers
-    // (si from the escape getter, di as carried — task #15). X-site escapes
+    // (si from the escape getter, di as carried). X-site escapes
     // are orig-UB (RETN onto the PUSHed data word at 0x25FE) — soft guard.
     uint16_t si_pos = 0, di_pos = 0;
     {

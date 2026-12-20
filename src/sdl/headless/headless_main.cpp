@@ -107,7 +107,7 @@ int headless_check_exit(void) {
         // render-diff summary (non-critical render divergences accumulated).
         v2_watch_final_reports();
         headless_dump_render_diff_summary();
-        v2_flipring_dump();  // #32 probe
+        v2_flipring_dump();  // probe
         headless_golden_dump();
 #ifndef V2_ONLY
         v2_fntest_report();   // fn-test infra is not part of the V2_ONLY build
@@ -116,7 +116,7 @@ int headless_check_exit(void) {
         v2_midi_shutdown();   // UX stage 11: V2_MIDI_DUMP
         fflush(stdout); fflush(stderr);
         // COV_SEG000 builds: flush gcov counters before the atexit-skipping
-        // _exit — replays feed the merged coverage profile (#47 step 1).
+        // _exit — replays feed the merged coverage profile (step 1).
         // (a block-scope weak declaration silently dropped the attribute and
         // the call never flushed — hence the honest ifdef)
 #ifdef FT_COV_BUILD

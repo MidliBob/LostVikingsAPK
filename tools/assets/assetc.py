@@ -645,7 +645,7 @@ def pack():
             else:
                 comp_block = _st.pack("<H", (len(payload) - 1) & 0xFFFF) + lzss_store(payload)
         open(os.path.join(outdir, f"{cid:04d}.bin"), "wb").write(hdr + comp_block)
-    # task #104 progression: EXTRA chunks beyond the 535-entry archive —
+    # Progression: EXTRA chunks beyond the 535-entry archive —
     # fresh ids registered in ASSETS/extras.json ({"CID": {"role": ...}}).
     # They have no archive record: the payload compiles from the open tree
     # only and ships as a store-mode stream with a synthetic 8B header

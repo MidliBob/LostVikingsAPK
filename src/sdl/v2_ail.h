@@ -35,7 +35,7 @@ void v2_ail_tick();
 // what the AIL timer callback returns (the PIT divisor snapshot): the MT-32 instance's timer callback
 uint16_t v2_ail_pit_cb_value(void);
 
-// (#83) the audible sink of the test build, on the audio thread: drain the bridged calls and tick it up to the
+// The audible sink of the test build, on the audio thread: drain the bridged calls and tick it up to the
 // sample position `pos`
 void v2_ail_sink_pump(uint64_t pos);
 
@@ -46,7 +46,7 @@ int v2_ail_orig_enabled();
 uint16_t v2_ail_orig_bridge(uint16_t handler_off, const uint16_t* args, int argc);
 uint16_t v2_ail_orig_last_dx();
 
-// (#85) FRAME_BEGIN barrier verify of the test build: AIL call parity + OPL stream parity of the two worlds
+// FRAME_BEGIN barrier verify of the test build: AIL call parity + OPL stream parity of the two worlds
 void v2_ail_parity_verify(int frame);
 
 // the timbre cache the driver was handed — a block of the state image ("AILC")

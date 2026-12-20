@@ -31,14 +31,14 @@ int v2_fetch_orig_page(uint8_t* out, uint32_t count);
 // OUT 3C8/3C9 site) as flat RGB.
 void v2_fetch_orig_dac(uint8_t* rgb768);
 
-// Task #21 writer hunt: a soft watch on a spot of the original's page (the 32 bytes from the pointer), and on the REAL
+// Writer hunt: a soft watch on a spot of the original's page (the 32 bytes from the pointer), and on the REAL
 // FS cell word with its map offset (the shadow drift compare). Armed by V2_A2_WP / V2_A2_WP_MOFF in v2_a2_snapshot_page; verify/psnap.cpp polls them
 // at every phase point.
 extern uint8_t* v2_a2_softwp_ptr;
 extern uint8_t* v2_a2_softwp_fs_ptr;
 extern uint16_t v2_a2_softwp_fs_moff;
 
-// (Task #21) The A2 page snapshot: called by the original at the third sub-frame's sub_16775 with the CRTC start and
+// The A2 page snapshot: called by the original at the third sub-frame's sub_16775 with the CRTC start and
 // pan it just computed — the unfolded page v2_fetch_orig_page hands out, and the traced object's band probe.
 void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan);
 
@@ -57,7 +57,7 @@ extern bool need_quit;        // the process is asked to stop: every loop leaves
 // two-stage atomic → snapshot model are described at the definitions in render.cpp.
 extern std::atomic<uint8_t> sdl_spec_state[256];         // held state per DOS scan slot (render thread)
 extern std::atomic<uint8_t> sdl_spec_press_latch[256];   // a KEYDOWN since the last snapshot: catches a tap between two snapshots
-extern std::atomic<uint16_t> sdl_input_press_edges;      // (#81) the tap accumulator of the action bits, drained by each sub_12352
+extern std::atomic<uint16_t> sdl_input_press_edges;      // the tap accumulator of the action bits, drained by each sub_12352
 // what the draining sub_12352 call took from the accumulator — the original's side stashes it here for the mirror's
 // read of the same call (blocking loops run many reads within one game frame)
 extern uint16_t g_last_sub12352_new_keydowns;
@@ -69,14 +69,14 @@ uint8_t sdl_spec_get(uint16_t off);
 // press made during a blocking loop, which the snapshot consumes.
 uint8_t sdl_spec_state_get(uint16_t off);
 // Latch the snapshot (state OR press latch, the latch cleared) on the game thread; the due replay events are
-// applied first (#59).
+// applied first.
 void sdl_spec_snapshot_take();
 
 // The Enter-key trace of the test build: called from the original's sub_12352 right after word_28898 / word_2889a
 // are set.
 void enter_trace_sub12352();
 
-// (#62) The INT9 letter channel ([28C], the password screen's characters): the one writer both window event loops and
-// the replay drain use. (#86) The scancode → DOS scan lookup alone: 0 = the key has no [28C] effect.
+// The INT9 letter channel ([28C], the password screen's characters): the one writer both window event loops and
+// the replay drain use. The scancode → DOS scan lookup alone: 0 = the key has no [28C] effect.
 void sdl_int9_note_keydown(int sdl_scancode);
 uint8_t sdl_int9_dos_scan(int sdl_scancode);

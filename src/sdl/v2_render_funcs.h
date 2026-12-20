@@ -134,7 +134,7 @@ void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size);
 // counter byte [obj+0x114D], or the sub_1cdef gate (any of the object's tile
 // cells carries render-map bit0, i.e. will be repainted by this sub-frame's
 // sub_1c8f1). Everything else keeps its early-layer (sub_1de05-point) pixels
-// — that is exactly what the orig page shows (task #21: the lift kept the
+// — that is exactly what the orig page shows (the lift kept the
 // pre-165aa position on scroll frames while flames took the post-update one).
 void v2_draw_sprites_late(uint16_t ds_val);
 // Single-tile redraw for dirty-rect (sub_1de05 inner loop) — exact orig sub_1689e equivalent
@@ -396,9 +396,9 @@ void v2_vga_readout(uint8_t* buf, int fbw, int rows, const uint8_t* plane, uint3
 int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit);
 extern int v2_vga_parity_hud;
 
-// v2 shadow DAC (task #22): exact VGA DAC state maintained by the v2 mirrors
+// v2 shadow DAC: exact VGA DAC state maintained by the v2 mirrors
 // of the orig OUT 3C8/3C9 sites (6-bit values; published <<2 by v2_swap_render_buf).
 extern uint8_t v2_dac_shadow[768];
-// (#87) The DAC published to the presenter: at the frame's swap and at every palette dispatch tick of
+// The DAC published to the presenter: at the frame's swap and at every palette dispatch tick of
 // v2_render_callback — the DOS DAC changes mid-frame, and the presenter shows each phase.
 void v2_publish_dac_palette(void);

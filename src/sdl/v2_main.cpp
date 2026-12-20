@@ -108,7 +108,7 @@ void v2_find_content() {
 }
 
 void v2_load_static_data() {
-    // V2_EXE_STATIC: alternate image path (task #108 — the dialog texts
+    // V2_EXE_STATIC: alternate image path (the dialog texts
     // live in seg001 of this image; the editor plays patched copies);
     // else the content pack's image, else exe_static.bin of the working directory.
     const char* p = dbg::var("V2_EXE_STATIC");
@@ -126,7 +126,7 @@ void v2_load_static_data() {
         return;
     }
     size_t n = fread(v2_m2c_buf, 1, V2_EXE_STATIC_SIZE, f);
-    // #104: LVX1 trailer (extra level slots + their passwords) — it sits
+    // LVX1 trailer (extra level slots + their passwords) — it sits
     // PAST the 0x29F00 image, so it must be read separately (the fread
     // above stops exactly at the image size). Absent -> tn == 0 -> no-op.
     uint8_t lvx_tail[4096];

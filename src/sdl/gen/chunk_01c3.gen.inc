@@ -2008,7 +2008,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -3776,7 +3776,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -4299,7 +4299,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -4535,7 +4535,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -4759,7 +4759,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -4969,7 +4969,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -6706,7 +6706,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p1(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -7153,7 +7153,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p1(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -7382,7 +7382,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p1(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -8421,7 +8421,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p1(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x6D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x6D, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -8506,7 +8506,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p1(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -9385,7 +9385,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p1(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -9409,7 +9409,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p1(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -9462,7 +9462,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p1(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -9832,7 +9832,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p1(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x6D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x6D, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -11809,7 +11809,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p2(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -11919,7 +11919,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p2(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -13873,7 +13873,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p2(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x58)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x58, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -14001,7 +14001,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p2(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x58)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x58, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -14129,7 +14129,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p2(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x58)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x58, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -14272,7 +14272,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p2(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x58)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x58, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -14467,7 +14467,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p2(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1E_j_probe_up0: when probe_up0(0x55)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x55, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -17565,7 +17565,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -18081,7 +18081,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -18220,7 +18220,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -18689,7 +18689,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_25_j_probe_rl2: when probe_r/l2(9)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x09, _di);
           else        v2_vm_probe_left_158aa(vm, 0x09, _di);
@@ -18937,7 +18937,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -19992,7 +19992,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20067,7 +20067,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20142,7 +20142,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20217,7 +20217,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20292,7 +20292,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20367,7 +20367,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20442,7 +20442,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20517,7 +20517,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20592,7 +20592,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20667,7 +20667,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20742,7 +20742,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20817,7 +20817,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20892,7 +20892,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -20967,7 +20967,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21042,7 +21042,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21117,7 +21117,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21192,7 +21192,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21228,7 +21228,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21264,7 +21264,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21300,7 +21300,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21375,7 +21375,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21411,7 +21411,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21486,7 +21486,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21522,7 +21522,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21558,7 +21558,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21633,7 +21633,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21669,7 +21669,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21744,7 +21744,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21780,7 +21780,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21816,7 +21816,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21891,7 +21891,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -21927,7 +21927,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p3(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -22525,7 +22525,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -22600,7 +22600,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -22675,7 +22675,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -22750,7 +22750,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -22786,7 +22786,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -22861,7 +22861,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -22936,7 +22936,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -23011,7 +23011,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -23047,7 +23047,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -23122,7 +23122,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -23158,7 +23158,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -23233,7 +23233,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -23327,7 +23327,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -24348,7 +24348,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(9)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x09, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -24785,7 +24785,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x58)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x58, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -25250,7 +25250,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(9)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x09, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -25633,7 +25633,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x89)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x89, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -26203,7 +26203,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p4(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -35486,7 +35486,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -35745,7 +35745,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_22_j_probe_up: when probe_up(0x29)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x29, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -35825,7 +35825,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x2D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x2D, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -36941,7 +36941,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_22_j_probe_up: when probe_up(0x29)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x29, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -37360,7 +37360,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x71)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x71, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -37604,7 +37604,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -37699,7 +37699,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -37860,7 +37860,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -37913,7 +37913,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -37967,7 +37967,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -38135,7 +38135,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -38189,7 +38189,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -38293,7 +38293,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -38443,7 +38443,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -38497,7 +38497,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -39124,7 +39124,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p7(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -40911,7 +40911,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p7(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -42081,7 +42081,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p7(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -42433,7 +42433,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p7(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_22_j_probe_up: when probe_up(0x29)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x29, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -42513,7 +42513,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p7(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x2D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x2D, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -43204,7 +43204,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p7(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -43576,7 +43576,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p7(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -43674,7 +43674,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p7(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -43793,7 +43793,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p7(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -45421,7 +45421,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p8(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -45624,7 +45624,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p8(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -46528,7 +46528,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p8(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_22_j_probe_up: when probe_up(0x29)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x29, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -46977,7 +46977,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p8(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x71)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x71, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -48838,7 +48838,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p8(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -50683,7 +50683,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p9(V2VM& vm, int& max_ops)
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -50932,7 +50932,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p9(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x44)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x44, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -51152,7 +51152,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p9(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_22_j_probe_up: when probe_up(0x29)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x29, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -51232,7 +51232,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p9(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x2D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x2D, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -53409,7 +53409,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p9(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_22_j_probe_up: when probe_up(0x29)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x29, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -54177,7 +54177,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p9(V2VM& vm, int& max_ops)
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x71)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x71, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -57078,7 +57078,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p10(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x44)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x44, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -58035,7 +58035,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p10(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x44)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x44, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -61875,7 +61875,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -62762,7 +62762,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -63549,7 +63549,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -63892,7 +63892,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -64357,7 +64357,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_24_j_probe_lr_fix: when probe_l/r_fix(9)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x09, _di);
           else        v2_vm_probe_right_158b9(vm, 0x09, _di);
@@ -64409,7 +64409,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_24_j_probe_lr_fix: when probe_l/r_fix(9)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x09, _di);
           else        v2_vm_probe_right_158b9(vm, 0x09, _di);
@@ -64439,7 +64439,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_25_j_probe_rl2: when probe_r/l2(9)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x09, _di);
           else        v2_vm_probe_left_158aa(vm, 0x09, _di);
@@ -64939,7 +64939,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -65279,7 +65279,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -65443,7 +65443,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -65826,7 +65826,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x71)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x71, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -65848,7 +65848,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1E_j_probe_up0: when probe_up0(0x71)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x71, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -65926,7 +65926,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x65)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x65, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -65948,7 +65948,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x69)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x69, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -65970,7 +65970,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x67)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x67, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -65992,7 +65992,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x6D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x6D, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -66014,7 +66014,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1E_j_probe_up0: when probe_up0(0x6D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x6D, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -66036,7 +66036,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p11(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x6B)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x6B, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -67475,7 +67475,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p12(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1E_j_probe_up0: when probe_up0(0x6B)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x6B, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -68097,7 +68097,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p12(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -68655,7 +68655,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p12(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -69420,7 +69420,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p12(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -69614,7 +69614,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p12(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -69954,7 +69954,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p12(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -70227,7 +70227,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p12(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -73027,7 +73027,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p13(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -73081,7 +73081,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p13(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -73203,7 +73203,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p13(V2VM& vm, int& max_ops
         // inlined v2_vm_op_22_j_probe_up: when probe_up(0x87)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x87, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -80301,7 +80301,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -80343,7 +80343,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -80385,7 +80385,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -80427,7 +80427,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -80469,7 +80469,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -80697,7 +80697,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -80743,7 +80743,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -80822,7 +80822,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -81132,7 +81132,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -82041,7 +82041,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p14(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -84957,7 +84957,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p15(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -85226,7 +85226,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p15(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -85304,7 +85304,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p15(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -85382,7 +85382,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p15(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -85842,7 +85842,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p15(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -88410,7 +88410,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1F_j_probe_down: when probe_down(0x6B)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x6B, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -88471,7 +88471,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -88993,7 +88993,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -89067,7 +89067,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -89145,7 +89145,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -89850,7 +89850,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -90340,7 +90340,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -90644,7 +90644,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -90881,7 +90881,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
         // inlined v2_vm_op_1E_j_probe_up0: when probe_up0(2)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_up_158c8(vm, 0x02, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(0);
           if (_cs == 0x44E9) {
@@ -91634,7 +91634,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p16(V2VM& vm, int& max_ops
         // inlined v2_vm_op_23_j_probe_down2: when probe_down2(0x17)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          vm.di_track = _di;   // orig: MOV di,ds:42h (task #15)
+          vm.di_track = _di;   // orig: MOV di,ds:42h
           v2_vm_probe_down_158d7(vm, 0x17, _di);
           uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl(1);
           if (_cs == 0x44E9) {
@@ -93604,7 +93604,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
@@ -114533,7 +114533,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm, int& max_ops
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
           else {
               uint16_t _dn = (uint16_t)_slot;
-              vm.di_track = _dn;   // orig loc_1385C: MOV di,si (task #15)
+              vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
               ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {

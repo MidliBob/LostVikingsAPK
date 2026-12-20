@@ -1,6 +1,6 @@
 // probes_text.cpp — the probes taken out of the text and command-queue functions (engine/text.cpp): the one-off
 // traces of closed investigations — a glyph landing in 8200h..82FFh, the text pointer lookups, the clears of the
-// glyph list, the command loop's queue pointers of both sides (#88). They print in every run, as they did.
+// glyph list, the command loop's queue pointers of both sides. They print in every run, as they did.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -37,7 +37,7 @@ void v2_probe_glyph_list_clear(uint8_t* s) {
 
 // sub_1086f: a command is about to be dispatched.
 void v2_probe_cmd_loop(uint8_t* s, uint16_t bx_read, uint16_t bx_write, uint16_t cmd_type) {
-    // #88: also show the REAL-world queue pointers at this exact moment —
+    // Also show the REAL-world queue pointers at this exact moment —
     // detects real-side clobber/consumption while orig waits on the barrier.
     {
         uint16_t rwr = 0xDEAD, rrd = 0xDEAD;

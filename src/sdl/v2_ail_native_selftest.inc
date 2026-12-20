@@ -756,7 +756,7 @@ int v2_ailnat_selftest(void) {
     }
     v2_ailnat_set_far_write(nullptr);
 
-    // --- task #102 fns: the non-game surface over a full lifecycle ---------
+    // --- the non-game surface over a full lifecycle ---------
     // Same lifecycle as the fn-surface sweep, with an RBRN chunk in the XMID
     // and a deterministic batch of the remaining fns judged by return value,
     // OUT stream and both images.

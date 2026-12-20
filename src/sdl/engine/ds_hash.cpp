@@ -9,16 +9,16 @@
 #include "v2_hash_hot.h"   // (IV) -O2 island for the replay-verify hash kernels
 
 // ============================================================================
-// Verify skip ranges — table-driven for centralization (closes tasks #92-102).
+// Verify skip ranges — table-driven for centralization.
 //
 // Each entry: [start, end] inclusive byte offsets in DS to exclude from
 // v2_ds_hash comparison + per-byte init verify. Reasons documented per entry.
 //
 // PREVIOUSLY in tasks but NOW IN-SYNC (no skip needed — fix moved to mirror):
-//   #92  ds:0x2E5C..0x2E7C DosMemAlloc seg addrs → v2_record_alloc mirrors
-//   #93  ds:0x2E6A..0x2E70 sound seg ptrs (sub_10E85) → same mechanism
-//   #96  ds:0x8638..0x863C PRNG seed → v2_vm_op_55_load_rand reads/writes shadow ds:0x8639
-//   #101 ds:0xA398..0xA39C VGA page flip counter → v2_ds_modify_mutex atomic
+//   ds:0x2E5C..0x2E7C DosMemAlloc seg addrs → v2_record_alloc mirrors
+//   ds:0x2E6A..0x2E70 sound seg ptrs (sub_10E85) → same mechanism
+//   ds:0x8638..0x863C PRNG seed → v2_vm_op_55_load_rand reads/writes shadow ds:0x8639
+//   ds:0xA398..0xA39C VGA page flip counter → v2_ds_modify_mutex atomic
 // These ranges DO still appear in init-time skip (v2_ds_init_extra_skips) because
 // they diverge at sub_11080 init before mirror mechanisms catch up.
 // ============================================================================
@@ -26,9 +26,9 @@ const VerifySkip v2_ds_skip_ranges[V2_DS_SKIP_RANGES] = {
     // DOS/BIOS system state (not VM-controlled — host environment)
     {0x86AC, 0x86B0, "DOS INT 24h vector (#94)"},
     {0x86D0, 0x86D0, "BIOS checksum (#95)"},
-    // Input layer — render thread async update mirrors orig INT9 ISR (#83/#105)
+    // Input layer — render thread async update mirrors orig INT9 ISR
     {0x86DC, 0x86DE, "word_30bbc/30bbe input layer (orig INT9 async race)"},
-    // {DS_LAST_CHAR,0x028D} skip REMOVED (#37b): the letter channel is now a
+    // {DS_LAST_CHAR,0x028D} skip REMOVED: the letter channel is now a
     // frame-boundary snap (sdl_int9_char_pending), both DS get it at one point.
     // VGA hardware state
     {0x9300, 0x9300, "VGA mode byte (#97)"},
@@ -41,7 +41,7 @@ const VerifySkip v2_ds_skip_ranges[V2_DS_SKIP_RANGES] = {
     {0x2E6A, 0x2E70, "sound segment pointers (#93 partial — sub_10E85 result fields)"},
 };
 
-// Bitmap cache over the static skip table (task #36): the linear range scan
+// Bitmap cache over the static skip table: the linear range scan
 // cost 30% of total CPU inside v2_ds_hash (16384 dwords × ~40 ranges × 2
 // hashes per opcode). The table is static const — build the byte-granular
 // lookup once; every caller (dword-step hash, byte/word-step verify loops)

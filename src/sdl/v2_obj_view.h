@@ -1,4 +1,4 @@
-// v2_obj_view.h — object-slot views over the flat shadow DS (phase B, #38).
+// v2_obj_view.h — object-slot views over the flat shadow DS (phase B).
 //
 // Two backends, one vocabulary:
 //   ObjMem — raw uint8_t* DS (phase functions, unit runners). Reads/writes

@@ -34,7 +34,7 @@ void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc,
     case 2: {                                   // sub_125a3: X/Y position pair
         uint16_t so = 0, dio = 0;
         if (v2_vm_ch_escape_125a3(vm, so, dio)) {
-            // Y-site live escape (task #15): the orig RETNs through with the
+            // Y-site live escape: the orig RETNs through with the
             // setter's registers — mirrored in si/di_track. (X-site escapes
             // raise the soft guard; the unit case is skipped.)
             si = vm.si_track; di = vm.di_track;

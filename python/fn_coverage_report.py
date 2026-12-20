@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fn-test coverage report (task #47).
+"""fn-test coverage report.
 
 Maps gcov line data of the m2c oracle (src/vikings.exe_seg000.cpp) onto the
 original procedures (sub_XXXXX labels). The m2c port emits exactly one
@@ -18,7 +18,7 @@ table in FN_SELFTEST_STATUS.md.
 """
 import argparse, gzip, json, re, sys
 
-# Final classification (FN_SELFTEST_STATUS.md, магистраль #41).
+# Final classification (FN_SELFTEST_STATUS.md).
 CLASS_L = {  # blocking loops / live cycle — verified via PSNAP/DS-verify/A2/replays
     'sub_10130', 'sub_10138', 'sub_10350', 'sub_100bb', 'sub_1086f',
     'sub_103ca', 'sub_1047c', 'sub_104a1', 'sub_11ba5',

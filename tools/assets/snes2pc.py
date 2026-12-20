@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""snes2pc.py — SNES DE exclusive levels -> the PC assets tree (task #104).
+"""snes2pc.py — SNES DE exclusive levels -> the PC assets tree.
 
 Everything below is verified against primary sources (the ROM itself and
 our engine), not taken from the LostVikingsDE notes on faith:
@@ -271,7 +271,7 @@ def complete_lists(scratch, script_id, script_raw, stripe):
 def convert_level(snes_hdr_id, donor_cid, scratch, pal_chunk=PAL_CHUNK_DEFAULT,
                   new_cids=None, next_level=None, music=None):
     """new_cids: dict(hdr, map, tiles, gtld, pal) of NEW archive ids —
-    progression-integration mode (task #104): the donor slot stays
+    progression-integration mode: the donor slot stays
     untouched, the level lands in its own chunks (masks id = tiles+1 by
     the engine rule word_2AAC3+1) and its header carries next_level in
     the +0x16 field (the verified in-stripe progression pointer: the

@@ -63,7 +63,7 @@ void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
             v2_dbg_pre_vm_iter, cur_obj, param, muted ? 1 : 0);
     if (muted) return; // sound disabled
     if (v2_snes_sound_enabled()) { int m = v2_snes_sfx_map(param & 0xFF); if (m) v2_snes_snd_stop_sfx((uint8_t)m); }   // UX stage 10: $C2F6 — function 4 (id, FFFF); the PC number mapped like the play
-    // #61 native AIL: the orig slot scan calls fnAB stop + fn98 release per
+    // Native AIL: the orig slot scan calls fnAB stop + fn98 release per
     // matching slot and clears the DS words — no SDL fallback semantics.
     if (v2_ail_native_on() && v2_ail_booted()) {
         v2_ail_sfx_stop_seq(vm.shadow, param);
@@ -76,7 +76,7 @@ void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
     for (int16_t si = 8; si > 0; si -= 2) {
         if (vm.ds_read((uint16_t)(si - 0x66EA)) == param) {
             // not-booted path (unit world / pre-boot): DS bookkeeping only —
-            // the orig loop's fnAB/fn98 CALLFs are deaf there too (#79).
+            // the orig loop's fnAB/fn98 CALLFs are deaf there too.
             vm.ds_write((uint16_t)(si - 0x66F4), 0xFFFF);
             vm.ds_write((uint16_t)(si - 0x66EA), 0xFFFF);
         }
@@ -100,7 +100,7 @@ void v2_vm_op_D5_music_start(V2VM& vm) {
 void v2_vm_op_D6_music_fade_out(V2VM& vm) {
     // sub_178f1 (eip 0x78F1): TEST word_287E2, 0xFFFFh; JNZ ret. If music
     // enabled: fnB1(drv, [990C], 0, 0x3E8) via CALLF sub_1C7BD — the driver
-    // ramps the sequence volume to 0 over 1000 ms. (#79: this VM channel had
+    // ramps the sequence volume to 0 over 1000 ms. (This VM channel had
     // NO native branch and still called the SDL pool fade — divergence fixed.)
     if (vm.ds_read(DS_MUSIC_MUTE) != 0) return;  // music muted/off
     if (v2_ail_booted()) v2_ail_music_fade(vm.shadow);
@@ -125,7 +125,7 @@ void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq) {
     bool muted = vm.ds_read(DS_SFX_MUTE) != 0;
     int matched = 0;
     uint16_t hs[4] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
-    // #61 native AIL: same shared slot-scan body as sub_1782a.
+    // Native AIL: same shared slot-scan body as sub_1782a.
     if (!muted && v2_ail_native_on() && v2_ail_booted()) {
         v2_ail_sfx_stop_seq(vm.shadow, seq);
         v2_log(Log::Ail, "V2-OP-D7[f%d obj=%02X]: stop_seq=%u native\n",
@@ -137,7 +137,7 @@ void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq) {
             if (vm.ds_read((uint16_t)(si - 0x66EA)) == seq) {
                 uint16_t handle = vm.ds_read((uint16_t)(si - 0x66F4));
                 hs[matched++] = handle;
-                // #79: pool stop gone — not-booted path is DS bookkeeping only
+                // Pool stop gone — not-booted path is DS bookkeeping only
                 vm.ds_write((uint16_t)(si - 0x66F4), 0xFFFF);
                 vm.ds_write((uint16_t)(si - 0x66EA), 0xFFFF);
             }

@@ -2,7 +2,7 @@
 // declares them). A part of memory.cpp's translation unit in test mode: the file includes this one at its end under
 // #ifndef V2_ONLY — the wrappers reach its static replicas, and the game is built without them.
 
-// fn-test (#62): the delivery unit runs without the barrier channel that
+// fn-test: the delivery unit runs without the barrier channel that
 // normally publishes the real-DS segment — expose a setter.
 void v2_fntest_set_current_ds(uint16_t v) { v2_current_ds_val = v; }
 // Sprite-shadow window for unit 70's dest-content compare (loop writes from

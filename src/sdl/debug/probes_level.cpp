@@ -47,7 +47,7 @@ void v2_probe_pw_verify(uint16_t pw0, uint16_t pw1, uint16_t pw2, uint16_t pw3) 
             (char)(pw0 & 0x7F), (char)(pw1 & 0x7F), (char)(pw2 & 0x7F), (char)(pw3 & 0x7F));
 }
 
-// V2_NEXTLVL_TRACE=1 (#104 progression): log every VM write into
+// V2_NEXTLVL_TRACE=1 (progression): log every VM write into
 // DS_LEVEL_LOAD with the executing object + bytecode pc — the
 // "who sets the next level" forensics channel. The VM's write path reports its stores while this is armed
 // (engine/watch.h, v2_watch_ds_write).

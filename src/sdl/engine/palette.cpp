@@ -27,7 +27,7 @@ void v2_pal_dac_write_10fe6(uint8_t* s) {
     // OUT(0x3C8, 0);  // start at color 0
     // REP OUTSB ds:0x8202, 0x300 bytes → port 0x3C9
     // for (i=0; i<256; i++) setPalette(i, ds[0x8202+i*3+0]<<2, ds[0x8202+i*3+1]<<2, ds[0x8202+i*3+2]<<2);
-    // v2 shadow DAC (task #22): full upload, source hardcoded ds:0x8202.
+    // v2 shadow DAC: full upload, source hardcoded ds:0x8202.
     memcpy(v2_dac_shadow, s + DS_PAL_OUT, 768);
 }
 
@@ -62,8 +62,8 @@ void v2_pal_anim_10ffc(uint8_t* s) {
         //         si = ax*3 + [303E0] = the window itself. (An earlier mirror
         //         read this as count*3 — a misread that froze the level-2 lift
         //         arrows on constant colors 4..7 instead of the rotating
-        //         75..78 window; #87.)
-        // v2 shadow DAC (task #22): mirror both bursts from SHADOW data. Source can
+        //         75..78 window.)
+        // v2 shadow DAC: mirror both bursts from SHADOW data. Source can
         // be 0x7F02 (word_303E0) — NOT 0x8202 — which is why the old "screen =
         // 0x8202 snapshot" display model diverged (V2-PAL-DIVERGE idx 0x71).
         // DAC slot autoincrement wraps 8-bit; (slot*3+i)%768 is byte-exact for it

@@ -81,7 +81,7 @@ extern std::mutex v2_render_tick_mutex;
 // together — and once per iteration of a blocking loop (v2_blocking_loop_tick). The replays' frame coordinate.
 extern int v2_dbg_pre_vm_iter;
 extern int v2_dbg_post_vm_iter;   // its pair for the diagnostics: bumped at the post-VM phase's entry
-// (#32) The deterministic render-frame index: one per game frame, not inflated by the blocking loops.
+// The deterministic render-frame index: one per game frame, not inflated by the blocking loops.
 extern int v2_render_frame;
 
 // The world generation (loop.cpp): bumped on the game thread wherever the world is rebuilt

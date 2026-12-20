@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""level_inspect.py — interactive HTML inspector for a level (task #103).
+"""level_inspect.py — interactive HTML inspector for a level.
 
 Generates a single self-contained .html: the standalone level render as a
 data-URI PNG plus a hover layer that shows, per 16x16 quad, the raw tilemap

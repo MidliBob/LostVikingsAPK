@@ -1,4 +1,4 @@
-# Synthetic scenario (#47): phase-targeted via the V2_PHASE_LOG map:
+# Synthetic scenario: phase-targeted via the V2_PHASE_LOG map:
 # title (25C9=2C, 25BA=4) lives at frames ~100-2750; the demo level
 # starts itself around frame 2760. Long holds cover %4 frame gates.
 17 KD SPACE

@@ -1,5 +1,5 @@
 // probes_hud.cpp — the probes taken out of the HUD's and the active viking's functions (engine/hud.cpp): the
-// blink gate of sub_10813 (#88 forensics and the earlier one-off traces). Closed investigations' instruments: the
+// blink gate of sub_10813 (forensics and the earlier one-off traces). Closed investigations' instruments: the
 // env-gated ones are silent otherwise, the counted ones print their first few lines in every run, as they did.
 #include <cstdint>
 #include <cstdio>
@@ -16,7 +16,7 @@
 
 // sub_10813 at its entry: the flag byte_2AA9A and the active viking are read.
 void v2_probe_blink_entry(uint8_t* shadow, uint8_t flag_9a, uint16_t active) {
-    // #88 forensics (V2_10813_LOG=1): entry state of the SHADOW blink gate —
+    // Forensics (V2_10813_LOG=1): entry state of the SHADOW blink gate —
     // pairs with ORIG-10813 in seg000 to find where the verdicts split.
     {
         static const bool _bl = dbg::is_set("V2_10813_LOG");

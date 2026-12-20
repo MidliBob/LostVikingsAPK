@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Coverage-guided fuzz (#47, шаг 4): гоняет юнит(ы) со случайными сидами и
+# Coverage-guided fuzz (шаг 4): гоняет юнит(ы) со случайными сидами и
 # оставляет те, что зажгли НОВЫЕ gcov-строки оракула. Требует COV-сборку.
 #   bash tests/fn_fuzz_guided.sh <unit> [iterations=40]
 # Найденные сиды дописываются в tests/fn_seeds/<unit>.txt; суммарный gcda

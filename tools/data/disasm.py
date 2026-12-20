@@ -282,8 +282,8 @@ def walk(chunk_id, tmpl_indices, table, extra_entries=(), rec_scan=False):
         pc = struct.unpack_from('<H', d, off)[0]
         if pc >= 0x600 and pc < len(d):
             entries.setdefault(pc, f'rec_{t:02X}')
-            # #96: the spawn path (sub_13e52) enters at P+3 — OBJ_PC is set
-            # to record[+3]+3; both strands are live (see the #95 op_14 note).
+            # The spawn path (sub_13e52) enters at P+3 — OBJ_PC is set
+            # to record[+3]+3; both strands are live (see the op_14 note).
             if pc + 3 < len(d):
                 entries.setdefault(pc + 3, f'rec_{t:02X}+3')
         elif t > 0 and pc == 0:
@@ -340,7 +340,7 @@ def walk(chunk_id, tmpl_indices, table, extra_entries=(), rec_scan=False):
                     # BOTH template entries, exactly like the record scan:
                     # P (anim redirect, also the flags&0x200 re-entry) AND
                     # P+3 (the spawn entry sub_13e52 stores as OBJ_PC).
-                    # Task #95: only P was pushed here, so op_14-spawned
+                    # Only P was pushed here, so op_14-spawned
                     # templates never contributed their spawn strand — the
                     # live 1C3:745C zone (record t06, spawned by op_14 at
                     # 433C/4393) sat outside the static model.

@@ -28,7 +28,7 @@
 #include "engine/loop.h"
 #include "debug/vars.h"
 
-// (#59) What this file takes from the other modules comes from the headers above, at file scope:
+// What this file takes from the other modules comes from the headers above, at file scope:
 // an extern declaration INSIDE the anonymous namespace binds to (anonymous namespace)::name — the
 // classic trap.
 
@@ -49,7 +49,7 @@ inline SDL_Keycode action_to_sdl_key(const char* n) { return v2_keymap_action_to
 
 struct ReplayEvent {
     int      frame;  // v2_dbg_pre_vm_iter at record time
-    uint8_t  kind;   // 0=KEYDOWN, 1=KEYUP, 2=typematic repeat (KR, #86)
+    uint8_t  kind;   // 0=KEYDOWN, 1=KEYUP, 2=typematic repeat (KR)
     SDL_Keycode keycode;
     long     seq;    // sub_12352 call number that first saw it (-1 = legacy)
     uint8_t  player; // co-op: 0 = player 1 (the keyboard's action), 1 / 2 = `ACTION@2` / `ACTION@3` (that player's bits)
@@ -103,8 +103,8 @@ bool g_replay_has_seq = false;
 // loop already got the input and the main loop bumped the counter. That made the
 // recorded frame one ahead of where the game reads it, so on replay the
 // frame-gated event never became due while the loop sat on the frozen counter →
-// deadlock (#180). Tagging at the game-thread read makes record == replay.
-struct PendingRec { std::string action; uint8_t kind; }; // kind 0=KD 1=KU 2=KR (#86); action may carry `@k` (a pad of player k)
+// deadlock. Tagging at the game-thread read makes record == replay.
+struct PendingRec { std::string action; uint8_t kind; }; // kind 0=KD 1=KU 2=KR; action may carry `@k` (a pad of player k)
 std::vector<PendingRec> g_pending_record;
 std::mutex g_pending_mutex;
 
@@ -161,7 +161,7 @@ void parse_replay_file(const char* path) {
         uint8_t kind;
         if      (strcmp(k, "KD") == 0) kind = 0;
         else if (strcmp(k, "KU") == 0) kind = 1;
-        else if (strcmp(k, "KR") == 0) kind = 2;  // typematic repeat (#86)
+        else if (strcmp(k, "KR") == 0) kind = 2;  // typematic repeat
         else {
             v2_log(Log::Input, "v2_input_recorder: unknown kind '%s' at f=%d — skipped\n", k, frame);
             skipped++; continue;
@@ -203,7 +203,7 @@ void log_keyboard_event(const SDL_Event* e) {
     if (!g_record_file) return;
     uint8_t kind;
     if (e->type == SDL_KEYDOWN && e->key.repeat) {
-        // #86: a live typematic repeat's ONLY game effect is the INT9 [28C]
+        // A live typematic repeat's ONLY game effect is the INT9 [28C]
         // note (press_edges / spec latches / key bits are all !repeat-gated
         // in both event loops). Record repeats of [28C]-mapped keys as KR so
         // replays feed the channel the same series; repeats of unmapped
@@ -245,7 +245,7 @@ std::string with_player(const char* action, int player) {
 void net_capture_impl(const SDL_Event* e, bool from_replay, int player) {
     uint8_t kind;
     if (e->type == SDL_KEYDOWN && e->key.repeat) {
-        if (!sdl_int9_dos_scan(SDL_GetScancodeFromKey(e->key.keysym.sym))) return;   // #86: a live no-op
+        if (!sdl_int9_dos_scan(SDL_GetScancodeFromKey(e->key.keysym.sym))) return;   // a live no-op
         kind = 2;
     } else {
         kind = (uint8_t)(e->type == SDL_KEYDOWN ? 0 : 1);
@@ -315,7 +315,7 @@ bool dequeue_due_replay(SDL_Event* out, int* player, uint16_t* bits) {
     out->type = (e.kind == 1) ? SDL_KEYUP : SDL_KEYDOWN;
     out->key.keysym.sym = e.keycode;
     out->key.keysym.scancode = SDL_GetScancodeFromKey(e.keycode);
-    out->key.repeat = (e.kind == 2) ? 1 : 0;   // KR = typematic repeat (#86)
+    out->key.repeat = (e.kind == 2) ? 1 : 0;   // KR = typematic repeat
     out->key.state = (e.kind == 1) ? SDL_RELEASED : SDL_PRESSED;
     out->key.timestamp = SDL_GetTicks();
     if (player) *player = e.player;
@@ -346,7 +346,7 @@ void apply_bits_event(uint16_t bits, bool down, int player, const char* via) {
     }
 }
 
-// (#59) Deterministic replay injection. The render-thread poll loop applied
+// Deterministic replay injection. The render-thread poll loop applied
 // KD/KU replay events to sdl_spec_state/input_keys ASYNCHRONOUSLY to the
 // game thread's frame_begin snapshot — under load an event tagged frame N
 // landed in frame N+-1 (PSNAP flakes on [34]/[3C6] scratch words). In
@@ -374,10 +374,10 @@ void apply_replay_event(const SDL_Event& e, const char* via, int player) {
                 (uint16_t)input_keys);
     }
     if (e.type == SDL_KEYDOWN) {
-        // #62: replays must feed the INT9 letter channel too — the
+        // Replays must feed the INT9 letter channel too — the
         // password screen consumes [28C], not only key bits.
         sdl_int9_note_keydown(SDL_GetScancodeFromKey(e.key.keysym.sym));
-        // #86: a KR event mirrors the live typematic path exactly — the
+        // A KR event mirrors the live typematic path exactly — the
         // event loops gate press_edges and the spec latches with !repeat,
         // so a replayed repeat contributes ONLY the [28C] note (and the
         // no-op key-bit OR below, same as live).
@@ -385,7 +385,7 @@ void apply_replay_event(const SDL_Event& e, const char* via, int player) {
             input_keys |= key_val; input_keys_v2 |= key_val;
             return;
         }
-        // Tap accumulator (#81): BOTH live event loops OR every KEYDOWN
+        // Tap accumulator: BOTH live event loops OR every KEYDOWN
         // into sdl_input_press_edges so a KEYDOWN+KEYUP pair shorter than
         // one sub_12352 interval still lands as an edge. The drain skipped
         // it → any same-frame KD+KU pair in a recording (X11 autorepeat
@@ -667,7 +667,7 @@ int v2_input_poll_event(SDL_Event* e) {
     if (!e) return 0;
 
     if (g_mode == MODE_REPLAY) {
-        // (#59) KD/KU replay events are now applied ON THE GAME THREAD via
+        // KD/KU replay events are now applied ON THE GAME THREAD via
         // v2_replay_drain_to_state() (called from sdl_spec_snapshot_take),
         // synchronously with the frame snapshot — never handed to the
         // render-thread loops (the async apply was the PSNAP flake source).
@@ -692,7 +692,7 @@ int v2_input_poll_event(SDL_Event* e) {
 
 // RECORD mode: called from the game thread at the sub_12352 read head (via
 // v2_input_tick_12352). Writes every pending key edge captured by the render
-// thread, tagged with the frame (v2_dbg_pre_vm_iter, #180 wait-loop gating)
+// thread, tagged with the frame (v2_dbg_pre_vm_iter, wait-loop gating)
 // AND the 12352 call number (seq column — intra-frame delivery coordinate;
 // see g_sub12352_seq note). No-op outside RECORD mode.
 void v2_input_record_drain(void) {

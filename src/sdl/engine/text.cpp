@@ -15,7 +15,7 @@
 #include "engine/video.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "render.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
@@ -258,7 +258,7 @@ void v2_cmd_loop_1086f(uint8_t* s) {
     v2_objmem_w8(s, (uint16_t)((di_v) + OBJ_DIRTY_MODE), (uint8_t)(2));
 
     uint16_t cmd_type = ld16u(s + (uint16_t)(bx_read + DS_CMD_BUF));
-    v2_probe_cmd_loop(s, bx_read, bx_write, cmd_type);   // #88: the queue pointers of both sides at every command
+    v2_probe_cmd_loop(s, bx_read, bx_write, cmd_type);   // the queue pointers of both sides at every command
 
     // Dispatch one cmd (handlers verified line-by-line vs orig off_2b086 table)
     if (cmd_type == 0) {
@@ -275,7 +275,7 @@ void v2_cmd_loop_1086f(uint8_t* s) {
     } else if (cmd_type == 6) {
         // off_2B086[6] = loc_127e4: palette color 3 update (orig OUT 0x3C8,3 +
         // three OUT 0x3C9). Second copy of the handler (first: v2_run_animation_vm
-        // transition path) — #39 root cause: this copy updated ds:0x7F0B/C/D but
+        // transition path) — root cause: this copy updated ds:0x7F0B/C/D but
         // NOT the shadow DAC, so the intro's color-3 pulse froze in v2's DAC
         // model while orig's setPalette mirror kept pulsing.
         uint16_t cx = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
@@ -285,7 +285,7 @@ void v2_cmd_loop_1086f(uint8_t* s) {
         uint8_t g = (uint8_t)(cx & 0x3E); v2gs(s).pal_src_bset(DS_DAC_G - DS_PAL_SRC, g);
         cx >>= 5;
         uint8_t b = (uint8_t)(cx & 0x3E); v2gs(s).pal_src_bset(DS_DAC_B - DS_PAL_SRC, b);
-        v2_dac_shadow[9] = r; v2_dac_shadow[10] = g; v2_dac_shadow[11] = b; // shadow DAC (task #22)
+        v2_dac_shadow[9] = r; v2_dac_shadow[10] = g; v2_dac_shadow[11] = b; // shadow DAC
         bx_read += 4;
     } else if (cmd_type == 8) {
         uint8_t ch = (uint8_t)ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
@@ -490,7 +490,7 @@ void v2_cmd_text_12709(uint8_t* s, uint16_t bx_read) {
 // JMP loc_124c5 with the RAW si/di (the +1 offsets belong to the 124a9/
 // 12709 frame-then-text callers, NOT to this helper — №45).
 void v2_text_print_1265b(uint8_t* s, uint16_t ax, uint16_t si, uint16_t di) {
-    v2_cc_v2_hit(CC_1265B);   // M1 wave-2 (#65)
+    v2_cc_v2_hit(CC_1265B);   // M1 wave-2
     v2_text_lookup_12515(s, ax);
     uint16_t bx = v2gs(s).text_idx();
     v2_text_render_124c5(s, si, di, bx);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M2 golden-трейс (docs2/VERIFICATION_GAPS_ANALYSIS.md, задача #65): сверка
+"""M2 golden-трейс (docs2/VERIFICATION_GAPS_ANALYSIS.md): сверка
 V-потоков двух прогонов ОДНОГО реплея — default-режим (эталон) и V2_ONLY.
 
 Канал ловит класс B (V2_ONLY-пути без orig-пары): v2-зеркала, которые в

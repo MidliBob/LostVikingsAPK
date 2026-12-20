@@ -51,7 +51,7 @@ void v2_probe_hw_wp_channel(void) {
 
 // The frame's begin once the frame is counted (v2_dbg_pre_vm_iter is this frame's).
 void v2_probe_phase_log(void) {
-    // Phase map for scenario authoring (#47): V2_PHASE_LOG=1 prints the
+    // Phase map for scenario authoring: V2_PHASE_LOG=1 prints the
     // frame counter + the phase-defining DS words every 50 frames, so a
     // synthetic .inp can target exact game phases instead of guessing.
     {
@@ -107,7 +107,7 @@ void v2_probe_gs_roundtrip(void) {
 
 // The frame's begin after the sequencer's pump.
 void v2_probe_gs_invariants(void) {
-    // (#85 batch 3) semantic GameState invariants on the shadow image —
+    // Semantic GameState invariants on the shadow image —
     // catches corruption classes byte-diff only shows post-factum. Iron
     // ones only (each proven by construction):
     //   (a) the three VGA page roles are a permutation of {0,0x34,0x68};
@@ -139,7 +139,7 @@ void v2_probe_gs_invariants(void) {
 
 // sub_10130 (the vsync wait) at its entry.
 void v2_probe_flip_wait(uint8_t* s) {
-    // #32 localization probe: entry counter value = deterministic iteration
+    // Localization probe: entry counter value = deterministic iteration
     // count of this wait (v2_render_callback DECs once per loop pass).
     static const bool on = dbg::is_set("V2_FLIPTRACE");
     if (on) {
@@ -162,7 +162,7 @@ void v2_probe_transition_entry(uint8_t* shadow, uint16_t buttons) {
 
 // The post-VM phase at its entry, after the phase snapshot's compare.
 void v2_probe_cmdq_post_vm(void) {
-    // #88 forensics (V2_CMDQ_LOG=1): post-VM cmd-queue pointers of BOTH worlds.
+    // Forensics (V2_CMDQ_LOG=1): post-VM cmd-queue pointers of BOTH worlds.
     {
         static const bool _cq = dbg::is_set("V2_CMDQ_LOG");
         if (_cq && v2_m2c_base && v2_current_ds_val) {

@@ -1,7 +1,7 @@
 // v2_mt32.h — SOUND < MT32 >: the game as an owner of a Roland MT-32 heard it
 // in 1992. Not a MIDI re-routing: the game's OWN MT-32 driver (DATA.DAT chunk
 // 0x1CF, Miles MT32MPU.ADV) runs as a second driver instance in the AIL
-// interpreter (v2_ail_interp.cpp, the sink pattern of #83) on the audio
+// interpreter (v2_ail_interp.cpp, the sink pattern) on the audio
 // thread, fed with the very call stream the audible driver receives, and its
 // MPU-401 port writes go to an emulated MT-32 (Munt / libmt32emu,
 // src/sdl/third_party/mt32emu, LGPL-2.1-or-later; the module's ROMs are the

@@ -15,14 +15,14 @@
 #include "engine/words.h"
 #include "render.h"
 #include "v2_ail.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_mt32.h"   // UX stage 11: the MT-32 world (the track and note hooks)
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_ui.h"
 
-// #79: sound is the native interpreted driver (v2_ail) — the only sound path. The SDL / adlmidi sound API of
+// Sound is the native interpreted driver (v2_ail) — the only sound path. The SDL / adlmidi sound API of
 // audio_device.cpp and its per-side AudioPools (audio_device.h), which these calls went to before, are gone. In test mode the
 // mirror makes no audio output, but its slot tracking continues for the DS verify.
 
@@ -72,12 +72,12 @@ static uint8_t* v2_resolve_snd_seg(const uint8_t* s, uint16_t seg, uint32_t* out
 // (muted) reserve slots with matching handles → ds:0x990C matches in shadow.
 // v2 music play — native driver chain (fn97 register + timbres + fnAA).
 static void v2_music_play_176bd_v2(uint8_t* s, uint16_t bx_seg) {
-    // unit-world symmetry with the orig-side fntest RETN gate (#79)
+    // unit-world symmetry with the orig-side fntest RETN gate
     if (v2_fntest_running) return;
     uint32_t size = 0;
     uint8_t* xmidi = v2_resolve_snd_seg(s, bx_seg, &size);
     if (!xmidi || size == 0) return;
-    // --- #61 native AIL path (V2_NATIVE_AIL=1, V2_ONLY) -----------------
+    // --- native AIL path (V2_NATIVE_AIL=1, V2_ONLY) -----------------
     // Replays the EXACT orig sub_176bd tail on the interpreted Miles driver:
     // fn97 → handle → [990C]; fn9B/17512/fn9C timbre loop; fnAA. Music call
     // sites use ax=0, si=0 (verified: sub_178d6 eip 0x78E1-0x78EB and the
@@ -124,7 +124,7 @@ static void v2_music_play_176bd_v2(uint8_t* s, uint16_t bx_seg) {
 #endif
             return;
         }
-        // native boot failed → no audible fallback anymore (#79)
+        // native boot failed → no audible fallback anymore
     }
     v2_log(Log::Ail, "V2-MUSIC: native driver not booted — music start dropped\n");
 }
@@ -152,7 +152,7 @@ static void v2_seq_stop_all_17912_v2(uint8_t* s);
 //   - For audio: orig already produces the real audio; replay is for DS
 //     verification only, not a second playback.
 //   - For audit: counters would double-increment, breaking deterministic
-//     handle hashes (caused AUDIT-FRAME-DIVERGE divergence in task #103).
+//     handle hashes (caused AUDIT-FRAME-DIVERGE divergence).
 // =====================================================================
 namespace fx {
     // Play SFX. Audit log fires INSIDE v2_sfx_play_177bb_v2 (mirror of orig sub_177bb
@@ -181,7 +181,7 @@ namespace fx {
 }
 
 static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
-    // unit-world symmetry with the orig-side fntest RETN gate (#79)
+    // unit-world symmetry with the orig-side fntest RETN gate
     if (v2_fntest_running) return 0;
     // orig sub_177bb entry eip 0x77BD: TEST ds:304h, 0FFFFh; JNZ drop — the
     // WHOLE body (audit hook, play, slot bookkeeping) sits behind the SFX-mute
@@ -235,7 +235,7 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
     // audit listens here. obj from VM context (cur_obj = ds[0x42]).
     uint16_t obj = v2gs(s).cur_obj();
     v2_watch_sfx_start(ax_seq, obj);
-    // #61 native AIL: exact sub_177bb tail on the interpreted driver — the
+    // Native AIL: exact sub_177bb tail on the interpreted driver — the
     // slot scan/status/release/reuse logic AND the DS slot words are the
     // driver chain's own; skip the SDL pool entirely.
     if (v2_ail_native_on() && v2_ail_booted()) {
@@ -244,7 +244,7 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
                                      ail_ds, ax_seq);
         return (h != 0xFFFF) ? (int)h : -1;
     }
-    // #79: the SDL pool playback + deterministic-handle slot store are gone —
+    // The SDL pool playback + deterministic-handle slot store are gone —
     // the native driver chain above is the only producer and owns the DS
     // slot words itself.
     (void)xmidi; (void)size;
@@ -283,7 +283,7 @@ static void v2_seq_stop_all_17912_v2(uint8_t* s) {
         uint16_t handle_off = (uint16_t)(si - 0x66F4); // wraps to 0x990C+
         uint16_t handle = ld16u(s + handle_off);
         if (handle != 0xFFFF) {
-            // #61 native AIL: every slot is driver-owned — stop through the
+            // Native AIL: every slot is driver-owned — stop through the
             // orig fnAB/fn98 chain (which also clears the DS slot words).
             if (v2_ail_native_on() && v2_ail_booted()) {
                 if (si == 0 && (int)handle == v2_id_music) v2_id_music = 0;
@@ -300,10 +300,10 @@ static void v2_seq_stop_all_17912_v2(uint8_t* s) {
         si += 2;
     }
 }
-// #61 bridge getter: the real-world AIL instance needs the m2c DS paragraph.
+// Bridge getter: the real-world AIL instance needs the m2c DS paragraph.
 uint16_t v2_ail_get_real_ds(void) { return v2_current_ds_val; }
 
-// (#61) native AIL: the driver timer tick is v2_ail_tick() (fn67 on the
+// Native AIL: the driver timer tick is v2_ail_tick() (fn67 on the
 // interpreted blob), pumped by v2_nopl_pump from frame_begin/blocking-loop.
 
 // sub_108c8 (seg000): Sound state toggle + cleanup.
@@ -311,7 +311,7 @@ uint16_t v2_ail_get_real_ds(void) { return v2_current_ds_val; }
 // DS writes: byte_3166B (ds:0x918B), word_287E4 (ds:0x0304), sound handles (ds:0x990E-0x9914),
 //            byte_3167E (ds:0x919E), word_287E2 (ds:0x0302).
 void v2_audio_tick_108c8(uint8_t* s) {
-    v2_cc_v2_hit(15);   // M1 call-parity CC_108C8 (#65)
+    v2_cc_v2_hit(15);   // M1 call-parity CC_108C8
     uint16_t ax = v2gs(s).music_mute() & v2gs(s).sfx_mute();  // word_287E2 & word_287E4
     if (ax & 0x8000) return;                                              // TEST ax, 8000h; JNZ ret
     V2_WRITE_91A4_SHAD(sdl_spec_get(DS_KEY_ALT), "v2:sub_108c8");
@@ -333,7 +333,7 @@ void v2_audio_tick_108c8(uint8_t* s) {
                         v2_ail_seq_stop_slot(s, si);
                         continue;
                     }
-                    ;  // #79: pool stop gone — native chain owns stops
+                    ;  // pool stop gone — native chain owns stops
                     st16(s + h_off, 0xFFFF);                    // clear handle
                     st16(s + (uint16_t)(si - 0x66EA), 0xFFFF); // clear sequence
                 }
@@ -480,14 +480,14 @@ static void v2_music_load_1775d_helper(uint8_t* s) {
 // glitch). The #ifdef V2_ONLY guards v2 from calling fade_music when orig also will.
 static void v2_music_fade_178f1_helper(const uint8_t* s) {
     if (v2gs(s).music_mute() != 0) return;  // music muted/off (TEST + JNZ exit)
-    // #61 native AIL: the orig fade is fnB1 (CALLF sub_1C7BD = mov ax,0B1h):
+    // Native AIL: the orig fade is fnB1 (CALLF sub_1C7BD = mov ax,0B1h):
     // fnB1(drv, handle, 0, 0x3E8) — the DRIVER ramps the sequence volume to 0
     // over 1000 ms and silences itself. Exact chain.
     if (v2_ail_native_on() && v2_ail_booted()) {
         v2_ail_music_fade(const_cast<uint8_t*>(s));
         return;
     }
-    // #79: no SDL fade anymore — the native fnB1 chain above is the only path.
+    // No SDL fade anymore — the native fnB1 chain above is the only path.
 }
 
 // Music dispatch via off_3285A[ds:[type_byte] & 0xFF] — shared by sub_17749 (reads

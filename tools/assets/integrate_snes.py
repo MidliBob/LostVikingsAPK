@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """integrate_snes.py — put the five SNES DE exclusives INTO the PC
-progression, in the SNES order (task #104 final stage).
+progression, in the SNES order.
 
 Verified mechanics this rides on:
   - the next level lives IN THE LEVEL HEADER at +0x16: the stripe
@@ -426,7 +426,7 @@ PLAN_SMD = [
     # The world-name banner comes from the ROM itself: the scene stripe's
     # first sprite bank IS the letters chunk (0x144 PREHISTORIA, 0x145
     # EGYPT, 0x146 FACTORY, 0x147 WACKY, 0x148 STARSHIP).
-    # de_bg (task #114): the scene field is the START AREA of the world's
+    # de_bg: the scene field is the START AREA of the world's
     # first DE level (lvl = the DE slot of our `next` level) composited
     # over the DE parallax pair from that level's own header (+0x39 quad
     # map / +0x3D quad table on the level's tileset). Pairs per world:
@@ -591,7 +591,7 @@ def build_lvx(scratch, entries):
 
 
 # ---------------------------------------------------------------------------
-# #113 scene choreography: the vikings on the SNES/SMD interludes MOVE on a
+# Scene choreography: the vikings on the SNES/SMD interludes MOVE on a
 # scripted demo (the video: Olaf rides his shield past, Erik answers and
 # shows his sprint). PC plays it through the canonical attract machinery:
 # ac=0x8000 -> sub_12d72 pops RLE (keys u16, count u16) pairs from the chunk

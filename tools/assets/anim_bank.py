@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""anim_bank.py — compressed sprite frame banks (task #108 p10).
+"""anim_bank.py — compressed sprite frame banks.
 
 Role 'anim_bank' chunks hold the big animated sprites (vikings,
 monsters). Loaded whole into the chunk buffer (sub_116ae, stripe

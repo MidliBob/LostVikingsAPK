@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""texts_exe.py — the game's dialog/menu texts (task #108 p12).
+"""texts_exe.py — the game's dialog/menu texts.
 
 Every dialog line in the game lives in seg001 of the static EXE image
 (exe_static.bin, seg001 at file offset 0x9480):

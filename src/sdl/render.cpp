@@ -32,7 +32,7 @@ uint32_t tempDrawBuffer[RENDER_WIDTH*RENDER_HEIGHT];
 struct myDrawInfoS* myDrawInfo = nullptr;   // the layout: render.h
 // fn-test (unit 32+): the isolated oracle calls drawPixel (raw-chunk display);
 // the selftest process never starts the game/render threads, so give it the
-// same buffer the game thread would calloc (#179 path). Contents are legacy
+// same buffer the game thread would calloc. Contents are legacy
 // (myDrawInfo is outside the v2 contract) — only the NULL deref matters.
 void v2_fntest_alloc_drawinfo(void) {
     if (!myDrawInfo) myDrawInfo = (myDrawInfoS *)calloc(1, sizeof(myDrawInfoS));
@@ -41,7 +41,7 @@ void v2_fntest_alloc_drawinfo(void) {
 // current flip offset — same mapping headless_dump uses for its PPMs).
 // Returns 0 if the buffer isn't available or the page window would overrun.
 //
-// CRTC unfold (task #19): drawBuffer models VGA Mode X memory expanded ×4
+// CRTC unfold: drawBuffer models VGA Mode X memory expanded ×4
 // (byte_addr*4 + plane), and the real CRT scans each screen row from
 // myOffset + y*0x56 — CRTC offset reg 0x13 = 0x2B words = 86 bytes/row
 // (init table ds:0x89DC, sub_16807). One screen row therefore spans 344
@@ -49,7 +49,7 @@ void v2_fntest_alloc_drawinfo(void) {
 // attribute-controller pixel pan (0..3 px, value/2 — seg000 sub_1797b).
 // The old linear-320 read sheared every frame by 24 px/row: all "class 2/3"
 // A2 diffs (stars, password screen, scroll) were artifacts of that shear.
-// A2 page snapshot (task #21): the sensor runs on the v2 game-loop thread
+// A2 page snapshot: the sensor runs on the v2 game-loop thread
 // AFTER the orig thread signals V2_PHASE_RENDER3, but orig keeps going and
 // executes the NEXT frame's sub-frame-1 sub_16775 (myOffset advances to the
 // next page of the 3-page rotation) before v2 finishes comparing. On frames
@@ -64,12 +64,12 @@ static int     v2_a2_page_snap_valid = 0;
 // computed sub-frame-3 CRTC start + x pan). myDrawInfo->myOffset must NOT be
 // used here: it is the retrace-latch published by sub_1797b (render callback)
 // and stably carries the SUB-2 value — the measured +1-row panorama skew.
-uint8_t* v2_a2_softwp_ptr = nullptr;   // soft watch byte (task #21 writer hunt)
+uint8_t* v2_a2_softwp_ptr = nullptr;   // soft watch byte (writer hunt)
 uint8_t* v2_a2_softwp_fs_ptr = nullptr; // soft watch on the REAL FS cell word
 uint16_t v2_a2_softwp_fs_moff = 0;      // its map offset (shadow drift compare)
 void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan) {
     if (!myDrawInfo) return;
-    // Traced-object band probe (task #21): checksum the object's 32-row band
+    // Traced-object band probe: checksum the object's 32-row band
     // on ALL THREE REAL pages via their y_high subtables — tells whether the
     // orig background-role page carries the sprite pixels (the letter classes).
     {
@@ -276,19 +276,19 @@ std::atomic<uint8_t> sdl_spec_press_latch[256] = {};
 // exchanges to snap. snap_get returns snap (used by v2_input_intro_mask for
 // V2_ONLY paths and as backup for transient presses).
 std::atomic<uint16_t> sdl_input_press_edges{0};
-// Task #37b: INT9 letter channel per-frame snap. KEYDOWN stores the DOS scan
+// INT9 letter channel per-frame snap. KEYDOWN stores the DOS scan
 // here (bit8 = valid, last press wins = DOS typematic ISR overwrites
 // word_2876C); the game thread drains it at frame begin so BOTH DS copies
 // (real + shadow) receive the char at the same logical point - the immediate
 // render-thread write raced the split VM order (v2 runs BEFORE orig: a char
-// landing between them leaked into ds:0x34 on the password screen, #37 crash
+// landing between them leaked into ds:0x34 on the password screen, a crash
 // report). With this snap the {0x28C} verify skip is REMOVED (stricter).
 std::atomic<uint16_t> sdl_int9_char_pending{0};
 
-// #62: single writer helper for the INT9 letter channel — used by BOTH
+// Single writer helper for the INT9 letter channel — used by BOTH
 // window event loops (default render.cpp / V2_ONLY presenter.cpp) and by
 // the replay drain, so no mode can lose the [28C] character again.
-// #86: the scancode→DOS-scan lookup is exported separately so the recorder
+// The scancode→DOS-scan lookup is exported separately so the recorder
 // can ask "does a typematic repeat of this key have any game effect at all"
 // (the repeat's ONLY live effect is this channel — everything else is
 // !repeat-gated in both event loops).
@@ -324,10 +324,10 @@ uint8_t sdl_int9_dos_scan(int sdl_scancode) {
 void sdl_int9_note_keydown(int sdl_scancode) {
     uint8_t dos = sdl_int9_dos_scan(sdl_scancode);
     if (dos)
-        sdl_int9_char_pending.store((uint16_t)(0x100 | dos), std::memory_order_relaxed); // #37b: drained at frame begin
+        sdl_int9_char_pending.store((uint16_t)(0x100 | dos), std::memory_order_relaxed); // drained at frame begin
 }
 
-// (#81) The cross-frame press_snap latch ("LAYER 2") is GONE. It replayed a
+// The cross-frame press_snap latch ("LAYER 2") is GONE. It replayed a
 // press into the NEXT frame's first sub_12352 — but the original gates every
 // wait-loop exit with a second sub_12352 call (eip 0x0191 / 0x04F1) precisely
 // so a consumed press CANNOT leak into gameplay (prev=ax → edge=0). The latch
@@ -423,7 +423,7 @@ void sdl_spec_snapshot_refresh_only() {
 }
 
 void sdl_spec_snapshot_take() {
-    // (#59) replay determinism: apply all due frame-gated replay events on
+    // Replay determinism: apply all due frame-gated replay events on
     // THIS (game) thread before latching the snapshot.
     v2_replay_drain_to_state();
     for (int i = 0; i < 256; i++) {
@@ -434,16 +434,16 @@ void sdl_spec_snapshot_take() {
         uint8_t latch = sdl_spec_press_latch[i].exchange(0, std::memory_order_relaxed);
         sdl_spec_snap[i] = (uint8_t)(sdl_spec_state[i].load(std::memory_order_relaxed) | latch);
     }
-    // (#81) no press_snap here anymore: sdl_input_press_edges stays untouched
+    // No press_snap here anymore: sdl_input_press_edges stays untouched
     // at the frame boundary and is drained by the NEXT sub_12352 call itself
     // (LAYER 1 + same-call ax OR) — single-delivery, no cross-frame replay.
-    // #37b: drain the INT9 letter channel - one char per frame boundary,
+    // Drain the INT9 letter channel - one char per frame boundary,
     // written to BOTH real and shadow DS by v2_mirror_int9_char.
     {
         uint16_t pend = sdl_int9_char_pending.exchange(0, std::memory_order_relaxed);
         if (pend & 0x100) {
             // V2_INT9_LOG=1: per-drain forensics of the [28C] letter channel
-            // (#86 KR verification) — which DOS scan lands at which frame.
+            // (KR verification) — which DOS scan lands at which frame.
             static const bool _il = dbg::is_set("V2_INT9_LOG");
             if (_il) {
                 // v2_dbg_pre_vm_iter: engine/loop.h
@@ -498,7 +498,7 @@ void updateDraw()
       if (f) {
         fprintf(f, "P5\n320 176\n255\n");
         // Extract 320x176 from planar drawBuffer — CRTC unfold, pitch 0x56
-        // bytes/row (see v2_fetch_orig_page comment, task #19).
+        // bytes/row (see v2_fetch_orig_page comment).
         for (int y = 0; y < 176; y++) {
           uint32_t row = ((myDrawInfo->myOffset + y * 0x56u) * 4u + myDrawInfo->myPixelOffset);
           for (int x = 0; x < 320; x++) {
@@ -514,7 +514,7 @@ void updateDraw()
   // Viewport rows 0..175: CRT scans from myOffset with CRTC offset reg 0x13 =
   // 0x2B words = 86 bytes/row; drawBuffer is VGA memory ×4 (addr*4+plane), so
   // one screen row = 344 buffer bytes (320 visible + 24 overscan slack).
-  // Old linear read (offset + i) sheared 86-pitch content 24 px/row (task #19).
+  // Old linear read (offset + i) sheared 86-pitch content 24 px/row.
   for (int y = 0; y < 176; y++)
   {
 	//myDrawInfo->myOffset=0x5be8;
@@ -552,7 +552,7 @@ void updateDraw()
   void render_thread_proc(void* _state)
   {
 	// myDrawInfo is allocated in render_init() on the game thread BEFORE this
-	// detached thread starts (#179) — it was calloc'd here, which raced the game
+	// detached thread starts — it was calloc'd here, which raced the game
 	// thread's first drawPixel under heavy parallel startup → NULL deref @ f0.
 	assert(myDrawInfo);
 
@@ -716,9 +716,9 @@ void updateDraw()
 					   break;
 				   }
 				   if (event.type == SDL_KEYDOWN) {
-					 // Task #37/#62: INT9 letter channel — shared helper so the
+					 // INT9 letter channel — shared helper so the
 					 // V2_ONLY event loop (presenter.cpp) and the replay drain
-					 // (#59) feed the SAME path as this default-window handler.
+					 // Feed the SAME path as this default-window handler.
 					 sdl_int9_note_keydown(event.key.keysym.scancode);
 					 input_keys |= key_val;
 					 input_keys_v2 |= key_val;
@@ -832,7 +832,7 @@ void updateDraw()
 			   if (g_dump_pgm_request.load(std::memory_order_acquire)) {
 				 auto cur_offset = myDrawInfo->myOffset * 4 + myDrawInfo->myPixelOffset;
 				 // Note: g_dump_pgm_request cleared by v2 side AFTER its dump (so both dump same frame)
-				 // CRTC row pitch = 0x56 VGA bytes = 344 drawBuffer bytes (task #19).
+				 // CRTC row pitch = 0x56 VGA bytes = 344 drawBuffer bytes.
 				 char pgm_path[512];
 				 save_pgm(dbg::dump_path(pgm_path, sizeof pgm_path, "orig_ladder.ppm"),
 				          myDrawInfo->drawBuffer + cur_offset,
@@ -846,7 +846,7 @@ void updateDraw()
 			   if (word_3287c > 0)
 #endif
 #ifdef HEADLESS
-			   { /* task #36: dummy video driver — the ARGB blit+scale burned
+			   { /* dummy video driver — the ARGB blit+scale burned
 			        ~40% CPU presenting to nowhere; skip in headless. */ }
 #else
 				   updateDraw();
@@ -912,7 +912,7 @@ void render_init(void* state)
     // detached render thread. The game thread writes myDrawInfo->drawBuffer via
     // drawPixel from frame 0; previously the render thread calloc'd it async, so
     // under heavy parallel startup (CI fuzz oversubscribing cores) the first
-    // drawPixel could run before the thread was scheduled → NULL deref @ f0 (#179).
+    // drawPixel could run before the thread was scheduled → NULL deref @ f0.
     if (!myDrawInfo) {
         myDrawInfo = (myDrawInfoS *)calloc(1, sizeof(myDrawInfoS));
         assert(myDrawInfo);

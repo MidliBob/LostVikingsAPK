@@ -55,13 +55,13 @@ int v2_input_recorder_mode(void);
 // the file, tagged with the CURRENT game frame. Call from the game thread at the
 // point input is read (sub_12352) so the recorded frame == the frame the game
 // observes the input on — required for deadlock-free replay through blocking
-// wait-loops that poll input without advancing the frame counter (#180).
+// wait-loops that poll input without advancing the frame counter.
 void v2_input_record_drain(void);
 
 // Cleanup.
 void v2_input_recorder_shutdown(void);
 
-// (#59) Replay determinism: apply every replay event due by now on the calling (game) thread — at the snapshot of
+// Replay determinism: apply every replay event due by now on the calling (game) thread — at the snapshot of
 // the spec keys, and (№52) inside the blocking loops.
 int v2_replay_drain_to_state(void);
 // Set by v2_blocking_loop_tick (engine/loop.cpp) around its drain, with the loop mirror doing the tick: V2_DRAIN_LOG tags

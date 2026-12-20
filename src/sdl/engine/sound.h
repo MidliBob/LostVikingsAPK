@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <map>
 
-// (#61) bridge getter: the real-world AIL instance needs the m2c DS paragraph.
+// Bridge getter: the real-world AIL instance needs the m2c DS paragraph.
 uint16_t v2_ail_get_real_ds(void);
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -21,7 +21,7 @@
 #include "engine/watch.h"
 #include "engine/words.h"
 #include "render.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -129,7 +129,7 @@ void v2_vga_tile_1689e(uint8_t* s, uint16_t tile_word, uint16_t di_vga) {
     }
     v2_vga_bg_writer = false;
 }
-// (#83) shadow-VGA mirror of seg003 sub_1C8F1's DRAW half. The orig scans
+// Shadow-VGA mirror of seg003 sub_1C8F1's DRAW half. The orig scans
 // the visible 25x43 FS window; a word with bit0 (dirty request) gets bit0
 // cleared (the DS/FS side of that lives in v2_dirty_tile_scan_1c8f1), and
 // if bit3 (door/masked visible) is ALSO set the tile is repainted through
@@ -138,7 +138,7 @@ void v2_vga_tile_1689e(uint8_t* s, uint16_t tile_word, uint16_t di_vga) {
 // must run BEFORE the clearing scan — exactly like the orig draw happens
 // inside the same pass that clears. Geometry line-verified against seg003
 // 0E25:00C1-0x14D; pixel math shared with v2_render_tile_masked.
-// (#83 resolved) A separate v2_vga_flagged_1C8F1 mirror used to live here.
+// (resolved) A separate v2_vga_flagged_1C8F1 mirror used to live here.
 // It re-derived the whole 1C8F1 draw pass as a read-only sweep over the
 // window BEFORE the bit0 clears — wrong: the orig interleaves AND fs:[di],ax
 // per word inside the ONE scan, so on overlapping windows (unit seed had
@@ -452,7 +452,7 @@ static void v2_masked_tile_1c939(uint8_t* s, uint16_t fs_val, uint16_t row_vis, 
 // DS reads: ds:0x2581, ds:0x257F, ds:0x25DC, ds:[di-0x7098].
 // FS writes: AND fs:[di], ax (clears dirty flag bit 0).
 void v2_dirty_tile_scan_1c8f1(uint8_t* s, uint16_t ax_mask) {
-    v2_cc_v2_hit(11);   // M1 call-parity CC_1C8F1 (#65)
+    v2_cc_v2_hit(11);   // M1 call-parity CC_1C8F1
     uint16_t cx = (uint16_t)v2_erase_cols();                         // MOV cx, 2Bh (columns; the view's columns on a wide level — engine/camera.h v2_erase_cols)
     uint16_t bx = (v2_view_h_cur == 0xB0) ? 0x19 : 0x1E;            // MOV bx, 19h (rows: the 200-line page; 30 for the 240-line page of an LVX_TALL224 level)
     // line 36-40: di = row_offset_table[ds:0x2581] + ds:0x257F, scaled
@@ -501,7 +501,7 @@ void v2_dirty_tile_scan_1c8f1(uint8_t* s, uint16_t ax_mask) {
 // For each tile in clipped rect: OR fs:[si_off], 3.
 // Also renders to VGA (sub_1C8F1 style) — VGA part skipped for v2.
 static void v2_sprite_draw_1cd7d(uint8_t* s, int16_t cx_x, int16_t dx_y, int16_t si_h, int16_t bp_w) {
-    v2_cc_v2_hit(12);   // M1 call-parity CC_1CD7D (#65)
+    v2_cc_v2_hit(12);   // M1 call-parity CC_1CD7D
     // line 615-619: if !(cx & 7) → DEC bp                          ; TEST cx, 7; JNZ; DEC bp
     if (!(cx_x & 7)) bp_w--;
     // line 622-624: if !(dx & 7) → DEC si                          ; TEST dx, 7; JNZ; DEC si
@@ -685,7 +685,7 @@ void v2_glyph_flush_1e0c7(uint8_t* s) {
     }
 }
 void v2_bg_latch_1de05(uint8_t* s) {
-    v2_cc_v2_hit(9);   // M1 call-parity CC_1DE05 (#65)
+    v2_cc_v2_hit(9);   // M1 call-parity CC_1DE05
     // ---- Pass 1: per-object background restore (orig 38051-38086) ----
     for (int16_t slot = 0xFE; slot >= 0; slot -= 2) {
         if (s[slot + OBJ_DIRTY_CNT] == 0) continue;          // 38054 test byte [di+114Eh]
@@ -1149,7 +1149,7 @@ static void v2_draw_type4_1d3b2(uint8_t* s, int16_t slot) {
 // Exact replica of the orig DS side effects; the handlers replay the VGA
 // renders into the shadow VGA.
 void v2_late_sprites_1dd9c(uint8_t* s) {
-    v2_cc_v2_hit(10);   // M1 call-parity CC_1DD9C (#65)
+    v2_cc_v2_hit(10);   // M1 call-parity CC_1DD9C
     v2_late_list_begin();   // the display list: this pass's late set, reported as it is decided (v2_render_funcs.h)
     for (int16_t slot = 0xFE; slot >= 0; slot -= 2) {              // 37999/38032-38033
         uint16_t flags = ld16u(s + slot + OBJ_SPRITE_FLAGS);
@@ -1593,7 +1593,7 @@ void v2_vga_modex_init_167ff(uint8_t* s) {
 // directly without the extra sub_16661 (object create/destroy on scroll) that
 // v2_game_loop_post_render also runs. Bit-exact match to orig.
 void v2_page_rotate_165aa(uint8_t* shadow) {
-    v2_cc_v2_hit(13);   // M1 call-parity CC_165AA (#65)
+    v2_cc_v2_hit(13);   // M1 call-parity CC_165AA
         uint16_t ax = v2gs(shadow).page_shown();   // 0x65aa
         v2gs(shadow).page_draw(ax);             // 0x65ad
         uint16_t dx = v2gs(shadow).page_bg();
@@ -1711,11 +1711,11 @@ void v2_do_render() {
 // ======================================================================
 int v2_pageflip_count = 0;
 void v2_page_flip_16775(uint8_t* s) {
-    v2_cc_v2_hit(1);   // M1 call-parity CC_16775 (#65)
+    v2_cc_v2_hit(1);   // M1 call-parity CC_16775
     v2_probe_frame_sum();                   // V2_FRAMESUM=1: a CRC of the frame at every page flip
     v2_probe_flip(s, __builtin_return_address(0));   // V2_FLIPTRACE: every flip with its context and the loop that flipped
     {
-        // #32 groove trap: always record (user decision 2026-07-22 — keep the
+        // Groove trap: always record (user decision 2026-07-22 — keep the
         // trap armed so a rare anomalous run leaves its trace on disk).
         // v2_dbg_pre_vm_iter: engine/loop.h
         v2_flipring_push(1, (uint16_t)v2_dbg_pre_vm_iter,

@@ -17,7 +17,7 @@
 #include "engine/vm_ops.h"
 #include "engine/words.h"
 #include "engine/x86.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_ds_layout.h"
 #include "v2_fn_test.h"
 #include "v2_gamestate.h"
@@ -206,7 +206,7 @@ void v2_vm_hflip_body_136a0(V2VM& vm, uint16_t si) {
             sub.w16(OBJ_DIRTY_MODE, 0x202);                                // [di+114Dh] = 202h
             di += 2;
         } while ((int16_t)di < (int16_t)cx);                          // CMP di,cx / JL
-        vm.di_track = di;   // loop exit register (task #15); gate path leaves DI
+        vm.di_track = di;   // loop exit register; gate path leaves DI
     }
 }
 
@@ -239,7 +239,7 @@ void v2_vm_vflip_body_13757(V2VM& vm, uint16_t si) {
             sub.w16(OBJ_DIRTY_MODE, 0x202);                                // [di+114Dh] = 202h
             di += 2;
         } while ((int16_t)di < (int16_t)cx);                          // CMP di,cx / JL
-        vm.di_track = di;   // loop exit register (task #15); gate path leaves DI
+        vm.di_track = di;   // loop exit register; gate path leaves DI
     }
 }
 
@@ -361,7 +361,7 @@ void v2_vm_op_14_spawn(V2VM& vm) {
     // 13d30 gate (di=0xFFFF -> only the transition word can deny), 13d52 slot
     // probe, 13e52 template init (incl. 12f82 sprite lookup), optional
     // 13d68/13dd6/13e15 sub-sprite chain, ds:372 bump. This used to be the
-    // second inline copy (task #176 drift); it writes the same shadow bytes
+    // second inline copy (drifted); it writes the same shadow bytes
     // vm.ds_write would touch (no watched addresses in the write set).
     int32_t slot = v2_spawn_object_13809(vm.shadow, anim_type, 0xFFFF, si_flags);
     if (slot < 0) {
@@ -370,7 +370,7 @@ void v2_vm_op_14_spawn(V2VM& vm) {
     }
 
     uint16_t di_new = (uint16_t)slot;
-    vm.di_track = di_new;   // orig loc_1385C: MOV di,si (new slot) — task #15
+    vm.di_track = di_new;   // orig loc_1385C: MOV di,si (new slot)
 
     // Back in sub_14f59: ds:[obj+0x182D] = di (link to child)
     uint16_t obj = vm.global_r(DS_CUR_OBJ);
@@ -472,7 +472,7 @@ void v2_despawn_13c93(V2VM& vm, uint16_t di) {
 void v2_vm_op_10_despawn(V2VM& vm) {
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     // orig exit regs: di=[0x42] (sub_13c93 is PUSH/POP di-balanced),
-    // si=[0x42] re-read after the call (0x432F) — task #15 tracking.
+    // si=[0x42] re-read after the call (0x432F) — register tracking.
     vm.di_track = di;
     vm.si_track = di;
 
@@ -583,7 +583,7 @@ void v2_vm_pal_correct_10e99(V2VM& vm); // forward decl
 // 0x3E (sub_14590): Clear palette base. 0 bytes.
 // Clears ds:0x342-0x344, AND ds:0x7EFD & 0xFE, conditional ds:0x7F00, then sub_10e99.
 void v2_vm_op_3E_pal_shade_off(V2VM& vm) {
-    v2_cc_v2_hit(CC_14590);   // M1 wave-2 (#65) — VM-op copy of sub_14590
+    v2_cc_v2_hit(CC_14590);   // M1 wave-2 — VM-op copy of sub_14590
     vm.ds_write_b(DS_PAL_SHADE_R, 0);
     vm.ds_write_b(DS_PAL_SHADE_G, 0);
     vm.ds_write_b(DS_PAL_SHADE_B, 0);
@@ -876,7 +876,7 @@ void v2_vm_op_2B_tile_set_hi6(V2VM& vm) {
     v2_vm_tile_write_141e0(vm, si, di, merged);
     // No sub_13fc2 call in sub_15039
     // orig re-reads si=[0x6C] (0x506C) / di=[0x6E] (0x5070) before the
-    // PUSH/POP-clean sub_141e0 — those are the exit registers (task #15).
+    // PUSH/POP-clean sub_141e0 — those are the exit registers.
     vm.si_track = vm.ds_read(DS_TEXT_COL);
     vm.di_track = vm.ds_read(DS_TEXT_ROW);
 }
@@ -990,7 +990,7 @@ void v2_vm_op_D3_find_password(V2VM& vm) {
     uint16_t pw3 = vm.ds_read(DS_PW_CHAR3);
     v2_probe_pw_verify(pw0, pw1, pw2, pw3);     // V2_PW_TRACE: the four characters under verification
 
-    // #104: LVX passwords first (they are NOT in the ds:0x85A5 table —
+    // LVX passwords first (they are NOT in the ds:0x85A5 table —
     // that table is exactly 0x94/4 = 37 entries and the loop below is
     // bounded by the original's CMP si,94h).
     for (int i = 0; i < v2_lvx_count; i++) {
@@ -1075,7 +1075,7 @@ void v2_vm_op_A1_addmask_partner(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     di += ObjRef{vm, si}.u16(OBJ_PARTNER);
     vm.si_track = si;   // orig: MOV si,ds:42h
-    vm.di_track = di;   // orig: slot address in DI (task #15)
+    vm.di_track = di;   // orig: slot address in DI
     uint16_t addr = (uint16_t)(di + OBJ_BBOX_Y0);
     vm.ds_write(addr, vm.ds_read(addr) + v2_vm_accumulator);
 }
@@ -1104,7 +1104,7 @@ void v2_vm_op_A4_ormask_partner(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     di += ObjRef{vm, si}.u16(OBJ_PARTNER);
     vm.si_track = si;   // orig: MOV si,ds:42h
-    vm.di_track = di;   // orig: slot address in DI (task #15)
+    vm.di_track = di;   // orig: slot address in DI
     uint16_t addr = (uint16_t)(di + OBJ_FIELD_BASE);
     vm.ds_write(addr, vm.ds_read(addr) | v2_vm_accumulator);
 }
@@ -1143,7 +1143,7 @@ void v2_vm_op_A7_xormask_partner(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     di += ObjRef{vm, si}.u16(OBJ_PARTNER);
     vm.si_track = si;   // orig: MOV si,ds:42h
-    vm.di_track = di;   // orig: slot address in DI (task #15)
+    vm.di_track = di;   // orig: slot address in DI
     uint16_t addr = (uint16_t)(di + OBJ_FIELD_BASE);
     vm.ds_write(addr, vm.ds_read(addr) ^ v2_vm_accumulator);
 }
@@ -1370,7 +1370,7 @@ void v2_vm_op_C7_spawn_rec_0(V2VM& vm) {
 void v2_vm_op_D2_pw_chars(V2VM& vm) {
     // si = word_2AA8D (current level index) = DS:0x25AD
     uint16_t si = vm.ds_read(DS_LEVEL);
-    // #104: LVX slots carry their password in the trailer (the ds:0x85A5
+    // LVX slots carry their password in the trailer (the ds:0x85A5
     // table has no row for them).
     if (const V2LvxEntry* lx = v2_lvx_find(si)) {
         vm.ds_write(DS_PW_CHAR0, lx->pw[0] & 0x7F);
@@ -1433,7 +1433,7 @@ void v2_vm_op_58_store_partner(V2VM& vm) {
     uint16_t di = ld16u(vm.shadow +lookup);
     di += vm.ds_read(vm.global_r(DS_CUR_OBJ) + OBJ_PARTNER);
     vm.ds_write((uint16_t)(di + OBJ_FIELD_BASE), v2_vm_accumulator);
-    vm.di_track = di;   // orig: slot address in DI (task #15)
+    vm.di_track = di;   // orig: slot address in DI
 }
 
 // 0x5A (sub_14704): Add acc to value at address. 2 bytes.
@@ -1468,7 +1468,7 @@ void v2_vm_op_67_xor_partner(V2VM& vm) {
     di += vm.ds_read(vm.global_r(DS_CUR_OBJ) + OBJ_PARTNER);
     uint16_t addr = (uint16_t)(di + OBJ_FIELD_BASE);
     vm.ds_write(addr, vm.ds_read(addr) ^ v2_vm_accumulator);
-    vm.di_track = di;   // orig: slot address in DI (task #15)
+    vm.di_track = di;   // orig: slot address in DI
 }
 
 // 0x18 (sub_14409): Set velocity + parent ref. 2 bytes (two signed bytes).
@@ -1515,7 +1515,7 @@ void v2_vm_op_54_load_partner(V2VM& vm) {
     uint16_t obj = vm.global_r(DS_CUR_OBJ);
     di += ld16u(vm.shadow +obj + OBJ_PARTNER);
     v2_vm_accumulator = ld16u(vm.shadow +(uint16_t)(di + OBJ_FIELD_BASE));
-    vm.di_track = di;   // orig: slot address in DI (task #15)
+    vm.di_track = di;   // orig: slot address in DI
 }
 
 // 0x57 (sub_146a3): Store acc to address. 2 bytes.
@@ -1577,7 +1577,7 @@ void v2_vm_op_3D_pal_shade(V2VM& vm) {
 // Consumes same bytes as 0x16: 1 mode byte + N + M.
 void v2_vm_op_34_delta_nearest_vik(V2VM& vm) {
     uint16_t di = vm.global_r(DS_CUR_OBJ); // current object
-    // Exact replica of orig sub_150b5 (task #94, mk_16 f950 divergence):
+    // Exact replica of orig sub_150b5 (the mk_16 f950 divergence):
     //   50C1: candidate filter is CMP [si+15ADh],0 (OBJ_RES_HANDLE) — NOT
     //         the portrait row the previous mirror used;
     //   50EA: ds:3CA is written INSIDE the loop only on improvement — a
@@ -1621,7 +1621,7 @@ void v2_vm_op_34_delta_nearest_vik(V2VM& vm) {
     uint8_t mode = vm.read_u8();
     v2_vm_setter_154bf(vm, (uint16_t)x_delta, mode);
     v2_vm_setter_154bf(vm, (uint16_t)y_delta, mode >> 3);
-    vm.di_track = di;   // orig: di=[0x42] from entry; setters leave DI (task #15)
+    vm.di_track = di;   // orig: di=[0x42] from entry; setters leave DI
 }
 
 // 0x16 (sub_15106): Position delta computation + dual sub_154bf dispatch.

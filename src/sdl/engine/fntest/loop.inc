@@ -2,7 +2,7 @@
 // declares them). A part of loop.cpp's translation unit in test mode: the file includes this one at its end under
 // #ifndef V2_ONLY — the wrappers reach its static replicas, and the game is built without them.
 
-// (#84 wave 5) pw-family pair: bare-entry + (input-iter + pw-iter)* + post.
+// (wave 5) pw-family pair: bare-entry + (input-iter + pw-iter)* + post.
 int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
     // BARE sub_104a1 entry (eip 0x4A1-0x4C0): blink=0x11, quit_active=1,
     // glyph-dirty=1, DAC color 3 = white (0x3F triplet). The full prelude

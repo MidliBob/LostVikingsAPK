@@ -294,7 +294,7 @@ void v2_coop_sync(uint8_t* s) {
 // After sub_12352 wrote player 1's words: the words of players 2..3 for this
 // read — held bits OR the taps since the last read, the edge against the
 // previous read (the tap forces its bit low in prev so the edge fires now,
-// as #81 does for player 1). No viking, no gameplay level, attract mode: zero
+// as the input read does for player 1). No viking, no gameplay level, attract mode: zero
 // words. sub_10813's off-screen gate does not apply in co-op (each player
 // watches his own viking — see v2_viking_blink_10813).
 // V2_COOP_TRACE=1: one line per input read whose player words changed.

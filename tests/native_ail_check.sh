@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# #61 native AIL smoke: run the game binary with the interpreted Miles
+# Native AIL smoke: run the game binary with the interpreted Miles
 # driver enabled over the level1 replay and assert the driver-health
 # invariants. Needs ./vikings (the game build).
 #

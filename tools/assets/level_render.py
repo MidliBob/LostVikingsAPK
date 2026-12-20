@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""level_render.py — standalone level renderer (task #103, v2): compose a
+"""level_render.py — standalone level renderer: compose a
 full-level PNG from assets/ chunks ONLY — no game runs, no save-states.
 Every step mirrors verified engine code:
 

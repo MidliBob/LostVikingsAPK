@@ -2014,7 +2014,7 @@ void v2_ailnat_fnB1_set_rel_volume_3cf1(uint16_t handle, uint16_t target,
 }
 
 // ---------------------------------------------------------------------------
-// Non-game fns (task #102) — the rest of the blob's fn table, ported for
+// Non-game fns — the rest of the blob's fn table, ported for
 // 100% surface coverage.
 // ---------------------------------------------------------------------------
 // fn96 3797: sequence state block size (the 0x208-byte struct).

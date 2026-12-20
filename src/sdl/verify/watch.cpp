@@ -30,7 +30,7 @@
 
 #ifndef V2_ONLY
 
-// #88: v2_game_loop_post_vm is ALSO the SF1 body of the transition render
+// v2_game_loop_post_vm is ALSO the SF1 body of the transition render
 // (v2_level_init_render_115d2, mirroring orig sub_115d2). On that path the
 // MAIN_AFTER_* phase snaps must NOT be compared: orig takes those snaps only
 // on the MAIN-loop pass (seg000 eips 0x3C..0x48), so a transition-path
@@ -111,7 +111,7 @@ void v2_verify_frame_begin(V2FrameBeginPoint at) {
         v2_audit_reset_fire_counters();
         break;
     case V2_FRAME_BEGIN_AFTER_PUMP:
-        // (#85) AIL call-parity + OPL-stream parity barrier check (both worlds
+        // AIL call-parity + OPL-stream parity barrier check (both worlds
         // quiescent here; resets the per-frame counters).
         v2_ail_parity_verify(v2_dbg_pre_vm_iter);
         break;
@@ -157,7 +157,7 @@ void v2_watch_phase_entry(V2PhaseAt at) {
     case V2_AT_RENDER3:
         // PSNAP compare: catches divergence in post_flip2 (10753/13c0c/12fd0/11792/101be).
         v2_compare_phase_snap(V2_PSNAP_POST_FLIP2_END, "v2_phase_render3");
-        // Task #105: the probe compares against the orig-DAC shadow (drawPalette,
+        // The probe compares against the orig-DAC shadow (drawPalette,
         // fed by the m2c OUT 3C8/3C9 mirror sites). In V2_ONLY those sites are
         // not compiled, the orig DAC stays zeros, and every set color reported
         // as "diverged" — structural noise, not a verify signal. Verify builds
@@ -267,7 +267,7 @@ void v2_watch_vm_begin(void) {
         }
     }
     v2_trace_len = 0;
-    v2_coll_trace_len = 0;  // #175
+    v2_coll_trace_len = 0;
 }
 void v2_watch_vm_end(void) {
     // Anim cmd count verify
@@ -334,7 +334,7 @@ void v2_watch_post_vm(V2PostVmPoint at, uint16_t ds_val) {
         }
         break;
     case V2_POST_VM_AFTER_CHAIN:
-        // #175: collision-VM trace compare — placed AFTER v2_game_loop_post_vm,
+        // Collision-VM trace compare — placed AFTER v2_game_loop_post_vm,
         // because v2's collision VM (v2_run_collision_vm) runs inside it. orig's
         // collision ran earlier (before the post-VM barrier), so both traces are
         // populated here. First mismatch pinpoints the diverging collision op.
@@ -380,7 +380,7 @@ void v2_watch_post_flip1_end(void) {
 void v2_watch_render3_end(void) {
     // A2: per-frame render-buffer compare orig drawBuffer vs v2_render_buf.
     // Both formats are 1-byte-per-pixel linear (m2c port flattened VGA Mode X).
-    // Catches render bugs (e.g., #120 dialog cut-off, #125 ladder palette anim)
+    // Catches render bugs (e.g., dialog cut-off, ladder palette anim)
     // that don't show as DS divergence — pixel-level only.
     v2_verify_render_buf(v2_dbg_pre_vm_iter);
 }
@@ -637,7 +637,7 @@ V2WatchCollStep v2_watch_coll_step_begin(uint8_t* shadow) {
 // The instruction has run.
 void v2_watch_coll_step_end(const V2WatchCollStep& before, uint8_t* shadow, uint16_t obj_si, uint8_t opcode,
                             uint16_t pc_before, uint16_t pc_after) {
-    // #175: collision-VM trace coverage — record every collision opcode for
+    // Collision-VM trace coverage — record every collision opcode for
     // index-by-index compare against orig (v2_vm_coll_trace_compare).
     {
         v2_coll_trace_record_v2(obj_si, opcode, pc_before, pc_after, shadow);
@@ -665,7 +665,7 @@ void v2_watch_sfx_start(uint16_t seq, uint16_t obj) {
     // v2_dbg_pre_vm_iter: engine/loop.h
     int fire_idx = v2_audit_v2_next_fire_idx(obj);
     uint16_t handle = v2_audit_compute_handle(seq, obj, v2_dbg_pre_vm_iter, fire_idx);
-    (void)handle;   // #79: the deterministic-handle slot store is gone with the SDL pool — nothing takes the handle
+    (void)handle;   // the deterministic-handle slot store is gone with the SDL pool — nothing takes the handle
     // Audit log: mirror orig sub_177bb internal audit hook (seg000:16352).
     // Orig logs from inside sub_177bb so all callers (op_sound + pause/inventory/
     // transition mirror sites) get audited. v2 must do the same here, NOT at

@@ -2,7 +2,7 @@
 // declares them). A part of input.cpp's translation unit in test mode: the file includes this one at its end under
 // #ifndef V2_ONLY — the wrappers reach its static replicas, and the game is built without them.
 
-// (#84) unit sub_12352: a call wrapper for the fn-test runner (same body the
+// Unit sub_12352: a call wrapper for the fn-test runner (same body the
 // INPUT_UPDATE signal runs).
 void v2_fntest_call_12352_iter(uint8_t* shadow) {
     v2_read_input_12352_iter(shadow);

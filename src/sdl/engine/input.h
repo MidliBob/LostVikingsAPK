@@ -11,7 +11,7 @@ void v2_shadow_input_and_not(uint16_t bit);
 // The shadow word_288AC (the intro mode flag), read by the render thread's KEYDOWN handler for the mirror of the
 // INT 9 ISR's intro dispatch (eip 0x6458).
 uint16_t v2_shadow_word_288ac();
-// (task #37) The INT 9 letter channel on the shadow: the character of a DOS scan code through the original's own
+// The INT 9 letter channel on the shadow: the character of a DOS scan code through the original's own
 // table in DS, into [28C].
 void v2_mirror_int9_char(uint8_t dos_scan);
 // The SDL replacement for the orig int 9 ISR's effect on word_30bbe in INTRO mode (word_288ac == 0x8000: a non-spec

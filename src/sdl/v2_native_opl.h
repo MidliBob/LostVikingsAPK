@@ -7,7 +7,7 @@
 // latches, the shadow register files, each data write queued for the mixer with its sample position.
 void v2_nopl_sbpro_out(uint16_t port, uint8_t val);
 uint8_t v2_nopl_sbpro_in(uint16_t port);
-// (#83) The SINK port model (audio thread): the same translation, the write straight into the chip.
+// The SINK port model (audio thread): the same translation, the write straight into the chip.
 void v2_nopl_sink_out(uint16_t port, uint8_t val);
 uint8_t v2_nopl_sink_in(uint16_t port);
 

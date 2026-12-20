@@ -26,7 +26,7 @@
 V2ObjTrace v2_objtrace_ring[256];
 uint32_t v2_objtrace_n = 0;
 // Traced object index (env V2_OBJTRACE_DI, default 0x48).
-int v2_objtrace_di = 0xFFFF;  // #40 flag: default OFF (was 0x48); env V2_OBJTRACE_DI re-enables the per-object diagnostic trace
+int v2_objtrace_di = 0xFFFF;  // default OFF (was 0x48); env V2_OBJTRACE_DI re-enables the per-object diagnostic trace
 void v2_objtrace(const char* tag, int a, int b, int c, int d) {
     static int _init = 0;
     if (!_init) {
@@ -39,7 +39,7 @@ void v2_objtrace(const char* tag, int a, int b, int c, int d) {
     snprintf(e.tag, sizeof(e.tag), "%s", tag);
     e.a = (int16_t)a; e.b = (int16_t)b; e.c = (int16_t)c; e.d = (int16_t)d;
 }
-// Task #19 aid: env V2_PIXWATCH=<y*320+x> — print every stage (across ALL
+// Aid: env V2_PIXWATCH=<y*320+x> — print every stage (across ALL
 // render passes) that changes that v2_render_buf pixel.
 void v2_pixwatch_stage(const char* stage) {
     static long _pw = -2;
@@ -404,7 +404,7 @@ void v2_content_miss_report(const char* kind, uint8_t* s, uint16_t cls, uint16_t
         v2_log(Log::Probe, "%s level=%u class=%02X chunk=%03X (f%d)\n", kind, (unsigned)level, cls, chunk, v2_dbg_pre_vm_iter);
 }
 
-// #32 flip-ring: in-memory trace of page flips (tag 1) and sub_10130 entries
+// Flip-ring: in-memory trace of page flips (tag 1) and sub_10130 entries
 // (tag 2). Dumped from headless_check_exit — printf probes shift the count.
 struct V2FlipRingE { uint8_t tag; uint16_t frame, a39c, lv; void* caller; };
 namespace {
@@ -417,7 +417,7 @@ void v2_flipring_push(uint8_t tag, uint16_t frame,
         v2_flipring[v2_flipring_n++] = { tag, frame, a39c, lv, caller };
 }
 void v2_flipring_dump(void) {
-    // Always leave the last run's trace on disk (#32 trap, user decision):
+    // Always leave the last run's trace on disk (the trap, user decision):
     // an anomalous flip count can then be diffed against a good-run file
     // without having had to enable anything in advance.
     char path[512];
@@ -525,7 +525,7 @@ void v2_content_sweep_tick(uint8_t* s) {
     idx++; retry = 0;
 }
 
-// #88 forensics (V2_CMDQ_LOG=1): every cmd-queue enqueue in BOTH worlds is
+// Forensics (V2_CMDQ_LOG=1): every cmd-queue enqueue in BOTH worlds is
 // logged (world tag, cmd type, wr offset before, wr step) — the divergence
 // repro shows one world enqueuing a 0x24-byte batch on the split frame while
 // the other enqueues nothing; this locates the writing op/site exactly.

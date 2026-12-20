@@ -9,7 +9,7 @@
 // the SELECTED instance; v2_ail.cpp selects per call.
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_ail_interp_use(int idx);
-int v2_ail_interp_current(void);   // (#85) 0 = shadow, 1 = real
+int v2_ail_interp_current(void);   // 0 = shadow, 1 = real
 // The driver's CLI-model lock (recursive; every fn entry holds it): the DOS original ran the whole AIL API under
 // PUSHF/CLI against the INT8 tick. Whoever copies the driver's state or ticks it from another thread takes it too.
 void* v2_ail_interp_lock();
@@ -17,7 +17,7 @@ void v2_ail_interp_unlock();
 
 void v2_ail_interp_load(const uint8_t* blob, uint32_t blob_size, const uint8_t* bank, uint32_t bank_size);
 void v2_ail_interp_map_segment(uint16_t para, uint8_t* ptr, uint32_t size);
-// (#82) run the blob at its REAL paragraph (flat-arena resolve for code and intra-blob data); the real instance only
+// Run the blob at its REAL paragraph (flat-arena resolve for code and intra-blob data); the real instance only
 void v2_ail_interp_set_code_para(uint16_t para);
 void v2_ail_interp_set_io(void (*out_fn)(uint16_t, uint8_t), uint8_t (*in_fn)(uint16_t));
 void v2_ail_interp_set_callback(uint16_t (*cb)());
@@ -44,7 +44,7 @@ extern int v2_ail_pctrace_full_on;
 extern FILE* v2_ail_pctrace_full_f;
 
 // ---------------------------------------------------------------------------------------------------------------------
-// (#83) The SINK instance — the audible "speaker" of the test build: a third, verification-free instance that
+// The SINK instance — the audible "speaker" of the test build: a third, verification-free instance that
 // mirrors every bridged real call and ticks in the audio callback by the sample clock.
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_ail_sinki_load(const uint8_t* blob, uint32_t bs, const uint8_t* bank, uint32_t ks);

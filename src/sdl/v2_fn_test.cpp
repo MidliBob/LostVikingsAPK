@@ -408,7 +408,7 @@ enum FtId { FT_SUB_15972 = 0, FT_SUB_161A1 = 1, FT_SUB_15DA8 = 2, FT_SUB_15D6B =
             FT_SUB_17791 = 455,   // ambient music restart gate
             FT_SUB_101AC = 456,   // viking-switch vsync spin entry
             FT_SUB_124A9 = 457,   // dialog glyph-line printer
-            FT_SUB_1797B = 458,   // render tick (#84 revision wave)
+            FT_SUB_1797B = 458,   // render tick (revision wave)
             FT_SUB_179FB = 459,   // joystick axis read
             FT_SUB_10DBA = 460,   // fatal error chain
             FT_SUB_16807 = 461,   // VGA Mode-X init
@@ -2409,7 +2409,7 @@ int ft_selftest_scan(FtId id, uint32_t seed) {
             // moved down (y>yp), slope filter 0x30, probe over slope row 2:
             // probe = yp - y + ye = 0x20-0x30+0x3E = 0x2E (row2!) — the old
             // ye=0x2E landed the probe on row1 (type<0x30) and the whole
-            // slope arm stayed dead (#47).
+            // slope arm stayed dead.
             { 0x0030, 0x0020, 0x003E, 0x0015, 0x0010, 0x0020, 0x0030 | (0xFF<<8), 0x0004 },
             // same but slope value larger than (temp&0xF) → sr<0 → probe B/walk
             { 0x0030, 0x0020, 0x003E, 0x0015, 0x0010, 0x0020, 0x0030 | (0xFF<<8), 0x000F },
@@ -4031,7 +4031,7 @@ int ft_selftest_vmops() {
         ft_synth_case_vmop(0x14, a4, 16, BASE, 0xD0000001u, "directed",
                            sweep, diff_budget, op_fail, occ, 0x14 + 1);
     }
-    // (a2) task #15 DI-inheritance: op 0x54 (ch3-style field address load —
+    // (a2) DI-inheritance: op 0x54 (ch3-style field address load —
     // leaves di = [idx-0x6CBA]+[obj+0x1995]) immediately followed by op 0x41
     // with a ch6 Y-escape. The orig stores that STALE di (through the
     // sub_12613 clamps) into [bx+0x1DAB]; v2 must reproduce it via di_track.
@@ -4250,7 +4250,7 @@ int ft_selftest_pal(FtId id, uint32_t seed) {
         C cases[] = {
             // cur==end → JZ skip (no DAC, timer still reloads)
             { 0xFF, { mk(0x10,0x10), {}, {}, {}, {}, {}, {}, {} }, DS_PAL_SRC },
-            // positive small range, source 0x7F02 (the fix-#22 scenario)
+            // positive small range, source 0x7F02 (the scenario of the shadow-DAC fix)
             { 0xFF, { mk(0x71,0x74), {}, {}, {}, {}, {}, {}, {} }, DS_PAL_SRC },
             // positive from 0x8202
             { 0xFF, { mk(0x00,0x0F), {}, {}, {}, {}, {}, {}, {} }, DS_PAL_OUT },
@@ -4418,7 +4418,7 @@ const uint16_t FT_AX_STATE01[]  = { 0, 1, 2 };
 void ft_norm_11c52(uint8_t* img) {
     // [443] domain is 0..12, NOT 0..11: sub_12250's di==3 arm returns the
     // trash slot ax=0x18 and the caller stores [443]=0x18>>1=0x0C (12).
-    // Category 12 is what drives the 1d3f/1d42 poll-loop wrap (#47).
+    // Category 12 is what drives the 1d3f/1d42 poll-loop wrap.
     ft_wr16(img, 0x0443, (uint16_t)(ld16u(img + 0x0443) % 13));
     ft_wr16(img, 0x0441, (uint16_t)(ld16u(img + 0x0441) % 0x18));
     ft_wr16(img, 0x0414, (uint16_t)(ld16u(img + 0x0414) % 6));
@@ -4442,7 +4442,7 @@ const FtLeafSpec FT_LEAVES[] = {
       { 0x25C9, FT_AX_LEVEL, 9 }, { 0x3CC, FT_AX_STATE, 7 }, true, nullptr, false },
     // K3a/K3b leaves. (13a0e parked until the unit builds the class-B
     // template context: orig reads object templates via es=[2E67] while
-    // v2_spawn_object_13809 needs v2_vm_shadow_animdata — task #29 wires both to one
+    // v2_spawn_object_13809 needs v2_vm_shadow_animdata — ft_tmpl_build wires both to one
     // synthetic template segment, like the vmops unit does with its
     // FT_VM_TESTSEG code segment.)
     { FT_SUB_10E99, v2_fntest_call_sub_10e99,
@@ -5943,7 +5943,7 @@ int ft_selftest_coll_dir(FtId id, uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_WORLD_Y), wy);
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_Y_PREV),  py);
         // sub_15911 compares [di+1765] vs [di+13CD] (NOT world_y/y_prev!) —
-        // seed the actual gate fields so the Y-walk dispatch fires (#47).
+        // seed the actual gate fields so the Y-walk dispatch fires.
         ft_wr16(g_synth_in, (uint16_t)(di + 0x1765), wy);
         ft_wr16(g_synth_in, (uint16_t)(di + 0x13CD), py);
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_X_PREV),  0x0108);
@@ -6037,14 +6037,14 @@ int ft_selftest_coll_dir(FtId id, uint32_t seed) {
     // state>0 with moving self (dir gates engaged)
     ctx(0x0001, 0x0000, 4, 0x0108, 0x0100, 0, 1); run1("grid", grid);
     ctx(0x0001, 0x0000, 4, 0x0100, 0x0108, 0, 1); run1("grid", grid);
-    // Coverage-directed (#47): search-HIT paths — the 15972/15da8 snap
+    // Coverage-directed: search-HIT paths — the 15972/15da8 snap
     // calls and the [38E]-bit OR only run when the walk actually finds a
     // stripe/partner. Tile stripe (type 0x30, world y 0x40..0x4F) with the
     // self moving into it from both sides, and a partner-object hit around
     // the shared 0x100 box.
     // NB the crafted map is 16 columns (X pixels 0..0xFF) — the ctx default
     // bbox X 0x100.. puts every probe OUT of the map (type 0x400 path), so
-    // the hit cases override X into columns 4..5 right after ctx (#47).
+    // the hit cases override X into columns 4..5 right after ctx.
     auto inmap_x = [&]() {
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_BBOX_X0), 0x0040);
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_BBOX_X1), 0x0050);
@@ -6053,7 +6053,7 @@ int ft_selftest_coll_dir(FtId id, uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_X0), 0x0040);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_X1), 0x0050);
         // 15911's Y-walk probes start at Y_start ([di+14E5]) / bottom
-        // ([di+150D]) — anchor them around the row-4 stripe (#47).
+        // ([di+150D]) — anchor them around the row-4 stripe.
         ft_wr16(g_synth_in, (uint16_t)(di + 0x14E5), 0x0048);
         ft_wr16(g_synth_in, (uint16_t)(di + 0x150D), 0x0050);
         ft_wr16(g_synth_in, (uint16_t)(2 + 0x14E5), 0x0048);
@@ -6063,14 +6063,14 @@ int ft_selftest_coll_dir(FtId id, uint32_t seed) {
     ctx(0x0001, 0x0000, 4, 0x0040, 0x0048, 1, 0); inmap_x(); run1("grid", grid);
     ctx(0x0001, 0x0000, 4, 0x0048, 0x0048, 1, 1); inmap_x(); run1("grid", grid);
     ctx(0x0001, 0x0000, 4, 0x0040, 0x0048, 1, 1); inmap_x(); run1("grid", grid);
-    // Coverage-directed (#47): the 15c93/1614e OBJECT scans skip equal
+    // Coverage-directed: the 15c93/1614e OBJECT scans skip equal
     // velocities (JZ on [di+196D]-[si+196D]); a falling self (VY=8) over
     // the static partner passes the delta gate AND the VY-adjusted bbox
     // overlap -> CF=1 -> the 15da8 snap calls (580f / 5872).
     ctx(0x0001, 0x0000, 4, 0x0048, 0x0048, 1, 1); inmap_x();
     ft_wr16(g_synth_in, (uint16_t)(di + OBJ_VEL_Y), 0x0008);
     run1("grid", grid);
-    // 1584e twin (#47): 1614e->161a1 needs the partner's VY-adjusted top
+    // 1584e twin: 1614e->161a1 needs the partner's VY-adjusted top
     // ([si+14E5]-[si+1765]+[si+13CD]) to reach the self interval bottom
     // ([34]=0x50): partner bbox top 0x50 with zero movement passes every
     // JGE gate -> STC -> the 5872 CALL sub_15da8 arm.
@@ -6499,7 +6499,7 @@ int ft_selftest_sub_15788(uint32_t seed) {
     ctx(0x0001, 0x0000, 4, 0x0108, 0x0100, 1); run1("grid", grid);   // moved right + obj
     ctx(0x0001, 0x0000, 4, 0x0100, 0x0108, 1); run1("grid", grid);   // moved left + obj
     ctx(0x0001, 0x0000, 4, 0x0100, 0x0100, 1); run1("grid", grid);   // vel-scan path
-    // Coverage-directed (#47): wx!=px enters the 158f5 X-walks (159d3 probes
+    // Coverage-directed: wx!=px enters the 158f5 X-walks (159d3 probes
     // the X0 edge, 159ec probes X1). The walk STCs only when the probed tile
     // type EQUALS a chain byte (JZ in the filter scan), and the [173D]-column
     // pre-probe must stay <0x30 — so: a single type-0x30 cell on the probe
@@ -6674,7 +6674,7 @@ int ft_selftest_sub_1625d(uint32_t seed) {
             g_vm_es_in[(cy*16+cx2)*2+1]=(uint8_t)(tw>>8);
         };
         put(wx, y1, t_at); put(wx, (uint16_t)(y1+0x10), t_below);
-        put(wx, (uint16_t)(y1 - 0x10), t_above);   // second probe row (#47)
+        put(wx, (uint16_t)(y1 - 0x10), t_above);   // second probe row
         if (slot1) {
             // live platform partner for the 15fbe scan: type matches the
             // 0x89-arg chain, Y window spans bottom+1, X ranges overlap.
@@ -6706,7 +6706,7 @@ int ft_selftest_sub_1625d(uint32_t seed) {
     run1(0x2000, 0, 0x85, 0x80, 0x00, 0x02, 0, "grid", grid);       // solid below
     run1(0x2000, 0, 0x85, 0x80, 0x31, 0x00, 0x07, "grid", grid);    // slope tile
     run1(0x2000, 0, 0x85, 0x8F, 0x31, 0x00, 0x07, "grid", grid);    // slope, y&F edge
-    // Coverage-directed (#47): feet type 1 + second probe row variants
+    // Coverage-directed: feet type 1 + second probe row variants
     // (0x0C hits the 162c4 snap, 5 falls through to 162e0), a dead slot 1
     // (626b skip + 638c loop tail), and the 15fbe platform hit (62f1).
     run1(0x2000, 0, 0x85, 0x80, 0x01, 0x00, 0, "grid", grid, 0x0C);
@@ -6714,7 +6714,7 @@ int ft_selftest_sub_1625d(uint32_t seed) {
     run1(0x2000, 0, 0x85, 0x80, 0x00, 0x00, 0, "grid", grid, -1, 4, 0);
     run1(0x2000, 0, 0x85, 0x80, 0x02, 0x00, 0, "grid", grid, -1, 4, 1);
     run1(0x2000, 0, 0x85, 0x80, 0x01, 0x00, 0x07, "grid", grid, 0x31);  // slope on probe 2 (162d3)
-    // (#47 branch) the 1633D type switch second edges: feet types 3/5/0x20
+    // (branch) the 1633D type switch second edges: feet types 3/5/0x20
     // route through the 162E0 arm into the 16338+ dispatch.
     run1(0x2000, 0, 0x85, 0x80, 0x03, 0x00, 0, "grid", grid);
     run1(0x2000, 0, 0x85, 0x80, 0x05, 0x00, 0, "grid", grid);
@@ -6785,7 +6785,7 @@ int ft_selftest_sub_13916(uint32_t seed) {
     ctx(0x0002, 0x0000, 0x0080, 0); run1("grid", grid);   // vflip differs
     ctx(0x0002, 0x0040, 0x0080, 1); run1("grid", grid);   // both + subs
     ctx(0x0002, 0x0040, 0x0000, 1); run1("grid", grid);   // hflip + empty sub range corner
-    // Coverage-directed (#47): dead slot 0 ([1355]=0 -> the 3920 skip arm)
+    // Coverage-directed: dead slot 0 ([1355]=0 -> the 3920 skip arm)
     // with a live slot 1 on the vel-apply path.
     ctx(0x0100, 0x0000, 0x0000, 0);
     ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_CODE_SEG), 0);
@@ -7214,10 +7214,10 @@ int ft_selftest_sub_13809(uint32_t seed) {
     { FtTmplCtx c2 = C; c2.occ_mask = 0xFFFFF; run1(0, 0, 0xFFFF, c2, "grid", grid); } // full
     { FtTmplCtx c2 = C; c2.occ_mask = 0x00003; c2.obj_count = 4;
       run1(0, 0, 0xFFFF, c2, "grid", grid); }          // slot 4, no 372 bump... (si=4 >= 4 -> bump to 6)
-    { // (#60 branch) full pool on the 13d68 chain (code 2): the 3837 JC
+    { // (branch) full pool on the 13d68 chain (code 2): the 3837 JC
       FtTmplCtx c2 = C; c2.occ_mask = 0xFFFFF;
       run1(2, 0x8001, 0xFFFF, c2, "grid", grid); }
-    { // (#60 fact) occ_mask fills the MAIN slots and 13d52 then STCs the
+    { // (fact) occ_mask fills the MAIN slots and 13d52 then STCs the
       // chain BEFORE 13d68 — the 3837 JC needs free main slots but a FULL
       // sub-sprite pool ([d+44D] pairs, d=0..0x100). Raw case: seed every
       // sub slot busy, keep mains free, code 2 ([1AD5] nonzero) walks to
@@ -7520,7 +7520,7 @@ int ft_selftest_sub_1689e(uint32_t seed) {
         memcpy(saved_a000, a000, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) tz[a] = (uint8_t)rng.next();
         // v2 reads its OWN tilegfx copy — never the shared m2c zone after
-        // the oracle ran (task #55: no post-oracle shared reads).
+        // the oracle ran (no post-oracle shared reads).
         memcpy(v2_vm_get_shadow_tilegfx(), tz, 0x10000);
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_wr16(g_synth_in, DS_SEG_TILEGFX, FT_VM_TESTSEG);   // ds:2E5F
@@ -7606,7 +7606,7 @@ int ft_selftest_tile_loop(FtId id, uint32_t seed) {
         memcpy(saved_a000, a000, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) tz[a] = (uint8_t)rng.next();
         // v2 reads its OWN tilegfx copy — never the shared m2c zone after
-        // the oracle ran (task #55: no post-oracle shared reads).
+        // the oracle ran (no post-oracle shared reads).
         memcpy(v2_vm_get_shadow_tilegfx(), tz, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) fz[a] = (uint8_t)rng.next();
         memcpy(v2_fntest_fs_ptr(), fz, 0x10000);
@@ -7864,7 +7864,7 @@ int ft_selftest_sub_16ded(uint32_t seed) {
         memcpy(saved_a000, a000, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) tz[a] = (uint8_t)rng.next();
         // v2 reads its OWN tilegfx copy — never the shared m2c zone after
-        // the oracle ran (task #55: no post-oracle shared reads).
+        // the oracle ran (no post-oracle shared reads).
         memcpy(v2_vm_get_shadow_tilegfx(), tz, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) fz[a] = (uint8_t)rng.next();
         memcpy(v2_fntest_fs_ptr(), fz, 0x10000);
@@ -7956,7 +7956,7 @@ int ft_selftest_scroll_band(FtId id, uint32_t seed) {
         memcpy(saved_a000, a000, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) tz[a] = (uint8_t)rng.next();
         // v2 reads its OWN tilegfx copy — never the shared m2c zone after
-        // the oracle ran (task #55: no post-oracle shared reads).
+        // the oracle ran (no post-oracle shared reads).
         memcpy(v2_vm_get_shadow_tilegfx(), tz, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) fz[a] = (uint8_t)rng.next();
         memcpy(v2_fntest_fs_ptr(), fz, 0x10000);
@@ -8021,7 +8021,7 @@ int ft_selftest_scroll_band(FtId id, uint32_t seed) {
     run1(0x0001, 0x0001, 0x00AC, "grid", grid);   // DEC edges
     run1(0x0010, 0x0008, 0x00AC, "grid", grid);
     run1(0x0027, 0x0018, 0x00AC, "grid", grid);
-    // Coverage-directed (#47): a negative display row makes [92F1]+0x17
+    // Coverage-directed: a negative display row makes [92F1]+0x17
     // signed-negative -> the 70C2 di=0 clamp (170b9's entry); the clamped
     // row 0 stays inside the row-LUT domain.
     if (id == FT_SUB_170B9)
@@ -8279,7 +8279,7 @@ int ft_selftest_sub_16661(uint32_t seed) {
         memcpy(saved_a000, a000, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) tz[a] = (uint8_t)rng.next();
         // v2 reads its OWN tilegfx copy — never the shared m2c zone after
-        // the oracle ran (task #55: no post-oracle shared reads).
+        // the oracle ran (no post-oracle shared reads).
         memcpy(v2_vm_get_shadow_tilegfx(), tz, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) fz[a] = (uint8_t)rng.next();
         memcpy(v2_fntest_fs_ptr(), fz, 0x10000);
@@ -8293,7 +8293,7 @@ int ft_selftest_sub_16661(uint32_t seed) {
         ft_wr16(g_synth_in, 0x92F1, disp_y);
         for (uint32_t i = 0; i < 128; i++) {
             // slots 0-39 active, 40-43 active+prio-skip bits (0x6000) —
-            // both sides of the 66A9/66D5 sprite-scan gates (#47 branch).
+            // both sides of the 66A9/66D5 sprite-scan gates.
             ft_wr16(g_synth_in, (uint16_t)(i * 2 + 0x044D),
                     (uint16_t)(i < 40 ? 0x8000 : (i < 44 ? 0xE000 : 0)));
             ft_wr16(g_synth_in, (uint16_t)(i * 2 + 0x064D), (uint16_t)(rng.next() % 0x400));
@@ -8438,7 +8438,7 @@ int ft_selftest_sub_1406d(uint32_t seed) {
         memcpy(saved_a000, a000, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) tz[a] = (uint8_t)rng.next();
         // v2 reads its OWN tilegfx copy — never the shared m2c zone after
-        // the oracle ran (task #55: no post-oracle shared reads).
+        // the oracle ran (no post-oracle shared reads).
         memcpy(v2_vm_get_shadow_tilegfx(), tz, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) fz[a] = (uint8_t)rng.next();
         memcpy(v2_fntest_fs_ptr(), fz, 0x10000);
@@ -8702,7 +8702,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
     case FT_SUB_142DC: {                // op 0D: clear kill bit ([16C5] index)
         static const uint16_t IDX[] = { 0, 5, 7, 8, 15, 0x7FFF, 0x8000, 0xFFFF };
         for (uint16_t ix : IDX) {
-            // (#60) the JS gate reads the kill-index word [si+16C5], NOT
+            // The JS gate reads the kill-index word [si+16C5], NOT
             // the anim slot [si+16ED] — seed it directly (bit15 = skip).
             FtVmObj o2 = O; o2.anim = ix;
             FtWr wr[] = { { 0x0356, 0xFFFF }, { 0x0358, 0xFFFF },
@@ -8791,7 +8791,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
         A(c, 5, O, "grid");                          // plain (flags w/o 0x40)
         FtVmObj o2 = O; o2.flags = (uint16_t)(O.flags | 0x40);
         A(c, 5, o2, "grid");                         // hflip pairing
-        // #97: scrambled off_30C8E — orig JMP off_30C8E[si] with si a BYTE
+        // Scrambled off_30C8E — orig JMP off_30C8E[si] with si a BYTE
         // offset (PUSH 0 → word[0] for 1E/1F/20/21, PUSH 2 → word[1] for
         // 22/23/24/25). Exercise the 42CF (unconditional jump) and the
         // crossed conditional entry against the oracle.
@@ -8813,7 +8813,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
         A(c, 5, O, "grid");
         FtVmObj o2 = O; o2.flags = (uint16_t)(O.flags | 0x40);
         A(c, 5, o2, "grid");
-        // #97: scrambled off_30C8E (30 = PUSH 0 → word[0], 31 = PUSH 2 → word[1])
+        // Scrambled off_30C8E (30 = PUSH 0 → word[0], 31 = PUSH 2 → word[1])
         {
             uint16_t cell = (op == 0x31) ? (uint16_t)0x87B0 : (uint16_t)0x87AE;
             FtWr wjmp[] = { { cell, 0x42CF }, { 0x87B2, 0x44E9 } };
@@ -8828,7 +8828,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
         uint16_t t = FT_VM_PC + 0x40;
         uint8_t c[] = {op, (uint8_t)t, (uint8_t)(t >> 8), 0x00};
         A(c, 4, O, "grid");
-        // #97: scrambled off_30C8E (4E = PUSH 0 → word[0], 4F = PUSH 2 → word[1])
+        // Scrambled off_30C8E (4E = PUSH 0 → word[0], 4F = PUSH 2 → word[1])
         {
             uint16_t cell = (op == 0x4F) ? (uint16_t)0x87B0 : (uint16_t)0x87AE;
             FtWr wjmp[] = { { cell, 0x42CF }, { 0x87B2, 0x44E9 } };
@@ -9054,7 +9054,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
         uint16_t t = FT_VM_PC + 0x40;
         uint8_t c[] = {op, 0x01, (uint8_t)t, (uint8_t)(t >> 8), 0x00};
         A(c, 5, O, "grid");
-        // Coverage-directed (#47): the JO/JS landings need signed overflow
+        // Coverage-directed: the JO/JS landings need signed overflow
         // in SUB dx,ax; the CF-form ops (JC/JNC) need acc < operand unsigned.
         // The frame's channel arg byte is 0x01, so per-getter operands are:
         //   1547e: literal word from the stream = 0x01|(t_lo<<8)
@@ -9100,7 +9100,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
             wop[nwo++] = {0x14E5, 0x0001};
             wop[nwo++] = {0x03CC, 0x0001};
             A(c, 5, O, "grid", wop, nwo);
-            // (#60 branch) channel-0 LITERAL operands: arg byte 0x01 is
+            // (branch) channel-0 LITERAL operands: arg byte 0x01 is
             // the RNG channel ([352] seed), so the exact 0xFFFF/0x0001
             // operands above never reach the compare. The stream-literal
             // frame pins them: acc 0x7FFF - (-1) -> OF=1,SF=1 (the second
@@ -9109,7 +9109,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
                                 (uint8_t)t, (uint8_t)(t >> 8)};
                 FtWr wl[] = { {0x008A, 0x7FFF} };
                 A(cl, 6, O, "of-neg", wl, 1);
-                // (#60 fact) ops whose operand getter is the RNG (12312)
+                // (fact) ops whose operand getter is the RNG (12312)
                 // ignore stream literals — drive the LCG instead: seed
                 // 0x40000030 -> output 0x80EE (bit15 set), acc 0x7FFF
                 // gives OF=1,SF=1 for the second JNS/JS landing.
@@ -9150,7 +9150,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
         uint16_t t = FT_VM_PC + 0x40;
         uint8_t c[] = {op, 0x01, (uint8_t)t, (uint8_t)(t >> 8), 0x00};
         A(c, 5, O, "grid");
-        // Coverage-directed (#47): op85 is this wave's RNG-flavored member
+        // Coverage-directed: op85 is this wave's RNG-flavored member
         // (12312 + SUB dx,ax + JO/JS). [3CC]!=0 makes 12312 read ds:[352]:
         // 0x0100 -> small positive output (acc 0x8000 overflows down, SF=0);
         // 0x0010 -> byteswap 0x1000, RCL3 = 0x8000.. negative (acc 0x7FFF
@@ -9213,13 +9213,13 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
         // remainder as further opcodes (both channels identically).
         uint8_t c[] = {op, 0x01, (uint8_t)t, (uint8_t)(t >> 8), 0x00};
         A(c, 5, O, "grid");
-        // Coverage-directed (#47): the acc-conditional kill-LUT stores
+        // Coverage-directed: the acc-conditional kill-LUT stores
         // ([8A]!=0 branch) never fire with the base image's [8A]=0.
         if (id == FT_SUB_14CBB || id == FT_SUB_14CDD || id == FT_SUB_14D0F) {
             static const FtWr wacc[] = { {0x008A, 1} };
             A(c, 5, O, "grid", wacc, 1);
         }
-        // Coverage-directed (#47): op B1's taken-jump needs RNG&1 != [8A] —
+        // Coverage-directed: op B1's taken-jump needs RNG&1 != [8A] —
         // [8A]=5 makes the inequality unconditional.
         if (id == FT_SUB_14E24) {
             static const FtWr wneq[] = { {0x008A, 5} };
@@ -9298,13 +9298,13 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
         uint16_t t = FT_VM_PC + 0x40;
         uint8_t c[] = {op, 0x01, (uint8_t)t, (uint8_t)(t >> 8), 0x00};
         A(c, 5, O, "grid");
-        // Coverage-directed (#47): the early-RETN of the C7/C9/CA family
+        // Coverage-directed: the early-RETN of the C7/C9/CA family
         // fires on [obj+16C5] bit15 (frame slot 6 → ds:0x16CB).
         if (id == FT_SUB_15268 || id == FT_SUB_1529A || id == FT_SUB_152B3) {
             static const FtWr winact[] = { {0x16CB, 0x8000} };
             A(c, 5, O, "grid", winact, 1);
         }
-        // #97: scrambled off_30C8E for the table-dispatching members here:
+        // Scrambled off_30C8E for the table-dispatching members here:
         // 49 (sub_14fc4, PUSH 0 → word[0]), 4A (sub_14fc8, PUSH 2 → word[1]),
         // C2 (sub_151b8, PUSH 0 → word[0]). C2's stream is op+filter+target
         // (c[] already valid); 49/4A need an explicit stream with the jump
@@ -9327,7 +9327,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
             FtWr wxc[] = { { cell, (uint16_t)(tbl1 ? 0x44E9 : 0x44F3) } };
             A(c97, 10, O, "grid", wxc, 1);
         }
-        // Coverage-directed (#47): the state-0 collision-bit escape of the
+        // Coverage-directed: the state-0 collision-bit escape of the
         // vel-scan family (155d6/156c0 and the 15788/157eb/1584e wrappers):
         // [390]==0 + LUT[38E] bit set in [obj+13F5] -> (16243 probe) -> STC
         // -> the ADD [38E],2 + JMP 142c1 escape tails. The frame's jump
@@ -9339,12 +9339,12 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
                                          {0x93D0, 0x0004}, {0x13FB, 0xFFFF} };
             A(c, 5, O, "grid", wesc, 4);
         }
-        // (#47 branch) refusal edges of the 155d6/156c0 state>0 partner
+        // (branch) refusal edges of the 155d6/156c0 state>0 partner
         // scan: a live partner whose state matches the frame arg but whose
         // bbox misses the self box on exactly one axis per case.
         if (id == FT_SUB_1559C || id == FT_SUB_155C0 ||
             id == FT_SUB_15686 || id == FT_SUB_156AA) {
-            // (#60) the 55DB/55E0 gates take the scan only when ds:390h
+            // The 55DB/55E0 gates take the scan only when ds:390h
             // is NONZERO and SIGN-negative — 0x8000, not 1. The self box
             // ([34]/[36]/[38]/[3A]) is copied from the frame object (slot
             // 6) at 55F1-560A, so the axis cases must seed slot 6 too.
@@ -9381,19 +9381,19 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
             static const FtWr wpos[] = { {0x0390,1} };
             A(c, 5, O, "grid", wpos, 1);
         }
-        // (#60 branch) 15f2c self-skip: scan limit [372] raised past the
+        // (branch) 15f2c self-skip: scan limit [372] raised past the
         // frame object (slot 6, == ds:42h) with its slot word alive.
         if (id == FT_SUB_15F2C) {
-            // (#60 fact) base slots 0-2 are alive in the snapshot and the
+            // (fact) base slots 0-2 are alive in the snapshot and the
             // scan MATCHES one of them before ever reaching slot 6 — mute
             // them so the walk arrives at the self-compare (5F59).
-            // (#60 fact) the scan limit is the CONSTANT 6 (slots 0/2/4
+            // (fact) the scan limit is the CONSTANT 6 (slots 0/2/4
             // only, 5FAA) — the self-skip lives when [42] IS one of those
             // slots and it is alive. Direct op-entry keeps the seeded [42].
             static const FtWr wself[] = { {0x1355,1},{0x42,0} };
             A(c, 5, O, "grid", wself, 2);
         }
-        // (#60 branch) music-slot walkers: the [304]/[302] mute gates.
+        // (branch) music-slot walkers: the [304]/[302] mute gates.
         if (id == FT_SUB_1787F || id == FT_SUB_1782A) {
             static const FtWr wmute[] = { {0x0304,1} };
             A(c, 5, O, "grid", wmute, 1);
@@ -9402,7 +9402,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
             static const FtWr wbusy[] = { {0x0302,1} };
             A(c, 5, O, "grid", wbusy, 1);
         }
-        // (#60 fact) op44's operand is a STRING INDEX; the text lives at
+        // (fact) op44's operand is a STRING INDEX; the text lives at
         // es=0x948 (exe data, string #0 @ bx=0x341, CR-terminated) and the
         // glyph chain escapes the isolator after the first symbol. Patch
         // the live image so string #0 STARTS with NUL — the 24FD exit runs
@@ -9418,7 +9418,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
             A(cn, 5, O, "nul-first");
             *txt = keep;
         }
-        // Coverage-directed (#47): opCC's second dispatch (530E, off_30c92)
+        // Coverage-directed: opCC's second dispatch (530E, off_30c92)
         // needs the object inside BOTH camera windows: [44]+0x1F < X <=
         // [44]+0x121 and [46]+0x1F < Y <= [46]+0x91 (frame slot 6).
         if (id == FT_SUB_152DE) {
@@ -9426,7 +9426,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
                                          {0x1743, 0x0030}, {0x176B, 0x0030} };
             A(c, 5, O, "grid", wwin, 4);
         }
-        // Frame fix (#47, "пятёрка"): these handlers read a MODE WORD whose
+        // Frame fix ("пятёрка"): these handlers read a MODE WORD whose
         // low 3 bits drive the first channel call and bits 3-5 the second
         // (dist-X into [6C] then dist-Y into [6E], each via a setter/getter
         // pair). The universal frame's word 0x4001 makes the SECOND channel
@@ -9438,7 +9438,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
             uint8_t c9[] = {op, 0x09, 0x40, 0x42, 0x00};
             A(c9, 5, O, "grid");
         }
-        // Coverage-directed (#47): op35/op2C link scans need a LIVE partner
+        // Coverage-directed: op35/op2C link scans need a LIVE partner
         // slot ([0+1355]!=0, slot != [42]), a type passing the [3AA]-LUT
         // check ([17DD]=0xFF beats any LUT byte) and overlapping ranges
         // ([di+155D]>=[si+1535] both ways).
@@ -9459,7 +9459,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
             // forces the scan to the 0xFF terminator.
             uint8_t cw[] = {op, 0x00, 0x40, 0x42, 0x00};
             A(cw, 5, O, "grid", wlink, 9);
-            // (#47 branch) refusal edges of the link gates:
+            // (branch) refusal edges of the link gates:
             // partner type BELOW the chain byte -> the 5F67/5ECC JC side;
             static const FtWr wtypelo[] = { {0x1355, 1}, {0x17DD, 0x0005} };
             A(c, 5, O, "grid", wtypelo, 2);
@@ -9485,7 +9485,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
             uint8_t c26[] = {op, 0x09, 0x40, 0x42, 0x09, 0x44, 0x46, 0x00};
             A(c26, 8, O, "grid");
         }
-        // Coverage-directed (#47): op34 scans viking slots ([si+15AD]!=0) for
+        // Coverage-directed: op34 scans viking slots ([si+15AD]!=0) for
         // the nearest one (|dx|+|dy| of [173D]/[1765]). Slot 0 alive covers
         // the scan; nonzero slot coords force both NEG branches.
         if (id == FT_SUB_150B5) {
@@ -9495,7 +9495,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
                                          {0x1743, 1}, {0x176B, 1} };
             A(c, 5, O, "grid", wneg, 5);
         }
-        // Coverage-directed (#47): opD3 compares the four typed letters
+        // Coverage-directed: opD3 compares the four typed letters
         // ([310]/[312]/[314]/[316]) against the password LUT rows at
         // ds:0x85A5 (si-0x7A5B), &0x7F per byte. Full match from base row 0
         // covers the accept path; first-byte-only match covers the cascade
@@ -9511,7 +9511,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
             const FtWr wpart[] = { {0x0310, p0}, {0x0312, (uint16_t)(p1 ^ 0x7F)},
                                    {0x0314, 0}, {0x0316, 0} };
             A(c, 5, O, "grid", wpart, 4);
-            // (#47 branch) mismatches on letters 3 and 4: the 2850 taken /
+            // (branch) mismatches on letters 3 and 4: the 2850 taken /
             // 285C fallthrough edges of the cascade.
             const FtWr wp3[] = { {0x0310, p0}, {0x0312, p1},
                                  {0x0314, (uint16_t)(p2 ^ 0x7F)}, {0x0316, p3} };
@@ -9520,7 +9520,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
                                  {0x0314, p2}, {0x0316, (uint16_t)(p3 ^ 0x7F)} };
             A(c, 5, O, "grid", wp4, 4);
         }
-        // Coverage-directed (#47): the SFX stop path of op04/opD7 scans the
+        // Coverage-directed: the SFX stop path of op04/opD7 scans the
         // slot table at [si-66EA] (si=8 → ds:0x991E) for seq==arg (frame arg
         // byte = 0x01); a matching busy slot drives the CALLF 1C79F/1C769
         // stop/release branch (SDL stubs) + the 0xFFFF slot clears.
@@ -9548,7 +9548,7 @@ int ft_selftest_op_unit(FtId id, uint32_t seed) {
         ft_synth_case_vmop(fuzz_op, args, n, o2, rng.next(), "fuzz", fuzz,
                            diff_budget, &opf);
     }
-    // #46 directed AFTER fuzz (order-neutral): op29 channel-flow case.
+    // Directed AFTER fuzz (order-neutral): op29 channel-flow case.
     if (id == FT_SUB_15017) {
         static const uint8_t c46[] = {0x29, 0x8C, 0xFC, 0xB4, 0x00};
         A(c46, 5, O, "grid");
@@ -9634,7 +9634,7 @@ int ft_selftest_op13(uint32_t seed) {
         for (int i = 0; i < 48; i++) c2[8 + i] = (uint8_t)pr.next();
         ft_synth_case_vmop(0x13, c2 + 1, sizeof(c2) - 1, O, seed ^ 3, "grid", grid, diff_budget, opf);
     }
-    // Coverage-directed (#47): al=0x01 → JZ loc_143eb → JMP loc_10e35 (the
+    // Coverage-directed: al=0x01 → JZ loc_143eb → JMP loc_10e35 (the
     // DOS-exit / panning program entry). The oracle escapes via the INT21
     // guard (legal UB-skip), but the dispatch line itself executes; v2 hits
     // its fn-test _exit guard.
@@ -10156,7 +10156,7 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
         // has 0 there and sub_12388's cx=[0x34]-2 wraps to a legit-but-
         // pathological 65534-column frame; the case then dies on the 2s
         // watchdog depending on process warm-up (root of the silent
-        // integration 0/0 — see task #55).
+        // integration 0/0).
         static const uint16_t ALIGNS[] = {0, 5, 6};
         static const uint16_t TEXTS[] = {2, 3, 5};
         for (uint16_t al : ALIGNS) for (uint16_t tx : TEXTS) {
@@ -10192,7 +10192,7 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
             w[n++] = FtWr{0x3D4, 4};         // table walk cursor [288B4]
             CASE(w, n, 0, "grid", grid);
         }
-        // Coverage-directed (#47): default key path (lv not in 2B-2E) with
+        // Coverage-directed: default key path (lv not in 2B-2E) with
         // the list terminator 0xFFFF at [si+2B66] -> the 32F si=0 wrap arm.
         {
             FtWr w[8]; int n = 0;
@@ -10382,7 +10382,7 @@ int ft_selftest_hudvga(FtId id, uint32_t seed) {
     // both sides need DATA.DAT. Historically this unit only passed 2/2 when
     // it happened to run in the same process AFTER a needs-file unit had
     // opened the handle — solo/per-unit-process runs silently UB-skipped
-    // the case on fread(NULL) (found via the coverage report, task #47).
+    // the case on fread(NULL) (found via the coverage report).
     if (!v2_fntest_set_data_file("DATA.DAT") || !v2_fntest_set_data_file_v2("DATA.DAT")) {
         fprintf(stderr, "FNSELFTEST-SUMMARY[%s]: DATA.DAT missing — total cases=0 fail=1\n",
                 g_name[id]);
@@ -10515,7 +10515,7 @@ int ft_selftest_hudvga(FtId id, uint32_t seed) {
         CASE(0, 0, 0, 0, g0, 1, "grid", grid);
         static const FtWr g1[] = {{0x25CF, 0x0001}, {0x25AD, 0x002C}};
         CASE(0, 0, 0, 0, g1, 2, "grid", grid);
-        // Coverage-directed (#47): all three loc_1205b HUD pairs desynced
+        // Coverage-directed: all three loc_1205b HUD pairs desynced
         // ([414]!=[41A], [416]!=[41C], [418]!=[41E]) -> the 1183d/118ad
         // redraw arms inside loc_1205b fire.
         static const FtWr g2[] = {{0x25CF, 0x0001}, {0x25AD, 0x0001},
@@ -10611,7 +10611,7 @@ int ft_selftest_12250(uint32_t seed) {
                           (uint16_t)((m & 2) && sl < 3 ? 5 : 0)};
         CASE(di, w, n, "grid", grid);
     }
-    // Coverage-directed (#47): all four inventory slots busy -> the LOOP
+    // Coverage-directed: all four inventory slots busy -> the LOOP
     // exhausts and the 2271 POP-di/STC reject arm fires.
     {
         FtWr w[8]; int n = 0;
@@ -10737,7 +10737,7 @@ int ft_selftest_1041c(void) {
         }
         if (diffs) grid.fail++; else grid.pass++;
     };
-    // (#47) open gate with nonzero shading ([342]) drives the JMP sub_1047c
+    // Open gate with nonzero shading ([342]) drives the JMP sub_1047c
     // arm (eip 467/478) instead of the 1450b save chain.
     {
         grid.cases++;
@@ -10756,7 +10756,7 @@ int ft_selftest_1041c(void) {
         int v2_open = v2_fntest_call_pw_gate(g_synth_in);
         if ((v2_open != 0) != orig_open) grid.fail++; else grid.pass++;
     }
-    // (#47) open gate with ZERO shading ([342]=[344]=0) drives the 469
+    // Open gate with ZERO shading ([342]=[344]=0) drives the 469
     // block instead: 1450b save + the RESTORED sub_1047c fade loop (the
     // {92FF}=1/{A39C}=0 unwind canon walks it) + the 478 JMP into the
     // blocking pw screen sub_14590 — which waits for input and escapes.
@@ -10974,7 +10974,7 @@ int ft_selftest_11439(uint32_t seed) {
         memcpy(saved_a000, a000, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) tz[a] = (uint8_t)rng.next();
         // v2 reads its OWN tilegfx copy — never the shared m2c zone after
-        // the oracle ran (task #55: no post-oracle shared reads).
+        // the oracle ran (no post-oracle shared reads).
         memcpy(v2_vm_get_shadow_tilegfx(), tz, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) fz[a] = (uint8_t)rng.next();
         memcpy(v2_fntest_fs_ptr(), fz, 0x10000);
@@ -11329,7 +11329,7 @@ int ft_selftest_spawn2() {
             g_synth_in[0x25BA] = (uint8_t)m;
             ft_spawn_case_id(FT_SUB_11446, 0, "mode", g2, diff_budget);
         }
-        // Coverage-directed (#47): default path (mode 3) with [2AAA1] bit6
+        // Coverage-directed: default path (mode 3) with [2AAA1] bit6
         // set takes both JNZ arms (ADD 0x20 @14F2 / ADD 0x40 @1526).
         {
             FtSpawnRec none[] = { { 0x0500, 0x0500, 8, 8, 0, 0, 0 } };
@@ -11422,7 +11422,7 @@ int ft_selftest_spawn_band(FtId id, uint32_t seed) {
         ft_spawn_build(recs, 1, T, (int)tlen, wr, 2);
         run_case("clamp-zero");
     }
-    // Deep-negative viewport (#47): [36]=[44]+0x150 and [3A]=[46]+0xC0 both
+    // Deep-negative viewport: [36]=[44]+0x150 and [3A]=[46]+0xC0 both
     // go negative -> the 3AA8/3AC2 zero-clamp arms fire.
     {
         FtSpawnRec recs[] = { { 0x0008, 0x0008, 8, 8, 0, 0, 0 } };
@@ -11582,7 +11582,7 @@ int ft_selftest_sub_11cbb() {
             FtRegs in{};
             ft_synth_case_regs(FT_SUB_11CBB, in, 0, -1, "grid", grid, diff_budget);
         }
-    // (#47) exit-mode branches: viking switch left/right (edges 0x20/0x10),
+    // Exit-mode branches: viking switch left/right (edges 0x20/0x10),
     // the [3C2]-anchored [15AD]-alive scan with both wrap arms, the
     // 120d1/11f47/177bb chain; plus the HUD category-wrap of the 0x100 arm
     // and the 0x2000 exchange (11f93 JC/STC exits).
@@ -11602,20 +11602,20 @@ int ft_selftest_sub_11cbb() {
             { 1, 0x0800, 4, 1, 1, 1, 0, 2 },   // exit: 0x800 arm needs bit1 SET
             { 1, 0x0400, 4, 1, 1, 1, 0, 0 },   // exit: 0x400 arm needs bit1 CLEAR
             { 1, 0x1000, 4, 1, 1, 1, 0, 1 },   // exit: 0x3000-selection arm
-            // (#47) HUD 0x100 arm with category 0x0C: di=[443]>>2=3, the
+            // HUD 0x100 arm with category 0x0C: di=[443]>>2=3, the
             // INC hits 4 -> the 1d3f/1d42 di=0 wrap of the viking poll loop.
             { 0, 0x0100, 0, 1, 1, 1, 0x0C, 1 },
-            // (#47 branch) DEC-poll (0x200 arm) second edges: cat=4 -> di=1,
+            // (branch) DEC-poll (0x200 arm) second edges: cat=4 -> di=1,
             // DEC to 0 hits the busy viking (12250 STC -> 1CFA fallthrough),
             // DEC to -1 flips 1CFD; cat=0 wraps straight to di=3.
             { 0, 0x0200, 0, 1, 1, 1, 4, 1 },
             { 0, 0x0200, 0, 1, 1, 1, 0, 1 },
-            // (#47 branch) switch-scan second edges: only self alive ->
+            // (branch) switch-scan second edges: only self alive ->
             // the 11DD7 walk passes dead slots (1DE8 both ways) and comes
             // back to self (1DEE taken) through the di=0 wrap (1DDD).
             { 1, 0x0020, 4, 0, 0, 1, 0, 1 },
             { 1, 0x0010, 0, 1, 0, 0, 0, 1 },
-            // (#47 branch) carried-bit arms crossed: 0x800 with bit1 CLEAR
+            // (branch) carried-bit arms crossed: 0x800 with bit1 CLEAR
             // (1EBF fallthrough) and 0x400 with bit1 SET (1F02 taken).
             { 1, 0x0800, 4, 1, 1, 1, 0, 0 },
             { 1, 0x0400, 4, 1, 1, 1, 0, 2 },
@@ -11637,7 +11637,7 @@ int ft_selftest_sub_11cbb() {
             // cascade finds cats 1-3 from the base image before wrapping)
             ft_wr16(g_synth_in, 0x449, 1);
             ft_wr16(g_synth_in, 0x44B, 0);
-            // (#47) Enter-arm deep path: bit0 of the anchored viking's item
+            // Enter-arm deep path: bit0 of the anchored viking's item
             // word [slot+0x414] drives the consume/redraw block (1e3b+).
             ft_wr16(g_synth_in, (uint16_t)(c.anchor + 0x414), c.item);
             ft_norm_11c52(g_synth_in);
@@ -11647,7 +11647,7 @@ int ft_selftest_sub_11cbb() {
             FtRegs in{};
             ft_synth_case_regs(FT_SUB_11CBB, in, 0, -1, "exit", grid, diff_budget);
         }
-        // (#60 branch) HUD 0x2000 exchange with the hand-slot counter FULL:
+        // (branch) HUD 0x2000 exchange with the hand-slot counter FULL:
         // [443]=0x0C makes 11F93's 1F99 slot test hit 0x18, and a held item
         // whose type byte [item-0x7A6E] is zero takes the 1FAF STC exit ->
         // 11CBB's 1D69 JC. The sibling case (type byte nonzero) walks the
@@ -11800,7 +11800,7 @@ int ft_selftest_sub_173c7() {
 // vmops-style context: bytecode in the shared test segment (yield carpet),
 // two live objects in slots 0/2. Directed queue cases pre-load [376]/[378]
 // (the same bytes the spawn op writes) — the drain bound must be re-read
-// live (task #31: three v2 inlines hoisted it).
+// live (three v2 inlines hoisted it).
 bool ft_synth_case_14207(int nobj, uint16_t prio_n, const uint8_t* prio_q,
                          const char* group, FtSynthStats& st, long& diff_budget)
 {
@@ -11882,7 +11882,7 @@ int ft_selftest_sub_14207() {
         v2_fntest_call_sub_14207(g_scratch);
         ft_synth_case_regs(FT_SUB_14207, in, 0, -1, "queue-ch3-#28", grid, diff_budget);
     }
-    {   // (#60 fact) the queue writer is op14's 4FBF INC [376] (spawn
+    {   // (fact) the queue writer is op14's 4FBF INC [376] (spawn
         // enqueue) — TWO op14 in ONE parent push [376] to 2 before the
         // drain, so the 4239 JL loop-back finally runs (di=1 < 2).
         uint8_t* mbase = (uint8_t*)v2_fntest_m2c_base();
@@ -11919,7 +11919,7 @@ int ft_selftest_sub_14207() {
         v2_fntest_call_sub_14207(g_scratch);
         ft_synth_case_regs(FT_SUB_14207, in, 0, -1, "queue-two14", grid, diff_budget);
     }
-    // Coverage-directed (#47): the drain loop (eip 4223..4241) only runs when
+    // Coverage-directed: the drain loop (eip 4223..4241) only runs when
     // the pass's OWN bytecode enqueues a slot — sub_14207 zeroes ds:0x376 on
     // entry, so runner presets never reach it. Slot 0 executes op 0x14 (the
     // only [376] writer, INC at eip 4FBF) with the same universal frame the
@@ -12471,7 +12471,7 @@ int ft_selftest_clear(const FtClearSpec& cs, uint32_t seed) {
 // Entry point, called from main() BEFORE m2c::init (no game/SDL/threads).
 // Returns -1 when FNSELFTEST is not set (normal game startup continues),
 // else the process exit code (0 = all pass, 1 = divergence).
-// ---- Units 425+: class-E DOS/joystick layer (#47 live-gap) ----------------
+// ---- Units 425+: class-E DOS/joystick layer (live-gap) ----------------
 // These originals have NO v2 mirror (the port replaces the DOS/BIOS/joystick
 // layer with SDL). The check is a MODEL diff: the expected DS effects are
 // derived line-by-line from the asm (with the deterministic env models in
@@ -12579,7 +12579,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             CASE(w,7,r0,e,1,"buttons");
             v2_fntest_set_in201(0xFF);
         }
-        // 179fb axis arms (#47): a non-idle port byte drives ah!=0 in the
+        // 179fb axis arms: a non-idle port byte drives ah!=0 in the
         // axis wait (al&3 != 3 after the first probe). Exercise-only: the
         // exact [32882] loop remainder depends on the LOOPE interleave.
         v2_fntest_set_in201(0xFE);   // bit0 low -> ah=2 path (TEST ah,1 == 0)
@@ -12594,7 +12594,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
                                       {0x86D6,0x30},{0x86D8,0x10},{0x3CC,0} };
             CASE(w,7,r0,nullptr,0,"axis-y");
         }
-        // (#60 branch) both axis bits low -> ah==0 after the first probe
+        // (branch) both axis bits low -> ah==0 after the first probe
         // loop -> the 7A24 JZ "both done" arm (17A32 exit).
         v2_fntest_set_in201(0xFC);
         {   static const FtWr w[] = { {0x86DA,1},{0xA39E,0x20},
@@ -12665,7 +12665,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             CASE(w,4,r0,nullptr,0,"joy-present");
             v2_fntest_set_in201(0xFF);
         }
-        {   // (#60 LEDGER-MODEL) the 12AB8@2AF8 skip arm needs bit15 in
+        {   // (LEDGER-MODEL) the 12AB8@2AF8 skip arm needs bit15 in
             // BOTH [302] and [304] — but 2A1C/2A22 overwrite them with the
             // deterministic checksum derivative of the model (BIOS sum +
             // INT21/30 + INT21/36 constants), whose bit pattern is fixed.
@@ -12763,7 +12763,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             Exp e[2] = { {0x9930,ail},{0x992E,0x4455} };
             CASE(w,2,r0,e,2,"found");
         }
-        // (#47 branch) half-match record at di=0 (low byte hits, high byte
+        // (branch) half-match record at di=0 (low byte hits, high byte
         // differs -> the 7533 continue edge), full match at di=6.
         z[0] = 0x99; z[1] = 0x11; z[2] = 0; z[3] = 0;
         z[6] = 0x22; z[7] = 0x11; z[8] = 0x66; z[9] = 0x33;
@@ -12837,7 +12837,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_1797B: {
-        // (#84) render tick: [92FF] gate → cs:128A8 busy gate → panning OUTs
+        // Render tick: [92FF] gate → cs:128A8 busy gate → panning OUTs
         // + DEC [A39C] + palette dispatch off_17974 by [7EFE] (0=nullsub,
         // 2=sub_10ffc, 4=sub_10fe6 — both have direct units; transitive
         // here). The m2c body exits the dispatch group with a plain
@@ -12845,7 +12845,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // an escape BY CONSTRUCTION, so every case runs with expect_escape
         // and the DS contract ([A39C] DEC) is asserted by hand on the
         // shared post-oracle image.
-        v2_fntest_drawinfo_ptr();   // m2c inline dereferences myDrawInfo (#179)
+        v2_fntest_drawinfo_ptr();   // m2c inline dereferences myDrawInfo
         auto a39c = [&](uint16_t want, const char* tag) {
             uint16_t got = (uint16_t)(g_synth_orig[0xA39C] | (g_synth_orig[0xA39D] << 8));
             if (got != want) {
@@ -12884,7 +12884,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_179FB: {
-        // (#84) joystick axis read: CX preload = [A39E] (calibration), the
+        // Joystick axis read: CX preload = [A39E] (calibration), the
         // 0x201 model returns v2_fntest_in201 — NOT al,201-idle decides the
         // masked LOOPE exits. Contract channels: CF (io_regs[7]), ax/bx
         // (io_regs[0]/[1]), [A3A2] latch of the first-exit cx.
@@ -12916,7 +12916,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_10DBA: {
-        // (#84) fatal-error chain: shutdown calls (16546/1754c/INT21 close/
+        // Fatal-error chain: shutdown calls (16546/1754c/INT21 close/
         // 1686f/1292f), two INT21-09 prints, then the ax hex-decode into
         // [B57..B5A] via the LUT at [-0x6CE1] and the INT21-4C terminate —
         // which the isolator's INT21 guard turns into an escape. The escape
@@ -12931,7 +12931,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_16807: {
-        // (#84) VGA Mode-X init: INT10 mode 13h + sequencer/CRTC program
+        // VGA Mode-X init: INT10 mode 13h + sequencer/CRTC program
         // (m2c models the port side; one misc-out is commented). Calls
         // sub_1106f (its own unit exists). Single honest pass — the value
         // channel is the port model + [A3A0-zone] side effects staying
@@ -12946,7 +12946,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             fprintf(stderr, "FNSELFTEST[sub_12ab8]: DATA.DAT not available\n");
             grid.fail++; break;
         }
-        // (#84) boot allocator: 7 fixed-size DosMemAlloc paragraphs into
+        // Boot allocator: 7 fixed-size DosMemAlloc paragraphs into
         // [2E5D..2E77] (MCB model — deterministic; the segment WORDS sit in
         // the documented ds_skip), the [302]&[304]&0x8000 sound gate, three
         // sound chunks (0x1C7+[86B6] / 0x20C,0x207+[86B8] via 10e85 para
@@ -12968,14 +12968,14 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // latched lo/hi reads, coarse down-step) makes the elapsed check
         // (>= 0x1BF8 PIT ticks) converge — the routine returns cleanly.
         CASE(nullptr,0,r0,nullptr,0,"calibrate");
-        {   // (#60 branch) PIT jitter: a small latch step (< 0x1BF8) takes
+        {   // (branch) PIT jitter: a small latch step (< 0x1BF8) takes
             // the 79F5 JL retry arm once, then the normal step converges —
             // both edges of the real chip's variable timing.
             v2_fntest_pit_jitter = 1;
             CASE(nullptr,0,r0,nullptr,0,"retry");
             v2_fntest_pit_jitter = 0;
         }
-        {   // (#60 branch) nonzero ah mask: the 79D6 LOOPE exits on ZF=0
+        {   // (branch) nonzero ah mask: the 79D6 LOOPE exits on ZF=0
             // immediately instead of spinning cx dry.
             FtRegs r{}; r.ax = 0x0300;
             CASE(nullptr,0,r,nullptr,0,"mask-exit");
@@ -12986,12 +12986,12 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // F10+S mute toggle: the spec-key channel reads the frame snap —
         // arm the press latches and take a snapshot (environment prep).
         // sdl_spec_snapshot_take: render.h
-        {   // (#60 branch) [302]&[304]&0x8000 -> the 8D2 entry-gate RETN
+        {   // (branch) [302]&[304]&0x8000 -> the 8D2 entry-gate RETN
             static const FtWr w[] = { {0x302,0x8000},{0x304,0x8000} };
             static const Exp e[] = { {0,0} };
             CASE(w,2,r0,e,0,"busy");
         }
-        {   // (#60 branch) ALT+M with a busy stream: the 941 XOR makes
+        {   // (branch) ALT+M with a busy stream: the 941 XOR makes
             // [302]=0x8001 (low byte 1 -> 946 taken), then 10959 TEST
             // bit15 fires the 95F RETN.
             sdl_spec_press_latch[0xA4] = 1;
@@ -13032,7 +13032,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             static const FtWr w[] = { {0x302,1},{0x304,0} };
             CASE(w,2,r0,nullptr,0,"music-on-restart");
         }
-        {   // (#47 branch) no keys latched at all: the 8D6 F10 gate takes
+        {   // (branch) no keys latched at all: the 8D6 F10 gate takes
             // its reject edge straight to the 1097E return.
             sdl_spec_snapshot_take();
             static const FtWr w[] = { {0x302,1},{0x304,0} };
@@ -13085,7 +13085,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         CASE(w,10,r0,nullptr,0,"tab-loop",1);   // exits via watchdog or CF
         {   // demo mode + ESC: the 1c3d/1c40 12d72 arm and the 1c48 STC exit
             input_keys = 0;                    // ESC arrives via the 12d72 repeat channel
-            // (#60 fact) 116e3 is NOT called inside this loop — the wiper
+            // (fact) 116e3 is NOT called inside this loop — the wiper
             // of the r8 attempt was 12d72 itself (replay-tick overwrites
             // [3B8] from the stream). The honest channel is 12d72's own
             // repeat protocol: [3CE]=count, [3D0]=input bits ORed into
@@ -13098,7 +13098,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
                                        {0x3CC,0x8000},{0x3CE,1},
                                        {0x3D0,0x1000},{0x86DE,0},
                                        {0x218F,1},{0x92FF,1} };
-            // (#60 fact) [3CE] MUST be 1: a repeated 0x1000 never edges
+            // (fact) [3CE] MUST be 1: a repeated 0x1000 never edges
             // again ([3B8] = (ax^prev)&ax), so the ESC bit must appear on
             // exactly one iteration — iter2 then edges, 12d72 flags the
             // demo-ESC (FFFF markers) and 1C48 STC exits cleanly.
@@ -13111,7 +13111,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             static const Exp e[] = { {0,0} };
             CASE(w3,1,r0,e,0,"gate-off");
         }
-        {   // (#60 branch) demo mode WITHOUT the ESC bit: 12d72 runs, the
+        {   // (branch) demo mode WITHOUT the ESC bit: 12d72 runs, the
             // 1C46 JZ loops back — watchdog is the expected exit.
             input_keys = 0;
             static const FtWr w4[] = { {0x25CF,0x0089},{0x3B8,0x2000},
@@ -13192,21 +13192,21 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             CASE(w,2,r0,nullptr,0,"altx-spin",1);
             input_keys = 0x8000;
         }
-        {   // (#60 branch) no spec keys at all: the 35D/364 reject pair
+        {   // (branch) no spec keys at all: the 35D/364 reject pair
             // falls through to the plain RETN (locret_103C9).
             sdl_spec_snapshot_take();
             static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
             CASE(w,2,r0,nullptr,0,"no-spec");
         }
-        {   // (#60 branch) ALT+X prompt answered with ESC: sub_105cb's
+        {   // (branch) ALT+X prompt answered with ESC: sub_105cb's
             // ESC exit path returns ax=0 -> the 4FA OR [334],2 arm and
             // 103CA's 418 JMP into the 10E35 restart chain (escapes).
-            // (#60) the prompt loop's FIRST 12352 refreshes the snap and
+            // The prompt loop's FIRST 12352 refreshes the snap and
             // the consumed ESC latch vanishes before 105cb reads it - ESC
             // must be HELD via sdl_spec_state. The 638 exit then returns
             // ax=0 (+CF): the 4FA OR [334],2 arm and 103CA's 418 JMP into
             // the 10E35 restart chain.
-            // (#60 fact) ESC held at ENTRY diverts sub_10350 into the
+            // (fact) ESC held at ENTRY diverts sub_10350 into the
             // special arm and the prompt never opens — press ESC from a
             // helper thread AFTER the prompt loop is already spinning
             // (the loop's own 12352 snapshot inline picks the state up).
@@ -13229,7 +13229,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             sdl_spec_state[0xB0] = 0;
             sdl_spec_snapshot_take();
         }
-        {   // (#47 branch) [2A66F]!=0 -> the 356 early return BEFORE the
+        {   // (branch) [2A66F]!=0 -> the 356 early return BEFORE the
             // spec-snap inline: DS stays untouched.
             sdl_spec_snapshot_take();
             static const FtWr w[] = { {0x218F,1} };
@@ -13256,7 +13256,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             static const Exp e[] = { {0,0} };
             CASE(w,1,r0,e,0,"skip");
         }
-        {   // (#60 branch) [302]!=0 with [304]==0: the 7920 JZ takes the
+        {   // (branch) [302]!=0 with [304]==0: the 7920 JZ takes the
             // 17924 continue arm instead of the 7922 early return.
             static const FtWr w[] = { {0xA39A,1},{0x302,1},{0x304,0} };
             CASE(w,3,r0,nullptr,0,"half-busy");
@@ -13272,14 +13272,14 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             static const FtWr w[] = { {0x302,0x8000},{0x304,0x8000} };
             CASE(w,2,r0,nullptr,0,"busy");
         }
-        {   // (#47 branch) live handles in the shutdown sweep: both slot
+        {   // (branch) live handles in the shutdown sweep: both slot
             // states (0xFFFF empty vs live) drive the second edges.
             static const FtWr w[] = { {0x302,0},{0x304,0},
                                       {0x990C,0x1234},{0x990E,0xFFFF},
                                       {0x9910,0x5678},{0xA39A,1} };
             CASE(w,6,r0,nullptr,0,"shutdown-handles");
         }
-        {   // (#47 branch) the 8-bit-DMA warning tail 763D-7650: [86B6]==8
+        {   // (branch) the 8-bit-DMA warning tail 763D-7650: [86B6]==8
             // AND [86B8]==3 -> [A378] flips 1 then 0, INT21/9 prints the
             // 2DCE warning string (model: no-op). Nothing in seg000 writes
             // [86B6]/[86B8] — the seeds hold through the init chain.
@@ -13287,7 +13287,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
                                       {0x86B6,8},{0x86B8,3} };
             CASE(w,4,r0,nullptr,0,"dma-warning");
         }
-        {   // (#60 branch) [86B6]==8 but [86B8]!=3: the 7648 JNZ reject
+        {   // (branch) [86B6]==8 but [86B8]!=3: the 7648 JNZ reject
             // right after the 763D [A378]=1 write.
             static const FtWr w[] = { {0x302,0},{0x304,0},
                                       {0x86B6,8},{0x86B8,0} };
@@ -13316,13 +13316,13 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             char tag[16]; snprintf(tag, sizeof(tag), "mode-%u", m);
             CASE(w, nw, r0, nullptr, 0, tag, m != 0);
         }
-        {   // (#47 branch) mode-4 with the switch bit fed through 12352:
+        {   // (branch) mode-4 with the switch bit fed through 12352:
             // the 169 wait loop exits into the 191 tail-jump.
             uint16_t keep = input_keys;
             input_keys = 0x2000;
             static const FtWr w[] = { {0x0334,4},{0x92FF,1},{0xA39C,0} };
             CASE(w,3,r0,nullptr,0,"mode-4-switch",1);
-            // (#60 branch) direction bits (0xC0C0) instead: the 172 JNZ
+            // (branch) direction bits (0xC0C0) instead: the 172 JNZ
             // takes the 10191 JMP-to-12352 tail.
             input_keys = 0x4040;
             static const FtWr w2[] = { {0x0334,4},{0x92FF,1},{0xA39C,0} };
@@ -13411,7 +13411,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             t.join();
             sdl_spec_state[0x7F] = 0; sdl_spec_snapshot_take();
         }
-        {   // (#60 branch) vsync armed ([92FF]!=0) and DOS idle: the 28E3
+        {   // (branch) vsync armed ([92FF]!=0) and DOS idle: the 28E3
             // fall-through — INT10 mode 3 + the cs busy-flag write 28F2.
             std::thread t = key_thread(0x7F, 1);
             static const FtWr w[] = { {0x92FF,1} };
@@ -13419,7 +13419,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             t.join();
             sdl_spec_state[0x7F] = 0; sdl_spec_snapshot_take();
         }
-        {   // (#60 branch) vsync armed but INT21 already in progress
+        {   // (branch) vsync armed but INT21 already in progress
             // (cs:128A8=1): the 28EB skip of the mode-switch.
             v2_fntest_set_128a8(1);
             std::thread t = key_thread(0x7F, 1);
@@ -13447,7 +13447,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             v2_fntest_set_in60(0x44);
             CASE(nullptr,0,r0,nullptr,0,"f10-spec",1);
         }
-        {   // (#60 fact) 645E tests [3CC]==0x8000 (DEMO mode), NOT the
+        {   // (fact) 645E tests [3CC]==0x8000 (DEMO mode), NOT the
             // scancode: in demo the ISR latches Ctrl/Alt/Del/F10/X/S/M
             // straight from RAW codes via the 164CA ladder. One case per
             // rung + a non-matching code for the 1651F fall-out.
@@ -13465,24 +13465,24 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             v2_fntest_set_in60(0x80);
             CASE(nullptr,0,r0,nullptr,0,"spurious",1);
         }
-        {   // (#60 branch) S make-code (0x1F -> si=0x3E): the 646E fall
+        {   // (branch) S make-code (0x1F -> si=0x3E): the 646E fall
             // into the F10-held test (6470), F10 latch clear -> 6475 fall.
             v2_fntest_set_in60(0x1F);
             CASE(nullptr,0,r0,nullptr,0,"spec-s",1);
         }
-        {   // (#60 branch) S with F10 held ([91A4]=1): the 6475 JNZ skip
+        {   // (branch) S with F10 held ([91A4]=1): the 6475 JNZ skip
             // of the mask/ASCII writes (the mute-combo arm).
             v2_fntest_set_in60(0x1F);
             static const FtWr w[] = { {0x91A4,1} };
             CASE(w,1,r0,nullptr,0,"spec-s-f10",1);
         }
-        {   // (#60 branch) partial debug chord: F10 latch held but R/D
+        {   // (branch) partial debug chord: F10 latch held but R/D
             // latches clear -> the 64A3 JNZ reject after the 649C fall.
             v2_fntest_set_in60(0x1E);
             static const FtWr w[] = { {0x91A4,1},{0x9189,0},{0x91BF,0} };
             CASE(w,3,r0,nullptr,0,"chord-partial",1);
         }
-        {   // (#60 branch) two of three chord keys: the 64AA reject after
+        {   // (branch) two of three chord keys: the 64AA reject after
             // 649C/64A3 both fall through.
             v2_fntest_set_in60(0x1E);
             static const FtWr w[] = { {0x91A4,1},{0x9189,1},{0x91BF,0} };
@@ -13503,7 +13503,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // [25AD]==0x25 endgame gate (114E) skips the 12CE4 call.
         v2_fntest_set_data_file("DATA.DAT");
         v2_fntest_set_data_file_v2("DATA.DAT");
-        // (#60) the 114E gate reads [25AD] AFTER the 113B-113F reload
+        // The 114E gate reads [25AD] AFTER the 113B-113F reload
         // copies [25C9] into it - seed the TARGET level, not the current.
         {   static const FtWr w[] = { {0x25C9,0x25},{0xA39C,0},{0x92FF,1} };
             CASE(w,3,r0,nullptr,0,"lvl37",1);
@@ -13521,7 +13521,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         {   static const FtWr w[] = { {0x9170,0x0001} };
             CASE(w,1,r0,nullptr,0,"sweep");
         }
-        {   // (#60 branch) fully-zero table: REPE exhausts cx -> the
+        {   // (branch) fully-zero table: REPE exhausts cx -> the
             // immediate JCXZ RETN (locret_16594) without a single consume.
             static const FtWr w[] = { {0x916C,0},{0x916E,0},{0x9170,0},{0x9172,0},{0x9174,0},{0x9176,0},{0x9178,0},{0x917A,0},{0x917C,0},{0x917E,0},{0x9180,0},{0x9182,0},{0x9184,0},{0x9186,0},{0x9188,0},{0x918A,0},{0x918C,0},{0x918E,0},{0x9190,0},{0x9192,0},{0x9194,0},{0x9196,0},{0x9198,0},{0x919A,0},{0x919C,0},{0x919E,0},{0x91A0,0},{0x91A2,0},{0x91A4,0},{0x91A6,0},{0x91A8,0},{0x91AA,0},{0x91AC,0},{0x91AE,0},{0x91B0,0},{0x91B2,0},{0x91B4,0},{0x91B6,0},{0x91B8,0},{0x91BA,0},{0x91BC,0},{0x91BE,0},{0x91C0,0},{0x91C2,0},{0x91C4,0},{0x91C6,0},{0x91C8,0},{0x91CA,0},{0x91CC,0},{0x91CE,0},{0x91D0,0},{0x91D2,0},{0x91D4,0},{0x91D6,0},{0x91D8,0},{0x91DA,0},{0x91DC,0},{0x91DE,0},{0x91E0,0},{0x91E2,0},{0x91E4,0},{0x91E6,0},{0x91E8,0},{0x91EA,0} };
             CASE(w,64,r0,nullptr,0,"empty");
@@ -13529,7 +13529,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_15F2C: {
-        // (#60) direct call, no 1424C dispatcher: the handler re-reads
+        // Direct call, no 1424C dispatcher: the handler re-reads
         // [42] itself (5F2C), so the seeded slot survives; scan slot 0
         // alive == [42] -> the 5F59 self-skip. Stream operands are junk
         // scratch ([3AA]/[3AC]) — harmless before the compare.
@@ -13548,7 +13548,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             CASE(w,2,r0,nullptr,0,"nul-line");
             *txt = keep;
         }
-        {   // (#60) 24FD lives in the post-GLYPH tail (24F3+): NUL right
+        {   // 24FD lives in the post-GLYPH tail (24F3+): NUL right
             // after a printable char takes it; CR-paths bypass that tail.
             uint8_t* g2 = (uint8_t*)&seg001 + 0x342;
             uint8_t k1 = g2[0], k2 = g2[1];
@@ -13557,7 +13557,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             CASE(wg,2,r0,nullptr,0,"glyph-nul");
             g2[0] = k1; g2[1] = k2;
         }
-        {   // (#60) the SECOND printer loop (24F3+) rescans after a CR:
+        {   // the SECOND printer loop (24F3+) rescans after a CR:
             // string @341 starts with 0x0D natively — NUL right after it
             // takes the 24FD end-of-text exit of that loop.
             uint8_t* t2 = (uint8_t*)&seg001 + 0x342;
@@ -13613,7 +13613,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_17A44: {
-        // (#60 branch) joystick delay loop (no in-seg callers — a far
+        // (branch) joystick delay loop (no in-seg callers — a far
         // entry via seg000_7a44_proc): cx = (ax/3)*[A39E], ten NOPs per
         // LOOP pass; both 7A59 edges in one run.
         {   FtRegs r{}; r.ax = 6;
@@ -13623,14 +13623,14 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_14207: {
-        // (#60 branch) all-objects VM sweep: [376] raised so the 4239 JL
+        // (branch) all-objects VM sweep: [376] raised so the 4239 JL
         // loop-back edge runs (base image holds a single-slot count).
         static const FtWr w[] = { {0x376,4},{0xA39C,0},{0x92FF,1} };
         CASE(w,3,r0,nullptr,0,"multi-slot");
         break;
     }
     case FT_SUB_15C37: {
-        // (#47 branch) directed collision-scan edges on top of the grid
+        // (branch) directed collision-scan edges on top of the grid
         // unit: the self-slot skip (5C49) and both dY signs (5C70).
         {   // scanning slot == [42] -> the 5C49 JZ skip
             FtRegs r{}; r.si = 0x100; r.di = 4;
@@ -13657,7 +13657,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_12E2D: {
-        // (#47 branch) next-viking scan: both [3C2] self-skip JZ arms
+        // (branch) next-viking scan: both [3C2] self-skip JZ arms
         // (2E54/2E6C), the FFFF exhaust tail 2E75, and both wrap edges
         // (2E4B/2E63). Slots: si 0/2/4 -> [16ED]/[16EF]/[16F1]; negative
         // word = skip, >=0 = found (early RETN).
@@ -13692,7 +13692,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_1673C: {
-        // (#47 branch) camera chase: X target [257F]>>1 vs [92F3], Y
+        // (branch) camera chase: X target [257F]>>1 vs [92F3], Y
         // target [2581]>>1 vs [92F5] — both JG arms each way (6749/6766).
         {   // both equal -> clean RETN, zero DS writes (strict compare)
             static const FtWr w[] = { {0x257F,100},{0x92F3,50},
@@ -13763,7 +13763,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         {   static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
             CASE(w,2,r0,nullptr,0,"loop",1);
         }
-        {   // (#60 branch) F5 cheat, level 5: [202]!=0 gate open, F5 held
+        {   // (branch) F5 cheat, level 5: [202]!=0 gate open, F5 held
             // (state channel — 12352's snapshot inline refreshes the snap
             // every loop pass): [25C9]=level-1, the 116 JGE-taken arm.
             sdl_spec_state[0xAB] = 1;         // F5 (0x91AB)
@@ -13774,7 +13774,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             sdl_spec_state[0xAB] = 0;
             sdl_spec_snapshot_take();
         }
-        {   // (#60 branch) F5 at level 0: DEC makes -1 -> the 116 JGE
+        {   // (branch) F5 at level 0: DEC makes -1 -> the 116 JGE
             // falls through to the ax=0 clamp.
             sdl_spec_state[0xAB] = 1;
             sdl_spec_snapshot_take();
@@ -13784,7 +13784,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             sdl_spec_state[0xAB] = 0;
             sdl_spec_snapshot_take();
         }
-        {   // (#60 branch) F6 cheat: the 121/126 arm ([334]|=1, no level
+        {   // (branch) F6 cheat: the 121/126 arm ([334]|=1, no level
             // write).
             sdl_spec_state[0xAC] = 1;         // F6 (0x91AC)
             sdl_spec_snapshot_take();
@@ -13794,7 +13794,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             sdl_spec_state[0xAC] = 0;
             sdl_spec_snapshot_take();
         }
-        {   // (#60 branch) level 37 (0x25): the F7 JGE gate skips the
+        {   // (branch) level 37 (0x25): the F7 JGE gate skips the
             // whole cheat block even with F5 held.
             sdl_spec_state[0xAB] = 1;
             sdl_spec_snapshot_take();
@@ -13804,13 +13804,13 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             sdl_spec_state[0xAB] = 0;
             sdl_spec_snapshot_take();
         }
-        {   // (#60 branch) cheats enabled but neither F5 nor F6 held:
+        {   // (branch) cheats enabled but neither F5 nor F6 held:
             // the 10B and 126 rejects both fall to the 1012D exit.
             static const FtWr w[] = { {0xA39C,0},{0x92FF,1},{0x202,1},
                                       {0x25AD,5} };
             CASE(w,4,r0,nullptr,0,"cheat-idle",1);
         }
-        {   // (#60 branch) byte_3168A ([91AA]) armed -> the EF fall-through
+        {   // (branch) byte_3168A ([91AA]) armed -> the EF fall-through
             // into the debugger INT3 trap (expected escape).
             sdl_spec_state[0xAA] = 1;
             sdl_spec_snapshot_take();
@@ -13832,7 +13832,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
 }
 
 
-// PORT-NATIVE unit class (#79, stage B0): these procedures' unit oracle WAS
+// PORT-NATIVE unit class: these procedures' unit oracle WAS
 // the legacy SDL sound-channel inline (being removed); the unit world keeps
 // the native gate hard-off (v2_fntest_running), so after the removal both
 // sides degenerate to no-ops and the units would compare emptiness. Family
@@ -13847,10 +13847,10 @@ static int ft_port_native_skip(const char* name) {
 
 
 // ============================================================================
-// (#84) unit sub_12352d — PAIR-DIFF for the input-read core (the existing
-// FT_SUB_12352 dosio unit walks oracle branches only, #60). Direct-diffable
-// since #81: the SDL adapter is two deterministic globals now.
-// Contract (post-#81 orig body):
+// Unit sub_12352d — PAIR-DIFF for the input-read core (the existing
+// FT_SUB_12352 dosio unit walks oracle branches only). Direct-diffable
+// since the SDL adapter became two deterministic globals.
+// Contract (the current orig body):
 //   LAYER1: new_kd = press_edges.exchange(0); g_last = new_kd;
 //           if new_kd: [3BA] &= ~new_kd
 //   ax = ([86DA]? joystick path — held 0 here; covered by the dosio unit)
@@ -13955,7 +13955,7 @@ static long ft_selftest_sub12352d(uint32_t seed)
 
 
 // ============================================================================
-// (#84) units sub_17749 / sub_1774f — the two music dispatchers (si=[25B7]
+// Units sub_17749 / sub_1774f — the two music dispatchers (si=[25B7]
 // or [25B9], AND 0xFF, JMP off_3285A[si*2]). PAIR-DIFF against
 // v2_music_dispatch. Handler tails are symmetric no-ops in the unit world:
 // orig sub_176bd/177bb sit behind the fn-test RETN gates and the v2 fx::
@@ -14037,7 +14037,7 @@ static long ft_selftest_musicdisp(FtId id, uint32_t seed)
 
 
 // ============================================================================
-// (#84) units sub_10f5d / sub_10fa0 — the palette fade loops (L-class).
+// Units sub_10f5d / sub_10fa0 — the palette fade loops (L-class).
 // PAIR-DIFF against v2_pal_fade_in_10f5d / v2_pal_fade_seq_10fa0. Both sides
 // spin sub_10130 on [A39C] 0x46/0x47 times — each side gets its own vsync
 // helper thread zeroing the live word (oracle: child_pre_hook loop-thread,
@@ -14118,7 +14118,7 @@ static long ft_selftest_fade(FtId id, uint32_t seed)
 
 
 // ============================================================================
-// (#84) unit sub_115d2 — the level-init transition render (L-class): one VM
+// Unit sub_115d2 — the level-init transition render (L-class): one VM
 // pass + four render sub-frames with five page flips / vsync waits. PAIR-
 // DIFF against v2_level_init_render_115d2 on the K3 channel (tilegfx/FS
 // seeds, drawBuffer vs shadow-VGA, full-DS diff) with fade-style vsync
@@ -14156,9 +14156,9 @@ static long ft_selftest_115d2(uint32_t seed)
         memcpy(v2_vm_get_shadow_tilegfx(), tz, 0x10000);
         for (uint32_t a = 0; a < 0x10000; a++) fz[a] = (uint8_t)rng.next();
         memcpy(v2_fntest_fs_ptr(), fz, 0x10000);
-        static uint8_t seed_fz[0x10000];        // (#83 diag) seed snapshot
+        static uint8_t seed_fz[0x10000];        // (diag) seed snapshot
         memcpy(seed_fz, fz, 0x10000);
-        // (#83) the 1C8F1 masked-tile draw leg reads its masks from the GS
+        // The 1C8F1 masked-tile draw leg reads its masks from the GS
         // segment [2E61]. The pre-level snap has [2E61]=0 (the mask segment
         // is DosMemAlloc'd on level load), so point it at the synthetic
         // FT_GS_SEG zone and seed BOTH worlds there — the oracle reads
@@ -14173,7 +14173,7 @@ static long ft_selftest_115d2(uint32_t seed)
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_wr16(g_synth_in, DS_SEG_TILEGFX, FT_VM_TESTSEG);
         ft_wr16(g_synth_in, DS_SEG_FS, FT_FS_SEG);
-        ft_wr16(g_synth_in, DS_SEG_GS, FT_GS_SEG);            // ds:2E61 (#83)
+        ft_wr16(g_synth_in, DS_SEG_GS, FT_GS_SEG);            // ds:2E61
         ft_wr16(g_synth_in, DS_FS_PAGE_STRIDE, 0x00AC);
         ft_wr16(g_synth_in, 0x2581, 0x0008);
         ft_wr16(g_synth_in, 0x257F, 0x0004);
@@ -14194,7 +14194,7 @@ static long ft_selftest_115d2(uint32_t seed)
         v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_115D2), g_synth_orig, regs);
         v2_fntest_fs_override = 0;
         bool esc = ft_ub_marks() != esc0;
-        // (#83) snapshot the oracle's post-run FS BEFORE the zone restore —
+        // Snapshot the oracle's post-run FS BEFORE the zone restore —
         // the first FS-PARITY diag read fz AFTER this restore and produced a
         // bogus "latch zeroes everything" verdict (it compared stale saved
         // bytes). Correct order: export arrives in fz via the fork
@@ -14223,10 +14223,10 @@ static long ft_selftest_115d2(uint32_t seed)
             vt.join();
         }
         memcpy(tz, saved_tz, 0x10000);
-        memcpy(gz, saved_gz, sizeof(saved_gz));   // (#83) FT_GS_SEG zone restore
+        memcpy(gz, saved_gz, sizeof(saved_gz));   // FT_GS_SEG zone restore
         st16(g_scratch + 0xA39C, 0);
         st16(g_synth_orig + 0xA39C, 0);
-        {   // (#83) honest FS parity: oracle's captured post-run FS vs the
+        {   // honest FS parity: oracle's captured post-run FS vs the
             // shadow FS after the mirrored run.
             long fsd = 0; uint32_t first = 0xFFFFFFFF;
             for (uint32_t a = 0; a < 0x10000; a++)
@@ -14237,7 +14237,7 @@ static long ft_selftest_115d2(uint32_t seed)
             if (fsd)
                 fprintf(stderr, "FS-PARITY2[%s]: diffs=%ld first=%04X orig=%02X v2=%02X\n",
                         tag, fsd, first, orig_fs_post[first], v2_vm_shadow_fs[first]);
-            // (#83 diag) did EITHER world actually clear scan bits vs the seed?
+            // (diag) did EITHER world actually clear scan bits vs the seed?
             long oseed = 0, vseed = 0;
             for (uint32_t a = 0; a < 0x10000; a++) {
                 if (orig_fs_post[a] != saved_fz[a]) oseed++;   // NB: saved_fz is pre-seed…
@@ -14245,7 +14245,7 @@ static long ft_selftest_115d2(uint32_t seed)
             }
             (void)oseed; (void)vseed;
         }
-        {   // (#83 diag) VGA channel anatomy — printed only when the channel
+        {   // (diag) VGA channel anatomy — printed only when the channel
             // is dirty (or V2_115D2_VERBOSE=1), to keep the full-set output clean.
             long vga_mm = 0;
             for (uint32_t a = 0; a < 65536u * 4; a++)
@@ -14269,7 +14269,7 @@ static long ft_selftest_115d2(uint32_t seed)
                 "diff only-v2=%ld only-orig=%ld both=%ld\n",
                 tag, n_db, db_min, db_max, n_vga, vg_min, vg_max,
                 d_only_v2, d_only_or, d_both);
-            // (#83 diag) per-row anatomy: draw candidates in the SEED fs vs
+            // (diag) per-row anatomy: draw candidates in the SEED fs vs
             // the two worlds' post-run bit0 survivors — where did the
             // oracle's draws stop?
             uint16_t row0 = ld16u(g_synth_in + 0x2581);
@@ -14318,8 +14318,8 @@ static long ft_selftest_115d2(uint32_t seed)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_115d2 %s]: ds addr=%04X orig=%02X v2=%02X\n",
                         tag, a, g_synth_orig[a], g_scratch[a]);
         }
-        // (#83 resolved) VGA leg, always on: the oracle fills myDrawInfo's
-        // drawBuffer through the #39 drawPixel inlines on every 1C8F1 engine
+        // (resolved) VGA leg, always on: the oracle fills myDrawInfo's
+        // drawBuffer through the drawPixel inlines on every 1C8F1 engine
         // write (fork-exported back); v2 fills the shadow VGA through
         // v2_dirty_tile_scan_1c8f1's masked draw leg. (The old "1DE05
         // zeroes the seeded FS" verdict was an artifact of reading fz after
@@ -14347,7 +14347,7 @@ static long ft_selftest_115d2(uint32_t seed)
 
 
 // ============================================================================
-// (#84 wave 5) The last L-family: the vsync spin itself, the pw/quit prompt
+// (wave 5) The last L-family: the vsync spin itself, the pw/quit prompt
 // loops and the dialog command loop.
 
 // sub_10130 — the m2c port inlines the render-tick call INSIDE the spin
@@ -14615,7 +14615,7 @@ int v2_fntest_selftest_env(void) {
     v2_fntest_running = 1;   // AIL native gate must stay closed in the unit
                              // world: synthetic DS has garbage segment words,
                              // the bridge would boot the interpreter on them.
-    v2_fntest_loop_allowed = 1;   // #96: units keep the interpreter loops (test-segment bytecode)
+    v2_fntest_loop_allowed = 1;   // units keep the interpreter loops (test-segment bytecode)
 
     uint32_t ds_lin = v2_fntest_game_ds_linear();
     if (ds_lin & 0xF) {
@@ -15149,7 +15149,7 @@ int v2_fntest_selftest_env(void) {
     if (all || strstr(env, "sub_124a9")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_124A9, ft_seed(0xD0500026u)); }
     if (all || strstr(env, "sub_15f2cd")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_15F2C, ft_seed(0xD0500027u)); }
     if (all || strstr(env, "input_delivery")) {
-        // #62: end-to-end INT9 letter delivery — note_keydown(RETURN) must
+        // End-to-end INT9 letter delivery — note_keydown(RETURN) must
         // land 0x81 (the original LUT value for Enter/Space) in ds:[28C]
         // of BOTH DS copies after the frame-begin drain.
         matched = true;

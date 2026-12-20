@@ -397,7 +397,7 @@ void v2_chunk_bg_update_from_render() {
     v2_chunk_bg_valid = true;
 }
 
-// v2 shadow DAC (task #22): byte-exact model of the VGA DAC state, updated by
+// v2 shadow DAC: byte-exact model of the VGA DAC state, updated by
 // the v2 mirrors of the orig OUT 3C8/3C9 sites from SHADOW data — the same
 // sites whose setPalette mirrors feed drawPalette on the orig side:
 //   sub_10fe6 full upload (source HARDCODED ds:0x8202), sub_10ffc positive/
@@ -604,7 +604,7 @@ void v2_swap_render_buf() {
     }
     uint8_t* shad = v2_vm_get_shadow_ds();
     if (shad) {
-        // Publish the shadow DAC (task #22) — the exact VGA DAC state as
+        // Publish the shadow DAC — the exact VGA DAC state as
         // maintained by the v2 mirrors of every orig OUT 3C8/3C9 site.
         // (Replaces the old "ds:0x8202 snapshot + color-3 mirror" model,
         // which missed 10ffc bursts sourced from 0x7F02 under shade —
@@ -709,7 +709,7 @@ void v2_swap_render_buf() {
 
 // Publish the current shadow DAC to the presenter palette. Called from
 // v2_swap_render_buf (frame image snapshot) AND from every palette dispatch
-// tick in v2_render_callback (#87): the DOS DAC changes mid-frame (the
+// tick in v2_render_callback: the DOS DAC changes mid-frame (the
 // vsync ISR dispatches off_17974[303DE] three times per game frame — e.g.
 // the level-2 lift arrows alternate a full-upload red phase and a slot-0
 // burst yellow phase inside ONE game frame, by game data). A CRT showed
@@ -2370,7 +2370,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             }
         }
 
-        // Task #21 ring: v2 layer decisions for the traced object; d = checksum
+        // Ring: v2 layer decisions for the traced object; d = checksum
         // of the FULL sprite data as THIS side reads them (shadow) — same size
         // formula as the orig-side probe in sub_1dd9c.
         if (obj == v2_objtrace_di) {
@@ -2927,7 +2927,7 @@ void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size) {
 //   byte = col/4, color = data[section_off + row*8 + byte]
 // ============================================================================
 void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait_si) {
-    // #113 interludes: the LVX scenes spawn the viking trio with the HUD
+    // Interludes: the LVX scenes spawn the viking trio with the HUD
     // machinery off ([25CF] bit0 = 0) — a combination the canon never has
     // (every canonical viking spawn runs with a live HUD). The spawn tail
     // still calls the HUD painters, smearing portraits/icons into the
@@ -2967,7 +2967,7 @@ void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait
 }
 
 void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
-    // #113 interludes: the LVX scenes spawn the viking trio with the HUD
+    // Interludes: the LVX scenes spawn the viking trio with the HUD
     // machinery off ([25CF] bit0 = 0) — a combination the canon never has
     // (every canonical viking spawn runs with a live HUD). The spawn tail
     // still calls the HUD painters, smearing portraits/icons into the
@@ -3029,7 +3029,7 @@ void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
 // Word writes cover 2 adjacent VGA bytes in the same plane.
 // ============================================================================
 void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di) {
-    // #113 interludes: same HUD-off gate as the portrait/item/healthbar
+    // Interludes: same HUD-off gate as the portrait/item/healthbar
     // painters (dead branch on canonical data — see the note there).
     { uint8_t* _sh = v2_vm_get_shadow_ds();
       if (_sh && !(_sh[0x25CF] & 1)) return; }
@@ -3095,7 +3095,7 @@ void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di) {
 //   (first plane written is plane 1, not plane 3)
 // ============================================================================
 void v2_draw_hud_healthbar(uint16_t ds_val, uint16_t health_ax, uint16_t viking_bx, uint16_t pos_di) {
-    // #113 interludes: the LVX scenes spawn the viking trio with the HUD
+    // Interludes: the LVX scenes spawn the viking trio with the HUD
     // machinery off ([25CF] bit0 = 0) — a combination the canon never has
     // (every canonical viking spawn runs with a live HUD). The spawn tail
     // still calls the HUD painters, smearing portraits/icons into the

@@ -350,7 +350,7 @@ WORLD_CAMERA = {
                     decor=dict(sprites=[(0x0C0, 3, 32), (0x0BF, 3, 16), (0x0BE, 3, 8)])),
     # the left ledge, room row 17 (x -80..159); the pit with the spikes lies
     # at x 160..223
-    # SMD class 0A (128,56, half 256x48) has NO PC counterpart in the #110
+    # SMD class 0A (128,56, half 256x48) has NO PC counterpart in the class
     # bijection (no Egypt level uses it): identity-mapped it is a PC 0A
     # that spawns a patrolling hazard (seen live: x 96..160 / y 83..120,
     # knocks a standing viking back, kills Erik mid-jump) — nothing of the

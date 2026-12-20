@@ -38,7 +38,7 @@ void v2_coop_clear_held() {
 void v2_coop_key(int player, uint16_t bits, bool down, bool repeat) {
     if (player <= 0 || player >= V2_COOP_MAX || !bits) return;
     if (down) {
-        // the tap accumulator (#81): a press shorter than one sub_12352 read still lands as an edge
+        // the tap accumulator: a press shorter than one sub_12352 read still lands as an edge
         if (!repeat) v2_coop_press[player].fetch_or(bits, std::memory_order_relaxed);
         v2_coop_held[player] |= bits;
     } else {

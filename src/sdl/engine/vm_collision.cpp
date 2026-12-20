@@ -403,13 +403,13 @@ void v2_vm_op_24_j_probe_lr_fix(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
-    vm.di_track = di;   // orig: MOV di,ds:42h; scans PUSH/POP-clean (task #15)
+    vm.di_track = di;   // orig: MOV di,ds:42h; scans PUSH/POP-clean
     if (ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP) {
         v2_vm_probe_right_158b9(vm, anim_idx, di);
     } else {
         v2_vm_probe_left_158aa(vm, anim_idx, di);
     }
-    // orig sub_144ad: PUSH 2 → JMP off_30C8E[si] — honest table dispatch (#97).
+    // orig sub_144ad: PUSH 2 → JMP off_30C8E[si] — honest table dispatch.
     // Stock table word[1] = 0x44F3: JC → carry = skip 2, no carry = jump.
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1);
     if (cs_addr == 0x44F3) {
@@ -822,7 +822,7 @@ void v2_vm_probe_down_158d7(V2VM& vm, uint16_t filter_si, uint16_t obj_di) {
 void v2_vm_op_1F_j_probe_down(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
-    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
+    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_down_158d7(vm, anim_idx, di);
     // off_30C8E[0] = loc_144e9: no carry → skip 2, carry → jump
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0); // runtime read
@@ -876,7 +876,7 @@ void v2_vm_op_C2_j_scan_side_vik(V2VM& vm) {
 void v2_vm_op_1E_j_probe_up0(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
-    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
+    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_up_158c8(vm, anim_idx, di);
     // off_30C8E[0]
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
@@ -948,7 +948,7 @@ void v2_vm_op_21_j_probe_rl(V2VM& vm) {
 void v2_vm_op_22_j_probe_up(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
-    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
+    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_up_158c8(vm, anim_idx, di);
     // off_30C8E[si=2]: carry → skip 2, no carry → jump
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1);
@@ -959,7 +959,7 @@ void v2_vm_op_22_j_probe_up(V2VM& vm) {
     } else if (cs_addr == 0x42CF) {
         v2_vm_do_jump(vm);
     } else {
-        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1] (#97)
+        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1]
     }
 }
 
@@ -971,7 +971,7 @@ void v2_vm_op_22_j_probe_up(V2VM& vm) {
 void v2_vm_op_31_j_probe_front2(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
-    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
+    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_front_158e6(vm, anim_idx, di);
     // off_30C8E[si=2] = loc_144f3: carry → skip 2, no carry → jump
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1);
@@ -982,14 +982,14 @@ void v2_vm_op_31_j_probe_front2(V2VM& vm) {
     } else if (cs_addr == 0x42CF) {
         v2_vm_do_jump(vm);
     } else {
-        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1] (#97)
+        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1]
     }
 }
 
 void v2_vm_op_23_j_probe_down2(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
-    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
+    vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_down_158d7(vm, anim_idx, di);
     // off_30C8E[si=2] = loc_144f3: carry → skip 2, no carry → jump
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1); // si=2 → byte offset 2
@@ -1000,7 +1000,7 @@ void v2_vm_op_23_j_probe_down2(V2VM& vm) {
     } else if (cs_addr == 0x42CF) {
         v2_vm_do_jump(vm);
     } else {
-        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1] (#97)
+        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1]
     }
 }
 
@@ -1330,7 +1330,7 @@ bool v2_vm_collision_1584e_f(V2VM& vm, uint8_t filter) {
     if (state == 0) {
         // loc_15886: INC bx (consumed by the wrapper) + check collision bit
         uint16_t di = vm.global_r(DS_CUR_OBJ);
-        vm.di_track = di;   // orig: MOV di,ds:42h (task #15)
+        vm.di_track = di;   // orig: MOV di,ds:42h
         uint16_t si = vm.global_r(DS_COLL_BIT_IDX);
         uint16_t mask = ld16u(vm.shadow +(uint16_t)(si - LUT_BIT_MASK));
         uint16_t flags = ObjRef{vm, di}.u16(OBJ_COLL_BITS);
@@ -1350,7 +1350,7 @@ bool v2_vm_collision_1584e_f(V2VM& vm, uint8_t filter) {
     // Set collision bit if found. ALWAYS returns CLC (false).
     {
         uint16_t di = vm.global_r(DS_CUR_OBJ);
-        vm.di_track = di;   // orig 0x585F: MOV di,ds:42h; scans preserve DI (task #15)
+        vm.di_track = di;   // orig 0x585F: MOV di,ds:42h; scans preserve DI
         uint16_t filter_si = (uint16_t)filter;
 
         // sub_15AFD: downward tile collision (extracted — see v2_vm_tile_coll_down_15afd above).
@@ -1397,7 +1397,7 @@ bool v2_vm_collision_157eb_f(V2VM& vm, uint8_t filter) {
     if (state == 0) {
         // loc_15823: INC bx (consumed by the wrapper) + check collision bit
         uint16_t di = vm.global_r(DS_CUR_OBJ);
-        vm.di_track = di;   // orig: MOV di,ds:42h (task #15)
+        vm.di_track = di;   // orig: MOV di,ds:42h
         uint16_t si = vm.global_r(DS_COLL_BIT_IDX);
         uint16_t mask = ld16u(vm.shadow +(uint16_t)(si - LUT_BIT_MASK));
         if (ObjRef{vm, di}.u16(OBJ_COLL_BITS) & mask) return true;
@@ -1412,7 +1412,7 @@ bool v2_vm_collision_157eb_f(V2VM& vm, uint8_t filter) {
     //   call sub_15911; if carry → sub_15972 + set bit; else call sub_15c93;
     //   if carry → sub_15da8 + set bit; else skip. Returns CLC always.
     uint16_t di = vm.global_r(DS_CUR_OBJ);
-    vm.di_track = di;   // orig 0x57FC: MOV di,ds:42h; scans preserve DI (task #15)
+    vm.di_track = di;   // orig 0x57FC: MOV di,ds:42h; scans preserve DI
     // NOTE: orig sub_157eb does NOT write ds:0x3A — filter is passed via SI register.
     // v2 passes filter as parameter to v2_tile_coll_y_15911 directly. Removed ds_write(0x3A).
     uint16_t out_dir = 0;
@@ -1729,7 +1729,7 @@ bool v2_vm_platform_check_163ac(V2VM& vm) {
 
     // Check 1: tile at (si_x, di_y)
     // (sub_14199 is PUSH si,di balanced; the orig DI register follows the
-    //  local di variable through the branches — task #15 tracking below.)
+    //  local di variable through the branches — tracked below.)
     uint16_t ax = tile_type_at(si_x, di_y);
     vm.di_track = di_y;
     if (ax >= 0x30) return true; // carry
@@ -1878,7 +1878,7 @@ void v2_vm_op_25_j_probe_rl2(V2VM& vm) {
     bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
-    vm.di_track = di;   // orig: MOV di,ds:42h; scans PUSH/POP-clean (task #15)
+    vm.di_track = di;   // orig: MOV di,ds:42h; scans PUSH/POP-clean
     if (!flag40) {
         v2_vm_probe_right_158b9(vm, anim_idx, di);
     } else {
@@ -1893,7 +1893,7 @@ void v2_vm_op_25_j_probe_rl2(V2VM& vm) {
     } else if (cs_addr == 0x42CF) {
         v2_vm_do_jump(vm);
     } else {
-        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1] (#97)
+        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1]
     }
 }
 
@@ -1919,7 +1919,7 @@ bool v2_vm_collision_155d6_f(V2VM& vm, uint8_t filter) {
     ObjRef self{vm, di};
 
     if (state == 0) {
-        vm.di_track = di;   // orig 0x566B: MOV di,ds:42h (task #15)
+        vm.di_track = di;   // orig 0x566B: MOV di,ds:42h
         // loc_1566a: check if collision bit was previously set
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
         uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
@@ -1994,7 +1994,7 @@ bool v2_vm_collision_156c0_f(V2VM& vm, uint16_t dx_filter) {
 
     if (state == 0) {
         // loc_15754: ADD bx,2 (consumed by the wrapper); check bit in [di+0x13F5]
-        vm.di_track = di;   // orig 0x5757: MOV di,ds:42h (task #15)
+        vm.di_track = di;   // orig 0x5757: MOV di,ds:42h
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
         uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
         if (self.u16(OBJ_COLL_BITS) & mask) {
@@ -2145,7 +2145,7 @@ bool v2_vm_collision_15788_f(V2VM& vm, uint8_t filter) {
     ObjRef self{vm, di};
     if (state == 0) {
         // loc_157c0: INC bx (consumed by the wrapper) + check bit
-        vm.di_track = di;   // orig 0x57C1: MOV di,ds:42h (task #15)
+        vm.di_track = di;   // orig 0x57C1: MOV di,ds:42h
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
         uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
         if (self.u16(OBJ_COLL_BITS) & mask) {
@@ -2217,7 +2217,7 @@ void v2_vm_op_1A_call_155d6_coll_vik(V2VM& vm) {
     // orig sub_1559c (eip 0x559c): PUSH ds:0x372; MOV ds:0x372, 6 — temporarily
     // limit the collision_155d6 AABB scan to the 3 viking objects (si < 6); POP
     // ds:0x372 after. Without this, v2 scanned the full object table and found
-    // spurious overlaps with non-viking objects (#175: obj 0x14 bounce got an
+    // spurious overlaps with non-viking objects (obj 0x14 bounce got an
     // extra 0x13F5 bit at f2622, flipping its velocity reversal at f2623).
     uint16_t saved_372 = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
@@ -2278,7 +2278,7 @@ void v2_vm_op_49_j_probe_at(V2VM& vm) {
     // sub_1589B: tile search at (6C,6E) + object search at (6C,6E)
     v2_vm_probe_at_pos_1589b(vm, anim_idx);
 
-    // orig sub_14fc4: PUSH 0 → JMP off_30C8E[si] — honest table dispatch (#97).
+    // orig sub_14fc4: PUSH 0 → JMP off_30C8E[si] — honest table dispatch.
     // Stock table word[0] = 0x44E9: no carry → skip 2, carry → jump.
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
     if (cs_addr == 0x44E9) {
@@ -2313,7 +2313,7 @@ void v2_vm_op_4A_j_probe_at2(V2VM& vm) {
     } else if (cs_addr == 0x44E9) {
         if (!vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else {
-        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1] (#97)
+        v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // orig: JMP off_30C8E[si], si=2 BYTE offset = word[1]
     }
 }
 
@@ -2323,7 +2323,7 @@ void v2_vm_op_30_j_probe_front(V2VM& vm) {
     uint8_t filter = vm.read_u8();
     uint16_t obj_di = vm.global_r(DS_CUR_OBJ);
     v2_vm_probe_front_158e6(vm, filter, obj_di);
-    // orig sub_144cf: PUSH 0 → JMP off_30C8E[si] — honest table dispatch (#97).
+    // orig sub_144cf: PUSH 0 → JMP off_30C8E[si] — honest table dispatch.
     // Stock table word[0] = 0x44E9: no carry → skip 2, carry → jump.
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
     if (cs_addr == 0x44E9) {
@@ -2341,7 +2341,7 @@ void v2_vm_op_30_j_probe_front(V2VM& vm) {
 // 0 byte params + 2 byte jump target. Same as 0x4E but dispatch index 2.
 void v2_vm_op_4F_j_not_platform(V2VM& vm) {
     vm.carry = v2_vm_platform_check_163ac(vm);
-    // orig sub_14501: PUSH 2 → JMP off_30C8E[si] — honest table dispatch (#97).
+    // orig sub_14501: PUSH 2 → JMP off_30C8E[si] — honest table dispatch.
     // Stock table word[1] = 0x44F3: JC → carry = skip 2, no carry = jump
     // (opposite of off_30C8E[0] which is JNC → no carry = skip, carry = jump)
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1);
@@ -2376,7 +2376,7 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
     vm.running = true; vm.carry = false;
     vm.pc = pc;
     vm.di_track = v2_vm_di_track;   // collision loops (1555c/15569) are di-clean;
-                                    // the 8086 register carries through (task #15)
+                                    // the 8086 register carries through
 
     int max_ops = 5000;
     while (vm.running && max_ops-- > 0) {
@@ -2397,8 +2397,8 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
         }
         v2_op_main_count[opcode]++;  // B5 coverage
         // The instruction's two ends are reported (engine/watch.h): test mode keeps the watched words from before
-        // it and, after it, records the collision opcode for the index-by-index compare against orig (#175,
-        // v2_vm_coll_trace_compare) and the changed words for its write ring. The probe of object 0's Y
+        // it and, after it, records the collision opcode for the index-by-index compare against orig
+        // (v2_vm_coll_trace_compare) and the changed words for its write ring. The probe of object 0's Y
         // (debug/probes_vm.cpp) stands on both sides of them, as its lines did.
         const uint16_t probe_y = v2_probe_coll_step_begin(shadow, obj_si);
         const V2WatchCollStep step_watch = v2_watch_coll_step_begin(shadow);
@@ -2406,7 +2406,7 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
         v2_watch_coll_step_end(step_watch, shadow, obj_si, opcode, pc_before, vm.pc);
         v2_probe_coll_step_end(probe_y, shadow, obj_si, opcode, pc_before);
     }
-    v2_vm_di_track = vm.di_track;   // persist exit di (task #15)
+    v2_vm_di_track = vm.di_track;   // persist exit di
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

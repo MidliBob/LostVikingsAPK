@@ -20,20 +20,20 @@
 
 // ============================================================================
 // Render buffer compare (A2): viewport region pixel-level orig vs v2 verify.
-// Catches render-only bugs (dialog cut-off #120, palette anim #125) that don't
+// Catches render-only bugs (dialog cut-off, palette anim) that don't
 // surface as DS divergence. Called at end of v2_phase_render3 after both orig
 // and v2 have finished drawing this frame's final page.
-// Orig side is CRTC-unfolded via v2_fetch_orig_page (task #19): drawBuffer is
+// Orig side is CRTC-unfolded via v2_fetch_orig_page: drawBuffer is
 // VGA Mode X memory ×4, rows scan from myOffset with pitch 0x56 bytes (CRTC
 // offset reg 0x13 = 0x2B words) — NOT a flat 320-wide framebuffer.
 // ============================================================================
-// Dirty-lag classification counters (task #20/#21) — printed by the
+// Dirty-lag classification counters — printed by the
 // headless render-diff summary.
 uint64_t v2_render_lag_frames = 0, v2_render_lag_px = 0;
 void v2_verify_render_buf(int frame) {
-    // #32 determinism: the caller passes v2_dbg_pre_vm_iter, which is inflated
+    // Determinism: the caller passes v2_dbg_pre_vm_iter, which is inflated
     // by v2_blocking_loop_tick() inside the viking-switch / pause blocking loops
-    // (#180 max-frames guard). Those loops spin a WALL-CLOCK-variable number of
+    // (the max-frames guard). Those loops spin a WALL-CLOCK-variable number of
     // times, so the same replay produced different frame labels across runs even
     // though the pixel content is identical (proven: hard-diff multisets match
     // run-to-run). This counter advances once per render3 — the engine bumps it
@@ -45,12 +45,12 @@ void v2_verify_render_buf(int frame) {
     frame = v2_render_frame;
     if (!myDrawInfo) return;
     uint32_t page_offset = myDrawInfo->myOffset * 4 + myDrawInfo->myPixelOffset;
-    // CRTC unfold of the visible page (pitch 0x56 bytes/row — task #19).
+    // CRTC unfold of the visible page (pitch 0x56 bytes/row).
     static uint8_t orig_unfold[320 * 176];
     if (!v2_fetch_orig_page(orig_unfold, sizeof(orig_unfold))) return;
     v2_judge_add(V2_JS_RENDER_A2);
     const uint8_t* orig_pixels = orig_unfold;
-    // #39: is the myOffset(CRTC) vs ds:92F9(SHOWN-role) lag constant? Log per
+    // Is the myOffset(CRTC) vs ds:92F9(SHOWN-role) lag constant? Log per
     // frame: roles + myOffset + scroll_x. Env V2_PAGELOG.
     static const bool pagelog = dbg::is_set("V2_PAGELOG");
     if (pagelog && v2_vm_get_shadow_ds() && v2_m2c_base) {
@@ -78,7 +78,7 @@ void v2_verify_render_buf(int frame) {
     const uint8_t* v2_frame =
         v2_vga_fetch_page(v2_vga_win, sizeof(v2_vga_win)) ? v2_vga_win
                                                           : v2_render_buf;
-    // Tile-anim phase parity (task #21 f459 class): checksum tile 0xC0's 64
+    // Tile-anim phase parity (the f459 class): checksum tile 0xC0's 64
     // bytes in the REAL vs SHADOW tile-graphics segments at verify time.
     if (v2_objtrace_di != 0xFFFF && v2_m2c_base) {
         static int _tc = 0;
@@ -142,7 +142,7 @@ void v2_verify_render_buf(int frame) {
             fprintf(stderr, "VGAPARITY[f%d]: vp=%d hud=%d (frames=%d bad=%d cum=%llu)\n",
                     frame, d, v2_vga_parity_hud, vp_frames, vp_bad, (unsigned long long)vp_sum);
     }
-    // #39: compare render_buf (clean tiles, NO glyph/emu overlay) vs orig, to
+    // Compare render_buf (clean tiles, NO glyph/emu overlay) vs orig, to
     // measure whether the emu glyph/page layer helps or hurts. Env V2_RBUF_CMP.
     static const bool rbuf_cmp = dbg::is_set("V2_RBUF_CMP");
     if (rbuf_cmp) {
@@ -194,7 +194,7 @@ void v2_verify_render_buf(int frame) {
     if (hard_diff == 0) return;   // pure dirty-lag frame — counted in the summary
     // Class-C aid (env V2_A2_DUMP=1): on the FIRST hard frame dump both frames
     // as PGM + raw drawBuffer + (orig,v2) pixel-pair histogram + Y-shift
-    // autodetect — identifies the diverging layer (#39 methodology).
+    // autodetect — identifies the diverging layer.
     {
         static const bool _dump_on = dbg::is_set("V2_A2_DUMP");
         static const int _dump_hard = dbg::num_if_set("V2_A2_DUMP_HARD", -1);   // env V2_A2_DUMP_HARD=N: dump the first frame whose hard==N (any layer, event-based)
@@ -205,7 +205,7 @@ void v2_verify_render_buf(int frame) {
                      (_dump_hard < 0 ? true : hard_diff == _dump_hard));
         if (want) {
             dumped = true;
-            // #39: compute orig glyph screen_y for buffer rows 2-7 using THIS
+            // Compute orig glyph screen_y for buffer rows 2-7 using THIS
             // frame's myOffset + shown page, definitively (no page-pair ambiguity).
             if (v2_vm_get_shadow_ds() && v2_m2c_base) {
                 uint8_t* rds3 = v2_m2c_base + v2_fntest_game_ds_linear();
@@ -226,7 +226,7 @@ void v2_verify_render_buf(int frame) {
             if (fo) { fprintf(fo, "P5\n320 176\n255\n"); fwrite(orig_pixels, 1, 320*176, fo); fclose(fo); }
             FILE* fv = fopen(dbg::dump_path(a2_path, sizeof a2_path, "v2_a2_v2.pgm"), "wb");
             if (fv) { fprintf(fv, "P5\n320 176\n255\n"); fwrite(v2_frame, 1, 320*176, fv); fclose(fv); }
-            // #39: v2 render_buf (clean tiles, NO glyph/sprite overlay) — tests
+            // v2 render_buf (clean tiles, NO glyph/sprite overlay) — tests
             // whether the dialog box FRAME comes from tiles (matches orig y39) or glyph.
             { FILE* fr = fopen(dbg::dump_path(a2_path, sizeof a2_path, "v2_a2_renderbuf.pgm"), "wb");
               if (fr) { fprintf(fr, "P5\n320 176\n255\n"); fwrite(v2_render_buf, 1, 320*176, fr); fclose(fr); } }
@@ -326,7 +326,7 @@ void v2_verify_render_buf(int frame) {
             }
         }
     }
-    // Task #21 aid (env V2_HARD_OBJDUMP=1): on the first hard events dump the
+    // Aid (env V2_HARD_OBJDUMP=1): on the first hard events dump the
     // live object table from BOTH sides (shadow vs real DS) plus the viewport
     // state — identifies which object owns the hard bbox and whether the two
     // sides disagree on its position/sprite-phase fields at compare time.
@@ -387,7 +387,7 @@ void v2_verify_render_buf(int frame) {
                 ld16s(shd + 0x44), ld16s(shd + 0x46),
                 ld16s(shd + DS_SHAKE_X), ld16s(shd + DS_SHAKE_Y),
                 v2gs(shd).scroll_col(), v2gs(shd).scroll_row());
-        // Task #23: pixel dump of the traced object's 24x16 area, orig vs v2,
+        // Pixel dump of the traced object's 24x16 area, orig vs v2,
         // on divergent frames (event-based, first 3).
         if (v2_objtrace_di != 0xFFFF) {
             static int _adump = 0;
@@ -416,7 +416,7 @@ void v2_verify_render_buf(int frame) {
     _logged++;
     first_diff_x = first_hard_x; first_diff_y = first_hard_y;
     viewport_diff = hard_diff;
-    // Task #21 aid (env V2_RENDER_ALT_PAGE=1): on a divergent frame, re-unfold
+    // Aid (env V2_RENDER_ALT_PAGE=1): on a divergent frame, re-unfold
     // the orig side from the OTHER two pages of the 3-page rotation and count
     // diffs against the same v2 frame. If an alternate page matches (or is
     // drastically closer), the residual classes are a page-selection lag of
@@ -489,7 +489,7 @@ void v2_verify_render_buf(int frame) {
             for (int k = 0; k < 6 && top[k].n; k++)
                 fprintf(stderr, "V2-RENDER-DIFF-PAIR: %02X->%02X n=%u sample@(%u,%u)\n",
                         top[k].o, top[k].v, top[k].n, top[k].at % 320, top[k].at / 320);
-            // Task #19: tile-level forensics for the first diff cell — the map
+            // Tile-level forensics for the first diff cell — the map
             // word (from the REAL FS tilemap) and the current tile GFX row so
             // we can tell which side painted from the CURRENT tile-anim phase.
             if (v2_m2c_base) {
@@ -568,7 +568,7 @@ void v2_verify_sprite_stream(int16_t slot, uint16_t seg, uint16_t start, uint32_
     }
 }
 
-// Class-C palette probe (task #12): compare the orig-DAC shadow (drawPalette,
+// Class-C palette probe: compare the orig-DAC shadow (drawPalette,
 // fed by the setPalette mirrors at every OUT 3C8/3C9 site incl. the negative-
 // range burst and the blank pass) against the v2 palette MODEL (full ds:0x8202
 // snapshot + the color-3 mirror from 0x7F0B — exactly what v2_swap_render_buf
@@ -580,13 +580,13 @@ uint64_t v2_pal_probe_frames = 0, v2_pal_probe_diverged = 0, v2_pal_probe_colors
 // frame's final page. An extra POST_FLIP2-entry probe here was a duplicate at
 // the wrong point and was removed; classification aids live in A2 now.)
 #ifndef V2_ONLY
-// Task #105: compiled out in V2_ONLY — no orig-DAC producer (see call site).
+// Compiled out in V2_ONLY — no orig-DAC producer (see call site).
 void v2_palette_probe(uint8_t* s) {
     uint8_t dac[768];
     v2_fetch_orig_dac(dac);
     v2_pal_probe_frames++;
     v2_judge_add(V2_JS_PALETTE);
-    // v2 model = the shadow DAC (task #22): maintained by the v2 mirrors of
+    // v2 model = the shadow DAC: maintained by the v2 mirrors of
     // every orig OUT 3C8/3C9 site from shadow data — 1:1 with drawPalette's
     // construction on the orig side. (The old "0x8202 snapshot + color-3
     // mirror" model missed 10ffc bursts sourced from 0x7F02 under shade.)
@@ -616,4 +616,4 @@ void v2_palette_probe(uint8_t* s) {
         }
     }
 }
-#endif  // !V2_ONLY (task #105)
+#endif  // !V2_ONLY

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI-гейт покрытия (#47, шаг 5): сравнение per-sub exec-счётчиков с
+# CI-гейт покрытия (шаг 5): сравнение per-sub exec-счётчиков с
 # baseline. Новые missed-инструкции или падение exec любого sub_ → FAIL.
 #   Снять baseline:  bash tests/fn_coverage_gate.sh --update
 #   Проверка:        bash tests/fn_coverage_gate.sh   (после fn_coverage.sh)

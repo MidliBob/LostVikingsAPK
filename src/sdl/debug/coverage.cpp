@@ -11,7 +11,7 @@
 #endif
 
 namespace {
-// #96 probe: count every op/cmd the INTERPRETER loops still execute when the
+// Probe: count every op/cmd the INTERPRETER loops still execute when the
 // gencode dispatch is on. Expectation on canon/monkey runs: 0/0 — the loop is
 // then provably dead in battle builds. First 8 entry points are printed
 // immediately (which pc/bx escaped the static model); totals go via atexit.
@@ -54,7 +54,7 @@ void v2_dump_opcode_coverage() {
                 (unsigned long long)v2_ch30c98_count[6], (unsigned long long)v2_ch30c98_count[7]);
     }
 #ifndef V2_ONLY
-    // Task #105: the probe is compiled out in V2_ONLY (no orig-DAC producer);
+    // The probe is compiled out in V2_ONLY (no orig-DAC producer);
     // printing "frames=0 diverged=0" there would read as a passed check.
     {
         fprintf(stderr, "PAL-PROBE (class C, task #12): frames=%llu diverged=%llu "

@@ -31,7 +31,7 @@
 #include "engine/watch.h"
 #include "render.h"
 #include "presenter.h"
-#include "v2_callcount.h"   // M1 call-parity (#65)
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_lvx.h"
@@ -92,7 +92,7 @@ void v2_load_chunk_10cd8(uint8_t* shadow, uint16_t ax, uint16_t di) {
 //            ds:0x7EFD |= 1, ds:0x7EFE = 4, ds:0x7F00 = 0x8202.
 // Then JMP sub_10E99 (palette correction).
 void v2_save_game_1450b(uint8_t* s, uint8_t al, uint16_t si, uint16_t di) {
-    v2_cc_v2_hit(CC_1450B);   // M1 wave-2 (#65)
+    v2_cc_v2_hit(CC_1450B);   // M1 wave-2
     v2gs(s).pal_shade_r_b((uint8_t)(al << 1));                                // SHL al, 1; MOV ds:342h, al
     v2gs(s).pal_shade_g_b((uint8_t)((uint8_t)si << 1));                       // SHL al, 1; MOV ds:343h, al
     v2gs(s).pal_shade_b_b((uint8_t)((uint8_t)di << 1));                       // SHL al, 1; MOV ds:344h, al
@@ -347,7 +347,7 @@ static uint16_t v2_load_viking_cfg_112ae(uint8_t* s, uint16_t di_start) {
 // sub_116e3: init level descriptor. Sets transition mode based on level number.
 // sub_12ce4: viking health init. Exact replica.
 void v2_viking_health_init_12ce4(uint8_t* s) {
-    v2_cc_v2_hit(CC_12CE4);   // M1 wave-2 (#65)
+    v2_cc_v2_hit(CC_12CE4);   // M1 wave-2
     v2_probe_health_init(s);                      // the first eight calls
     v2gs(s).hud_sel(0, 0);
     v2gs(s).hud_sel(1, 0);
@@ -382,7 +382,7 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
     bool transition = (level == 0x2D || level == 0x2E || level == 0x2F); // 3009-3014
     if (!transition) {
         uint16_t ac = v2gs(s).game_mode_ac();           // 3015 word_288AC
-        // UX stage 1 (#113 interludes): an LVX demo scene that just ENDED
+        // UX stage 1 (interludes): an LVX demo scene that just ENDED
         // (D8's 0F, or its own timer) still carries the attract mode word
         // 0x8000 here; the canonical branch below would then chain it like
         // the attract demo (mode stays 0x8000, the next level's "demo
@@ -410,7 +410,7 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
                 v2gs(s).obj_queue_head_at((uint16_t)(di), 0);
             return;
         } else {
-            // #113 demo interludes: an LVX slot carrying a demo stream arms
+            // Demo interludes: an LVX slot carrying a demo stream arms
             // the CANONICAL transition machinery with its own chunk — the
             // exact attract-demo path below (398=1, ac=0x8000, queue head 2,
             // RLE stream at ds:2193, 12ce4 tail), only the chunk id differs.
@@ -451,7 +451,7 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
     v2_viking_health_init_12ce4(s);                                // 3075 jmp sub_12CE4
 }
 
-// #112 tail: the transpiled gen-code (#96) bakes template bytecode constants
+// The transpiled gen-code bakes template bytecode constants
 // into C. A modded template chunk (e.g. the SMD-scene ladder patch in 1C6)
 // would silently execute canon constants — detect it when the template is
 // (re)loaded and route that world through the classic interpreter instead.
@@ -475,7 +475,7 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     v2_vm_pass_14207(s);   // extracted exact sweep (live [372]/[376] re-reads)
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_VM);           // orig sub_115d2 eip 0x15D5 (after sub_14207)
     // sub_1386b..sub_13916: physics, collision, spawn.
-    // #88: flag the transition path so the MAIN_AFTER_* snap compares inside
+    // Flag the transition path so the MAIN_AFTER_* snap compares inside
     // are skipped (they would pair against frame-head snaps of a different
     // execution point); the T_SF* series around this call keeps the coverage.
     v2_in_115d2_transition_render = true;
@@ -502,8 +502,8 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     v2_late_sprites_1dd9c(s);
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
-    // (#84 unit sub_115d2 finding: all four SF blocks missed this pair.)
-    // (#83) shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
+    // (unit sub_115d2 finding: all four SF blocks missed this pair.)
+    // Shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
     // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
@@ -532,8 +532,8 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     v2_late_sprites_1dd9c(s);
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
-    // (#84 unit sub_115d2 finding: all four SF blocks missed this pair.)
-    // (#83) shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
+    // (unit sub_115d2 finding: all four SF blocks missed this pair.)
+    // Shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
     // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
@@ -575,8 +575,8 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // CALLF sub_1dd9c; // seg003: sprite render — v2 full-frame
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
-    // (#84 unit sub_115d2 finding: all four SF blocks missed this pair.)
-    // (#83) shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
+    // (unit sub_115d2 finding: all four SF blocks missed this pair.)
+    // Shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
     // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
@@ -598,8 +598,8 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // CALLF sub_1dd9c; // seg003: sprite render — v2 full-frame
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
-    // (#84 unit sub_115d2 finding: all four SF blocks missed this pair.)
-    // (#83) shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
+    // (unit sub_115d2 finding: all four SF blocks missed this pair.)
+    // Shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
     // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
@@ -769,7 +769,7 @@ static void v2_load_template(uint8_t* shadow) {
     uint16_t di_idx = level * 2;
     uint16_t level_chunk = ld16u(shadow + (uint16_t)(di_idx - 0x6BF4));
     uint16_t template_chunk = ld16u(shadow + (uint16_t)(di_idx - 0x6B94));
-    // #104: LVX slots live past the 48-entry tables — their chunk ids come
+    // LVX slots live past the 48-entry tables — their chunk ids come
     // from the trailer instead of the (out-of-range) table read above.
     if (const V2LvxEntry* lx = v2_lvx_find(level)) {
         level_chunk = lx->hdr_cid;
@@ -912,7 +912,7 @@ static void v2_load_level_data(uint8_t* shadow) {
         v2_read_chunk(bg_chunk, v2_vm_shadow_gs_tiledata, V2_GS_TILEDATA_SIZE, shadow);
         v2_gs_tiledata_valid = true;
 
-        // #113 interludes: a TILE level with HUD off ([25CF] bit0 = 0) never
+        // Interludes: a TILE level with HUD off ([25CF] bit0 = 0) never
         // exists in the canon (every canonical tile level runs the HUD, the
         // HUD-less screens are chunk-based intros that repaint the split
         // band themselves via 10cd8 di=0). The LVX scenes are the first
