@@ -10,6 +10,7 @@
 #include <SDL2/SDL.h>
 #include "debug/probes.h"
 #include "app/lvx.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -409,7 +410,8 @@ void v2_flipring_dump(void) {
     // Always leave the last run's trace on disk (#32 trap, user decision):
     // an anomalous flip count can then be diffed against a good-run file
     // without having had to enable anything in advance.
-    if (FILE* f = fopen("/tmp/v2_flipring_last.txt", "w")) {
+    char path[512];
+    if (FILE* f = fopen(dbg::dump_path(path, sizeof path, "v2_flipring_last.txt"), "w")) {
         for (int i = 0; i < v2_flipring_n; i++) {
             const V2FlipRingE& e = v2_flipring[i];
             fprintf(f, "RING[%d] %s f=%u a39c=%04X lv=%04X ra=%p\n", i,
@@ -417,8 +419,7 @@ void v2_flipring_dump(void) {
         }
         fprintf(f, "RING-TOTAL=%d\n", v2_flipring_n);
         fclose(f);
-        fprintf(stderr, "V2-FLIPRING: %d entries -> /tmp/v2_flipring_last.txt\n",
-                v2_flipring_n);
+        fprintf(stderr, "V2-FLIPRING: %d entries -> %s\n", v2_flipring_n, path);
     }
     if (dbg::is_set("V2_FLIPRING")) {
         for (int i = 0; i < v2_flipring_n; i++) {

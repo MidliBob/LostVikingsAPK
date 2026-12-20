@@ -7,7 +7,7 @@
 //
 // Headless-specific CLI:
 //   --replay-input=<file>   REQUIRED. Recorder file driving input.
-//   --dump-dir=<path>       Output dir for divergence dumps (default /tmp/headless_<pid>/)
+//   --dump-dir=<path>       Output dir for divergence dumps (default headless_<pid>/ in the dumps' directory, debug/dumps.h)
 //   --max-frames=<N>        Exit cleanly after N idle frames past replay exhaustion
 //   --seed=<N>              PRNG seed (default 0)
 

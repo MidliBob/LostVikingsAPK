@@ -49,6 +49,13 @@ const Var k_vars[] = {
     { "FT_SS_TRACE", "", test, "the units' return routing through the shadow stack (ESC lines)" },
     { "HEADLESS_KEEP_GOING", "", headless, "the first divergence is dumped and the run goes on" },
     { "NO_AUDIO_WORK", "", windowed, "the audio callback produces silence only" },
+    { "TEMP", "<dir>", all,
+      "on Windows: the temporary directory of the named dumps when neither V2_DUMP_DIR nor TMP is set (the working "
+      "directory without it)" },
+    { "TMP", "<dir>", all, "on Windows: the temporary directory the named dumps go to when V2_DUMP_DIR is not set" },
+    { "TMPDIR", "<dir>", all,
+      "the system's temporary directory, where the named dumps go when V2_DUMP_DIR is not set (/tmp without it; not "
+      "read on Windows)" },
     { "V2_10813_LOG", "", all,
       "V2-10813: the state at the entry of the HUD blink gate (pairs with ORIG-10813 of the original's side)" },
     { "V2_115D2_VERBOSE", "", test,
@@ -58,8 +65,8 @@ const Var k_vars[] = {
     { "V2_12352_LOG", "", test,
       "the original's sub_12352: every input read with its key words, and the level and edge words it publishes" },
     { "V2_A2_DUMP", "", test,
-      "at the first frame with hard differences: both frames as PGM, the raw VGA memory, the pixel-pair histogram "
-      "and the Y-shift autodetect" },
+      "at the first frame with hard differences: both frames as PGM and the raw VGA memory (<dumps>/v2_a2_*), the "
+      "pixel-pair histogram and the Y-shift autodetect" },
     { "V2_A2_DUMP_HARD", "<n>", test,
       "with V2_A2_DUMP: the first frame with exactly n hard differences is the one dumped" },
     { "V2_A2_DUMP_HARD_MIN", "<n>", test,
@@ -79,7 +86,7 @@ const Var k_vars[] = {
     { "V2_AIL_TRACE", "", all, "AIL-T: every instruction of the interpreted driver with its registers" },
     { "V2_AIL_TRACE_TICK", "<n>", all,
       "the interpreted driver's full register and data-write log of its n-th tick, to V2_AIL_TRACE_TICKF" },
-    { "V2_AIL_TRACE_TICKF", "<file>", all, "the file of V2_AIL_TRACE_TICK (/tmp/ail_tick.trace)" },
+    { "V2_AIL_TRACE_TICKF", "<file>", all, "the file of V2_AIL_TRACE_TICK (<dumps>/ail_tick.trace)" },
     { "V2_ANIM_DUMP", "<file>", all,
       "the unique (template chunk, offset, command, next offset) of the anim commands executed, rewritten at every "
       "32 new ones: the length oracle of the anim disassembler" },
@@ -94,8 +101,8 @@ const Var k_vars[] = {
       "CAMERA SMOOTH: one V2-CAMERA line per composition (the flip's viewport, the exact logical camera, the "
       "target, the presentation camera, the leash, the step)" },
     { "V2_CC_TRACE", "<id> or all", all,
-      "the stream of counted procedure entries in /tmp/v2_cc_trace.log: one counter by its id, or all (the golden "
-      "trace tests/m2_golden_compare.py compares between builds)" },
+      "the stream of counted procedure entries in <dumps>/v2_cc_trace.log: one counter by its id, or all (the "
+      "golden trace tests/m2_golden_compare.py compares between builds)" },
     { "V2_CHUNK_TRACE", "<file>", all,
       "appends every chunk read to the file: its id, the destination's class and offset, the size, the caller" },
     { "V2_CH_TRACE", "", all,
@@ -122,11 +129,14 @@ const Var k_vars[] = {
       "publish of the frames of V2_DSHASH_FRAMES" },
     { "V2_DSHASH_FRAMES", "<a>[-<b>][,...]", all, "the game frames V2_DSHASH_DUMP writes" },
     { "V2_DSHASH_MASK", "<hex>[-<hex>][,...]", all, "more DS ranges left out of the V2_DSHASH=2 hash" },
+    { "V2_DUMP_DIR", "<dir>", all,
+      "<dumps>: the directory of the dumps the sources name themselves (v2_cc_trace.log, ladder_f<frame>.ppm, a "
+      "render divergence's pictures, a headless run's dump directory); without it the system's temporary directory" },
     { "V2_EXE_STATIC", "<file>", game, "the static image of the executable in place of exe_static.bin" },
     { "V2_FAST_VSYNC", "1", th, "the original's vsync wait naps 200 microseconds in place of 4 ms" },
     { "V2_FLIPRING", "", all,
       "at a headless run's end the ring of page flips and vsync waits is printed too (it always goes to "
-      "/tmp/v2_flipring_last.txt)" },
+      "<dumps>/v2_flipring_last.txt)" },
     { "V2_FLIPTRACE", "", all,
       "V2-FLIP at every page flip (the vsync counter, the level, the caller) and V2-WAIT at every vsync wait" },
     { "V2_FLIP_CELLS", "<col>,<row>,<w>,<h>", test,
@@ -176,8 +186,8 @@ const Var k_vars[] = {
     { "V2_KX_SELFTEST_DUMP", "<dir>", all,
       "with V2_KX_SELFTEST: the first 6 differing presents as PPM pairs, kx_<n>_f<frame>_got.ppm and _want.ppm" },
     { "V2_LADDER_SNAP", "<frame>[,<frame>...]", all,
-      "the render buffer through the DAC as /tmp/ladder_f<frame>.ppm with the raw indices beside it (.idx), at each "
-      "listed game frame and the one after it (32 frames at most)" },
+      "the render buffer through the DAC as <dumps>/ladder_f<frame>.ppm with the raw indices beside it (.idx), at "
+      "each listed game frame and the one after it (32 frames at most)" },
     { "V2_LADDER_TRACE", "", all,
       "the palette cycle's forensics (LADDER lines): requests, the palette path of each vsync, publishes, the "
       "enable mask, rotations, the gate table 93BC, the pixels and the DAC of indices 0x75..0x78" },
@@ -262,7 +272,7 @@ const Var k_vars[] = {
       "the original's other pages against the same mirror frame: a page-selection lag or a render divergence (40 "
       "lines at most)" },
     { "V2_RENDER_DIFF_DUMP", "1 or multi", th,
-      "set to anything: at a render divergence /tmp/v2_rdiff_orig.ppm and /tmp/v2_rdiff_v2.ppm with the commonest "
+      "set to anything: at a render divergence <dumps>/v2_rdiff_orig.ppm and v2_rdiff_v2.ppm with the commonest "
       "colour pairs; multi: a pair of pictures for each of the first 6 divergent frames too" },
     { "V2_RENDER_DIFF_DUMP_AT", "<n>", th, "the divergence event V2_RENDER_DIFF_DUMP takes (the first)" },
     { "V2_SAVE_STATE", "<file>", all,
@@ -274,7 +284,7 @@ const Var k_vars[] = {
     { "V2_SMOOTH_DUMP_FROM", "<frame>", all, "the game frame V2_SMOOTH_DUMP's pictures start at (100)" },
     { "V2_SMOOTH_TIME", "", all, "the presenter's composition cost per present, avg/max ms every 2 s" },
     { "V2_SNAP_WAIT", "<text>", game,
-      "the frame shown during the first dialog or viking-switch wait as /tmp/ladder_wait.ppm (a level's password "
+      "the frame shown during the first dialog or viking-switch wait as <dumps>/ladder_wait.ppm (a level's password "
       "box sits in this wait)" },
     { "V2_SNESSND_TRACE", "1", all,
       "the console sound world: every effect request with the id it maps to, and every function the sound manager "
@@ -326,7 +336,7 @@ const Var k_vars[] = {
       "the marks of the mirror's tile rows and scroll movers" },
     { "V2_VGAPARITY_DUMP", "<n>", all,
       "once the shadow VGA differs from the original's in n covered bytes or more, the differing addresses go to "
-      "/tmp/v2_vga_diffs.txt; 0 rewrites the file at every check" },
+      "<dumps>/v2_vga_diffs.txt; 0 rewrites the file at every check" },
     { "V2_VGAW_TRAP", "<addr>", all,
       "the writers of one shadow-VGA byte address, with return addresses: VGAW-TRAP (first 12 writes) and SPAN-TRAP "
       "(first 40 span copies over it)" },
@@ -377,7 +387,8 @@ bool dbg::list_if_asked(int argc, char** argv) {
     bool asked = false;
     for (int i = 1; i < argc; i++) if (strcmp(argv[i], "--debug-vars") == 0) asked = true;
     if (!asked) return false;
-    printf("The environment variables of this build (%s). A name without a value: any value turns it on.\n\n", k_this_name);
+    printf("The environment variables of this build (%s). A name without a value: any value turns it on.\n"
+           "<dumps> is the directory V2_DUMP_DIR names, without it the system's temporary directory.\n\n", k_this_name);
     for (const Var& v : k_vars) {
         if (!(v.builds & k_this_build)) continue;
         printf("%s%s%s\n", v.name, v.form[0] ? "=" : "", v.form);

@@ -15,6 +15,7 @@
 #include "v2_render_funcs.h"
 #include "compose.h"
 #include "engine/loop.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 
 // Функция callback вызывается каждый кадр рендер-потоком
@@ -137,7 +138,8 @@ void render_callback_v2(void* state)
         }
         // F12 PGM dump (v2 path). Clear flag AFTER both orig+v2 saved.
         if (g_dump_pgm_request.load(std::memory_order_acquire)) {
-            FILE* f = fopen("/tmp/v2_ladder.ppm", "wb");
+            char path[512];
+            FILE* f = fopen(dbg::dump_path(path, sizeof path, "v2_ladder.ppm"), "wb");
             if (f) {
                 const int H = fs_rows ? fs_rows : 176;   // UX stage 0/9: map rows shown
                 fprintf(f, "P6\n%d %d\n255\n", FW, H);
@@ -150,7 +152,7 @@ void render_callback_v2(void* state)
                     }
                 }
                 fclose(f);
-                fprintf(stderr, "PGM-DUMP: saved /tmp/v2_ladder.ppm\n");
+                fprintf(stderr, "PGM-DUMP: saved %s\n", path);
             }
             // Clear flag — orig render side might've already saved before this point
             g_dump_pgm_request.store(false, std::memory_order_release);

@@ -1187,8 +1187,11 @@ class H(BaseHTTPRequestHandler):
             env["V2_EXE_STATIC"] = exe_img
         if snap:
             env["V2_LADDER_SNAP"] = str(snap)
+            dumps = os.path.join(SCRATCH, ".dumps")   # the snapshot lands in the server's own directory (debug/dumps.h)
+            os.makedirs(dumps, exist_ok=True)
+            env["V2_DUMP_DIR"] = dumps
             for f in (snap, snap + 1):
-                p = f"/tmp/ladder_f{f}.ppm"
+                p = os.path.join(dumps, f"ladder_f{f}.ppm")
                 if os.path.exists(p):
                     os.unlink(p)
         if body.get("headless"):
@@ -1203,7 +1206,7 @@ class H(BaseHTTPRequestHandler):
                            capture_output=True)
         out = {"ok": True, "exit": r.returncode}
         if snap:
-            src = f"/tmp/ladder_f{snap}.ppm"
+            src = os.path.join(dumps, f"ladder_f{snap}.ppm")
             if os.path.exists(src):
                 import base64
                 with open(src, "rb") as f:

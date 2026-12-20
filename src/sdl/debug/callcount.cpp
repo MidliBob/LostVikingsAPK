@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "v2_callcount.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 #include "engine/loop.h"   // v2_dbg_pre_vm_iter
 
@@ -28,7 +29,7 @@ static FILE* v2_cc_trace_f() {
     static FILE* f = nullptr; static bool opened = false;
     if (!opened) {
         opened = true;
-        if (v2_cc_trace_id() >= 0) f = fopen("/tmp/v2_cc_trace.log", "w");
+        if (v2_cc_trace_id() >= 0) { char path[512]; f = fopen(dbg::dump_path(path, sizeof path, "v2_cc_trace.log"), "w"); }
     }
     return f;
 }

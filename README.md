@@ -195,6 +195,14 @@ its own build and exits:
 runs) holds the table to the sources: every read has its row, every row is
 read, and a row's builds are the builds that compile the read.
 
+A dump whose file the sources name themselves — `ladder_f<frame>.ppm` of
+`V2_LADDER_SNAP`, `v2_cc_trace.log`, the pictures of a render divergence, a
+headless run's default dump directory — goes to one directory
+(`src/sdl/debug/dumps.h`): the one `V2_DUMP_DIR` names, without it the
+system's temporary directory (`TMPDIR`, or `/tmp`; on Windows `TMP`, `TEMP`,
+or the working directory). A stand that reads a dump back sets
+`V2_DUMP_DIR` to a directory of its own (`make dump-dir-check`).
+
 Example: full static, optimised, Windows release:
 
 ```sh
@@ -249,7 +257,7 @@ TEST=1 HEADLESS=1 RELEASE=1 make -j$(nproc)
 ```
 
 Divergence dumps land in `--dump-dir=<path>` (defaults to
-`/tmp/headless_<pid>/`) as PPM frame pairs, DS binary diffs, and a
+`headless_<pid>/` in the dumps' directory) as PPM frame pairs, DS binary diffs, and a
 context.txt explaining what diverged.
 
 ---
@@ -465,7 +473,7 @@ is the roundtrip self-test).
 | --- | --- |
 | `--replay-input=<file>` | REQUIRED. Frame-based `.inp` replay driving input |
 | `--keymap=<path>`       | optional keymap override |
-| `--dump-dir=<path>`     | divergence dump output dir (default `/tmp/headless_<pid>/`) |
+| `--dump-dir=<path>`     | divergence dump output dir (default `headless_<pid>/` in the dumps' directory: `V2_DUMP_DIR`, without it the system's temporary directory) |
 | `--max-frames=<N>`      | exit cleanly after N game frames (default 10000) |
 | `--seed=<N>`            | PRNG seed (default 0) |
 
@@ -678,7 +686,8 @@ src/
                           invariants, the opcode coverage, the call counters; watch.cpp is what
                           listens to the engine's points in every build; vars.{h,cpp} are the
                           environment variables the sources read — the functions every read goes
-                          through and the table `--debug-vars` prints
+                          through and the table `--debug-vars` prints; dumps.{h,cpp} the directory
+                          of the dumps the sources name themselves
   sdl/v2_hash_hot.cpp     the hash kernels (per-file -O2 island)
   sdl/v2_gamestate.{h,cpp} phase-D typed DS model + serializer (golden/teleport)
   sdl/v2_render_funcs.cpp v2 render path (tiles, sprites, HUD, glyphs)

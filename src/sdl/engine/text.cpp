@@ -6,6 +6,7 @@
 #include "engine/text.h"
 #include "app/locale.h"
 #include "debug/probes.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 #include "engine/fntest.h"
 #include "engine/input.h"
@@ -437,13 +438,13 @@ void v2_cmd_loop_1086f(uint8_t* s) {
             v2gs(s).frame_flags(v2gs(s).frame_flags() & (0xFFFB));
 #ifdef V2_ONLY
             // V2_SNAP_WAIT=1: dump the frame shown during the FIRST dialog /
-            // viking-switch wait to /tmp/ladder_wait.ppm (the password box at
+            // viking-switch wait to ladder_wait.ppm in the dumps' directory (debug/dumps.h; the password box at
             // a level start sits in this wait; V2_LADDER_SNAP cannot see it —
             // the per-frame counter does not advance here).
             {
                 static int _sw = -1;
                 if (_sw < 0) _sw = dbg::has_value("V2_SNAP_WAIT") ? 1 : 0;
-                if (_sw == 1) { v2_do_render(); v2_dbg_dump_frame_ppm("/tmp/ladder_wait.ppm"); _sw = 2; }
+                if (_sw == 1) { char fn[512]; v2_do_render(); v2_dbg_dump_frame_ppm(dbg::dump_path(fn, sizeof fn, "ladder_wait.ppm")); _sw = 2; }
             }
             // Mirror orig loc_10169 inner loop (eips 0x169..0x18F): loops calling
             // sub_12352+sub_101be+3×(sub_16775+sub_10130+sub_108c8) until input flag

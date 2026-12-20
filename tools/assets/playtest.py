@@ -108,15 +108,18 @@ def main():
             cmd.append(f"--max-frames={mf}")
     if args.snap:
         env["V2_LADDER_SNAP"] = str(args.snap)
+        dumps = os.path.join(scratch, ".dumps")     # the snapshot lands in this run's own directory (debug/dumps.h)
+        os.makedirs(dumps, exist_ok=True)
+        env["V2_DUMP_DIR"] = dumps
         for f in (args.snap, args.snap + 1):
-            p = f"/tmp/ladder_f{f}.ppm"
+            p = os.path.join(dumps, f"ladder_f{f}.ppm")
             if os.path.exists(p):
                 os.unlink(p)
     print("run:", " ".join(cmd))
     r = subprocess.run(cmd, cwd=root, env=env)
     print(f"exit={r.returncode}")
     if args.snap:
-        src = f"/tmp/ladder_f{args.snap}.ppm"
+        src = os.path.join(dumps, f"ladder_f{args.snap}.ppm")
         if os.path.exists(src):
             ppm_to_png(src, args.out)
             print(f"snap -> {args.out}")

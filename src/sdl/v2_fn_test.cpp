@@ -49,6 +49,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "v2_render_funcs.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 #ifdef _WIN32
 // (VI.4) fn-test is a POSIX-only dev tool (the fork isolator refuses on Windows before any escape can fire), but
@@ -2676,7 +2677,7 @@ int ft_selftest_chunk(uint32_t seed) {
     // the zeroed ring; max-length refs; offset wrap at 0xFFF; termination
     // mid-backref; size==1 (the DEC dx underflow edge: one byte IS written).
     if (g_shard_i == 0) {
-        const char* fx = "/tmp/fnst_lzss_fixture.dat";
+        char fx_path[512]; const char* fx = dbg::dump_path(fx_path, sizeof fx_path, "fnst_lzss_fixture.dat");
         {
             FILE* f = fopen(fx, "wb");
             if (f) {
@@ -2890,7 +2891,7 @@ int ft_selftest_rawchunk(uint32_t seed) {
 
     // Synthetic raw fixtures: tiny planes + an A000 spill past 64K.
     if (g_shard_i == 0) {
-        const char* fx = "/tmp/fnst_raw_fixture.dat";
+        char fx_path[512]; const char* fx = dbg::dump_path(fx_path, sizeof fx_path, "fnst_raw_fixture.dat");
         {
             FILE* f = fopen(fx, "wb");
             if (f) {
@@ -12689,8 +12690,9 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             };
             // bad magic: full 8-byte header + 0x20 header block, magic word
             // at +0x14 ([86C4] = 0x86B0+0x14) != 0x6969 -> 29D0 -> 12A9D.
-            (void)mkdir("/tmp/ft12989_badmagic", 0777);
-            {   FILE* f = fopen("/tmp/ft12989_badmagic/DATA.DAT", "wb");
+            char fxd[512], fxf[600];   // a fixture directory among the dumps, and the DATA.DAT in it
+            (void)mkdir(dbg::dump_path(fxd, sizeof fxd, "ft12989_badmagic"), 0777);
+            {   snprintf(fxf, sizeof fxf, "%s/DATA.DAT", fxd); FILE* f = fopen(fxf, "wb");
                 if (f) {
                     uint8_t hdr[8] = {8,0,0,0, 0,0,0,0};   // table at offset 8
                     uint8_t blk[0x20] = {0};
@@ -12698,18 +12700,19 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
                     fwrite(hdr, 1, 8, f); fwrite(blk, 1, 0x20, f); fclose(f);
                 }
             }
-            run_in_dir("/tmp/ft12989_badmagic", "bad-magic");
+            run_in_dir(fxd, "bad-magic");
             // short file: 4 bytes only -> the first 8-byte fread fails ->
             // the inline goto loc_12a84 read-error arm.
-            (void)mkdir("/tmp/ft12989_short", 0777);
-            {   FILE* f = fopen("/tmp/ft12989_short/DATA.DAT", "wb");
+            (void)mkdir(dbg::dump_path(fxd, sizeof fxd, "ft12989_short"), 0777);
+            {   snprintf(fxf, sizeof fxf, "%s/DATA.DAT", fxd); FILE* f = fopen(fxf, "wb");
                 if (f) { uint8_t b[4] = {1,2,3,4}; fwrite(b, 1, 4, f); fclose(f); }
             }
-            run_in_dir("/tmp/ft12989_short", "short-file");
+            run_in_dir(fxd, "short-file");
             // no file at all -> fopen NULL -> the 12A8C open-error arm.
-            (void)mkdir("/tmp/ft12989_empty", 0777);
-            (void)remove("/tmp/ft12989_empty/DATA.DAT");
-            run_in_dir("/tmp/ft12989_empty", "no-file");
+            (void)mkdir(dbg::dump_path(fxd, sizeof fxd, "ft12989_empty"), 0777);
+            snprintf(fxf, sizeof fxf, "%s/DATA.DAT", fxd);
+            (void)remove(fxf);
+            run_in_dir(fxd, "no-file");
         }
         break;
     }

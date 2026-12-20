@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include "verify/render_compare.h"
 #include "debug/probes.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -219,15 +220,16 @@ void v2_verify_render_buf(int frame) {
                             r, rs, vr, ((int)vr - (int)moff)/86, r*8);
                 }
             }
-            FILE* fo = fopen("/tmp/v2_a2_orig.pgm", "wb");
+            char a2_path[512];
+            FILE* fo = fopen(dbg::dump_path(a2_path, sizeof a2_path, "v2_a2_orig.pgm"), "wb");
             if (fo) { fprintf(fo, "P5\n320 176\n255\n"); fwrite(orig_pixels, 1, 320*176, fo); fclose(fo); }
-            FILE* fv = fopen("/tmp/v2_a2_v2.pgm", "wb");
+            FILE* fv = fopen(dbg::dump_path(a2_path, sizeof a2_path, "v2_a2_v2.pgm"), "wb");
             if (fv) { fprintf(fv, "P5\n320 176\n255\n"); fwrite(v2_frame, 1, 320*176, fv); fclose(fv); }
             // #39: v2 render_buf (clean tiles, NO glyph/sprite overlay) — tests
             // whether the dialog box FRAME comes from tiles (matches orig y39) or glyph.
-            { FILE* fr = fopen("/tmp/v2_a2_renderbuf.pgm", "wb");
+            { FILE* fr = fopen(dbg::dump_path(a2_path, sizeof a2_path, "v2_a2_renderbuf.pgm"), "wb");
               if (fr) { fprintf(fr, "P5\n320 176\n255\n"); fwrite(v2_render_buf, 1, 320*176, fr); fclose(fr); } }
-            FILE* fb = fopen("/tmp/v2_a2_drawbuffer.bin", "wb");
+            FILE* fb = fopen(dbg::dump_path(a2_path, sizeof a2_path, "v2_a2_drawbuffer.bin"), "wb");
             if (fb) { fwrite(myDrawInfo->drawBuffer, 1, 65536*4, fb); fclose(fb); }
             // FS tilemap first rows: real vs shadow (title-scene tile-channel probe)
             {
@@ -301,12 +303,12 @@ void v2_verify_render_buf(int frame) {
             // Dump the v2 CRTC window + all 3 orig pages (offsets 0/0x34/0x68)
             // for offline diff.
             {
-                FILE* fv = fopen("/tmp/v2_a2_vga_win.pgm", "wb");
+                FILE* fv = fopen(dbg::dump_path(a2_path, sizeof a2_path, "v2_a2_vga_win.pgm"), "wb");
                 if (fv) { fprintf(fv, "P5\n320 176\n255\n");
                           fwrite(v2_frame, 1, 320*176, fv); fclose(fv); }
             }
             for (int p = 0; p < 3; p++) {
-                char fn[64];
+                char fn[512];
                 static const uint32_t offs[3] = {0x0000, 0x0034, 0x0068};
                 static uint8_t pg[320*176];
                 bool ok = true;
@@ -316,7 +318,7 @@ void v2_verify_render_buf(int frame) {
                     memcpy(pg + y*320, myDrawInfo->drawBuffer + base, 320);
                 }
                 if (ok) {
-                    snprintf(fn, sizeof(fn), "/tmp/v2_a2_orig_p%d.pgm", p);
+                    dbg::dump_path(fn, sizeof(fn), "v2_a2_orig_p%d.pgm", p);
                     FILE* fr = fopen(fn, "wb");
                     if (fr) { fprintf(fr, "P5\n320 176\n255\n"); fwrite(pg, 1, 320*176, fr); fclose(fr); }
                 }
@@ -462,17 +464,18 @@ void v2_verify_render_buf(int frame) {
             if (frame != _last_f) {
                 _last_f = frame;
                 _dumped++;
-                char pn[64];
-                snprintf(pn, sizeof(pn), "/tmp/v2_rdiff_f%d_orig.ppm", frame);
+                char pn[512];
+                dbg::dump_path(pn, sizeof(pn), "v2_rdiff_f%d_orig.ppm", frame);
                 headless_write_ppm(pn, orig_pixels, 320, 176, nullptr);
-                snprintf(pn, sizeof(pn), "/tmp/v2_rdiff_f%d_v2.ppm", frame);
+                dbg::dump_path(pn, sizeof(pn), "v2_rdiff_f%d_v2.ppm", frame);
                 headless_write_ppm(pn, v2_frame, 320, 176, nullptr);
             }
         }
         if (!_dumped && dbg::is_set("V2_RENDER_DIFF_DUMP") && _logged >= _dump_at) {
             _dumped = 1;
-            headless_write_ppm("/tmp/v2_rdiff_orig.ppm", orig_pixels, 320, 176, nullptr);
-            headless_write_ppm("/tmp/v2_rdiff_v2.ppm", v2_frame, 320, 176, nullptr);
+            char rd_path[512];
+            headless_write_ppm(dbg::dump_path(rd_path, sizeof rd_path, "v2_rdiff_orig.ppm"), orig_pixels, 320, 176, nullptr);
+            headless_write_ppm(dbg::dump_path(rd_path, sizeof rd_path, "v2_rdiff_v2.ppm"), v2_frame, 320, 176, nullptr);
             struct Pair { uint8_t o, v; uint32_t n, at; };
             Pair top[6] = {};
             for (uint32_t i = 0; i < 320u * 176u; i++) {

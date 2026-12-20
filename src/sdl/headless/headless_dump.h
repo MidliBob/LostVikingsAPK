@@ -7,7 +7,7 @@
 // A2 render, audio audit, etc.), dumps both render buffers as PPM images +
 // DS state binaries + diff text, then exits with code 1.
 //
-// Output directory: configurable via --dump-dir=<path>, default /tmp/headless_<pid>/
+// Output directory: configurable via --dump-dir=<path>, default headless_<pid>/ in the dumps' directory (debug/dumps.h)
 
 // All functions use C++ linkage (no extern "C") to match call sites.
 

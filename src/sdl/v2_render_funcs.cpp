@@ -24,6 +24,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "compose.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.
@@ -375,7 +376,8 @@ int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit) {
     int dump_always = dth && atoi(dth) == 0;   // =0: rewrite every call (final state survives)
     if (dth && (dump_always || (!_dumped && diffs >= atoi(dth)))) {
         _dumped = 1;
-        FILE* f = fopen("/tmp/v2_vga_diffs.txt", "w");
+        char path[512];
+        FILE* f = fopen(dbg::dump_path(path, sizeof path, "v2_vga_diffs.txt"), "w");
         if (f) {
             for (uint32_t i = 0; i < sizeof(v2_vga); i++) {
                 if (!v2_vga_cov[i] || v2_vga[i] == real_drawbuffer[i]) continue;

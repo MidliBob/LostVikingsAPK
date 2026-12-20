@@ -260,6 +260,7 @@ ENGINE_SRCS := \
   $(VERIFY_SRCS) \
   src/sdl/debug/callcount.cpp \
   src/sdl/debug/coverage.cpp \
+  src/sdl/debug/dumps.cpp \
   src/sdl/debug/invariants.cpp \
   src/sdl/debug/probes.cpp \
   src/sdl/debug/probes_camera.cpp \
@@ -539,7 +540,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check debug-vars-check declarations-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check debug-vars-check declarations-check compdb
 
 all: $(EXE_NAME)
 
@@ -577,6 +578,10 @@ camera-scene-check:
 # The per-object script trace (V2_TRACE_OBJECT) prints what the VM held (needs the game build).
 obj-trace-check:
 	bash tests/obj_trace_check.sh
+# The dumps the sources name themselves go to V2_DUMP_DIR, without it to the system's temporary directory
+# (src/sdl/debug/dumps.h; needs the game build).
+dump-dir-check:
+	bash tests/dump_dir_check.sh
 
 # What a module gives the others is declared once, in its header: no source file declares another
 # file's function or variable for itself (a text scan: no compiler, no game data).

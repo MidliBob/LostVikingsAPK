@@ -10,6 +10,7 @@
 #include <csignal>
 #include <atomic>
 
+#include "../debug/dumps.h"
 #include "../debug/vars.h"
 #include "../render.h"
 #include "../engine/loop.h"
@@ -32,7 +33,7 @@
 namespace {
 
 std::atomic<bool> g_already_dumped{false};
-char g_dump_dir[512] = "/tmp/headless_unset";
+char g_dump_dir[512] = "";   // empty until headless_dump_init names it; a dump asked before that gets the default
 
 void mkdir_p(const char* path) {
     char tmp[512];
@@ -75,7 +76,7 @@ void headless_dump_init(const char* dump_dir) {
     if (dump_dir && dump_dir[0]) {
         snprintf(g_dump_dir, sizeof(g_dump_dir), "%s", dump_dir);
     } else {
-        snprintf(g_dump_dir, sizeof(g_dump_dir), "/tmp/headless_%d", (int)getpid());
+        dbg::dump_path(g_dump_dir, sizeof(g_dump_dir), "headless_%d", (int)getpid());
     }
     mkdir_p(g_dump_dir);
     fprintf(stderr, "headless_dump: dump directory = %s\n", g_dump_dir);
@@ -138,6 +139,7 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
         return;
     }
 
+    if (!g_dump_dir[0]) headless_dump_init(nullptr);
     char subdir[640];
     snprintf(subdir, sizeof(subdir), "%s/diverge_f%d_%s", g_dump_dir, frame, source);
     mkdir_p(subdir);
@@ -281,6 +283,7 @@ void headless_log_render_diff(int frame, int viewport_diff, int x, int y,
     }
     // Lazy-open the log file inside dump dir on first call.
     if (!g_render_diff_log) {
+        if (!g_dump_dir[0]) headless_dump_init(nullptr);
         char p[768];
         snprintf(p, sizeof(p), "%s/render_diffs.log", g_dump_dir);
         g_render_diff_log = fopen(p, "w");

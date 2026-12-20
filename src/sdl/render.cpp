@@ -15,6 +15,7 @@
 #include "v2_ail.h"
 #include "v2_orig.h"
 #include "debug/probes.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 #include "engine/input.h"
 #include "engine/loop.h"
@@ -489,8 +490,8 @@ void updateDraw()
     static int frame_counter = 0;
     frame_counter++;
     if (frame_counter % 66 == 0 && frame_counter <= 66*30) {
-      char fname[64];
-      snprintf(fname, sizeof(fname), "/tmp/orig_viewport_f%d.pgm", frame_counter);
+      char fname[512];
+      dbg::dump_path(fname, sizeof(fname), "orig_viewport_f%d.pgm", frame_counter);
       FILE* f = fopen(fname, "wb");
       if (f) {
         fprintf(f, "P5\n320 176\n255\n");
@@ -830,7 +831,8 @@ void updateDraw()
 				 auto cur_offset = myDrawInfo->myOffset * 4 + myDrawInfo->myPixelOffset;
 				 // Note: g_dump_pgm_request cleared by v2 side AFTER its dump (so both dump same frame)
 				 // CRTC row pitch = 0x56 VGA bytes = 344 drawBuffer bytes (task #19).
-				 save_pgm("/tmp/orig_ladder.ppm",
+				 char pgm_path[512];
+				 save_pgm(dbg::dump_path(pgm_path, sizeof pgm_path, "orig_ladder.ppm"),
 				          myDrawInfo->drawBuffer + cur_offset,
 				          0x56 * 4,
 				          myDrawInfo->drawPalette);

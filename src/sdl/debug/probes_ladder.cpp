@@ -7,6 +7,7 @@
 #include <cstring>
 #include "debug/probes.h"
 #include "app/lvx.h"           // v2_view_rows
+#include "debug/dumps.h"
 #include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -104,10 +105,10 @@ void v2_probe_ladder_snap(void) {
         for (int i = 0; i < nsnap; i++)
             if (v2_dbg_pre_vm_iter == snapf[i] || v2_dbg_pre_vm_iter == snapf[i] + 1) snap_now = true;
         if (snap_now) {
-            char fn[64]; snprintf(fn, sizeof(fn), "/tmp/ladder_f%d.ppm", v2_dbg_pre_vm_iter);
+            char fn[512]; dbg::dump_path(fn, sizeof(fn), "ladder_f%d.ppm", v2_dbg_pre_vm_iter);
             if (v2_dbg_dump_frame_ppm(fn)) {
                 // raw index map alongside (visual index forensics)
-                char fn2[64]; snprintf(fn2, sizeof(fn2), "/tmp/ladder_f%d.idx", v2_dbg_pre_vm_iter);
+                char fn2[512]; dbg::dump_path(fn2, sizeof(fn2), "ladder_f%d.idx", v2_dbg_pre_vm_iter);
                 FILE* f2 = fopen(fn2, "wb");
                 if (f2) { fwrite(v2_render_buf, 1, 320 * v2_view_rows(), f2); fclose(f2); }   // UX stage 9: 176/200/224 rows
                 // index histogram of the 0x75-0x78 range for the same frame

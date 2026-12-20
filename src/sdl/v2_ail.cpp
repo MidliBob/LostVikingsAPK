@@ -61,6 +61,7 @@
 #include "engine/sound.h"
 #include "headless/headless_dump.h"
 #include "v2_render_funcs.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 
 // Forward declaration (defined below, with the sink): the test build's bridge publishes the sink's build parameters.
@@ -900,7 +901,8 @@ void v2_ail_tick() {
             _tt = (e && *e) ? strtol(e, 0, 0) : -1;
             if (_tt >= 0) {
                 const char* f = dbg::var("V2_AIL_TRACE_TICKF");
-                v2_ail_pctrace_full_f = fopen(f && *f ? f : "/tmp/ail_tick.trace", "w");
+                char path[512];
+                v2_ail_pctrace_full_f = fopen(f && *f ? f : dbg::dump_path(path, sizeof path, "ail_tick.trace"), "w");
             }
         }
         if (_tt >= 0) {
