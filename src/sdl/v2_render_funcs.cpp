@@ -929,7 +929,7 @@ void v2_draw_parallax_layer(uint16_t ds_val, int prio) {
 
 void v2_draw_tiles(uint16_t ds_val) {
 #ifdef V2_RENDER_FROM_SHADOW
-    if (!v2_vm_in_frame && !v2_tls_presenter && !v2_compose_at_flip) return;
+    if (!v2_tls_presenter && !v2_vm_in_frame && !v2_compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
 #endif
     if (!myDrawInfo_v2 || !v2_m2c_base) return;
 
@@ -966,7 +966,8 @@ void v2_draw_tiles(uint16_t ds_val) {
     uint16_t tgfx_seg = st.seg_tilegfx();
     // V2-DRAWT-DBG: log entry state every 60 frames
     {
-        static int _dt_dbg = 0; _dt_dbg++;
+        static std::atomic<int> dt_dbg_n{0};   // the passes of both threads are counted: the game's and the presenter's
+        const int _dt_dbg = ++dt_dbg_n;
         if (_dt_dbg <= 5 || _dt_dbg % 200 == 0) {
             v2_log(Log::Render,
               "V2-DRAWT-DBG[%d]: ds=%04X fs_seg=%04X tgfx_seg=%04X 25CF=%02X 25AD=%04X 25C9=%04X\n",
@@ -1070,8 +1071,9 @@ void v2_draw_tiles(uint16_t ds_val) {
             // debug: V2_MAP_ROWDUMP=<frame>[,<row_vis>] — one screen row's cells at that frame (every
             // row with -1): the visible column, the render-map cell index, the map word and the page's word
             {
-                static int rd = -1, rd_f = 0, rd_row = 11;
-                if (rd < 0) { const char* e = dbg::var("V2_MAP_ROWDUMP"); rd = 0; if (e && *e) { rd = 1; sscanf(e, "%d,%d", &rd_f, &rd_row); } }
+                struct RowDump { int on = 0, f = 0, row = 11; };   // parsed once, whichever thread passes here first
+                static const RowDump rdc = [] { RowDump r; const char* e = dbg::var("V2_MAP_ROWDUMP"); if (e && *e) { r.on = 1; sscanf(e, "%d,%d", &r.f, &r.row); } return r; }();
+                const int rd = rdc.on, rd_f = rdc.f, rd_row = rdc.row;
                 // (the game build composes on the presenter thread only: the dump runs there too — every pass
                 // of the frame, tagged with the thread, the lead and the tile pass's ordinal, so the passes
                 // of one frame can be told apart)
@@ -2382,7 +2384,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
           v2_log(Log::Render, "V2-SPRPASS f%d %s in_frame=%d base=%d late_list=%d/%d\n", v2_dbg_pre_vm_iter, late_gate ? "late " : "early",
                   (int)v2_vm_in_frame, (int)(v2_m2c_base != nullptr && myDrawInfo_v2 != nullptr), (int)g_late_valid, g_late_n); }
 #ifdef V2_RENDER_FROM_SHADOW
-    if (!v2_vm_in_frame && !v2_tls_presenter && !v2_compose_at_flip) return;
+    if (!v2_tls_presenter && !v2_vm_in_frame && !v2_compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
 #endif
     if (!v2_m2c_base || !myDrawInfo_v2) return;
 
@@ -2611,7 +2613,7 @@ static void v2_render_tile_masked(uint8_t* buf, const uint8_t* tgfx_base,
 
 void v2_draw_flagged_tiles(uint16_t ds_val) {
 #ifdef V2_RENDER_FROM_SHADOW
-    if (!v2_vm_in_frame && !v2_tls_presenter && !v2_compose_at_flip) return;
+    if (!v2_tls_presenter && !v2_vm_in_frame && !v2_compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
 #endif
     if (!myDrawInfo_v2 || !v2_m2c_base) return;
 
@@ -2626,7 +2628,7 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
     // UX stage 9: the parallax layer's priority-1 cells over the sprites,
     // under the flagged tiles (see v2_draw_parallax_pass); only a tile
     // frame has drawn the layer's lower pass this tick
-    if ((v2_last_frame_tiles || v2_tls_presenter) && !v2_tls_par_separate) v2_draw_parallax_pass(st, buf, 0x2000);   // (the presenter's own layer under the presentation camera when separate)
+    if ((v2_tls_presenter || v2_last_frame_tiles) && !v2_tls_par_separate) v2_draw_parallax_pass(st, buf, 0x2000);   // (the presenter's own layer under the presentation camera when separate)
     if (v2_tls_fg_from_page) return;   // the flagged tiles are the page's V2_CMD_FGTILE commands (v2_render_funcs.h)
 
 #ifdef V2_RENDER_FROM_SHADOW
@@ -2720,7 +2722,7 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
 // ============================================================================
 void v2_draw_ui(uint16_t ds_val) {
 #ifdef V2_RENDER_FROM_SHADOW
-    if (!v2_vm_in_frame && !v2_tls_presenter && !v2_compose_at_flip) return;
+    if (!v2_tls_presenter && !v2_vm_in_frame && !v2_compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
 #endif
     if (!myDrawInfo_v2 || !v2_m2c_base) return;
 
@@ -2733,8 +2735,10 @@ void v2_draw_ui(uint16_t ds_val) {
 
     // Debug: count non-zero cells and dump row occupancy.
     {
-        static int _frame = 0; _frame++;
-        static int _last_nz = -1;
+        // both threads pass here (the game's and the presenter's): the pass counter and the count the line was
+        // last printed for are shared between them, as they were, and atomic
+        static std::atomic<int> frame_n{0}, last_nz{-1};
+        const int _frame = ++frame_n;
         int nz = 0;
         uint8_t rows_used[22] = {0};
         for (int pos = 0; pos < 0x370; pos++) {
@@ -2744,7 +2748,7 @@ void v2_draw_ui(uint16_t ds_val) {
                 if (r < 22) rows_used[r]++;
             }
         }
-        if (nz != _last_nz) {
+        if (nz != last_nz.load(std::memory_order_relaxed)) {
             // v2_dbg_pre_vm_iter: engine/loop.h
             v2_log(Log::Render, "V2-UI-COUNT[f%d render=%d lvl=%04X]: nz_cells=%d rows: ",
                 v2_dbg_pre_vm_iter, _frame, st.level(), nz);
@@ -2765,7 +2769,7 @@ void v2_draw_ui(uint16_t ds_val) {
                     v2_log(Log::Render, "'\n");
                 }
             }
-            _last_nz = nz;
+            last_nz.store(nz, std::memory_order_relaxed);
         }
     }
 
@@ -2854,9 +2858,9 @@ void v2_draw_ui(uint16_t ds_val) {
     // calls counted in, the same run numbered its shots three or four ways (the counter and the
     // signature below are shared), and tests/locale_box.sh compared whichever came third.
     {
-        static const char* dir = nullptr; static int init = 0, shots = 0;
+        static const char* const dir = dbg::var("V2_UI_BOXSHOT");   // read once, whichever thread passes here first
+        static int shots = 0;            // the game thread's alone, like the signature (see above)
         static uint32_t last_sig = 0;
-        if (!init) { dir = dbg::var("V2_UI_BOXSHOT"); init = 1; }
         if (dir && shots < 16 && !v2_tls_presenter) {
             uint32_t sig = 0; int nz = 0;
             for (int pos = 0; pos < 0x370; pos++) { if (ui_list[pos]) { nz++; sig = sig * 31 + ui_list[pos] + pos; } }
