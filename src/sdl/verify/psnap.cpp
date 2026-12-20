@@ -289,59 +289,21 @@ static const uint16_t v2_psnap_watch[] = {
 static const int v2_psnap_watch_count = (int)(sizeof(v2_psnap_watch)/sizeof(v2_psnap_watch[0]));
 
 
-// Called by orig at each phase boundary (from seg000 hooks).
 // ---- M1 call-parity channel (task #65, docs2/VERIFICATION_GAPS_ANALYSIS) ----
 // Cumulative per-procedure call counters on both mirror sides. The orig
 // vector is snapshotted alongside each phase snap; v2's vector is compared
 // against the snapshot at the same logical point. Catches calls invisible
 // to state diffs (SFX, vsync waits, renders — divergence classes A/D).
-static uint32_t v2_cc_orig[CC_COUNT] = {0};
-static uint32_t v2_cc_v2[CC_COUNT]   = {0};
+// (The counters themselves and the two hit functions stand in debug/callcount.cpp — the game counts its mirrors'
+// calls too: the V2_CC_TRACE stream of a game run is compared with a test-mode run's, tests/m2_golden_compare.py.)
 static uint32_t v2_cc_snap[V2_PSNAP_COUNT][CC_COUNT] = {{0}};
 static const char* v2_cc_names[CC_COUNT] = {
     "10130", "16775", "1183d", "118ad", "120d1", "11f47", "11f93", "121b9",
     "121f6", "1de05", "1dd9c", "1c8f1", "1cd7d", "165aa", "16661", "108c8",
     "1450b", "14590", "1265b", "11569", "13809", "12ce4", "1406d",
 };
-// V2_CC_TRACE=<id>: per-hit stream for one counter (legacy format "O %u fN").
-// V2_CC_TRACE=all: per-hit stream for EVERY counter ("O<id> %u fN") — the M2
-// golden-trace channel: a test-mode run and a V2_ONLY run of the same
-// replay must produce identical V-streams (tests/m2_golden_compare.py).
-static int v2_cc_trace_id() {
-    static int id = -2;
-    if (id == -2) {
-        const char* e = getenv("V2_CC_TRACE");
-        id = e ? (strcmp(e, "all") == 0 ? CC_COUNT : atoi(e)) : -1;
-    }
-    return id;
-}
-static FILE* v2_cc_trace_f() {
-    static FILE* f = nullptr; static bool opened = false;
-    if (!opened) {
-        opened = true;
-        if (v2_cc_trace_id() >= 0) f = fopen("/tmp/v2_cc_trace.log", "w");
-    }
-    return f;
-}
-void v2_cc_orig_hit(int id) {
-    if (id < 0 || id >= CC_COUNT) return;
-    v2_cc_orig[id]++;
-    int want = v2_cc_trace_id();
-    if (want == id && v2_cc_trace_f())
-        fprintf(v2_cc_trace_f(), "O %u f%d\n", v2_cc_orig[id], v2_dbg_pre_vm_iter);
-    else if (want == CC_COUNT && v2_cc_trace_f())
-        fprintf(v2_cc_trace_f(), "O%d %u f%d\n", id, v2_cc_orig[id], v2_dbg_pre_vm_iter);
-}
-void v2_cc_v2_hit(int id) {
-    if (id < 0 || id >= CC_COUNT) return;
-    v2_cc_v2[id]++;
-    int want = v2_cc_trace_id();
-    if (want == id && v2_cc_trace_f())
-        fprintf(v2_cc_trace_f(), "V %u f%d\n", v2_cc_v2[id], v2_dbg_pre_vm_iter);
-    else if (want == CC_COUNT && v2_cc_trace_f())
-        fprintf(v2_cc_trace_f(), "V%d %u f%d\n", id, v2_cc_v2[id], v2_dbg_pre_vm_iter);
-}
 
+// Called by orig at each phase boundary (from seg000 hooks).
 void v2_record_orig_phase_snap(int phase_idx) {
     if (phase_idx < 0 || phase_idx >= V2_PSNAP_COUNT) return;
     if (!v2_vm_real_ds_ptr) return;
@@ -649,6 +611,11 @@ void v2_postvm_check_hash(uint8_t* shadow, const char* label, int idx) {
     v2_coll_ring_dump(v2_orig_post_vm_frame, "V2-COLL-RING-DUMP");
     orig_coll_ring_dump(v2_orig_post_vm_frame, "ORIG-COLL-RING-DUMP");
 }
+
+// Snapshot of orig DS taken right after orig sub_115d2 completes.
+// Used by v2 to compare sub_115d2 output (exact same point in execution).
+uint8_t v2_115d2_snapshot[0x10000];
+bool v2_115d2_snapshot_valid = false;
 
 // Called from seg000 right after orig sub_115d2 completes.
 // Saves exact orig DS state for v2 comparison.

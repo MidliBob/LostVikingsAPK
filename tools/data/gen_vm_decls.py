@@ -19,9 +19,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 ENGINE = sorted(f for d in ('engine', 'app', 'net', 'verify', 'debug')
                 for f in glob.glob(os.path.join(ROOT, 'src/sdl', d, '*.cpp')))
 OUT = os.path.join(ROOT, 'src/sdl/gen/v2_vm_gen_decls.gen.inc')
-# hooks the executor macros (G_PRE/G_POST/V2_GEN_HASHSNAP) use besides what the
-# instruction bodies name
-EXTRA = {'v2_ds_hash', 'v2_obj_hash', 'v2_pcdump_note', 'v2_animdump_note'}
+# hooks the executor macros (G_PRE/G_POST) use besides what the instruction
+# bodies name (the instruction's watch points and the object trace's probe they
+# call are declared in engine/watch.h and debug/probes.h)
+EXTRA = {'v2_pcdump_note', 'v2_animdump_note'}
 
 def build():
     t = '\n'.join(open(f).read() for f in ENGINE)

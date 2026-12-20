@@ -674,4 +674,7 @@ void v2_watch_sfx_start(uint16_t seq, uint16_t obj) {
     v2_audit_log_sfx(1 /* v2 */, seq, obj);
 }
 
+// The frame of the original's post-VM records, for the probes that print it.
+int v2_verify_orig_frame(void) { return v2_orig_post_vm_frame; }
+
 #endif   // !V2_ONLY

@@ -210,13 +210,25 @@ $(OBJDIR)/src/sdl/third_party/xbrz/%.o: CXXFLAGS += -O2
 $(OBJDIR)/src/sdl/third_party/hqx/%.o: CFLAGS += -O2
 # The engine: the replicas of the original's game code (engine/), the port's
 # services around them (app/), the engine's side of co-op (net/), the
-# verification layer of test mode (verify/) and the debug probes (debug/) — one
-# unit, v2_vm.cpp, before it was split. The order of the objects is the order of their
-# static initialisers: verify/sfx_audit.cpp registers the exit reports before
-# the objects of sound, startup and loop register their destructors, as the
-# single unit did.
+# verification layer of test mode (verify/ — test builds only) and the debug
+# probes (debug/) — one unit, v2_vm.cpp, before it was split. The order of the
+# objects is the order of their static initialisers: in a test build
+# verify/sfx_audit.cpp registers the exit reports before the objects of sound,
+# startup and loop register their destructors, as the single unit did.
+# Test mode's verification layer (verify/) is built into TEST=1 builds only: the game has no original to compare
+# with, and what the engine reports at its watch points (engine/watch.h) has no listener of that kind there.
+ifdef TEST
+VERIFY_FIRST := src/sdl/verify/sfx_audit.cpp
+VERIFY_SRCS := \
+  src/sdl/verify/ds_verify.cpp \
+  src/sdl/verify/psnap.cpp \
+  src/sdl/verify/render_compare.cpp \
+  src/sdl/verify/vm_trace.cpp \
+  src/sdl/verify/judge.cpp \
+  src/sdl/verify/watch.cpp
+endif
 ENGINE_SRCS := \
-  src/sdl/verify/sfx_audit.cpp \
+  $(VERIFY_FIRST) \
   src/sdl/engine/memory.cpp \
   src/sdl/engine/resources.cpp \
   src/sdl/engine/sound.cpp \
@@ -238,19 +250,17 @@ ENGINE_SRCS := \
   src/sdl/engine/palette.cpp \
   src/sdl/engine/hud.cpp \
   src/sdl/engine/text.cpp \
+  src/sdl/engine/ds_hash.cpp \
   src/sdl/app/state_image.cpp \
   src/sdl/app/ui_service.cpp \
   src/sdl/app/locale.cpp \
   src/sdl/app/parallax.cpp \
   src/sdl/app/lvx.cpp \
   src/sdl/net/coop_engine.cpp \
-  src/sdl/verify/ds_verify.cpp \
-  src/sdl/verify/psnap.cpp \
-  src/sdl/verify/render_compare.cpp \
-  src/sdl/verify/vm_trace.cpp \
-  src/sdl/verify/coverage.cpp \
-  src/sdl/verify/judge.cpp \
-  src/sdl/verify/watch.cpp \
+  $(VERIFY_SRCS) \
+  src/sdl/debug/callcount.cpp \
+  src/sdl/debug/coverage.cpp \
+  src/sdl/debug/invariants.cpp \
   src/sdl/debug/probes.cpp \
   src/sdl/debug/probes_camera.cpp \
   src/sdl/debug/probes_frame.cpp \

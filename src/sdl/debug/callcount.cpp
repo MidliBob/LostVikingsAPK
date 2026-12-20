@@ -1,0 +1,51 @@
+// callcount.cpp — the M1 call-parity channel's counters (v2_callcount.h): how many times each counted procedure of
+// the original and each of its mirrors was entered. Test mode compares the two vectors at the phase snapshots
+// (verify/psnap.cpp); every build can stream the hits (V2_CC_TRACE) — a game run's stream of the mirrors' hits is
+// compared with a test-mode run's (tests/m2_golden_compare.py).
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include "v2_callcount.h"
+#include "engine/loop.h"   // v2_dbg_pre_vm_iter
+
+uint32_t v2_cc_orig[CC_COUNT] = {0};
+uint32_t v2_cc_v2[CC_COUNT]   = {0};
+// V2_CC_TRACE=<id>: per-hit stream for one counter (legacy format "O %u fN").
+// V2_CC_TRACE=all: per-hit stream for EVERY counter ("O<id> %u fN") — the M2
+// golden-trace channel: a test-mode run and a V2_ONLY run of the same
+// replay must produce identical V-streams (tests/m2_golden_compare.py).
+static int v2_cc_trace_id() {
+    static int id = -2;
+    if (id == -2) {
+        const char* e = getenv("V2_CC_TRACE");
+        id = e ? (strcmp(e, "all") == 0 ? CC_COUNT : atoi(e)) : -1;
+    }
+    return id;
+}
+static FILE* v2_cc_trace_f() {
+    static FILE* f = nullptr; static bool opened = false;
+    if (!opened) {
+        opened = true;
+        if (v2_cc_trace_id() >= 0) f = fopen("/tmp/v2_cc_trace.log", "w");
+    }
+    return f;
+}
+void v2_cc_orig_hit(int id) {
+    if (id < 0 || id >= CC_COUNT) return;
+    v2_cc_orig[id]++;
+    int want = v2_cc_trace_id();
+    if (want == id && v2_cc_trace_f())
+        fprintf(v2_cc_trace_f(), "O %u f%d\n", v2_cc_orig[id], v2_dbg_pre_vm_iter);
+    else if (want == CC_COUNT && v2_cc_trace_f())
+        fprintf(v2_cc_trace_f(), "O%d %u f%d\n", id, v2_cc_orig[id], v2_dbg_pre_vm_iter);
+}
+void v2_cc_v2_hit(int id) {
+    if (id < 0 || id >= CC_COUNT) return;
+    v2_cc_v2[id]++;
+    int want = v2_cc_trace_id();
+    if (want == id && v2_cc_trace_f())
+        fprintf(v2_cc_trace_f(), "V %u f%d\n", v2_cc_v2[id], v2_dbg_pre_vm_iter);
+    else if (want == CC_COUNT && v2_cc_trace_f())
+        fprintf(v2_cc_trace_f(), "V%d %u f%d\n", id, v2_cc_v2[id], v2_dbg_pre_vm_iter);
+}

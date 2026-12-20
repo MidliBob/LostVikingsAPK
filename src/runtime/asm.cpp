@@ -13,7 +13,7 @@
 #include "../sdl/debug/probes.h"
 #include "../sdl/engine/loop.h"
 #include "../sdl/engine/memory.h"
-#include "../sdl/verify/coverage.h"
+#include "../sdl/debug/coverage.h"
 #include "../sdl/verify/psnap.h"
 #include "../sdl/verify/sfx_audit.h"
 

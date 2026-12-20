@@ -1,11 +1,14 @@
-// coverage.cpp — the opcode coverage report and the count of what the interpreter loops still execute.
+// coverage.cpp — the opcode coverage report and the count of what the interpreter loops still execute. Every build
+// counts: the report is the VM's own (which opcodes a run executed), not a compare with the original.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <algorithm>
-#include "verify/coverage.h"
+#include "debug/coverage.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
-#include "verify/render_compare.h"
+#ifndef V2_ONLY
+#include "verify/render_compare.h"   // the palette probe's counters of the report (test mode)
+#endif
 
 // #96 probe: count every op/cmd the INTERPRETER loops still execute when the
 // gencode dispatch is on. Expectation on canon/monkey runs: 0/0 — the loop is

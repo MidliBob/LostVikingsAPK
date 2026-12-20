@@ -43,11 +43,6 @@
 // op 13/D9 then keeps palette row 192 for the crowd like the SNES does
 bool v2_console_variant = false;
 
-// Snapshot of orig DS taken right after orig sub_115d2 completes.
-// Used by v2 to compare sub_115d2 output (exact same point in execution).
-uint8_t v2_115d2_snapshot[0x10000];
-bool v2_115d2_snapshot_valid = false;
-
 // v2_load_chunk_10cd8: exact copy of orig sub_10cd8 (read_and_display_raw_chunk).
 // Orig flow:
 //   1. plane_size = read 2 bytes from DATA.DAT into ds:0x2BBC

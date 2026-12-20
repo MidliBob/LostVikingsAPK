@@ -15,6 +15,7 @@
 #include "app/ui_service.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
+#include "engine/ds_hash.h"
 #include "engine/fntest.h"
 #include "engine/hud.h"
 #include "engine/input.h"
@@ -52,7 +53,6 @@
 #include "v2_stats.h"   // FRAME DELAY: the delay and the misses (STATS)
 #include "v2_timing.h"
 #include "v2_ui.h"
-#include "verify/psnap.h"
 
 bool v2_input_main_read = false;    // UX stage 8 tails: set around the frame's pre_vm input read (v2_coop.h)
 

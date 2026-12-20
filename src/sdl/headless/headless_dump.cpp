@@ -14,7 +14,9 @@
 #include "../engine/loop.h"
 #include "../engine/watch.h"
 #include "../engine/memory.h"
-#include "../verify/render_compare.h"
+#ifndef V2_ONLY
+#include "../verify/render_compare.h"   // the dirty-lag counters of the pixel compare (test mode)
+#endif
 #include "../v2_render_funcs.h"
 #ifdef __linux__
 #include <execinfo.h>
@@ -302,12 +304,14 @@ void headless_dump_render_diff_summary(void) {
     // changed object on [obj+0x114D]-counted pages only — the 0x202
     // sub-sprite channel covers 2 of 3, so one page lags a phase on real
     // DOS hardware too). These are NOT divergences; kept as a visible count.
+#ifndef V2_ONLY   // the pixel compare is test mode's: the game has no frames to lag behind
     {
         if (v2_render_lag_frames)
             fprintf(stderr, "RENDER-LAG (legit dirty-page lag): frames=%llu px=%llu\n",
                     (unsigned long long)v2_render_lag_frames,
                     (unsigned long long)v2_render_lag_px);
     }
+#endif
     int n = g_render_diff_count.load(std::memory_order_relaxed);
     if (n == 0) return;
     int captured = n < RENDER_DIFF_MAX ? n : RENDER_DIFF_MAX;

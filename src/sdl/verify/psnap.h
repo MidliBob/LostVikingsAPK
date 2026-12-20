@@ -13,8 +13,11 @@ extern int v2_orig_post_vm_frame;
 // The original's DS as recorded at such a step — null before the step's first record and after a level load dropped
 // the records (v2_invalidate_postvm_snaps).
 uint8_t* v2_orig_post_vm_bytes(int idx);
-// Right after the original's sub_115d2 completes: its exact DS for the mirror's comparison.
+// Right after the original's sub_115d2 completes: its exact DS for the mirror's comparison (the listener of the
+// level load's first frame compares and clears the flag: verify/watch.cpp).
 void v2_save_115d2_snapshot(uint8_t* orig_ds);
+extern uint8_t v2_115d2_snapshot[0x10000];
+extern bool v2_115d2_snapshot_valid;
 // The original's segments at three points of the level load (saved by seg000, compared by v2_load_level_data): FS
 // after the chunk 3 decompress, the GS tile data after sub_11204, FS after sub_173c7.
 extern uint8_t v2_orig_fs_after_chunk3[8192];

@@ -7,6 +7,7 @@
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_collision.h"
+#include "debug/coverage.h"
 #include "debug/probes.h"
 #include "engine/fntest.h"
 #include "engine/memory.h"
@@ -20,7 +21,6 @@
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"
-#include "verify/coverage.h"
 
 // sub_15911/15c93/15d3c/15d42: Collision helpers. Defined below.
 

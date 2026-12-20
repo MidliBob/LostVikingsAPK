@@ -7,6 +7,7 @@
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_ops.h"
+#include "debug/coverage.h"
 #include "debug/probes.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
@@ -24,8 +25,6 @@
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"
-#include "verify/coverage.h"
-#include "verify/psnap.h"
 
 // sub_141f7/fb/ff/4203 (seg000): Skip N bytes stubs. DEAD CODE (0 callers, not in any dispatch table).
 // Verified with seg000 lines 8720-8747. ADD bx, N; RETN.

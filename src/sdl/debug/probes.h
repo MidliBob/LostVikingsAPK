@@ -53,6 +53,13 @@ bool v2_dbg_dump_frame_ppm(const char* fn);
 void v2_hw_wp_arm_ds(uint16_t offset);
 
 // ---------------------------------------------------------------------------------------------------------------------
+// invariants.cpp — the mirror's own invariants (every build; the listeners of the frame's end: debug/watch.cpp)
+// ---------------------------------------------------------------------------------------------------------------------
+void v2_vm_verify_object_consistency(uint8_t* shadow);   // #5: bounds not inverted, sub-sprite ranges valid
+void v2_vm_verify_page_state(uint8_t* shadow);           // #6: the page words hold a page base
+void v2_vm_verify_object_refs(uint8_t* shadow);          // #9: partner and parent point at living objects
+
+// ---------------------------------------------------------------------------------------------------------------------
 // probes_frame.cpp — the listeners of the frame's begin (debug/watch.cpp, v2_watch_frame_begin), then the probes
 // out of the frame loop's other functions (engine/loop.cpp)
 // ---------------------------------------------------------------------------------------------------------------------

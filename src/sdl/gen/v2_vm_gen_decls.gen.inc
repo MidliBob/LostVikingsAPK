@@ -2,8 +2,6 @@
 // functions the generated executors call. Do not edit — regenerate.
 void v2_animdump_note(uint8_t* shadow, uint16_t bx_before, uint8_t cmd, uint16_t bx_after);
 void v2_cmdq_log(const char* world, int cmd, uint16_t wr_before, int step);
-uint32_t v2_ds_hash(uint8_t* ds);
-uint32_t v2_obj_hash(uint8_t* ds, uint16_t obj_idx);
 void v2_pcdump_note(uint8_t* shadow, uint16_t pc_before, uint8_t opcode);
 int32_t v2_spawn_object_13809(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim);
 uint8_t v2_text_byte(const uint8_t* seg001, uint16_t ptr);

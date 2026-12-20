@@ -20,9 +20,9 @@
 #include "app/parallax.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
+#include "engine/ds_hash.h"   // the verify skip set of the V2_DSHASH=2 diagnostic
 #include "engine/loop.h"
 #include "engine/memory.h"
-#include "verify/ds_verify.h"
 #include "compose.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.

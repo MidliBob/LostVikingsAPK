@@ -9,6 +9,7 @@
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_core.h"
+#include "debug/coverage.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
 #include "engine/fntest.h"
@@ -26,7 +27,6 @@
 #include "v2_obj_view.h"
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
-#include "verify/coverage.h"
 
 // ============================================================================
 // V2 Animation VM — independent reimplementation of sub_14207/sub_1424c

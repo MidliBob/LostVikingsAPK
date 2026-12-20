@@ -46,3 +46,6 @@ enum V2CallCountId {
 
 void v2_cc_orig_hit(int id);
 void v2_cc_v2_hit(int id);
+// The cumulative vectors (debug/callcount.cpp): the phase snapshots take the original's and compare the mirror's.
+extern uint32_t v2_cc_orig[CC_COUNT];
+extern uint32_t v2_cc_v2[CC_COUNT];

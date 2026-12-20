@@ -42,7 +42,11 @@ enum V2JudgeSensor {
     V2_JS_COUNT
 };
 
+#ifndef V2_ONLY
 void v2_judge_add(V2JudgeSensor sensor, uint64_t n = 1);
+#else
+inline void v2_judge_add(V2JudgeSensor, uint64_t = 1) {}   // the game has no judge: what counts itself there (the mirror's invariants) counts nothing
+#endif
 // The JUDGE-COUNTS line (stderr), printed with the exit reports of a test-mode run (v2_dump_psnap_summary): at the
 // frame budget's end and after a divergence's dump.
 void v2_judge_report();

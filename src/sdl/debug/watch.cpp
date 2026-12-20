@@ -4,14 +4,15 @@
 #include <cstdint>
 #include <cstdio>
 #include "engine/watch.h"
+#include "debug/coverage.h"
 #include "debug/probes.h"
 #include "presenter.h"   // input_keys_v2
 #include "render.h"      // input_keys
-#include "verify/coverage.h"
-#include "verify/ds_verify.h"
-#include "verify/psnap.h"
+#include "verify/watch.h"   // test mode's parts of the points listened at here (and their stand-ins in the game)
+#ifndef V2_ONLY
+#include "verify/psnap.h"       // the final reports of test mode
 #include "verify/sfx_audit.h"
-#include "verify/watch.h"
+#endif
 
 // The mirror's own invariants: object bounds, the page roles, object references.
 static void v2_watch_invariants(uint8_t* shadow) {

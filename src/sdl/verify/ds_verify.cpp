@@ -4,6 +4,7 @@
 #include "verify/ds_verify.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
+#include "engine/ds_hash.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -17,71 +18,10 @@
 #include "verify/judge.h"
 #include "verify/psnap.h"
 
-// ============================================================================
-// Verify skip ranges — table-driven for centralization (closes tasks #92-102).
-//
-// Each entry: [start, end] inclusive byte offsets in DS to exclude from
-// v2_ds_hash comparison + per-byte init verify. Reasons documented per entry.
-//
-// PREVIOUSLY in tasks but NOW IN-SYNC (no skip needed — fix moved to mirror):
-//   #92  ds:0x2E5C..0x2E7C DosMemAlloc seg addrs → v2_record_alloc mirrors
-//   #93  ds:0x2E6A..0x2E70 sound seg ptrs (sub_10E85) → same mechanism
-//   #96  ds:0x8638..0x863C PRNG seed → v2_vm_op_55 reads/writes shadow ds:0x8639
-//   #101 ds:0xA398..0xA39C VGA page flip counter → v2_ds_modify_mutex atomic
-// These ranges DO still appear in init-time skip (v2_ds_init_extra_skips) because
-// they diverge at sub_11080 init before mirror mechanisms catch up.
-// ============================================================================
-struct VerifySkip {
-    uint16_t start;
-    uint16_t end;       // inclusive
-    const char* reason;
-};
-
-static const VerifySkip v2_ds_skip_ranges[] = {
-    // DOS/BIOS system state (not VM-controlled — host environment)
-    {0x86AC, 0x86B0, "DOS INT 24h vector (#94)"},
-    {0x86D0, 0x86D0, "BIOS checksum (#95)"},
-    // Input layer — render thread async update mirrors orig INT9 ISR (#83/#105)
-    {0x86DC, 0x86DE, "word_30bbc/30bbe input layer (orig INT9 async race)"},
-    // {DS_LAST_CHAR,0x028D} skip REMOVED (#37b): the letter channel is now a
-    // frame-boundary snap (sdl_int9_char_pending), both DS get it at one point.
-    // VGA hardware state
-    {0x9300, 0x9300, "VGA mode byte (#97)"},
-    // Sound system — v2 doesn't fully replicate AIL/XMI
-    {0x9934, 0x9934, "XMI buffer pointer (#99 sub_10E85 normalize, not in v2)"},
-    {0x98E4, 0x9950, "AIL sound driver state (#98/#100/#102 merged)"},
-    // VGA page-flip / vsync counter — render-thread async update
-    {DS_VSYNC_COUNT, DS_VSYNC_COUNT, "word_3287C VGA interrupt race — orig pending, v2 clears immediate"},
-    // Sound segment pointers — sub_10E85 normalize results (v2 doesn't mirror)
-    {0x2E6A, 0x2E70, "sound segment pointers (#93 partial — sub_10E85 result fields)"},
-};
-
-// Bitmap cache over the static skip table (task #36): the linear range scan
-// cost 30% of total CPU inside v2_ds_hash (16384 dwords × ~40 ranges × 2
-// hashes per opcode). The table is static const — build the byte-granular
-// lookup once; every caller (dword-step hash, byte/word-step verify loops)
-// gets bit-identical answers.
-// (IV) bitmap + interval walk now live in v2_hash_hot.cpp (-O2 island) —
-// same table, same byte-granular answers. This wrapper keeps the old name
-// for every byte/word-step verify loop.
-static inline void v2_ds_skip_ensure() {
-    static bool built = false;
-    if (built) return;
-    static V2hRange rs[sizeof(v2_ds_skip_ranges) / sizeof(v2_ds_skip_ranges[0])];
-    for (size_t k = 0; k < sizeof(v2_ds_skip_ranges) / sizeof(v2_ds_skip_ranges[0]); k++) {
-        rs[k].start = v2_ds_skip_ranges[k].start;
-        rs[k].end   = v2_ds_skip_ranges[k].end;
-    }
-    v2h_skip_build(rs, (int)(sizeof(rs) / sizeof(rs[0])));
-    built = true;
-}
-bool v2_ds_hash_skip(uint32_t i) {
-    v2_ds_skip_ensure();
-    return v2h_ds_skip(i);
-}
-// The verify skip set for the V2_DSHASH=2 diagnostic (v2_render_funcs.cpp): the same
-// byte-granular answers as every verify loop gets.
-bool v2_ds_verify_skip(uint32_t i) { return v2_ds_hash_skip(i); }
+// (The mirror's own invariants — #5 object table consistency, #6 VGA page state, #9 object cross-references — stand
+// in debug/invariants.cpp: every build runs them.)
+// (The verify skip ranges — the table v2_ds_skip_ranges, v2_ds_hash_skip over it — and v2_ds_hash stand in
+// engine/ds_hash.cpp: the game's co-op frame check and its DS hash diagnostic take the same hash over the same set.)
 
 // ============================================================================
 // Audio slot leak detector (B2).
@@ -572,58 +512,6 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
     }
 }
 
-// #5: Object table consistency check
-void v2_vm_verify_object_consistency(uint8_t* shadow) {
-    v2_judge_add(V2_JS_OBJECTS);
-    static int obj_err = 0;
-    uint16_t table_end = v2gs(shadow).obj_count();
-    for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && obj_err < 20; si += 2) {
-        if (*(uint16_t*)(shadow + si + OBJ_CODE_SEG) == 0) continue;
-        // Bounds check: X_start <= X_end, Y_start <= Y_end
-        int16_t x_start = (int16_t)*(uint16_t*)(shadow + si + OBJ_BBOX_X0);
-        int16_t x_end = (int16_t)*(uint16_t*)(shadow + si + OBJ_BBOX_X1);
-        int16_t y_start = (int16_t)*(uint16_t*)(shadow + si + OBJ_BBOX_Y0);
-        int16_t y_end = (int16_t)*(uint16_t*)(shadow + si + OBJ_BBOX_Y1);
-        if (x_start > x_end && obj_err < 20) {
-            printf("V2-OBJ: obj=%d X bounds inverted: start=%d end=%d\n", si, x_start, x_end);
-            obj_err++;
-        }
-        if (y_start > y_end && obj_err < 20) {
-            printf("V2-OBJ: obj=%d Y bounds inverted: start=%d end=%d\n", si, y_start, y_end);
-            obj_err++;
-        }
-        // Sub-sprite range check
-        uint16_t ss_count = *(uint16_t*)(shadow + si + OBJ_SUB_COUNT);
-        if (ss_count > 0) {
-            uint16_t ss_start = *(uint16_t*)(shadow + si + OBJ_SUB_SLOT);
-            uint16_t ss_end = *(uint16_t*)(shadow + si + OBJ_SUB_END);
-            if (ss_start >= 0x100 || ss_end > 0x100 || ss_start >= ss_end) {
-                if (obj_err < 20) {
-                    printf("V2-OBJ: obj=%d sub-sprite range invalid: start=0x%X end=0x%X count=%d\n",
-                           si, ss_start, ss_end, ss_count);
-                    obj_err++;
-                }
-            }
-        }
-    }
-}
-
-// #6: VGA page state consistency
-void v2_vm_verify_page_state(uint8_t* shadow) {
-    v2_judge_add(V2_JS_OBJECTS);
-    uint16_t p1 = v2gs(shadow).page_shown();
-    uint16_t p2 = v2gs(shadow).page_bg();
-    static int page_err = 0;
-    if (p1 != 0 && p1 != 0x34 && p1 != 0x68 && page_err < 5) {
-        printf("V2-PAGE: ds:DS_PAGE_SHOWN = 0x%04X (expected 0/0x34/0x68)\n", p1);
-        page_err++;
-    }
-    if (p2 != 0 && p2 != 0x34 && p2 != 0x68 && page_err < 5) {
-        printf("V2-PAGE: ds:DS_PAGE_BG = 0x%04X (expected 0/0x34/0x68)\n", p2);
-        page_err++;
-    }
-}
-
 // #7: Tile graphics verify — compare shadow tilegfx with real segment
 static void v2_vm_verify_tilegfx(uint8_t* real_ds) {
     if (!v2_m2c_base) return;
@@ -737,32 +625,6 @@ void v2_vm_verify_all_segments(uint16_t ds_val) {
     v2_vm_verify_animdata(v2_vm_real_ds_ptr);
     v2_vm_verify_gs(v2_vm_real_ds_ptr);
     v2_vm_verify_chunk(v2_vm_real_ds_ptr);
-}
-
-// #9: Object cross-reference verify — parent/linked object pointers valid
-void v2_vm_verify_object_refs(uint8_t* shadow) {
-    v2_judge_add(V2_JS_OBJECTS);
-    static int ref_err = 0;
-    uint16_t table_end = v2gs(shadow).obj_count();
-    for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && ref_err < 10; si += 2) {
-        if (*(uint16_t*)(shadow + si + OBJ_CODE_SEG) == 0) continue;
-        // Check linked object (0x1995)
-        uint16_t linked = *(uint16_t*)(shadow + si + OBJ_PARTNER);
-        if (linked != 0 && linked < table_end) {
-            if (*(uint16_t*)(shadow + linked + OBJ_CODE_SEG) == 0 && ref_err < 10) {
-                printf("V2-REF: obj=%d linked=0x%04X points to dead object\n", si, linked);
-                ref_err++;
-            }
-        }
-        // Check parent (0x1805)
-        uint16_t parent = *(uint16_t*)(shadow + si + OBJ_PARENT);
-        if (parent != 0xFFFF && parent < table_end && parent != si) {
-            if (*(uint16_t*)(shadow + parent + OBJ_CODE_SEG) == 0 && ref_err < 10) {
-                printf("V2-REF: obj=%d parent=0x%04X points to dead object\n", si, parent);
-                ref_err++;
-            }
-        }
-    }
 }
 
 // Post-VM DS compare: check specific fields that appear as diffs at GAMELOOP
@@ -895,18 +757,6 @@ void v2_frame_end_verify() {
         }
     }
 }
-// DS hash for per-opcode comparison.
-// Skips ONLY ranges where orig has real DOS/AIL/VGA state that v2 cannot replicate
-// (because it stubs those subsystems). Segment-pointer tables now match via
-// DosMemAlloc replay (v2_record_alloc), so they are NOT skipped.
-// v2_ds_hash_skip & v2_ds_skip_ranges stand at the top of this file, so both
-// v2_ds_hash and v2_vm_verify_after_init can reference them.
-
-uint32_t v2_ds_hash(uint8_t* ds) {
-    v2_ds_skip_ensure();
-    return v2h_ds_hash(ds);   // (IV) -O2 kernel, bit-identical order/polynomial
-}
-
 // Per-object slice — fields at scattered offsets, summed via hash for quick localization.
 uint32_t v2_obj_hash(uint8_t* ds, uint16_t obj_idx) {
     uint32_t h = 0;

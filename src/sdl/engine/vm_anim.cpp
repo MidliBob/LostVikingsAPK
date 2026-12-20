@@ -5,6 +5,7 @@
 #include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <SDL2/SDL.h>
+#include "debug/coverage.h"
 #include "debug/probes.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
@@ -20,7 +21,6 @@
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
-#include "verify/coverage.h"
 
 // Animation frame bytecode interpreter — replicates sub_13084.
 // Reads animation commands from es:anim_bx via off_30BC6 dispatch (ds:0x86E6).

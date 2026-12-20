@@ -7,9 +7,9 @@
 #include <atomic>
 #include <SDL2/SDL.h>
 #include "verify/sfx_audit.h"
+#include "debug/coverage.h"
 #include "engine/loop.h"
 #include "headless/headless_dump.h"
-#include "verify/coverage.h"
 #include "verify/judge.h"
 #include "verify/psnap.h"
 

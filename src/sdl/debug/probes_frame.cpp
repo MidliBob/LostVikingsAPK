@@ -15,7 +15,7 @@
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"   // v2_m2c_base, v2_current_ds_val
-#include "verify/psnap.h"      // v2_orig_post_vm_frame (the original's frame of the post-VM records; 0 in the game)
+#include "verify/watch.h"      // v2_verify_orig_frame: the original's frame of the post-VM records (0 in the game)
 
 // The frame's begin at its entry.
 void v2_probe_hw_wp_channel(void) {
@@ -155,7 +155,7 @@ void v2_probe_transition_entry(uint8_t* shadow, uint16_t buttons) {
     { static int _vt = 0;
       if (++_vt <= 10)
         fprintf(stderr, "V2-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d buttons=%04X cur_lv=%04X next_lv=%04X\n",
-            _vt, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame, buttons,
+            _vt, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_verify_orig_frame(), buttons,
             v2gs(shadow).level(), v2gs(shadow).level_load());
     }
 }
