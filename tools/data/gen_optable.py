@@ -13,6 +13,10 @@ described by pc_adds; jump/variable ops get hand-written entries in the
 disassembler itself, validated by walking all real scripts (chunks
 0x1C1..0x1C6) — any width mismatch derails the walk into garbage opcodes
 immediately, so the table is self-validating against the real data.
+
+The table is a derived file that is committed: `gen_optable.py --check` writes
+nothing and ends with status 1 when the file is not what the handlers give
+(the CI's scans run it), `gen_optable.py` writes it anew.
 """
 import re, json, sys, glob
 
@@ -75,8 +79,16 @@ def main():
             'op_bytes': _op_bytes(b),
             'body_found': h in bodies,
         }
-    json.dump(out, open('tools/data/optable_draft.json', 'w'), indent=1)
+    path = 'tools/data/optable_draft.json'
+    text = json.dumps(out, indent=1)
     n_missing = sum(1 for v in out.values() if not v['body_found'])
+    if '--check' in sys.argv:
+        if open(path).read() != text:
+            print(f"{path} is not what the handlers give: write it anew with `python3 tools/data/gen_optable.py`")
+            sys.exit(1)
+        print(f"ops={len(out)} missing_bodies={n_missing}: {path} is current")
+        return
+    open(path, 'w').write(text)
     print(f"ops={len(out)} missing_bodies={n_missing}")
     return 0 if n_missing == 0 else 1
 

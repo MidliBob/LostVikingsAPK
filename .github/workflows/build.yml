@@ -40,6 +40,8 @@ jobs:
 
       - name: Generated-executor declarations are current (tools/data/gen_vm_decls.py --check)
         run: python3 tools/data/gen_vm_decls.py --check
+      - name: The disassembler's opcode table is current (tools/data/gen_optable.py --check)
+        run: python3 tools/data/gen_optable.py --check
       - name: Unit tests that need no game data (the call-order audit, the declarations of the sources, the table of the environment variables, the opcode handlers' names, the function-by-function compare, the DATA.DAT diagnostics, the scenario runner, the content tools as the bundles ship them)
         run: |
           python3 tests/test_call_order_audit.py

@@ -462,7 +462,7 @@
   "pc_sets": 0,
   "exits": false,
   "operand_reads": 0,
-  "do_jump": 1,
+  "do_jump": 3,
   "do_call_jump": 0,
   "op_bytes": 1,
   "body_found": true
@@ -572,7 +572,7 @@
    1,
    2
   ],
-  "pc_sets": 1,
+  "pc_sets": 0,
   "exits": false,
   "operand_reads": 2,
   "do_jump": 0,
@@ -627,7 +627,7 @@
   "pc_sets": 0,
   "exits": false,
   "operand_reads": 0,
-  "do_jump": 1,
+  "do_jump": 3,
   "do_call_jump": 0,
   "op_bytes": 1,
   "body_found": true
@@ -693,7 +693,7 @@
    1,
    2
   ],
-  "pc_sets": 1,
+  "pc_sets": 0,
   "exits": false,
   "operand_reads": 2,
   "do_jump": 0,
@@ -951,7 +951,7 @@
   "pc_sets": 0,
   "exits": false,
   "operand_reads": 1,
-  "do_jump": 1,
+  "do_jump": 3,
   "do_call_jump": 0,
   "op_bytes": 1,
   "body_found": true
@@ -1030,7 +1030,7 @@
   "pc_sets": 0,
   "exits": false,
   "operand_reads": 0,
-  "do_jump": 1,
+  "do_jump": 3,
   "do_call_jump": 0,
   "op_bytes": 0,
   "body_found": true
@@ -2732,10 +2732,8 @@
  "D1": {
   "handler": "v2_vm_op_D1_search_vik_down",
   "comment": "sub_15f17: collision search setup + search, 3 bytes",
-  "pc_adds": [
-   1
-  ],
-  "pc_sets": 1,
+  "pc_adds": [],
+  "pc_sets": 0,
   "exits": false,
   "operand_reads": 0,
   "do_jump": 0,
