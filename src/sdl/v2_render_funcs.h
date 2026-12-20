@@ -108,6 +108,11 @@ constexpr uint32_t V2_SNAP_GSM_SIZE  = 0x2000;    // its mask stands at the offs
 // The level's tile graphics and mask table as the passes take them, from the given DS (nullptr: no level's segments).
 void v2_tile_bases(const uint8_t* ds_base, const uint8_t** tgfx, const uint8_t** gs);
 extern thread_local const uint32_t* v2_tls_par_acc;   // {acc_x, acc_y} of the parallax autoscroll
+// The parallax layer of the flip a presenter's pass composes (the snapshot's copy; nullptr on the game thread: the
+// layer of the level it runs, v2_parallax). The game thread loads the next level's layer while the presenter
+// still paints the flips of this one.
+struct V2ParallaxLayer;
+extern thread_local const V2ParallaxLayer* v2_tls_par;
 extern thread_local bool            v2_tls_presenter; // passes run outside the VM frame gate
 // Sub-pixel presentation (2026-09-15, V2PresentLayers of compose.h): the layer being composed carries a
 // coverage plane the pixel put marks (same stride as the out buffer; nullptr = none), and the

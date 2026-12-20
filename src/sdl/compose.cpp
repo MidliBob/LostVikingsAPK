@@ -75,6 +75,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include "compose.h"
 #include "v2_render_funcs.h"
@@ -119,6 +120,10 @@ struct Snap {
     V2TextItem text[V2_TEXT_ITEMS];   // the CJK text items (app/locale.h) as the game had them at this flip, beside the cells in ds
     int rows;                   // v2_view_rows at the flip: 176 (HUD band below), 200 (LVX scene), 224 (LVX_TALL224)
     uint32_t par_acc_x, par_acc_y;
+    // the parallax layer as the game had it at this flip (app/parallax.h) and the block its tiles and cells stand
+    // in — kept for as long as this snapshot may be shown: the game thread loads the next level's layer meanwhile
+    V2ParallaxLayer par;
+    std::shared_ptr<const void> par_hold;
     int subframe;               // the flip's sub-frame: 1..3 from render1..3 to the frame's end, 0 from FRAME_BEGIN to render1 (compose.h MOTION EXACT; v2_flip_subframe)
     int frame;                  // the game frame (v2_dbg_pre_vm_iter) at capture — the presentation camera's history
     uint32_t gen;               // the world generation at capture (engine/loop.h v2_world_gen): the history holds within one
@@ -201,6 +206,7 @@ void fill(Snap& snap, const uint8_t* s) {
     snap.rows = v2_view_rows();
     snap.par_acc_x = v2_parallax.acc_x;
     snap.par_acc_y = v2_parallax.acc_y;
+    snap.par = v2_parallax; snap.par_hold = v2_parallax_hold();
     snap.subframe = v2_flip_subframe();
     snap.frame = v2_dbg_pre_vm_iter;
     snap.gen = v2_world_gen;
@@ -355,10 +361,11 @@ void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, co
     v2_tls_par_acc = acc;
     v2_tls_presenter = true; v2_tls_view_rows = cur.rows;   // (the rows of this flip: v2_view_rows() of the passes)
     if (cur.tiles_valid) { v2_tls_tgfx = cur.tgfx; v2_tls_gsm = cur.gsm; }   // and its tile graphics and masks
+    v2_tls_par = &cur.par;                                                    // and its parallax layer
     v2_tls_tile_ovr = cur.tile_ovr_valid ? cur.tile_ovr : nullptr; v2_tls_ui_cells_from_page = cur.tile_ovr_valid; v2_tls_vga_bg = cur.vga;
     v2_tls_text_items = cur.text;
     v2_draw_tiles(0);
-    if (!v2_parallax.on) {   // the exact page: every command in the passes' order (v2_render_funcs.h V2_CMD_FGTILE)
+    if (!cur.par.on) {   // the exact page: every command in the passes' order (v2_render_funcs.h V2_CMD_FGTILE)
         v2_tls_fg_from_page = true;
         v2_draw_list(cur.draws, pos_x, pos_y, -1);   // the flip's own commands, in its order, at the given positions
         v2_draw_flagged_tiles(0);
@@ -371,7 +378,7 @@ void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, co
     v2_draw_ui(0);
     v2_tls_text_items = nullptr;
     v2_tls_tile_ovr = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_vga_bg = nullptr;
-    v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_tgfx = nullptr; v2_tls_gsm = nullptr;
+    v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_tgfx = nullptr; v2_tls_gsm = nullptr; v2_tls_par = nullptr;
     v2_tls_par_acc = nullptr;
     v2_tls_fs = nullptr;
     v2_tls_out = nullptr;
@@ -443,8 +450,9 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     v2_tls_par_acc = acc;
     v2_tls_presenter = true; v2_tls_view_rows = cur.rows;   // (the rows of this flip: v2_view_rows() of the passes)
     if (cur.tiles_valid) { v2_tls_tgfx = cur.tgfx; v2_tls_gsm = cur.gsm; }   // and its tile graphics and masks
+    v2_tls_par = &cur.par;                                                    // and its parallax layer
     v2_tls_tile_ovr = cur.tile_ovr_valid ? cur.tile_ovr : nullptr; v2_tls_ui_cells_from_page = cur.tile_ovr_valid; v2_tls_vga_bg = cur.vga;
-    const bool par = v2_parallax.on;
+    const bool par = cur.par.on;
     layers->par0 = V2PresentLayer{ nullptr, nullptr, 0, 0, 0, 0, 0 };
     layers->par1 = layers->par0;
     // 0. a parallax level: the layer under the tiles follows the presentation camera — composed
@@ -457,7 +465,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     int par_dx = 0, par_dy = 0;
     if (par) {
         auto par_shift = [&](int axis) -> int {
-            const uint16_t f = axis ? v2_parallax.fy : v2_parallax.fx;
+            const uint16_t f = axis ? cur.par.fy : cur.par.fx;
             if (f & 0x8000) return 0;
             const double exact = pcam[axis] * (double)(f & 0x7FFF) / 256.0;
             const double whole = (double)(((uint32_t)(uint16_t)pv[axis] * (uint32_t)(f & 0x7FFF)) >> 8);
@@ -548,7 +556,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     if (!cov_any(s_ui_cov, (size_t)W * (size_t)clip_h)) layers->ui.px = nullptr;   // no text this frame: no layer
     v2_tls_cov = nullptr;
     v2_tls_tile_ovr = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_vga_bg = nullptr;
-    v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_tgfx = nullptr; v2_tls_gsm = nullptr;
+    v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_tgfx = nullptr; v2_tls_gsm = nullptr; v2_tls_par = nullptr;
     v2_tls_par_acc = nullptr;
     v2_tls_fs = nullptr;
     v2_tls_out = nullptr;

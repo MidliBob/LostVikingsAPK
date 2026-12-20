@@ -21,9 +21,14 @@
 // ============================================================================
 V2ParallaxLayer v2_parallax = {};
 namespace {
-uint8_t  v2_parallax_tilebuf[2 + 1024 * 64];
-uint8_t  v2_parallax_mapbuf[4 + 128 * 128 * 2];
+// one level's layer as its two chunks decompress: written by the load that makes it, by nobody after it is published
+struct ParBlock {
+    alignas(uint16_t) uint8_t mapbuf[4 + 128 * 128 * 2];   // (the cells are read as words from +4)
+    uint8_t tilebuf[2 + 1024 * 64];
+};
+std::shared_ptr<const ParBlock> g_par_block;   // the block v2_parallax points into (the game thread's)
 }  // namespace
+std::shared_ptr<const void> v2_parallax_hold() { return g_par_block; }
 
 bool v2_parallax_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size, uint32_t* out_len) {
     static uint8_t rec[0x10000 + 16];
@@ -47,14 +52,17 @@ void v2_parallax_load(uint8_t* s) {
     if (mc == 0xFFFF || tc == 0xFFFF || mc == 0 || tc == 0) return;
     if (!v2_assets_on()) return;
     uint32_t ml = 0, tl = 0;
-    if (!v2_parallax_read_private(mc, v2_parallax_mapbuf, sizeof(v2_parallax_mapbuf), &ml) ||
-        !v2_parallax_read_private(tc, v2_parallax_tilebuf, sizeof(v2_parallax_tilebuf), &tl)) {
+    // a new block for this level: the one before stays as it is for the flips that still show it
+    std::shared_ptr<ParBlock> blk = std::make_shared<ParBlock>();
+    uint8_t* const mapbuf = blk->mapbuf; uint8_t* const tilebuf = blk->tilebuf;
+    if (!v2_parallax_read_private(mc, mapbuf, sizeof(blk->mapbuf), &ml) ||
+        !v2_parallax_read_private(tc, tilebuf, sizeof(blk->tilebuf), &tl)) {
         v2_log(Log::Content, "V2-PARALLAX: level %d: chunks %04X/%04X unreadable\n", v2gs(s).level(), mc, tc);
         return;
     }
-    uint16_t w = v2_parallax_mapbuf[0] | (v2_parallax_mapbuf[1] << 8);
-    uint16_t h = v2_parallax_mapbuf[2] | (v2_parallax_mapbuf[3] << 8);
-    uint32_t n = v2_parallax_tilebuf[0] | (v2_parallax_tilebuf[1] << 8);
+    uint16_t w = mapbuf[0] | (mapbuf[1] << 8);
+    uint16_t h = mapbuf[2] | (mapbuf[3] << 8);
+    uint32_t n = tilebuf[0] | (tilebuf[1] << 8);
     if (!w || !h || 4u + (uint32_t)w * h * 2u > ml || 2u + n * 64u > tl) {
         v2_log(Log::Content, "V2-PARALLAX: level %d: bad chunk geometry w=%u h=%u n=%u (%u/%u B)\n",
                 v2gs(s).level(), w, h, n, ml, tl);
@@ -71,12 +79,13 @@ void v2_parallax_load(uint8_t* s) {
     {
         const uint32_t cells_end = 4u + (uint32_t)w * h * 2u;
         if (ml >= cells_end + 4u) {
-            v2_parallax.off_x = v2_parallax_mapbuf[cells_end] | (v2_parallax_mapbuf[cells_end + 1] << 8);
-            v2_parallax.off_y = v2_parallax_mapbuf[cells_end + 2] | (v2_parallax_mapbuf[cells_end + 3] << 8);
+            v2_parallax.off_x = mapbuf[cells_end] | (mapbuf[cells_end + 1] << 8);
+            v2_parallax.off_y = mapbuf[cells_end + 2] | (mapbuf[cells_end + 3] << 8);
         }
     }
-    v2_parallax.tiles = v2_parallax_tilebuf + 2;
-    v2_parallax.map = (const uint16_t*)(v2_parallax_mapbuf + 4);
+    v2_parallax.tiles = tilebuf + 2;
+    v2_parallax.map = (const uint16_t*)(mapbuf + 4);
+    g_par_block = blk;                         // published: nothing writes the block from here on
     v2_parallax.on = true;
     v2_log(Log::Content, "V2-PARALLAX: level %d: map %04X %ux%u tiles, tileset %04X %u tiles, fx=%04X fy=%04X off=(%u,%u)\n",
             v2gs(s).level(), mc, w, h, tc, n, v2_parallax.fx, v2_parallax.fy,

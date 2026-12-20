@@ -48,6 +48,7 @@ thread_local const uint8_t*  v2_tls_fs = nullptr;
 thread_local const uint8_t*  v2_tls_tgfx = nullptr;             // v2_render_funcs.h: the snapshot's tile graphics (presenter)
 thread_local const uint8_t*  v2_tls_gsm = nullptr;              // v2_render_funcs.h: the snapshot's tile masks (presenter)
 thread_local const uint32_t* v2_tls_par_acc = nullptr;
+thread_local const V2ParallaxLayer* v2_tls_par = nullptr;       // v2_render_funcs.h: the snapshot's parallax layer (presenter)
 thread_local bool            v2_tls_presenter = false;
 thread_local int             v2_tls_view_rows = 0;              // v2_render_funcs.h: the map rows of the flip a presenter's pass composes (0: none — the level's own)
 thread_local const uint16_t* v2_tls_tile_ovr = nullptr;        // v2_render_funcs.h: the snapshot's page tile words (presenter)
@@ -894,7 +895,7 @@ void v2_camera_shake(const uint8_t* ds, int* dx, int* dy) {
 // The DE finale keeps the dragon head's top and the torches in BG2 priority-1
 // quads over the opaque stage-front row of BG1.
 static void v2_draw_parallax_pass(const V2StateViewC& st, uint8_t* buf, uint16_t prio) {
-    const V2ParallaxLayer& P = v2_parallax;
+    const V2ParallaxLayer& P = v2_tls_par ? *v2_tls_par : v2_parallax;   // a presenter's pass: the layer of the flip it composes
     if (!P.on || !P.map || !P.tiles) return;
     const int wpx = P.w * 8, hpx = P.h * 8;
     if (!wpx || !hpx) return;
@@ -1030,7 +1031,7 @@ void v2_draw_tiles(uint16_t ds_val) {
     // (The presenter composes the parallax as its own layer under the presentation camera —
     // v2_tls_par_separate: the skipped pixels stay uncovered here and show that layer.)
     if (!v2_tls_par_separate) v2_draw_parallax(st, buf);
-    const bool par_on = v2_parallax.on;
+    const bool par_on = (v2_tls_par ? v2_tls_par : &v2_parallax)->on;   // (a presenter's pass: the flip's layer)
     const int lead8 = v2_tls_kx_lead / 8;   // the buffer's tile columns / rows left of / above the frame
 
 #ifdef V2_RENDER_FROM_SHADOW
