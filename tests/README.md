@@ -399,7 +399,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get install -y libsdl2-dev
-      - run: HEADLESS=1 RELEASE=1 make -j$(nproc)
+      - run: TEST=1 HEADLESS=1 RELEASE=1 make -j$(nproc)
       - run: ./tests/smoke.sh
 
   scenarios:
@@ -409,7 +409,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get install -y libsdl2-dev
-      - run: HEADLESS=1 RELEASE=1 make -j$(nproc)
+      - run: TEST=1 HEADLESS=1 RELEASE=1 make -j$(nproc)
       - run: ./tests/scenarios.sh
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -423,7 +423,7 @@ jobs:
 ```bash
 # .git/hooks/pre-commit
 #!/bin/bash
-HEADLESS=1 RELEASE=1 make -j$(nproc) > /dev/null 2>&1 || { echo "Build broken"; exit 1; }
+TEST=1 HEADLESS=1 RELEASE=1 make -j$(nproc) > /dev/null 2>&1 || { echo "Build broken"; exit 1; }
 ./tests/smoke.sh || { echo "Smoke test failed — see /tmp/headless_smoke_*/run.log"; exit 1; }
 ```
 
@@ -458,7 +458,7 @@ with shell exit code. See `HEADLESS_MODE_ANALYSIS.md` §3.2 for full formalism.
 
 ## Troubleshooting
 
-**`vikings_headless: command not found`** → не собран. `HEADLESS=1 RELEASE=1 make -j$(nproc)`.
+**`vikings_headless: command not found`** → не собран. `TEST=1 HEADLESS=1 RELEASE=1 make -j$(nproc)`.
 
 **`--replay-input is REQUIRED`** → headless всегда нужен replay file. Use `empty.inp` для smoke.
 

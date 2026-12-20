@@ -540,7 +540,7 @@ game.
 ## Testing
 
 ```sh
-HEADLESS=1 RELEASE=1 make -j$(nproc)
+TEST=1 HEADLESS=1 RELEASE=1 make -j$(nproc)
 
 ./tests/smoke.sh                              # 200-frame baseline (empty.inp)
 ./tests/scenarios.sh                          # all replays + golden end-state check
