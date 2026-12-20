@@ -40,11 +40,12 @@ jobs:
 
       - name: Generated-executor declarations are current (tools/data/gen_vm_decls.py --check)
         run: python3 tools/data/gen_vm_decls.py --check
-      - name: Unit tests that need no game data (the call-order audit, the declarations of the sources, the table of the environment variables, the function-by-function compare, the DATA.DAT diagnostics, the scenario runner, the content tools as the bundles ship them)
+      - name: Unit tests that need no game data (the call-order audit, the declarations of the sources, the table of the environment variables, the opcode handlers' names, the function-by-function compare, the DATA.DAT diagnostics, the scenario runner, the content tools as the bundles ship them)
         run: |
           python3 tests/test_call_order_audit.py
           python3 tests/test_declarations_check.py
           python3 tests/test_debug_vars_check.py
+          python3 tests/test_opcode_names_check.py
           python3 tests/test_fnasm.py
           python3 tests/test_extract_datadat.py
           python3 tests/test_reference_dat.py

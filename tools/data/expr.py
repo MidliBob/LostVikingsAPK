@@ -58,9 +58,9 @@ def mem_name(addr, lay):
 #   maskfld b,b (op 9C: mask idx + field idx) | vel b,b (two signed bytes)
 # Branch ops render the condition only; the emitter appends '-> S_xxxx'.
 EXPR = {
-    0x02: ('imm16', 'sfx {0}'),                       # v2_vm_op_sound: seq&0xFF
-    0x04: ('imm8', 'sfx_stop {0}'),                   # v2_vm_op_sound1
-    0x18: ('vel', 'anim_tbl=partner; vel {0},{1}'),   # v2_vm_op_18
+    0x02: ('imm16', 'sfx {0}'),                       # v2_vm_op_02_sfx: seq&0xFF
+    0x04: ('imm8', 'sfx_stop {0}'),                   # v2_vm_op_04_sfx_stop
+    0x18: ('vel', 'anim_tbl=partner; vel {0},{1}'),   # v2_vm_op_18_vel_tbl_partner
     0x19: ('imm16', 'anim {0}'),                      # OBJ_ANIM_PC = imm, timer=1
     0x51: ('imm16', 'acc = {0}'),
     0x52: ('fld', 'acc = self.{0}'),
@@ -92,7 +92,7 @@ EXPR = {
     0x0B: ('none', 'hflip'),                          # sub_1369c unconditional
     0x1C: ('none', 'when self.anim_timer == 0'),      # sub_1443d (br, 0 operand)
     0x2F: ('none', 'anim_step'),                      # interp_1303a + tail_135cf
-    0x46: ('imm16', 'cmdq_push(6, {0})'),             # v2_vm_op_46
+    0x46: ('imm16', 'cmdq_push(6, {0})'),             # v2_vm_op_46_cmdq_push6
     0x4B: ('none', 'self.flags |= 0x2000'),
     0x54: ('pfld', 'acc = partner.{0}'),
     0x5F: ('fld', 'self.{0} &= acc'),

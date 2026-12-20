@@ -51,7 +51,7 @@ void v2_vm_glyph_clamp_12613(V2VM& vm, uint16_t& si_pos, uint16_t& di_pos) {
 }
 
 // 0x43 (sub_1267b): Command buffer write type=4. 0 bytes.
-void v2_vm_op_43(V2VM& vm) {
+void v2_vm_op_43_cmdq_push4(V2VM& vm) {
     uint16_t bx_cmd = vm.ds_read(DS_CMD_WRITE);
     vm.ds_write(bx_cmd + DS_CMD_BUF, 4);
     v2_cmdq_log("v2", 4, bx_cmd, 2);
@@ -61,7 +61,7 @@ void v2_vm_op_43(V2VM& vm) {
 // 0x50 (sub_126a9): Text position cmd. 2 mode bytes + 3 off_30C98 dispatches.
 // Writes results to ds:0x34 (word_28514), ds:0x6C (word_2854C), ds:0x6E (word_2854E).
 // Then writes command buffer entry (type=8, X, Y, param) + advances buffer.
-void v2_vm_op_50(V2VM& vm) {
+void v2_vm_op_50_cmdq_push8(V2VM& vm) {
     // Mode byte 1: dual dispatch
     uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
@@ -92,7 +92,7 @@ void v2_vm_op_50(V2VM& vm) {
 // 0x45 (sub_12634): Text display + command buffer write type=0x0A.
 // sub_1250b → first dispatch; sub_125fa → mode byte + 2 dispatches → si,di.
 // Then writes to command buffer: type=0x0A, params=si,di,ds:0x002A. Advances cmd ptr by 8.
-void v2_vm_op_45(V2VM& vm) {
+void v2_vm_op_45_cmdq_push_a(V2VM& vm) {
     // sub_1250b: read mode byte + dispatch (result unused by sub_12634)
     uint8_t mode1;
     v2_vm_ch_dispatch_1250b(vm, mode1);
@@ -116,7 +116,7 @@ void v2_vm_op_45(V2VM& vm) {
 }
 
 // 0x42 (sub_12669): Command buffer write type=2. 0 bytes.
-void v2_vm_op_42(V2VM& vm) {
+void v2_vm_op_42_cmdq_push2(V2VM& vm) {
     uint16_t bx_cmd = vm.ds_read(DS_CMD_WRITE);
     vm.ds_write(bx_cmd + DS_CMD_BUF, 2);
     v2_cmdq_log("v2", 2, bx_cmd, 2);
@@ -125,7 +125,7 @@ void v2_vm_op_42(V2VM& vm) {
 
 // 0x46 (sub_1268d): Command buffer write type=6 with param. 2 bytes.
 // word_2A66F is at DS:0x218F (NOT 0xA66F — that was the linear address).
-void v2_vm_op_46(V2VM& vm) {
+void v2_vm_op_46_cmdq_push6(V2VM& vm) {
     uint16_t param = vm.read_u16();
     uint16_t bx_cmd = vm.ds_read(DS_CMD_WRITE);
     vm.ds_write(bx_cmd + DS_CMD_BUF, 6);
@@ -226,7 +226,7 @@ static bool v2_vm_ch_escape_125a3(V2VM& vm, uint16_t& out_si, uint16_t& out_di) 
 // Bytecode consumption: sub_1250b(1 + N1) + sub_12543(N2) + sub_125a3(1 + N3 + N4) = 2 + N1+N2+N3+N4
 // Each Ni is determined by off_30C98 dispatch (0-2 bytes each).
 // After all reads: writes to command buffer, text rendering. No further bytecode consumed.
-void v2_vm_op_41(V2VM& vm) {
+void v2_vm_op_41_text(V2VM& vm) {
     // sub_1242e: exact replica
 
     // 1. sub_1250b: read mode byte + first value dispatch → text index, sets word_2850A (0x2A)
@@ -301,7 +301,7 @@ void v2_vm_op_41(V2VM& vm) {
     }
 }
 
-void v2_vm_op_44(V2VM& vm) {
+void v2_vm_op_44_text_menu(V2VM& vm) {
     // sub_1246d: exact replica — like 0x41 but uses sub_125fa instead of sub_125a3, no sub_12549
 
     // 1. sub_1250b

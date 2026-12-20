@@ -193,7 +193,7 @@ bool v2_vm_obj_search_left_15de5(V2VM& vm, uint16_t filter_si, uint16_t obj_di);
 }
 
 // 0xC0 (sub_1518a): vikings-only sub_15fbe (Y_end+1) + off_30C8E[0]. 1 byte.
-void v2_vm_op_C0(V2VM& vm) {
+void v2_vm_op_C0_j_scan_c0(V2VM& vm) {
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
@@ -207,7 +207,7 @@ void v2_vm_op_C0(V2VM& vm) {
 }
 
 // 0xC3 (sub_15160): vikings-only sub_15fb1 (Y_start-1) + off_30C8E[2]. 1 byte.
-void v2_vm_op_C3(V2VM& vm) {
+void v2_vm_op_C3_j_not_scan_up_vik(V2VM& vm) {
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
@@ -222,7 +222,7 @@ void v2_vm_op_C3(V2VM& vm) {
 }
 
 // 0xC4 (sub_1518e): vikings-only sub_15fbe (Y_end+1) + off_30C8E[2]. 1 byte.
-void v2_vm_op_C4(V2VM& vm) {
+void v2_vm_op_C4_j_not_scan_down_vik(V2VM& vm) {
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
@@ -238,7 +238,7 @@ void v2_vm_op_C4(V2VM& vm) {
 
 // 0xC1 (sub_151f2): vikings-only flip-aware X obj search + off_30C8E[0]. 1 byte.
 // flag SET → loc_151da → sub_15df2 (X_end+1). NOT set → loc_15214 → sub_15de5 (X_start-1).
-void v2_vm_op_C1(V2VM& vm) {
+void v2_vm_op_C1_j_scan_x_vik_fwd(V2VM& vm) {
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
@@ -257,7 +257,7 @@ void v2_vm_op_C1(V2VM& vm) {
 
 // 0xC5 (sub_151f6): vikings-only flip-aware X obj search + off_30C8E[2]. 1 byte.
 // Flag 0x40 INVERTED vs 0xC1: SET→sub_15df2, NOT set→sub_15de5
-void v2_vm_op_C5(V2VM& vm) {
+void v2_vm_op_C5_j_not_scan_x_vik_fwd(V2VM& vm) {
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
@@ -277,7 +277,7 @@ void v2_vm_op_C5(V2VM& vm) {
 
 // 0xC6 (sub_151bc): vikings-only flip-aware X obj search + off_30C8E[2]. 1 byte.
 // Same flip logic as 0xC1: NOT set→sub_15df2, SET→sub_15de5
-void v2_vm_op_C6(V2VM& vm) {
+void v2_vm_op_C6_j_not_scan_x_vik_back(V2VM& vm) {
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
@@ -399,7 +399,7 @@ void v2_vm_probe_left_158aa(V2VM& vm, uint16_t filter_si, uint16_t obj_di) {
 // 0x24 (sub_144ad): Flip-aware animation load. 1 byte. off_30C8E[2].
 // flag 0x40 SET → sub_158b9 (X_end+1 search)
 // flag 0x40 NOT set → sub_158aa (X_start-1 search)
-void v2_vm_op_24(V2VM& vm) {
+void v2_vm_op_24_j_probe_lr_fix(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
@@ -819,7 +819,7 @@ void v2_vm_probe_down_158d7(V2VM& vm, uint16_t filter_si, uint16_t obj_di) {
 // off_30C8E[2] = loc_144f3: carry → skip 2, no carry → jump
 
 // 0x1F (sub_14469): Animation load + off_30C8E[0] dispatch. 1 byte.
-void v2_vm_op_1F(V2VM& vm) {
+void v2_vm_op_1F_j_probe_down(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
@@ -840,7 +840,7 @@ void v2_vm_op_1F(V2VM& vm) {
 // 0xC2 (sub_151b8): Player-proximity search + off_30C8E[0]. 1 byte.
 // Saves ds:0x372, sets to 6 (search only player objects 0-5).
 // NOT flipped → sub_15df2, flipped → sub_15de5.
-void v2_vm_op_C2(V2VM& vm) {
+void v2_vm_op_C2_j_scan_side_vik(V2VM& vm) {
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
     uint16_t saved_372 = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6); // limit search to players
@@ -873,7 +873,7 @@ void v2_vm_op_C2(V2VM& vm) {
 
 // 0x1E (sub_1444f): Anim load via sub_158c8 (Y-search variant) + off_30C8E[0]. 1 byte.
 // orig sub_1444f → loc_14455 → CALL sub_158c8 → JMP off_30C8E[0].
-void v2_vm_op_1E(V2VM& vm) {
+void v2_vm_op_1E_j_probe_up0(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
@@ -895,7 +895,7 @@ void v2_vm_op_1E(V2VM& vm) {
 // flag 0x40 NOT set → sub_158aa (X_start-1), flag 0x40 SET → sub_158b9 (X_end+1).
 // orig sub_144a9 → loc_144af → if [si+1585]&0x40 → loc_14495 (sub_158b9 path),
 // else loc_144bb (sub_158aa path).
-void v2_vm_op_20(V2VM& vm) {
+void v2_vm_op_20_j_probe_lr(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     bool flipped = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t anim_idx = vm.read_u8();
@@ -920,7 +920,7 @@ void v2_vm_op_20(V2VM& vm) {
 
 // 0x21 (sub_14483): Anim load + off_30C8E[0]. 1 byte.
 // NOT flipped → sub_158b9, flipped → sub_158aa.
-void v2_vm_op_21(V2VM& vm) {
+void v2_vm_op_21_j_probe_rl(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     bool flipped = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t anim_idx = vm.read_u8();
@@ -945,7 +945,7 @@ void v2_vm_op_21(V2VM& vm) {
 
 // 0x23 (sub_1446d): Animation load + off_30C8E[2] dispatch. 1 byte.
 // 0x22 (sub_14453): Anim load via sub_158c8 (Y_start-1 paths) + off_30C8E[2]. 1 byte.
-void v2_vm_op_22(V2VM& vm) {
+void v2_vm_op_22_j_probe_up(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
@@ -968,7 +968,7 @@ void v2_vm_op_22(V2VM& vm) {
 // NOT the sub_158d7 (Y_end+1) family — the scratch protocol differs
 // (0x36=X±1, 0x38=Y_end+1 vs 0x36=Y_end+1), caught by the class-B
 // channel-data sweep.
-void v2_vm_op_31(V2VM& vm) {
+void v2_vm_op_31_j_probe_front2(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
@@ -986,7 +986,7 @@ void v2_vm_op_31(V2VM& vm) {
     }
 }
 
-void v2_vm_op_23(V2VM& vm) {
+void v2_vm_op_23_j_probe_down2(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean (task #15)
@@ -1446,7 +1446,7 @@ bool v2_vm_collision_157eb_f(V2VM& vm, uint8_t filter) {
 // 0x3C (sub_15838): Collision check via sub_1584e + ds:0x38E increment.
 // BOTH paths (collision and no-collision) add 2 to ds:0x38E.
 // On collision: call-jump. On no collision: skip 2.
-void v2_vm_op_3C(V2VM& vm) {
+void v2_vm_op_3C_call_1584e_coll_down(V2VM& vm) {
     bool collision = v2_vm_collision_check_1584e(vm);
     // Both paths: ADD ds:38Eh, 2
     vm.ds_write(DS_COLL_BIT_IDX, vm.ds_read(DS_COLL_BIT_IDX) + 2);
@@ -1457,7 +1457,7 @@ void v2_vm_op_3C(V2VM& vm) {
 // Searches objects 0,2,4 for matching type + bounds overlap.
 // On match: bx = jump target, stores matched obj. On no match: bx += 4 (3 params + 1 extra).
 void v2_vm_search_2c_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target);
-void v2_vm_op_2C(V2VM& vm) {
+void v2_vm_op_2C_search_vik_up(V2VM& vm) {
     uint16_t ax_word = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint16_t filter_idx = ax_word & 0xFF;
     uint16_t jump_target = ld16u(vm.es + vm.pc); vm.pc += 2;
@@ -1515,7 +1515,7 @@ void v2_vm_search_2c_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target) {
 // Like 0x2C but loop range is 0..ds:0x372 instead of 0..6.
 // Verified with seg000 lines 14143-14201.
 void v2_vm_search_35_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target);
-void v2_vm_op_35(V2VM& vm) {
+void v2_vm_op_35_search_all_up(V2VM& vm) {
     uint16_t ax_word = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint16_t filter_idx = ax_word & 0xFF;
     uint16_t jump_target = ld16u(vm.es + vm.pc); vm.pc += 2;
@@ -1569,7 +1569,7 @@ void v2_vm_search_35_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target) {
 
 // 0x2D (sub_15f25): Continue collision search from previous match. 0 bytes on miss.
 // Resumes search from ds:0x3B0 + 2. On match: jump to ds:0x3AC. On miss: 0 bytes.
-void v2_vm_op_2D(V2VM& vm) {
+void v2_vm_op_2D_search_next_vik(V2VM& vm) {
     // DEC bx (original decrements PC by 1)
     vm.pc -= 1;
     uint16_t self_si = vm.global_r(DS_CUR_OBJ);
@@ -1649,7 +1649,7 @@ static void v2_vm_collision_search_loop(V2VM& vm, uint16_t si_start) {
 
 // 0xD0 (sub_15e7c): Collision search. 3 bytes consumed (1 filter + 2 target addr).
 // Sets up ds:0x3AE (Y bound), ds:0x3AA (filter), ds:0x3AC (jump target), then searches.
-void v2_vm_op_D0(V2VM& vm) {
+void v2_vm_op_D0_j_search_vik_d0(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     vm.ds_write(DS_SEARCH_Y, ObjRef{vm, si}.u16(OBJ_BBOX_Y1) + 1);
     // Read 1 byte filter → ds:0x3AA
@@ -1666,7 +1666,7 @@ void v2_vm_op_D0(V2VM& vm) {
 // DIFFERENT from D0: loop limit si<6 (3 vikings only), unsigned JB/JNB for Y bounds,
 // inverted second Y check (JNB = skip if >=, NOT JL = skip if <).
 void v2_vm_search_d1_core(V2VM& vm, uint16_t filter, uint16_t target);
-void v2_vm_op_D1(V2VM& vm) {
+void v2_vm_op_D1_search_vik_down(V2VM& vm) {
     uint8_t filter = vm.read_u8();
     uint16_t target = vm.read_u16();
     v2_vm_search_d1_core(vm, filter, target);
@@ -1760,7 +1760,7 @@ bool v2_vm_platform_check_163ac(V2VM& vm) {
 }
 
 // 0x4E (sub_144fd): sub_163ac tile check + off_30C8E[0]. 0 bytes.
-void v2_vm_op_4E(V2VM& vm) {
+void v2_vm_op_4E_j_not_platform0(V2VM& vm) {
     vm.carry = v2_vm_platform_check_163ac(vm);
     // off_30C8E[0] = loc_144e9: no carry → skip 2, carry → jump
     uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
@@ -1773,8 +1773,9 @@ void v2_vm_op_4E(V2VM& vm) {
     }
 }
 
-// 0x2E (sub_1522c): Set collision search params. 2 bytes consumed.
-void v2_vm_op_2E(V2VM& vm) {
+// 0x2E (sub_1522c): The screen shake along x: the word's low byte to DS_SHAKE_SRC_X, DS_SHAKE_X = 0,
+// (word >> 7) & 0x1FE to DS_SHAKE_GATE_X. 2 bytes consumed.
+void v2_vm_op_2E_shake_x(V2VM& vm) {
     uint16_t word = vm.read_u16();
     vm.ds_write(DS_SHAKE_SRC_X, word & 0xFF);
     vm.ds_write(DS_SHAKE_X, 0);
@@ -1783,7 +1784,7 @@ void v2_vm_op_2E(V2VM& vm) {
 
 // 0xBF (sub_1515c): vikings sub_15fb1 + off_30C8E[0]. 1 byte.
 // Verified: seg000 lines 11895-11923. push 0, jmp loc_15162 (shared with 0xC3 but off_30C8E[0]).
-void v2_vm_op_BF(V2VM& vm) {
+void v2_vm_op_BF_j_scan_up_vik(V2VM& vm) {
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
     uint16_t saved = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
@@ -1800,7 +1801,7 @@ void v2_vm_op_BF(V2VM& vm) {
 // 0x36 (sub_15e8a): Search objects for collision match starting from ds:0x3B0.
 // DEC bx first. If match found: save bx to alt_pc, set ds:0x1995=matched obj, jump to ds:0x3AC.
 // If no match: INC bx (net 0 bytes).
-void v2_vm_op_36(V2VM& vm) {
+void v2_vm_op_36_search_next_all(V2VM& vm) {
     vm.pc -= 1; // DEC bx
     uint16_t si = vm.ds_read(DS_SEARCH_SI);
     uint16_t table_end = vm.global_r(DS_OBJ_COUNT);
@@ -1863,7 +1864,7 @@ void v2_vm_op_36(V2VM& vm) {
 
 // 0x37 (sub_155c0): Collision check sub_155d6 (1 byte) + skip/call-jump.
 // Like 0x1A but without PUSH/POP ds:0x372 (no temporary limit change).
-void v2_vm_op_37(V2VM& vm) {
+void v2_vm_op_37_call_155d6_coll(V2VM& vm) {
     bool collision = v2_vm_collision_check_155d6(vm);
     vm.ds_write(DS_COLL_BIT_IDX, vm.ds_read(DS_COLL_BIT_IDX) + 2); // ALWAYS increment
     if (collision) { v2_vm_do_call_jump(vm); } else { vm.pc += 2; }
@@ -1872,7 +1873,7 @@ void v2_vm_op_37(V2VM& vm) {
 // 0x25 (sub_14487): Animation load + off_30C8E dispatch. 1 byte + dispatch.
 // 0x25 (sub_14487): test flag 0x40 → if NOT set: read filter, call sub_158b9, off_30C8E[2]
 //                                     if SET: fall to loc_144bb (different path)
-void v2_vm_op_25(V2VM& vm) {
+void v2_vm_op_25_j_probe_rl2(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     bool flag40 = ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP;
     uint8_t anim_idx = vm.read_u8();
@@ -2196,14 +2197,14 @@ bool v2_vm_collision_15788_f(V2VM& vm, uint8_t filter) {
 }
 
 // 0x32 (sub_15772): collision_15788 + ds:0x38E += 2 (always) + skip/call-jump
-void v2_vm_op_32(V2VM& vm) {
+void v2_vm_op_32_call_15788_coll(V2VM& vm) {
     bool collision = v2_vm_collision_check_15788(vm);
     vm.ds_write(DS_COLL_BIT_IDX, vm.ds_read(DS_COLL_BIT_IDX) + 2); // ALWAYS increment
     if (collision) { v2_vm_do_call_jump(vm); } else { vm.pc += 2; }
 }
 
 // 0x33 (sub_157d5): collision_157eb (sub_1584e) + ds:0x38E += 2 (always) + skip/call-jump
-void v2_vm_op_33(V2VM& vm) {
+void v2_vm_op_33_call_157eb_coll_up(V2VM& vm) {
     // Orig: sub_157eb (UPward collision) — NOT sub_1584e (downward).
     bool collision = v2_vm_collision_check_157eb(vm);
     vm.ds_write(DS_COLL_BIT_IDX, vm.ds_read(DS_COLL_BIT_IDX) + 2); // ALWAYS increment
@@ -2212,7 +2213,7 @@ void v2_vm_op_33(V2VM& vm) {
 
 // 0x1A (sub_1559c): PUSH ds:0x372, set 6, collision_155d6, POP, branch
 // helper consumes 1 byte; on no collision: skip 2 more; on collision: call-jump
-void v2_vm_op_1A(V2VM& vm) {
+void v2_vm_op_1A_call_155d6_coll_vik(V2VM& vm) {
     // orig sub_1559c (eip 0x559c): PUSH ds:0x372; MOV ds:0x372, 6 — temporarily
     // limit the collision_155d6 AABB scan to the 3 viking objects (si < 6); POP
     // ds:0x372 after. Without this, v2 scanned the full object table and found
@@ -2227,10 +2228,10 @@ void v2_vm_op_1A(V2VM& vm) {
 }
 
 // 0x1D (sub_15686): collision_156c0 + ds:0x38E += 2
-void v2_vm_op_1D(V2VM& vm) {
+void v2_vm_op_1D_call_156c0_coll_vik(V2VM& vm) {
     // orig sub_15686 (eip 0x5686): PUSH ds:0x372; MOV ds:0x372, 6 — same
     // viking-only scan limit as op_1A (sub_1559c); POP ds:0x372 after.
-    // (op_38/sub_156aa calls collision_156c0 WITHOUT this limit — see v2_vm_op_38.)
+    // (op_38/sub_156aa calls collision_156c0 WITHOUT this limit — see v2_vm_op_38_call_156c0_coll.)
     uint16_t saved_372 = vm.ds_read(DS_OBJ_COUNT);
     vm.ds_write(DS_OBJ_COUNT, 6);
     bool collision = v2_vm_collision_check_156c0(vm);
@@ -2240,7 +2241,7 @@ void v2_vm_op_1D(V2VM& vm) {
 }
 
 // 0x38 (sub_156aa): collision_156c0 + ds:0x38E += 2
-void v2_vm_op_38(V2VM& vm) {
+void v2_vm_op_38_call_156c0_coll(V2VM& vm) {
     bool collision = v2_vm_collision_check_156c0(vm);
     vm.ds_write(DS_COLL_BIT_IDX, vm.ds_read(DS_COLL_BIT_IDX) + 2); // ALWAYS increment
     if (collision) { v2_vm_do_call_jump(vm); } else { vm.pc += 2;
@@ -2252,7 +2253,7 @@ void v2_vm_op_38(V2VM& vm) {
 // 2. Read anim byte
 // 3. Call sub_1589B (animation load at 6C/6E position)
 // 4. Dispatch off_30C8E[0]
-void v2_vm_op_49(V2VM& vm) {
+void v2_vm_op_49_j_probe_at(V2VM& vm) {
     // Read mode byte (1 byte consumed)
     uint16_t word = ld16u(vm.es + vm.pc);
     vm.pc += 1;
@@ -2292,7 +2293,7 @@ void v2_vm_op_49(V2VM& vm) {
 }
 
 // 0x4A (sub_14fc8): Same as 0x49 but PUSH 2 → off_30C8E[2] dispatch.
-void v2_vm_op_4A(V2VM& vm) {
+void v2_vm_op_4A_j_probe_at2(V2VM& vm) {
     uint16_t word = ld16u(vm.es + vm.pc);
     vm.pc += 1;
     uint8_t mode = (uint8_t)(word & 0xFF);
@@ -2318,7 +2319,7 @@ void v2_vm_op_4A(V2VM& vm) {
 
 // 0x30 (sub_144cf): push 0, sub_158e6 (flip-aware X tile search), off_30C8E[0].
 // 1 byte param (filter index) + 2 byte jump target. Carry → jump, no carry → skip 2.
-void v2_vm_op_30(V2VM& vm) {
+void v2_vm_op_30_j_probe_front(V2VM& vm) {
     uint8_t filter = vm.read_u8();
     uint16_t obj_di = vm.global_r(DS_CUR_OBJ);
     v2_vm_probe_front_158e6(vm, filter, obj_di);
@@ -2338,7 +2339,7 @@ void v2_vm_op_30(V2VM& vm) {
 
 // 0x4F (sub_14501): push 2, sub_163ac (tile check), off_30C8E[2].
 // 0 byte params + 2 byte jump target. Same as 0x4E but dispatch index 2.
-void v2_vm_op_4F(V2VM& vm) {
+void v2_vm_op_4F_j_not_platform(V2VM& vm) {
     vm.carry = v2_vm_platform_check_163ac(vm);
     // orig sub_14501: PUSH 2 → JMP off_30C8E[si] — honest table dispatch (#97).
     // Stock table word[1] = 0x44F3: JC → carry = skip 2, no carry = jump

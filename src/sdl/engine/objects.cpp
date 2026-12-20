@@ -212,7 +212,7 @@ uint16_t v2_spawn_table_end_11383(uint8_t* s) {
 // ============================================================================
 // sub_13d68 / sub_13dd6 / sub_13e15 — sub-sprite slot allocation family.
 // Extracted from the two divergent inline copies (v2_spawn_object_13809 and
-// v2_vm_op_14, task #176 drift) and rewritten line-by-line against the orig
+// v2_vm_op_14_spawn, task #176 drift) and rewritten line-by-line against the orig
 // asm; both former inline sites now call these. Covered by FNSELFTEST
 // (synthetic differential vs the isolated orig oracle).
 // ============================================================================

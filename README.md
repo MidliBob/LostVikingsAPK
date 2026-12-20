@@ -195,6 +195,13 @@ its own build and exits:
 runs) holds the table to the sources: every read has its row, every row is
 read, and a row's builds are the builds that compile the read.
 
+A handler of the script VM carries its opcode's number and the opcode's word:
+`v2_vm_op_3A_res_deduct`, `v2_vm_op_72_je_imm`. The words are one table,
+`OP_IDENT` in `tools/data/lvsd.py`, beside the statements the decompiler
+prints for the opcodes; `make opcode-names-check`
+(`tests/opcode_names_check.py`, a text scan the CI runs) holds the engine's
+table and the generated executors to it.
+
 A dump whose file the sources name themselves — `ladder_f<frame>.ppm` of
 `V2_LADDER_SNAP`, `v2_cc_trace.log`, the pictures of a render divergence, a
 headless run's default dump directory — goes to one directory

@@ -16,7 +16,7 @@
 // ============================================================================
 // SFX AUDIT INFRASTRUCTURE
 // ============================================================================
-// Detects divergences between orig (sub_177bb in seg000) and v2 (v2_vm_op_sound)
+// Detects divergences between orig (sub_177bb in seg000) and v2 (v2_vm_op_02_sfx)
 // in SFX playback. In test mode both process same VM bytecode and SHOULD
 // fire the same op_sound calls. Discrepancies indicate v2 is missing code paths.
 //
@@ -34,7 +34,7 @@
 //
 // Hooks:
 //   - vikings.exe_seg000.cpp orig sub_177bb SDL inline (seq=ax, obj=ds:0x42)
-//   - v2_vm_op_sound (engine/vm_ops_sound.cpp) when SFX request fires
+//   - v2_vm_op_02_sfx (engine/vm_ops_sound.cpp) when SFX request fires
 //
 // Periodic check at v2_phase_post_vm end + final dump on atexit.
 // ============================================================================

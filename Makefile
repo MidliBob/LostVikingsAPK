@@ -543,7 +543,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check unit-tests debug-vars-check declarations-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check unit-tests debug-vars-check declarations-check opcode-names-check compdb
 
 all: $(EXE_NAME)
 
@@ -599,6 +599,11 @@ declarations-check:
 # agree: every read goes through debug/vars.h and has its row, with the builds that read it (a text scan).
 debug-vars-check:
 	python3 tests/debug_vars_check.py
+
+# The script VM's opcode handlers carry the words of the decompiler's table: v2_vm_op_<XX>_<word>, the word
+# from OP_IDENT of tools/data/lvsd.py (a text scan).
+opcode-names-check:
+	python3 tests/opcode_names_check.py
 
 # compile_commands.json for clangd / clang-tidy: the compile lines of this
 # configuration as make itself would run them (the same variables as the build:

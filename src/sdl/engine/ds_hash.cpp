@@ -17,7 +17,7 @@
 // PREVIOUSLY in tasks but NOW IN-SYNC (no skip needed — fix moved to mirror):
 //   #92  ds:0x2E5C..0x2E7C DosMemAlloc seg addrs → v2_record_alloc mirrors
 //   #93  ds:0x2E6A..0x2E70 sound seg ptrs (sub_10E85) → same mechanism
-//   #96  ds:0x8638..0x863C PRNG seed → v2_vm_op_55 reads/writes shadow ds:0x8639
+//   #96  ds:0x8638..0x863C PRNG seed → v2_vm_op_55_load_rand reads/writes shadow ds:0x8639
 //   #101 ds:0xA398..0xA39C VGA page flip counter → v2_ds_modify_mutex atomic
 // These ranges DO still appear in init-time skip (v2_ds_init_extra_skips) because
 // they diverge at sub_11080 init before mirror mechanisms catch up.

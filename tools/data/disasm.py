@@ -12,7 +12,7 @@ taken from the v2 handler bodies, the proven semantic source).
 Usage: disasm.py [chunk_id_hex ...]  (default: all six 0x1C1..0x1C6)
 Output: assets_raw/disasm/<chunk>.lst + summary on stdout.
 """
-import json, struct, sys, os
+import json, re, struct, sys, os
 from collections import deque
 
 REC = 0x15
@@ -407,7 +407,10 @@ def mnemonic(op, table):
     info = table.get(op)
     h = info[2] if info else '?'
     name = h.replace('v2_vm_op_', '')
-    if len(name) <= 2:   # bare hex handler name: derive from the table comment
+    m = re.fullmatch(r'[0-9A-F]{2}_(\w+)', name)
+    if m:                # v2_vm_op_<XX>_<word>: the opcode's word (lvsd.OP_IDENT; the handler carries it)
+        name = m.group(1)
+    if len(name) <= 2:   # bare hex handler name (a table of before the words): derive from the table comment
         import json
         d = json.load(open('tools/data/optable_draft.json'))
         c = d.get(f'{op:02X}', {}).get('comment', '')

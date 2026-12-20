@@ -21,7 +21,7 @@
 // The slot-allocation logic below RETN is dead code in SDL build (was AIL bookkeeping).
 // We still keep the slot writes for shadow-DS bookkeeping (excluded from verify).
 void v2_vm_sfx_core(V2VM& vm, uint16_t seq);
-void v2_vm_op_sound(V2VM& vm) {
+void v2_vm_op_02_sfx(V2VM& vm) {
     uint16_t seq = vm.read_u16();
     v2_snes_sfx_vol_hint = seq >> 8;                     // UX stage 10: op 2 on the console = play SFX (id, volume)
     v2_vm_sfx_core(vm, seq);
@@ -49,7 +49,7 @@ void v2_vm_sfx_core(V2VM& vm, uint16_t seq) {
 // Original: reads channel number, checks ds:0x304, finds matching slot,
 // calls AIL stop sequence.
 void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param);
-void v2_vm_op_sound1(V2VM& vm) {
+void v2_vm_op_04_sfx_stop(V2VM& vm) {
     uint8_t param = vm.read_u8();
     v2_vm_sfx_stop_core(vm, param);
 }
@@ -69,7 +69,7 @@ void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
         return;
     }
     // Iterate slots, find ones matching seq=param. For each, selectively stop the
-    // adlmidi player by stored handle (set by v2_vm_op_sound), then mark slot free.
+    // adlmidi player by stored handle (set by v2_vm_op_02_sfx), then mark slot free.
     // Falls back to v2_sfx_stop_all_1782a_v2 (stop-all) if no matching slot has a valid handle.
     bool stopped_any = false;
     for (int16_t si = 8; si > 0; si -= 2) {
@@ -86,16 +86,17 @@ void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
 // 0xD5 (sub_178d6): Sound play via sub_176bd. 1 byte consumed.
 // Original (vikings.exe_seg000.cpp:16062): INC bx (1 byte); if ds:0x302==0:
 // sub_176bd(si=0, ax=0, bx=ds:0x2E6B) → play music. v2 mirrors via v2_music_start_178d6_v2.
-void v2_vm_op_D5(V2VM& vm) {
+void v2_vm_op_D5_music_start(V2VM& vm) {
     uint8_t snes_id = vm.es[vm.pc];                      // UX stage 10: $C314 — function 3 (id, FFFF, 0x30) when music is on
     vm.pc += 1;
     if (v2_snes_sound_enabled()) v2_snes_snd_play_music(snes_id);
     v2_music_start_178d6_v2(v2_vm_shadow_ds);
 }
 
-// 0xD6 (sub_178f1): Timer delay. 0 bytes consumed.
-// Original: test ds:0x302, if 0: pushf, cli, push args, call sub_1c7bd (delay), popf.
-void v2_vm_op_D6(V2VM& vm) {
+// 0xD6 (sub_178f1): The music fades out. 0 bytes consumed.
+// Original: test ds:0x302, if 0: pushf, cli, push args, call sub_1c7bd (fnB1: the sequence volume to 0 over
+// 1000 ms), popf.
+void v2_vm_op_D6_music_fade_out(V2VM& vm) {
     // sub_178f1 (eip 0x78F1): TEST word_287E2, 0xFFFFh; JNZ ret. If music
     // enabled: fnB1(drv, [990C], 0, 0x3E8) via CALLF sub_1C7BD — the driver
     // ramps the sequence volume to 0 over 1000 ms. (#79: this VM channel had
@@ -110,9 +111,9 @@ void v2_vm_op_D6(V2VM& vm) {
 // ADD bx,3. If ds:0x304 != 0 → skip. Searches ds:[si-0x66EA] for matching seq.
 // If found: AIL stop+release (sub_1C79F + sub_1C769) — orig SDL port LEFT THESE
 // AS AIL stubs (no SDL replacement). Then clears slots.
-// V2 uses adlmidi via stored handle (v2_vm_op_sound stored player num).
+// V2 uses adlmidi via stored handle (v2_vm_op_02_sfx stored player num).
 void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq);
-void v2_vm_op_D7(V2VM& vm) {
+void v2_vm_op_D7_sfx_stop_slots(V2VM& vm) {
     uint8_t seq = vm.es[vm.pc] & 0xFF;
     vm.pc += 3;
     v2_vm_sfx_stopslots_core(vm, seq);

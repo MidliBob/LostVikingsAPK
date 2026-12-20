@@ -3,4 +3,4 @@
 #include <cstdint>
 struct V2VM;
 
-void v2_vm_op_D6(V2VM& vm);
+void v2_vm_op_D6_music_fade_out(V2VM& vm);

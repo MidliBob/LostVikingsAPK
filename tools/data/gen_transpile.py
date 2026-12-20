@@ -304,7 +304,7 @@ def _imm16(body):
 
 def inline_wave1(op, body, nxt):
     L = []
-    if op == 0x51:                       # v2_vm_op_load_acc_literal
+    if op == 0x51:                       # v2_vm_op_51_load_imm
         L.append(f'v2_vm_accumulator = 0x{_imm16(body):04X};')
     elif op == 0x52:                     # read_indexed_field: si_track = field addr
         a = _self_addr(body[0])
@@ -939,7 +939,7 @@ def inline_wave5(op, body, kind, tgt, nxt, pc):
     if op in (0x2D, 0x36):
         # continuations: 0 operands; the body starts with pc-=1 and owns
         # all pc outcomes (SEARCH_JUMP / +1 / +2) — open primitive call.
-        h = 'v2_vm_op_2D' if op == 0x2D else 'v2_vm_op_36'
+        h = 'v2_vm_op_2D_search_next_vik' if op == 0x2D else 'v2_vm_op_36_search_next_all'
         return [f'{h}(vm);   // open search continuation (no stream reads)']
     if op == 0xD0 and tgt is not None:
         return ['{ uint16_t _si = vm.global_r(DS_CUR_OBJ);',
@@ -1030,11 +1030,11 @@ def inline_wave5(op, body, kind, tgt, nxt, pc):
 _OPEN_CALL = {
     # ops with ZERO stream reads whose bodies stay as named primitives
     # (diagnostic prints / big subsystem logic live there).
-    0x0F: 'v2_vm_op_exit_with_flag', 0x10: 'v2_vm_op_10',
-    0x3E: 'v2_vm_op_3E', 0x4D: 'v2_vm_op_4D',
-    0xCD: 'v2_vm_op_CD', 0xCE: 'v2_vm_op_CE', 0xCF: 'v2_vm_op_CF',
-    0xD2: 'v2_vm_op_D2', 0xD3: 'v2_vm_op_D3', 0xD5: 'v2_vm_op_D5',
-    0x47: 'v2_vm_op_nop',
+    0x0F: 'v2_vm_op_0F_exit', 0x10: 'v2_vm_op_10_despawn',
+    0x3E: 'v2_vm_op_3E_pal_shade_off', 0x4D: 'v2_vm_op_4D_pal_shade2_off',
+    0xCD: 'v2_vm_op_CD_j_in_viewport_partner', 0xCE: 'v2_vm_op_CE_j_not_in_viewport_self', 0xCF: 'v2_vm_op_CF_j_not_in_viewport_partner',
+    0xD2: 'v2_vm_op_D2_pw_chars', 0xD3: 'v2_vm_op_D3_find_password', 0xD5: 'v2_vm_op_D5_music_start',
+    0x47: 'v2_vm_op_01_nop',
 }
 
 def inline_wave6(op, body, kind, tgt, nxt, pc):
@@ -1126,7 +1126,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         if not (0x3E4 <= a <= 0x413 or a in (0x302, 0x304)):
             return None   # wave 1 already handles the plain sites
         return [f'vm.pc = 0x{pc + 1:04X};',
-                'v2_vm_op_57(vm);   // open primitive: trap diagnostics live inside']
+                'v2_vm_op_57_store_glob(vm);   // open primitive: trap diagnostics live inside']
     if op == 0x13:
         sub = body[0]
         if sub == 0xD9:
@@ -1144,7 +1144,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         # other sub-commands (0x11 VGA reset, 0x01 quit) keep the handler:
         # they own render-buffer / process-exit side effects.
         return [f'vm.pc = 0x{pc + 1:04X};',
-                'v2_vm_op_13(vm);   // open primitive (menu/VGA/quit sub-command)']
+                'v2_vm_op_13_palette_hud_quit(vm);   // open primitive (menu/VGA/quit sub-command)']
     # --- channel bodies ---
     if op in (0x49, 0x4A) and tgt is not None:
         m = body[0]

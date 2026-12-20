@@ -309,7 +309,7 @@ the anim VM's, not the object code's: the line is under an `anim` header.
 ## Palettes
 
 `palette NAME:` heads a palette block — the 48 bytes an op 13 d9 statement
-(`palette NAME`) copies into the dialogue rows of the DAC (v2_vm_op_13):
+(`palette NAME`) copies into the dialogue rows of the DAC (v2_vm_op_13_palette_hud_quit):
 sixteen `rgb r, g, b` lines, 6-bit VGA values (0..63), the colour index in
 the comment. The name is the machine `P_xxxx` unless the author names it
 (`palette gold_text:`). A block of another length is written the same way,

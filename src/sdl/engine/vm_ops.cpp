@@ -44,19 +44,19 @@
 [[maybe_unused]] static void v2_vm_skip8_141ff(V2VM& vm) { vm.pc += 8; }   // ADD bx, 8; RETN
 [[maybe_unused]] static void v2_vm_skip10_14203(V2VM& vm) { vm.pc += 0xA; } // ADD bx, 0Ah; RETN
 
-static void v2_vm_op_yield(V2VM& vm) {
+static void v2_vm_op_00_yield(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     ObjRef{vm, si}.w16(OBJ_PC, vm.pc);  // write PC to shadow DS, exactly like original
     vm.running = false;
 }
 
 // 0x01: NOP
-static void v2_vm_op_nop(V2VM& vm) {
+static void v2_vm_op_01_nop(V2VM& vm) {
     (void)vm;
 }
 
 // 0x03: Jump — read word, set as new PC
-static void v2_vm_op_jump(V2VM& vm) {
+static void v2_vm_op_03_goto(V2VM& vm) {
     vm.pc = ld16u(vm.es + vm.pc);
 }
 // Channels 6/7 at sites whose stack top (after the POP of the site's return
@@ -78,7 +78,7 @@ void v2_vm_ch67_ub_guard(V2VM& vm, const char* site) {
 }
 
 // 0x05 = sub_142c1 (same as call-jump): save alt_pc, then jump
-static void v2_vm_op_save_alt_pc(V2VM& vm) {
+static void v2_vm_op_05_call(V2VM& vm) {
     v2_vm_do_call_jump(vm);
 }
 
@@ -137,7 +137,7 @@ static void v2_vm_subdispatch_unimpl(V2VM& vm, uint16_t cs_addr) {
 
 // 0x0F (sub_1431c): Exit VM + set flag ds:0x334 |= 1. Same as yield.
 // 0x0F = sub_1431c: [si+0x132D] = bx; OR [si+0x1585], 0x200; POP ax; RETN
-void v2_vm_op_exit_with_flag(V2VM& vm) {
+void v2_vm_op_0F_exit(V2VM& vm) {
     v2_probe_op_0f(vm);                     // the first ten exits with the flag
     v2gs(vm.shadow).frame_flags(v2gs(vm.shadow).frame_flags() | (1));
     vm.running = false;
@@ -172,7 +172,7 @@ uint16_t v2_field_addr_B(V2VM& vm) {
 
 // 0x06: Load saved alt PC — from v2 state
 // 0x06 = sub_142d3: si = ds:0x42; bx = [si+0x137D]
-static void v2_vm_op_load_alt_pc(V2VM& vm) {
+static void v2_vm_op_06_return(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     vm.pc = ObjRef{vm, si}.u16(OBJ_ALT_PC);  // read alt_pc from shadow DS
 }
@@ -495,7 +495,7 @@ void v2_vm_setter_154bf(V2VM& vm, uint16_t ax_val, uint8_t mode) {
 
 // 0x39 (sub_145da): skip 3 bytes. Reads byte (discarded) + word (into ax, NOT acc).
 // ax return value not used by VM loop. Pure 3-byte skip.
-static void v2_vm_op_39(V2VM& vm) {
+static void v2_vm_op_39_discard3(V2VM& vm) {
     vm.read_u8();  // byte (discarded)
     vm.read_u16(); // word (into ax, NOT ds:0x8A)
 }
@@ -528,261 +528,261 @@ void v2_vm_init_table() {
         v2_vm_optable[i] = v2_vm_op_unimpl;
 
     // Control flow
-    v2_vm_optable[0x00] = v2_vm_op_yield;
-    v2_vm_optable[0x01] = v2_vm_op_nop;
-    v2_vm_optable[0x03] = v2_vm_op_jump;
-    v2_vm_optable[0x04] = v2_vm_op_sound1;
-    v2_vm_optable[0x05] = v2_vm_op_save_alt_pc;
-    v2_vm_optable[0x06] = v2_vm_op_load_alt_pc;
-    v2_vm_optable[0x0C] = v2_vm_op_0C;  // vertical flip — full logic
-    v2_vm_optable[0x0D] = v2_vm_op_0D;  // clear bit — full logic
-    v2_vm_optable[0x0E] = v2_vm_op_0E;  // set bit — full logic
-    v2_vm_optable[0x0F] = v2_vm_op_exit_with_flag; // exit VM + flag
+    v2_vm_optable[0x00] = v2_vm_op_00_yield;
+    v2_vm_optable[0x01] = v2_vm_op_01_nop;
+    v2_vm_optable[0x03] = v2_vm_op_03_goto;
+    v2_vm_optable[0x04] = v2_vm_op_04_sfx_stop;
+    v2_vm_optable[0x05] = v2_vm_op_05_call;
+    v2_vm_optable[0x06] = v2_vm_op_06_return;
+    v2_vm_optable[0x0C] = v2_vm_op_0C_vflip;  // vertical flip — full logic
+    v2_vm_optable[0x0D] = v2_vm_op_0D_unmark_anim_sub;  // clear bit — full logic
+    v2_vm_optable[0x0E] = v2_vm_op_0E_mark_anim_sub;  // set bit — full logic
+    v2_vm_optable[0x0F] = v2_vm_op_0F_exit; // exit VM + flag
 
-    v2_vm_optable[0x08] = v2_vm_op_08;  // horizontal flip
-    v2_vm_optable[0x12] = v2_vm_op_12;  // release animation
-    v2_vm_optable[0x14] = v2_vm_op_14;  // object search/creation
-    v2_vm_optable[0x1E] = v2_vm_op_1E;  // sub_1444f: anim load + off_30C8E[0] (sub_158c8 variant)
-    v2_vm_optable[0x1F] = v2_vm_op_1F;  // anim load + off_30C8E[0] (sub_158d7 variant)
-    v2_vm_optable[0x23] = v2_vm_op_23;  // anim load + off_30C8E[2] (sub_158d7)
-    v2_vm_optable[0x31] = v2_vm_op_31;  // sub_144d3: sub_158e6 flip-point search + off_30C8E[2]
-    v2_vm_optable[0x35] = v2_vm_op_35;  // sub_15e91: collision search ALL objects, 3+1 bytes
-    v2_vm_optable[0x36] = v2_vm_op_36;  // sub_15e8a: search objects + conditional jump
-    v2_vm_optable[0x37] = v2_vm_op_37;  // collision check sub_155d6
-    v2_vm_optable[0x41] = v2_vm_op_41;   // sub_1242e: text display, full bytecode consumption
-    v2_vm_optable[0x45] = v2_vm_op_45;   // sub_12634: text display variant (sub_1250b + sub_125fa)
-    v2_vm_optable[0x87] = v2_vm_op_87;   // sub_14abb: indexed field, ne→skip eq→call-jump
-    v2_vm_optable[0x42] = v2_vm_op_42;  // cmd buffer type 2
-    v2_vm_optable[0x5D] = v2_vm_op_5D;  // subtract acc from addr
-    v2_vm_optable[0x7C] = v2_vm_op_7C;  // signed comparison >= (literal, jump)
-    v2_vm_optable[0x81] = v2_vm_op_81;  // signed >= literal: acc>=val → skip, acc<val → jump (opposite of 0x7C)
-    v2_vm_optable[0x82] = v2_vm_op_82;  // signed >= indexed, jump
-    v2_vm_optable[0x22] = v2_vm_op_22;   // sub_14453: anim load (sub_158c8) + off_30C8E[2]
-    v2_vm_optable[0x48] = v2_vm_op_48;   // sub_14fec: position delta from dispatched coords, 1B+dispatch
-    v2_vm_optable[0x49] = v2_vm_op_49;   // sub_14fc4: X/Y dispatch + anim load + off_30C8E[0]
-    v2_vm_optable[0x4A] = v2_vm_op_4A;   // sub_14fc8: same as 0x49 but off_30C8E[2]
+    v2_vm_optable[0x08] = v2_vm_op_08_hflip_if_set;  // horizontal flip
+    v2_vm_optable[0x12] = v2_vm_op_12_res_deduct;  // release animation
+    v2_vm_optable[0x14] = v2_vm_op_14_spawn;  // object search/creation
+    v2_vm_optable[0x1E] = v2_vm_op_1E_j_probe_up0;  // sub_1444f: anim load + off_30C8E[0] (sub_158c8 variant)
+    v2_vm_optable[0x1F] = v2_vm_op_1F_j_probe_down;  // anim load + off_30C8E[0] (sub_158d7 variant)
+    v2_vm_optable[0x23] = v2_vm_op_23_j_probe_down2;  // anim load + off_30C8E[2] (sub_158d7)
+    v2_vm_optable[0x31] = v2_vm_op_31_j_probe_front2;  // sub_144d3: sub_158e6 flip-point search + off_30C8E[2]
+    v2_vm_optable[0x35] = v2_vm_op_35_search_all_up;  // sub_15e91: collision search ALL objects, 3+1 bytes
+    v2_vm_optable[0x36] = v2_vm_op_36_search_next_all;  // sub_15e8a: search objects + conditional jump
+    v2_vm_optable[0x37] = v2_vm_op_37_call_155d6_coll;  // collision check sub_155d6
+    v2_vm_optable[0x41] = v2_vm_op_41_text;   // sub_1242e: text display, full bytecode consumption
+    v2_vm_optable[0x45] = v2_vm_op_45_cmdq_push_a;   // sub_12634: text display variant (sub_1250b + sub_125fa)
+    v2_vm_optable[0x87] = v2_vm_op_87_calle_self;   // sub_14abb: indexed field, ne→skip eq→call-jump
+    v2_vm_optable[0x42] = v2_vm_op_42_cmdq_push2;  // cmd buffer type 2
+    v2_vm_optable[0x5D] = v2_vm_op_5D_sub_glob;  // subtract acc from addr
+    v2_vm_optable[0x7C] = v2_vm_op_7C_jge_imm;  // signed comparison >= (literal, jump)
+    v2_vm_optable[0x81] = v2_vm_op_81_jl_imm;  // signed >= literal: acc>=val → skip, acc<val → jump (opposite of 0x7C)
+    v2_vm_optable[0x82] = v2_vm_op_82_jl_self;  // signed >= indexed, jump
+    v2_vm_optable[0x22] = v2_vm_op_22_j_probe_up;   // sub_14453: anim load (sub_158c8) + off_30C8E[2]
+    v2_vm_optable[0x48] = v2_vm_op_48_vel_to;   // sub_14fec: position delta from dispatched coords, 1B+dispatch
+    v2_vm_optable[0x49] = v2_vm_op_49_j_probe_at;   // sub_14fc4: X/Y dispatch + anim load + off_30C8E[0]
+    v2_vm_optable[0x4A] = v2_vm_op_4A_j_probe_at2;   // sub_14fc8: same as 0x49 but off_30C8E[2]
     // 0x4E = sub_144fd: PUSH 0 + sub_163ac (0 bytes) + off_30C8E[0]
     // off_30C8E[0] = loc_144e9: no carry → skip 2, carry → jump
     // sub_163ac sets carry based on position check (not animation load)
     // Dispatch off_30C8E[0] with carry state from sub_163ac tile check
-    v2_vm_optable[0x4E] = v2_vm_op_4E;  // sub_144fd: sub_163ac (tile check) + off_30C8E[0]
-    v2_vm_optable[0x7E] = v2_vm_op_7E;   // sub_1494b: signed >= indirect, jump
-    v2_vm_optable[0x83] = v2_vm_op_83;   // sub_149c3: signed < indirect, jump
-    v2_vm_optable[0x91] = v2_vm_op_91;   // sub_146f6: hflip → add/sub acc to addr, 2 bytes
-    v2_vm_optable[0x98] = v2_vm_op_98;   // sub_14b52: load acc from indexed+1995 bit test, 2 bytes
-    v2_vm_optable[0x6A] = v2_vm_op_6A;   // sub_1488b: unsigned >= indirect, jump
-    v2_vm_optable[0x6B] = v2_vm_op_6B;   // sub_1489d: unsigned >= indexed+1995, jump
-    v2_vm_optable[0x6C] = v2_vm_op_6C;   // sub_148af: unsigned >= random, jump
-    v2_vm_optable[0x6F] = v2_vm_op_6F;   // sub_148e5: unsigned < indirect, jump
-    v2_vm_optable[0x71] = v2_vm_op_71;   // sub_14909: unsigned < random, jump
-    v2_vm_optable[0x76] = v2_vm_op_76;   // sub_14a4b: eq random, jump
-    v2_vm_optable[0x7B] = v2_vm_op_7B;   // sub_14a9b: ne random, jump
-    v2_vm_optable[0x94] = v2_vm_op_94;   // sub_14763: hflip → sub/add acc to addr (opposite of 0x91)
-    v2_vm_optable[0xA8] = v2_vm_op_A8;   // sub_14d91: sub_153ea bit test, ne→skip eq→jump
-    v2_vm_optable[0xAD] = v2_vm_op_AD;   // sub_14de4: sub_153ea bit test, eq→skip ne→jump
-    v2_vm_optable[0xB3] = v2_vm_op_B3;   // sub_14e47: sub_15403 bit test, ne→skip eq→call-jump
-    v2_vm_optable[0x07] = v2_vm_op_07;   // sub_1368c: hflip if NOT flipped (opposite of 0x08)
-    v2_vm_optable[0x09] = v2_vm_op_09;  // sub_13743: vflip if flag 0x80 NOT set, 0 bytes
-    v2_vm_optable[0x0A] = v2_vm_op_0A;  // sub_13733: vflip if flag 0x80 set, 0 bytes
-    v2_vm_optable[0x0B] = v2_vm_op_0B;  // sub_1369c: unconditional hflip
-    v2_vm_optable[0x11] = v2_vm_op_11;  // sub_14334: sub_15505(self, linked), 0 bytes
-    v2_vm_optable[0x15] = v2_vm_op_15;  // sub_150fc: relative pos to viking → 2x sub_154bf, 1 byte
-    v2_vm_optable[0x1B] = v2_vm_op_1B;  // sub_143fe: obj0 collision + 2 vel bytes, 2 bytes
-    v2_vm_optable[0x24] = v2_vm_op_24;  // sub_144ad: flip-aware anim load + off_30C8E[2], 1 byte
-    v2_vm_optable[0x3A] = v2_vm_op_3A;  // sub_14340: sub_15505(linked, self), 0 bytes
-    v2_vm_optable[0x47] = v2_vm_op_nop;  // nullsub_4: NOP, 0 bytes
-    v2_vm_optable[0x17] = v2_vm_op_17;  // sub_143f2: set 141D=0 + read 2 velocity bytes
-    v2_vm_optable[0x3E] = v2_vm_op_3E;  // sub_14590: clear palette, 0 bytes
-    v2_vm_optable[0x26] = v2_vm_op_26;   // sub_14edd: 2 mode bytes + 4 dispatches
-    v2_vm_optable[0x63] = v2_vm_op_63;   // sub_147ff: OR acc with ds:[addr], 2 bytes
-    v2_vm_optable[0x7D] = v2_vm_op_7D;   // sub_14933: signed >= indexed, jump, 1 byte
-    v2_vm_optable[0x9D] = v2_vm_op_9D;   // sub_14ba7: conditional mask load, 1 byte
-    v2_vm_optable[0x9E] = v2_vm_op_9E;   // sub_14bcf: conditional mask load, 1 byte
-    v2_vm_optable[0xB5] = v2_vm_op_B5;   // sub_14e67: indexed+1995 bit test, ne→skip eq→call-jump
-    v2_vm_optable[0x27] = v2_vm_op_27;   // sub_14f09: tile lookup + position write, 2 mode bytes
-    v2_vm_optable[0x5F] = v2_vm_op_5F;   // sub_147a7: AND acc with indexed field, 1 byte
-    v2_vm_optable[0x61] = v2_vm_op_61;   // sub_147cb: AND acc with indexed+1995 field, 1 byte
-    v2_vm_optable[0x65] = v2_vm_op_65;   // sub_14827: XOR acc with indexed field, 1 byte
-    v2_vm_optable[0xA3] = v2_vm_op_A3;   // sub_14d3d: conditional OR mask to DS address, 3 bytes
-    v2_vm_optable[0xAA] = v2_vm_op_AA;   // sub_14da1: indexed+1995 bit test, ne→skip eq→jump
-    v2_vm_optable[0xAF] = v2_vm_op_AF;   // sub_14e04: sub_1542a bit test, eq→skip ne→jump
-    v2_vm_optable[0x30] = v2_vm_op_30;   // sub_144cf: sub_158e6 flip search + off_30C8E[0], 3 bytes
-    v2_vm_optable[0x39] = v2_vm_op_39;   // sub_145da: skip 3 bytes (byte+word, not stored)
-    v2_vm_optable[0x4F] = v2_vm_op_4F;   // sub_14501: sub_163ac tile check + off_30C8E[2], 2 bytes
-    v2_vm_optable[0xB6] = v2_vm_op_B6;   // sub_14e77: sub_12312 PRNG + conditional call, 2 bytes
-    v2_vm_optable[0xB8] = v2_vm_op_B8;   // sub_14e9a: sub_15403 indexed bit test + conditional call, 4 bytes
-    v2_vm_optable[0x59] = v2_vm_op_59;   // sub_146de: add acc to indexed field, 1 byte
-    v2_vm_optable[0xAE] = v2_vm_op_AE;   // sub_14df4: indexed+1995 bit test, eq→skip ne→jump
-    v2_vm_optable[0xC2] = v2_vm_op_C2;   // sub_151b8: player-search + off_30C8E[0], 1 byte
-    v2_vm_optable[0xCB] = v2_vm_op_43;  // sub_1267b: same as 0x43
-    v2_vm_optable[0xCF] = v2_vm_op_CF;   // sub_152c6: viewport bounds check, within→skip outside→jump
-    v2_vm_optable[0xD2] = v2_vm_op_D2;  // password system
-    v2_vm_optable[0xD3] = v2_vm_op_D3;  // sub_12829: password verify, 0 bytes, full logic
+    v2_vm_optable[0x4E] = v2_vm_op_4E_j_not_platform0;  // sub_144fd: sub_163ac (tile check) + off_30C8E[0]
+    v2_vm_optable[0x7E] = v2_vm_op_7E_jge_glob;   // sub_1494b: signed >= indirect, jump
+    v2_vm_optable[0x83] = v2_vm_op_83_jl_glob;   // sub_149c3: signed < indirect, jump
+    v2_vm_optable[0x91] = v2_vm_op_91_addflip_glob;   // sub_146f6: hflip → add/sub acc to addr, 2 bytes
+    v2_vm_optable[0x98] = v2_vm_op_98_load_bit_self;   // sub_14b52: load acc from indexed+1995 bit test, 2 bytes
+    v2_vm_optable[0x6A] = v2_vm_op_6A_jae_glob;   // sub_1488b: unsigned >= indirect, jump
+    v2_vm_optable[0x6B] = v2_vm_op_6B_jae_partner;   // sub_1489d: unsigned >= indexed+1995, jump
+    v2_vm_optable[0x6C] = v2_vm_op_6C_jae_rand;   // sub_148af: unsigned >= random, jump
+    v2_vm_optable[0x6F] = v2_vm_op_6F_jb_glob;   // sub_148e5: unsigned < indirect, jump
+    v2_vm_optable[0x71] = v2_vm_op_71_jb_rand;   // sub_14909: unsigned < random, jump
+    v2_vm_optable[0x76] = v2_vm_op_76_je_rand;   // sub_14a4b: eq random, jump
+    v2_vm_optable[0x7B] = v2_vm_op_7B_jne_rand;   // sub_14a9b: ne random, jump
+    v2_vm_optable[0x94] = v2_vm_op_94_subflip_glob;   // sub_14763: hflip → sub/add acc to addr (opposite of 0x91)
+    v2_vm_optable[0xA8] = v2_vm_op_A8_je_bit_imm;   // sub_14d91: sub_153ea bit test, ne→skip eq→jump
+    v2_vm_optable[0xAD] = v2_vm_op_AD_jne_bit_imm;   // sub_14de4: sub_153ea bit test, eq→skip ne→jump
+    v2_vm_optable[0xB3] = v2_vm_op_B3_calle_bit_self;   // sub_14e47: sub_15403 bit test, ne→skip eq→call-jump
+    v2_vm_optable[0x07] = v2_vm_op_07_hflip_if_clear;   // sub_1368c: hflip if NOT flipped (opposite of 0x08)
+    v2_vm_optable[0x09] = v2_vm_op_09_vflip_if_clear;  // sub_13743: vflip if flag 0x80 NOT set, 0 bytes
+    v2_vm_optable[0x0A] = v2_vm_op_0A_vflip_if_set;  // sub_13733: vflip if flag 0x80 set, 0 bytes
+    v2_vm_optable[0x0B] = v2_vm_op_0B_hflip;  // sub_1369c: unconditional hflip
+    v2_vm_optable[0x11] = v2_vm_op_11_res_deduct;  // sub_14334: sub_15505(self, linked), 0 bytes
+    v2_vm_optable[0x15] = v2_vm_op_15_delta_active_vik;  // sub_150fc: relative pos to viking → 2x sub_154bf, 1 byte
+    v2_vm_optable[0x1B] = v2_vm_op_1B_vel_obj0;  // sub_143fe: obj0 collision + 2 vel bytes, 2 bytes
+    v2_vm_optable[0x24] = v2_vm_op_24_j_probe_lr_fix;  // sub_144ad: flip-aware anim load + off_30C8E[2], 1 byte
+    v2_vm_optable[0x3A] = v2_vm_op_3A_res_deduct;  // sub_14340: sub_15505(linked, self), 0 bytes
+    v2_vm_optable[0x47] = v2_vm_op_01_nop;  // nullsub_4: NOP, 0 bytes
+    v2_vm_optable[0x17] = v2_vm_op_17_vel;  // sub_143f2: set 141D=0 + read 2 velocity bytes
+    v2_vm_optable[0x3E] = v2_vm_op_3E_pal_shade_off;  // sub_14590: clear palette, 0 bytes
+    v2_vm_optable[0x26] = v2_vm_op_26_quad;   // sub_14edd: 2 mode bytes + 4 dispatches
+    v2_vm_optable[0x63] = v2_vm_op_63_or_glob;   // sub_147ff: OR acc with ds:[addr], 2 bytes
+    v2_vm_optable[0x7D] = v2_vm_op_7D_jge_self;   // sub_14933: signed >= indexed, jump, 1 byte
+    v2_vm_optable[0x9D] = v2_vm_op_9D_setbit_glob;   // sub_14ba7: conditional mask load, 1 byte
+    v2_vm_optable[0x9E] = v2_vm_op_9E_setbit_partner;   // sub_14bcf: conditional mask load, 1 byte
+    v2_vm_optable[0xB5] = v2_vm_op_B5_calle_bit_partner;   // sub_14e67: indexed+1995 bit test, ne→skip eq→call-jump
+    v2_vm_optable[0x27] = v2_vm_op_27_tile_type;   // sub_14f09: tile lookup + position write, 2 mode bytes
+    v2_vm_optable[0x5F] = v2_vm_op_5F_and_self;   // sub_147a7: AND acc with indexed field, 1 byte
+    v2_vm_optable[0x61] = v2_vm_op_61_and_partner;   // sub_147cb: AND acc with indexed+1995 field, 1 byte
+    v2_vm_optable[0x65] = v2_vm_op_65_xor_self;   // sub_14827: XOR acc with indexed field, 1 byte
+    v2_vm_optable[0xA3] = v2_vm_op_A3_ormask_glob;   // sub_14d3d: conditional OR mask to DS address, 3 bytes
+    v2_vm_optable[0xAA] = v2_vm_op_AA_je_bit_glob;   // sub_14da1: indexed+1995 bit test, ne→skip eq→jump
+    v2_vm_optable[0xAF] = v2_vm_op_AF_jne_bit_glob;   // sub_14e04: sub_1542a bit test, eq→skip ne→jump
+    v2_vm_optable[0x30] = v2_vm_op_30_j_probe_front;   // sub_144cf: sub_158e6 flip search + off_30C8E[0], 3 bytes
+    v2_vm_optable[0x39] = v2_vm_op_39_discard3;   // sub_145da: skip 3 bytes (byte+word, not stored)
+    v2_vm_optable[0x4F] = v2_vm_op_4F_j_not_platform;   // sub_14501: sub_163ac tile check + off_30C8E[2], 2 bytes
+    v2_vm_optable[0xB6] = v2_vm_op_B6_calle_bit_rand;   // sub_14e77: sub_12312 PRNG + conditional call, 2 bytes
+    v2_vm_optable[0xB8] = v2_vm_op_B8_callne_bit_self;   // sub_14e9a: sub_15403 indexed bit test + conditional call, 4 bytes
+    v2_vm_optable[0x59] = v2_vm_op_59_add_self;   // sub_146de: add acc to indexed field, 1 byte
+    v2_vm_optable[0xAE] = v2_vm_op_AE_jne_bit_self;   // sub_14df4: indexed+1995 bit test, eq→skip ne→jump
+    v2_vm_optable[0xC2] = v2_vm_op_C2_j_scan_side_vik;   // sub_151b8: player-search + off_30C8E[0], 1 byte
+    v2_vm_optable[0xCB] = v2_vm_op_43_cmdq_push4;  // sub_1267b: same as 0x43
+    v2_vm_optable[0xCF] = v2_vm_op_CF_j_not_in_viewport_partner;   // sub_152c6: viewport bounds check, within→skip outside→jump
+    v2_vm_optable[0xD2] = v2_vm_op_D2_pw_chars;  // password system
+    v2_vm_optable[0xD3] = v2_vm_op_D3_find_password;  // sub_12829: password verify, 0 bytes, full logic
 
     // Sound
-    v2_vm_optable[0x02] = v2_vm_op_sound;
+    v2_vm_optable[0x02] = v2_vm_op_02_sfx;
 
     // State operations
-    v2_vm_optable[0x19] = v2_vm_op_19;
-    v2_vm_optable[0x2E] = v2_vm_op_2E;  // sub_1522c: collision search params, 2 bytes
-    v2_vm_optable[0x2F] = v2_vm_op_2F;
-    v2_vm_optable[0x46] = v2_vm_op_46;
-    v2_vm_optable[0x97] = v2_vm_op_bit_test;  // sub_14b4b→sub_153ea: bytecode literal bit test
+    v2_vm_optable[0x19] = v2_vm_op_19_anim;
+    v2_vm_optable[0x2E] = v2_vm_op_2E_shake_x;  // sub_1522c: collision search params, 2 bytes
+    v2_vm_optable[0x2F] = v2_vm_op_2F_anim_step;
+    v2_vm_optable[0x46] = v2_vm_op_46_cmdq_push6;
+    v2_vm_optable[0x97] = v2_vm_op_97_load_bit_imm;  // sub_14b4b→sub_153ea: bytecode literal bit test
 
     // Load accumulator (exact)
-    v2_vm_optable[0x51] = v2_vm_op_load_acc_literal;   // sub_14624
-    v2_vm_optable[0x52] = v2_vm_op_load_acc_indexed;  // sub_1462e
-    v2_vm_optable[0x53] = v2_vm_op_load_acc_indirect;  // sub_14646
+    v2_vm_optable[0x51] = v2_vm_op_51_load_imm;   // sub_14624
+    v2_vm_optable[0x52] = v2_vm_op_52_load_self;  // sub_1462e
+    v2_vm_optable[0x53] = v2_vm_op_53_load_glob;  // sub_14646
 
     // Accumulator-based conditional branches (exact condition evaluation)
-    v2_vm_optable[0x72] = v2_vm_op_72;  // sub_14a0b: literal eq→skip ne→jump
-    v2_vm_optable[0x73] = v2_vm_op_73;  // sub_14a1b: indexed eq→skip ne→jump
-    v2_vm_optable[0x74] = v2_vm_op_74;  // sub_14a2b: indirect eq→skip ne→jump
-    v2_vm_optable[0x77] = v2_vm_op_77;  // sub_14a5b: literal ne→skip eq→jump
-    v2_vm_optable[0x78] = v2_vm_op_78;  // sub_14a6b: indexed ne→skip eq→jump
-    v2_vm_optable[0x89] = v2_vm_op_89;   // ne→skip eq→call-jump indexed+1995
-    v2_vm_optable[0x8A] = v2_vm_op_8A;   // ne→skip eq→call-jump random
-    v2_vm_optable[0x8B] = v2_vm_op_8B;  // sub_14afb: literal eq→skip ne→call-jump
-    v2_vm_optable[0x8C] = v2_vm_op_8C;  // sub_14b0b: indexed eq→skip ne→call-jump
-    v2_vm_optable[0x8D] = v2_vm_op_8D;   // eq→skip ne→call-jump indirect
-    v2_vm_optable[0x8E] = v2_vm_op_8E;   // eq→skip ne→call-jump indexed+1995
-    v2_vm_optable[0x8F] = v2_vm_op_8F;   // eq→skip ne→call-jump random
+    v2_vm_optable[0x72] = v2_vm_op_72_je_imm;  // sub_14a0b: literal eq→skip ne→jump
+    v2_vm_optable[0x73] = v2_vm_op_73_je_self;  // sub_14a1b: indexed eq→skip ne→jump
+    v2_vm_optable[0x74] = v2_vm_op_74_je_glob;  // sub_14a2b: indirect eq→skip ne→jump
+    v2_vm_optable[0x77] = v2_vm_op_77_jne_imm;  // sub_14a5b: literal ne→skip eq→jump
+    v2_vm_optable[0x78] = v2_vm_op_78_jne_self;  // sub_14a6b: indexed ne→skip eq→jump
+    v2_vm_optable[0x89] = v2_vm_op_89_calle_partner;   // ne→skip eq→call-jump indexed+1995
+    v2_vm_optable[0x8A] = v2_vm_op_8A_calle_rand;   // ne→skip eq→call-jump random
+    v2_vm_optable[0x8B] = v2_vm_op_8B_callne_imm;  // sub_14afb: literal eq→skip ne→call-jump
+    v2_vm_optable[0x8C] = v2_vm_op_8C_callne_self;  // sub_14b0b: indexed eq→skip ne→call-jump
+    v2_vm_optable[0x8D] = v2_vm_op_8D_callne_glob;   // eq→skip ne→call-jump indirect
+    v2_vm_optable[0x8E] = v2_vm_op_8E_callne_partner;   // eq→skip ne→call-jump indexed+1995
+    v2_vm_optable[0x8F] = v2_vm_op_8F_callne_rand;   // eq→skip ne→call-jump random
 
     // Collision conditionals (verified implementations)
-    v2_vm_optable[0x1A] = v2_vm_op_1A;  // sub_155d6 (1B) + skip/call-jump
-    v2_vm_optable[0x1D] = v2_vm_op_1D;  // sub_156c0 (2B) + skip/call-jump
-    v2_vm_optable[0x38] = v2_vm_op_38;  // sub_156c0 (2B) + skip/call-jump
+    v2_vm_optable[0x1A] = v2_vm_op_1A_call_155d6_coll_vik;  // sub_155d6 (1B) + skip/call-jump
+    v2_vm_optable[0x1D] = v2_vm_op_1D_call_156c0_coll_vik;  // sub_156c0 (2B) + skip/call-jump
+    v2_vm_optable[0x38] = v2_vm_op_38_call_156c0_coll;  // sub_156c0 (2B) + skip/call-jump
 
     // Collision with 1-byte read (like sub_155d6/sub_15788 pattern)
-    v2_vm_optable[0x32] = v2_vm_op_32;   // sub_15788 (1B) + skip/call-jump
-    v2_vm_optable[0x33] = v2_vm_op_33;   // sub_157eb (1B) + skip/call-jump
+    v2_vm_optable[0x32] = v2_vm_op_32_call_15788_coll;   // sub_15788 (1B) + skip/call-jump
+    v2_vm_optable[0x33] = v2_vm_op_33_call_157eb_coll_up;   // sub_157eb (1B) + skip/call-jump
 
     // Destroy object + exit VM
-    v2_vm_optable[0x10] = v2_vm_op_10;   // sub_14327: full sub_13c93 logic
+    v2_vm_optable[0x10] = v2_vm_op_10_despawn;   // sub_14327: full sub_13c93 logic
     // Conditional on animation state
-    v2_vm_optable[0x1C] = v2_vm_op_1C;   // sub_1443d: [obj+0x1A35] != 0 ? skip : jump
+    v2_vm_optable[0x1C] = v2_vm_op_1C_j_anim_timer_zero;   // sub_1443d: [obj+0x1A35] != 0 ? skip : jump
     // Animation load variants — all consume 1 byte + off_30C8E dispatch
-    v2_vm_optable[0x20] = v2_vm_op_20;   // sub_144a9: anim load + off_30C8E[0] (flip-aware sub_158aa/158b9)
-    v2_vm_optable[0x21] = v2_vm_op_21;   // sub_14483: anim load + off_30C8E[0]
-    v2_vm_optable[0x13] = v2_vm_op_13;  // sub_1434c: level/palette cmd, 3 bytes, full logic
-    v2_vm_optable[0x3D] = v2_vm_op_3D;   // sub_14532: palette set, 3 bytes
-    v2_vm_optable[0x34] = v2_vm_op_34;   // sub_150b5: find nearest player + position delta
-    v2_vm_optable[0x3F] = v2_vm_op_3F;   // sub_145e5: OR 0x4000 on all sub-sprites
-    v2_vm_optable[0x40] = v2_vm_op_40;   // sub_14604: AND 0x9FFF on all sub-sprites
+    v2_vm_optable[0x20] = v2_vm_op_20_j_probe_lr;   // sub_144a9: anim load + off_30C8E[0] (flip-aware sub_158aa/158b9)
+    v2_vm_optable[0x21] = v2_vm_op_21_j_probe_rl;   // sub_14483: anim load + off_30C8E[0]
+    v2_vm_optable[0x13] = v2_vm_op_13_palette_hud_quit;  // sub_1434c: level/palette cmd, 3 bytes, full logic
+    v2_vm_optable[0x3D] = v2_vm_op_3D_pal_shade;   // sub_14532: palette set, 3 bytes
+    v2_vm_optable[0x34] = v2_vm_op_34_delta_nearest_vik;   // sub_150b5: find nearest player + position delta
+    v2_vm_optable[0x3F] = v2_vm_op_3F_sprites_hide;   // sub_145e5: OR 0x4000 on all sub-sprites
+    v2_vm_optable[0x40] = v2_vm_op_40_sprites_show;   // sub_14604: AND 0x9FFF on all sub-sprites
     // Subtract accumulator from indexed field
-    v2_vm_optable[0x5C] = v2_vm_op_5C;   // sub_1474b: field -= acc, 1 byte
+    v2_vm_optable[0x5C] = v2_vm_op_5C_sub_self;   // sub_1474b: field -= acc, 1 byte
     // Collision check via sub_1584e
-    v2_vm_optable[0x3C] = v2_vm_op_3C;   // sub_15838: sub_1584e + ds:0x38E += 2
+    v2_vm_optable[0x3C] = v2_vm_op_3C_call_1584e_coll_down;   // sub_15838: sub_1584e + ds:0x38E += 2
     // Bit test + call-jump
-    v2_vm_optable[0xB2] = v2_vm_op_B2;   // sub_14e37: sub_153ea (3B) + cmp acc
+    v2_vm_optable[0xB2] = v2_vm_op_B2_calle_bit_imm;   // sub_14e37: sub_153ea (3B) + cmp acc
 
     // 0 bytes consumed — state modifications only
-    v2_vm_optable[0x16] = v2_vm_op_16;    // sub_15106: position delta + dual sub_154bf dispatch
-    v2_vm_optable[0x43] = v2_vm_op_43;   // sub_1267b: cmd buffer write type=4, 0 bytes
-    v2_vm_optable[0x4B] = v2_vm_op_4B;    // OR 0x2000 flag — full logic
-    v2_vm_optable[0x9B] = v2_vm_op_9B;   // sub_14b67: acc = random & 1, 0 bytes
-    v2_vm_optable[0x9C] = v2_vm_op_9C;   // cond acc load + AND/OR field — full logic
-    v2_vm_optable[0x9F] = v2_vm_op_9F;   // sub_14c09: cond_mask + AND indexed, 2 bytes
-    v2_vm_optable[0xA0] = v2_vm_op_A0;   // sub_14c37: cond_mask + AND direct addr, 3 bytes
-    v2_vm_optable[0xA1] = v2_vm_op_A1;   // sub_14c59: cond_mask + ADD indexed+1995, 2 bytes
-    v2_vm_optable[0xA2] = v2_vm_op_A2;   // sub_14d0f: cond_mask + OR indexed, 2 bytes
-    v2_vm_optable[0xA4] = v2_vm_op_A4;   // sub_14d5f: cond_mask + OR indexed+1995, 2 bytes
-    v2_vm_optable[0xA5] = v2_vm_op_A5;   // sub_14c8d: cond_mask + XOR indexed, 2 bytes
-    v2_vm_optable[0xA6] = v2_vm_op_A6;   // sub_14cbb: cond_mask + XOR direct addr, 3 bytes
-    v2_vm_optable[0xA7] = v2_vm_op_A7;   // sub_14cdd: cond_mask + XOR indexed+1995, 2 bytes
-    v2_vm_optable[0xAC] = v2_vm_op_AC;   // sub_14dd1: random&1 eq→jump, 0+2 bytes
-    v2_vm_optable[0xB1] = v2_vm_op_B1;   // sub_14e24: random&1 ne→jump, 0+2 bytes
-    v2_vm_optable[0xB4] = v2_vm_op_B4;   // sub_14e57: addr bit eq→call-jump
-    v2_vm_optable[0xB7] = v2_vm_op_B7;   // sub_14e8a: literal bit ne→call-jump
-    v2_vm_optable[0xB9] = v2_vm_op_B9;   // sub_14eaa: addr bit ne→call-jump
-    v2_vm_optable[0xBA] = v2_vm_op_BA;   // sub_14eba: indexed+1995 bit ne→call-jump
-    v2_vm_optable[0xBB] = v2_vm_op_BB;   // sub_14eca: random&1 ne→call-jump
-    v2_vm_optable[0xBF] = v2_vm_op_BF;   // sub_1515c: vikings sub_15fb1 + off_30C8E[0], 1 byte
+    v2_vm_optable[0x16] = v2_vm_op_16_delta_partner;    // sub_15106: position delta + dual sub_154bf dispatch
+    v2_vm_optable[0x43] = v2_vm_op_43_cmdq_push4;   // sub_1267b: cmd buffer write type=4, 0 bytes
+    v2_vm_optable[0x4B] = v2_vm_op_4B_set_flags_2000h;    // OR 0x2000 flag — full logic
+    v2_vm_optable[0x9B] = v2_vm_op_9B_load_bit_rand;   // sub_14b67: acc = random & 1, 0 bytes
+    v2_vm_optable[0x9C] = v2_vm_op_9C_setbit_self;   // cond acc load + AND/OR field — full logic
+    v2_vm_optable[0x9F] = v2_vm_op_9F_andmask_self;   // sub_14c09: cond_mask + AND indexed, 2 bytes
+    v2_vm_optable[0xA0] = v2_vm_op_A0_andmask_glob;   // sub_14c37: cond_mask + AND direct addr, 3 bytes
+    v2_vm_optable[0xA1] = v2_vm_op_A1_addmask_partner;   // sub_14c59: cond_mask + ADD indexed+1995, 2 bytes
+    v2_vm_optable[0xA2] = v2_vm_op_A2_ormask_self;   // sub_14d0f: cond_mask + OR indexed, 2 bytes
+    v2_vm_optable[0xA4] = v2_vm_op_A4_ormask_partner;   // sub_14d5f: cond_mask + OR indexed+1995, 2 bytes
+    v2_vm_optable[0xA5] = v2_vm_op_A5_xormask_self;   // sub_14c8d: cond_mask + XOR indexed, 2 bytes
+    v2_vm_optable[0xA6] = v2_vm_op_A6_xormask_glob;   // sub_14cbb: cond_mask + XOR direct addr, 3 bytes
+    v2_vm_optable[0xA7] = v2_vm_op_A7_xormask_partner;   // sub_14cdd: cond_mask + XOR indexed+1995, 2 bytes
+    v2_vm_optable[0xAC] = v2_vm_op_AC_je_bit_rand;   // sub_14dd1: random&1 eq→jump, 0+2 bytes
+    v2_vm_optable[0xB1] = v2_vm_op_B1_jne_bit_rand;   // sub_14e24: random&1 ne→jump, 0+2 bytes
+    v2_vm_optable[0xB4] = v2_vm_op_B4_calle_bit_glob;   // sub_14e57: addr bit eq→call-jump
+    v2_vm_optable[0xB7] = v2_vm_op_B7_callne_bit_imm;   // sub_14e8a: literal bit ne→call-jump
+    v2_vm_optable[0xB9] = v2_vm_op_B9_callne_bit_glob;   // sub_14eaa: addr bit ne→call-jump
+    v2_vm_optable[0xBA] = v2_vm_op_BA_callne_bit_partner;   // sub_14eba: indexed+1995 bit ne→call-jump
+    v2_vm_optable[0xBB] = v2_vm_op_BB_callne_bit_rand;   // sub_14eca: random&1 ne→call-jump
+    v2_vm_optable[0xBF] = v2_vm_op_BF_j_scan_up_vik;   // sub_1515c: vikings sub_15fb1 + off_30C8E[0], 1 byte
 
     // Skip 1 byte
-    v2_vm_optable[0x25] = v2_vm_op_25;  // anim load + off_30C8E[2] dispatch
-    v2_vm_optable[0x28] = v2_vm_op_28;   // sub_14f27: tile-aligned position write, 2 modes + dispatches
+    v2_vm_optable[0x25] = v2_vm_op_25_j_probe_rl2;  // anim load + off_30C8E[2] dispatch
+    v2_vm_optable[0x28] = v2_vm_op_28_cell8;   // sub_14f27: tile-aligned position write, 2 modes + dispatches
     // 0x56, 0x57 registered below with full implementations
 
     // No bytecode consumed
     // 0x0C already set above
-    v2_vm_optable[0x44] = v2_vm_op_44;    // sub_1246d: text display variant (sub_125fa instead of sub_125a3)
-    v2_vm_optable[0x96] = v2_vm_op_96;  // store acc to 0x1995 — full logic
-    v2_vm_optable[0x99] = v2_vm_op_bit_test_addr;  // sub_14b59→sub_1542a: ds:[addr] bit test
-    // 0xD1 registered below as v2_vm_op_D1
+    v2_vm_optable[0x44] = v2_vm_op_44_text_menu;    // sub_1246d: text display variant (sub_125fa instead of sub_125a3)
+    v2_vm_optable[0x96] = v2_vm_op_96_set_partner;  // store acc to 0x1995 — full logic
+    v2_vm_optable[0x99] = v2_vm_op_99_load_bit_glob;  // sub_14b59→sub_1542a: ds:[addr] bit test
+    // 0xD1 registered below as v2_vm_op_D1_search_vik_down
 
     // Full implementations (state modifications)
-    v2_vm_optable[0x18] = v2_vm_op_18;   // set velocity, 2 bytes
-    v2_vm_optable[0x54] = v2_vm_op_load_acc_indexed_1995; // load acc, 1 byte
-    v2_vm_optable[0x56] = v2_vm_op_56;   // store acc to field, 1 byte
-    v2_vm_optable[0x57] = v2_vm_op_57;   // store acc to addr, 2 bytes
-    v2_vm_optable[0x58] = v2_vm_op_58;   // store acc to indexed+1995, 1 byte
-    v2_vm_optable[0x5A] = v2_vm_op_5A;   // add acc to addr, 2 bytes
-    v2_vm_optable[0x60] = v2_vm_op_60;   // AND acc with addr, 2 bytes
-    v2_vm_optable[0x62] = v2_vm_op_62;   // OR field with acc, 1 byte
-    v2_vm_optable[0x67] = v2_vm_op_67;   // AND field with acc, 1 byte
-    v2_vm_optable[0x68] = v2_vm_op_68;   // sub_14867: literal unsigned acc>=val→jump
-    v2_vm_optable[0x79] = v2_vm_op_79;   // sub_14a7b: indirect eq→skip ne→jump
-    v2_vm_optable[0x86] = v2_vm_op_86;   // sub_14aab: literal ne→skip eq→call-jump
-    v2_vm_optable[0x88] = v2_vm_op_88;   // sub_14acb: indirect ne→skip eq→call-jump
-    v2_vm_optable[0x96] = v2_vm_op_96;   // store acc to 0x1995
-    v2_vm_optable[0xA9] = v2_vm_op_A9;   // indexed, ne skip else jump
-    v2_vm_optable[0xAB] = v2_vm_op_AB;   // sub_14dc1: indexed+1995 ne→skip eq→jump
-    v2_vm_optable[0x9A] = v2_vm_op_bit_test_indexed; // bit test, 2 bytes
-    v2_vm_optable[0x69] = v2_vm_op_69;   // sub_14879: indexed (1B), unsigned acc>=val → jump
-    v2_vm_optable[0x6D] = v2_vm_op_6D;   // sub_148c1: literal (2B), unsigned acc<val → jump
-    v2_vm_optable[0x50] = v2_vm_op_50;  // sub_126a9: text position cmd, 2 mode bytes + dispatches
-    v2_vm_optable[0x55] = v2_vm_op_55;  // sub_1466e: acc = random (LCG from shadow DS seed), 0 bytes
-    v2_vm_optable[0xC7] = v2_vm_op_C7;  // sub_15268: write acc to state[idx*14+0], 0 bytes
-    v2_vm_optable[0xC8] = v2_vm_op_C8;  // sub_1527b: write acc to state[idx*14+2], 0 bytes
-    v2_vm_optable[0xC9] = v2_vm_op_C9;  // sub_1529a: AND acc 0xCDFF + state[idx*14+0xA], 0 bytes
-    v2_vm_optable[0xCA] = v2_vm_op_CA;  // sub_152b3: write acc to state[idx*14+0xC], 0 bytes
-    v2_vm_optable[0xB0] = v2_vm_op_B0;   // sub_14e14: sub_15445 (2B), eq→skip ne→jump
-    v2_vm_optable[0xBC] = v2_vm_op_BC;   // sub_14681: SHL8 + store to indexed field, 1 byte
-    v2_vm_optable[0xBD] = v2_vm_op_BD;   // SHL8+store, 2 bytes
-    v2_vm_optable[0xBE] = v2_vm_op_BE;   // sub_146af: SHL8+store indexed+1995, 1 byte
+    v2_vm_optable[0x18] = v2_vm_op_18_vel_tbl_partner;   // set velocity, 2 bytes
+    v2_vm_optable[0x54] = v2_vm_op_54_load_partner; // load acc, 1 byte
+    v2_vm_optable[0x56] = v2_vm_op_56_store_self;   // store acc to field, 1 byte
+    v2_vm_optable[0x57] = v2_vm_op_57_store_glob;   // store acc to addr, 2 bytes
+    v2_vm_optable[0x58] = v2_vm_op_58_store_partner;   // store acc to indexed+1995, 1 byte
+    v2_vm_optable[0x5A] = v2_vm_op_5A_add_glob;   // add acc to addr, 2 bytes
+    v2_vm_optable[0x60] = v2_vm_op_60_and_glob;   // AND acc with addr, 2 bytes
+    v2_vm_optable[0x62] = v2_vm_op_62_or_self;   // OR field with acc, 1 byte
+    v2_vm_optable[0x67] = v2_vm_op_67_xor_partner;   // AND field with acc, 1 byte
+    v2_vm_optable[0x68] = v2_vm_op_68_jae_imm;   // sub_14867: literal unsigned acc>=val→jump
+    v2_vm_optable[0x79] = v2_vm_op_79_jne_glob;   // sub_14a7b: indirect eq→skip ne→jump
+    v2_vm_optable[0x86] = v2_vm_op_86_calle_imm;   // sub_14aab: literal ne→skip eq→call-jump
+    v2_vm_optable[0x88] = v2_vm_op_88_calle_glob;   // sub_14acb: indirect ne→skip eq→call-jump
+    v2_vm_optable[0x96] = v2_vm_op_96_set_partner;   // store acc to 0x1995
+    v2_vm_optable[0xA9] = v2_vm_op_A9_je_bit_self;   // indexed, ne skip else jump
+    v2_vm_optable[0xAB] = v2_vm_op_AB_je_bit_partner;   // sub_14dc1: indexed+1995 ne→skip eq→jump
+    v2_vm_optable[0x9A] = v2_vm_op_9A_load_bit_partner; // bit test, 2 bytes
+    v2_vm_optable[0x69] = v2_vm_op_69_jae_self;   // sub_14879: indexed (1B), unsigned acc>=val → jump
+    v2_vm_optable[0x6D] = v2_vm_op_6D_jb_imm;   // sub_148c1: literal (2B), unsigned acc<val → jump
+    v2_vm_optable[0x50] = v2_vm_op_50_cmdq_push8;  // sub_126a9: text position cmd, 2 mode bytes + dispatches
+    v2_vm_optable[0x55] = v2_vm_op_55_load_rand;  // sub_1466e: acc = random (LCG from shadow DS seed), 0 bytes
+    v2_vm_optable[0xC7] = v2_vm_op_C7_spawn_rec_0;  // sub_15268: write acc to state[idx*14+0], 0 bytes
+    v2_vm_optable[0xC8] = v2_vm_op_C8_spawn_rec_2;  // sub_1527b: write acc to state[idx*14+2], 0 bytes
+    v2_vm_optable[0xC9] = v2_vm_op_C9_spawn_rec_a;  // sub_1529a: AND acc 0xCDFF + state[idx*14+0xA], 0 bytes
+    v2_vm_optable[0xCA] = v2_vm_op_CA_spawn_rec_c;  // sub_152b3: write acc to state[idx*14+0xC], 0 bytes
+    v2_vm_optable[0xB0] = v2_vm_op_B0_jne_bit_partner;   // sub_14e14: sub_15445 (2B), eq→skip ne→jump
+    v2_vm_optable[0xBC] = v2_vm_op_BC_shl8_self;   // sub_14681: SHL8 + store to indexed field, 1 byte
+    v2_vm_optable[0xBD] = v2_vm_op_BD_shl8_glob;   // SHL8+store, 2 bytes
+    v2_vm_optable[0xBE] = v2_vm_op_BE_shl8_partner;   // sub_146af: SHL8+store indexed+1995, 1 byte
 
     // Complex opcodes — full implementations
-    v2_vm_optable[0x29] = v2_vm_op_29;   // sub_15017: tile write + mark dirty, 2 modes + 3 dispatches
-    v2_vm_optable[0x2A] = v2_vm_op_2A;   // sub_15078: set lower tile bits + mark dirty
-    v2_vm_optable[0x2B] = v2_vm_op_2B;   // sub_15039: set upper tile flags, no dirty mark
-    v2_vm_optable[0x2C] = v2_vm_op_2C;   // sub_15f2c: collision search + jump, 3 bytes
-    v2_vm_optable[0x2D] = v2_vm_op_2D;   // sub_15f25: continue collision search, 0 bytes
-    v2_vm_optable[0x3B] = v2_vm_op_3B;   // sub_1524a: set sprite params, 2 bytes
-    v2_vm_optable[0x4C] = v2_vm_op_4C;   // sub_14561: set color shading, 3 bytes
-    v2_vm_optable[0x4D] = v2_vm_op_4D;   // sub_145b5: clear color shading, 0 bytes
-    v2_vm_optable[0x5B] = v2_vm_op_5B;   // sub_14721: ADD acc to indexed+1995 field, 1 byte
-    v2_vm_optable[0x5E] = v2_vm_op_5E;   // sub_1478b: SUB acc from indexed+1995 field, 1 byte
-    v2_vm_optable[0x64] = v2_vm_op_64;   // sub_1480b: OR acc into indexed+1995 field, 1 byte
-    v2_vm_optable[0x66] = v2_vm_op_66;   // sub_1483f: XOR acc with ds:[addr], 2 bytes
-    v2_vm_optable[0x6E] = v2_vm_op_6E;   // sub_148d3: indexed (1B), unsigned acc<val → jump
-    v2_vm_optable[0x70] = v2_vm_op_70;   // sub_148f7: indexed+1995 (1B), unsigned acc<val → jump
-    v2_vm_optable[0x75] = v2_vm_op_75;   // sub_14a3b: indexed+1995 (1B), ne → skip, eq → jump
-    v2_vm_optable[0x7A] = v2_vm_op_7A;   // sub_14a8b: indexed+1995 (1B), eq → skip, ne → jump
-    v2_vm_optable[0x7F] = v2_vm_op_7F;   // sub_14963: indexed+1995 (1B), signed acc>=val → jump
-    v2_vm_optable[0x80] = v2_vm_op_80;   // sub_1497b: random (0B), signed acc>=val → jump
-    v2_vm_optable[0x84] = v2_vm_op_84;   // sub_149db: indexed+1995 (1B), signed acc>=val → skip
-    v2_vm_optable[0x85] = v2_vm_op_85;   // sub_149f3: random (0B), signed acc>=val → skip
-    v2_vm_optable[0x90] = v2_vm_op_90;   // sub_146d0: conditional ADD/SUB (bit 0x40), 1 byte
-    v2_vm_optable[0x92] = v2_vm_op_92;   // sub_14713: hflip ADD/SUB indexed+1995, 1 byte
-    v2_vm_optable[0x93] = v2_vm_op_93;   // sub_1473d: conditional SUB/ADD (bit 0x40), 1 byte
-    v2_vm_optable[0x95] = v2_vm_op_95;   // sub_1477d: hflip SUB/ADD indexed+1995, 1 byte
-    v2_vm_optable[0xCE] = v2_vm_op_CE;   // sub_152d6: viewport visibility → skip/jump, 2 bytes
-    v2_vm_optable[0xD0] = v2_vm_op_D0;    // sub_15e7c: collision search setup + search, 3 bytes
-    v2_vm_optable[0xD1] = v2_vm_op_D1;    // sub_15f17: collision search setup + search, 3 bytes
+    v2_vm_optable[0x29] = v2_vm_op_29_tile_set;   // sub_15017: tile write + mark dirty, 2 modes + 3 dispatches
+    v2_vm_optable[0x2A] = v2_vm_op_2A_tile_set_lo10;   // sub_15078: set lower tile bits + mark dirty
+    v2_vm_optable[0x2B] = v2_vm_op_2B_tile_set_hi6;   // sub_15039: set upper tile flags, no dirty mark
+    v2_vm_optable[0x2C] = v2_vm_op_2C_search_vik_up;   // sub_15f2c: collision search + jump, 3 bytes
+    v2_vm_optable[0x2D] = v2_vm_op_2D_search_next_vik;   // sub_15f25: continue collision search, 0 bytes
+    v2_vm_optable[0x3B] = v2_vm_op_3B_shake_y;   // sub_1524a: set sprite params, 2 bytes
+    v2_vm_optable[0x4C] = v2_vm_op_4C_pal_shade2;   // sub_14561: set color shading, 3 bytes
+    v2_vm_optable[0x4D] = v2_vm_op_4D_pal_shade2_off;   // sub_145b5: clear color shading, 0 bytes
+    v2_vm_optable[0x5B] = v2_vm_op_5B_add_partner;   // sub_14721: ADD acc to indexed+1995 field, 1 byte
+    v2_vm_optable[0x5E] = v2_vm_op_5E_sub_partner;   // sub_1478b: SUB acc from indexed+1995 field, 1 byte
+    v2_vm_optable[0x64] = v2_vm_op_64_or_partner;   // sub_1480b: OR acc into indexed+1995 field, 1 byte
+    v2_vm_optable[0x66] = v2_vm_op_66_xor_glob;   // sub_1483f: XOR acc with ds:[addr], 2 bytes
+    v2_vm_optable[0x6E] = v2_vm_op_6E_jb_self;   // sub_148d3: indexed (1B), unsigned acc<val → jump
+    v2_vm_optable[0x70] = v2_vm_op_70_jb_partner;   // sub_148f7: indexed+1995 (1B), unsigned acc<val → jump
+    v2_vm_optable[0x75] = v2_vm_op_75_je_partner;   // sub_14a3b: indexed+1995 (1B), ne → skip, eq → jump
+    v2_vm_optable[0x7A] = v2_vm_op_7A_jne_partner;   // sub_14a8b: indexed+1995 (1B), eq → skip, ne → jump
+    v2_vm_optable[0x7F] = v2_vm_op_7F_jge_partner;   // sub_14963: indexed+1995 (1B), signed acc>=val → jump
+    v2_vm_optable[0x80] = v2_vm_op_80_jge_rand;   // sub_1497b: random (0B), signed acc>=val → jump
+    v2_vm_optable[0x84] = v2_vm_op_84_jl_partner;   // sub_149db: indexed+1995 (1B), signed acc>=val → skip
+    v2_vm_optable[0x85] = v2_vm_op_85_jl_rand;   // sub_149f3: random (0B), signed acc>=val → skip
+    v2_vm_optable[0x90] = v2_vm_op_90_addflip_self;   // sub_146d0: conditional ADD/SUB (bit 0x40), 1 byte
+    v2_vm_optable[0x92] = v2_vm_op_92_addflip_partner;   // sub_14713: hflip ADD/SUB indexed+1995, 1 byte
+    v2_vm_optable[0x93] = v2_vm_op_93_subflip_self;   // sub_1473d: conditional SUB/ADD (bit 0x40), 1 byte
+    v2_vm_optable[0x95] = v2_vm_op_95_subflip_partner;   // sub_1477d: hflip SUB/ADD indexed+1995, 1 byte
+    v2_vm_optable[0xCE] = v2_vm_op_CE_j_not_in_viewport_self;   // sub_152d6: viewport visibility → skip/jump, 2 bytes
+    v2_vm_optable[0xD0] = v2_vm_op_D0_j_search_vik_d0;    // sub_15e7c: collision search setup + search, 3 bytes
+    v2_vm_optable[0xD1] = v2_vm_op_D1_search_vik_down;    // sub_15f17: collision search setup + search, 3 bytes
 
-    v2_vm_optable[0xCC] = v2_vm_op_CC;  // sub_152de: viewport check (self), within→jump outside→skip2, 2 bytes
-    v2_vm_optable[0xCD] = v2_vm_op_CD;  // sub_152ca: viewport check (linked obj), within→jump outside→skip2, 2 bytes
-    v2_vm_optable[0xD4] = v2_vm_op_D4;  // sub_1531c: velocity from position delta, 2+ bytes (mode+threshold+dispatch)
-    v2_vm_optable[0xD5] = v2_vm_op_D5;  // sub_178d6: sound play, 1 byte consumed (sound skipped for v2)
-    v2_vm_optable[0xD6] = v2_vm_op_D6;  // sub_178f1: timer delay, 0 bytes (NOP for v2)
-    v2_vm_optable[0xD7] = v2_vm_op_D7;  // sub_1787f: sound sequence, 3 bytes consumed (sound skipped)
-    v2_vm_optable[0xC0] = v2_vm_op_C0;  // sub_1518a: vikings sub_15fbe + off_30C8E[0], 1 byte
-    v2_vm_optable[0xC1] = v2_vm_op_C1;  // sub_151f2: vikings flip-aware obj + off_30C8E[0], 1 byte
-    v2_vm_optable[0xC3] = v2_vm_op_C3;  // sub_15160: vikings sub_15fb1 + off_30C8E[2], 1 byte
-    v2_vm_optable[0xC4] = v2_vm_op_C4;  // sub_1518e: vikings sub_15fbe + off_30C8E[2], 1 byte
-    v2_vm_optable[0xC5] = v2_vm_op_C5;  // sub_151f6: vikings flip-inv obj + off_30C8E[2], 1 byte
-    v2_vm_optable[0xC6] = v2_vm_op_C6;  // sub_151bc: vikings flip obj + off_30C8E[2], 1 byte
+    v2_vm_optable[0xCC] = v2_vm_op_CC_j_in_viewport_self;  // sub_152de: viewport check (self), within→jump outside→skip2, 2 bytes
+    v2_vm_optable[0xCD] = v2_vm_op_CD_j_in_viewport_partner;  // sub_152ca: viewport check (linked obj), within→jump outside→skip2, 2 bytes
+    v2_vm_optable[0xD4] = v2_vm_op_D4_aim;  // sub_1531c: velocity from position delta, 2+ bytes (mode+threshold+dispatch)
+    v2_vm_optable[0xD5] = v2_vm_op_D5_music_start;  // sub_178d6: sound play, 1 byte consumed (sound skipped for v2)
+    v2_vm_optable[0xD6] = v2_vm_op_D6_music_fade_out;  // sub_178f1: timer delay, 0 bytes (NOP for v2)
+    v2_vm_optable[0xD7] = v2_vm_op_D7_sfx_stop_slots;  // sub_1787f: sound sequence, 3 bytes consumed (sound skipped)
+    v2_vm_optable[0xC0] = v2_vm_op_C0_j_scan_c0;  // sub_1518a: vikings sub_15fbe + off_30C8E[0], 1 byte
+    v2_vm_optable[0xC1] = v2_vm_op_C1_j_scan_x_vik_fwd;  // sub_151f2: vikings flip-aware obj + off_30C8E[0], 1 byte
+    v2_vm_optable[0xC3] = v2_vm_op_C3_j_not_scan_up_vik;  // sub_15160: vikings sub_15fb1 + off_30C8E[2], 1 byte
+    v2_vm_optable[0xC4] = v2_vm_op_C4_j_not_scan_down_vik;  // sub_1518e: vikings sub_15fbe + off_30C8E[2], 1 byte
+    v2_vm_optable[0xC5] = v2_vm_op_C5_j_not_scan_x_vik_fwd;  // sub_151f6: vikings flip-inv obj + off_30C8E[2], 1 byte
+    v2_vm_optable[0xC6] = v2_vm_op_C6_j_not_scan_x_vik_back;  // sub_151bc: vikings flip obj + off_30C8E[2], 1 byte
 
     v2_vm_table_initialized = true;
     printf("V2-VM: opcode table initialized\n");

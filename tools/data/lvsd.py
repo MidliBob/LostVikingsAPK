@@ -336,11 +336,11 @@ OPS = {
     0xA7: ('mp', 'partner.{1} ^= (acc ? {0} : 0)'),
     0xA8: ('mw', 'if acc == bit({1} & {0})', 'T'), 0xA9: ('mf', 'if acc == bit(self.{1} & {0})', 'T'),
     0xAA: ('mg', 'if acc == bit([{1}] & {0})', 'T'), 0xAB: ('mp', 'if acc == bit(partner.{1} & {0})', 'T'),
-    0xAC: ('', 'if acc == random()&1', 'T'), 0xAD: ('mw', 'if acc != bit({1} & {0})', 'T'),   # v2_vm_op_AD: eq -> skip, ne -> jump
+    0xAC: ('', 'if acc == random()&1', 'T'), 0xAD: ('mw', 'if acc != bit({1} & {0})', 'T'),   # v2_vm_op_AD_jne_bit_imm: eq -> skip, ne -> jump
     0xAE: ('mf', 'if acc != bit(self.{1} & {0})', 'T'), 0xAF: ('mg', 'if acc != bit([{1}] & {0})', 'T'),
     0xB0: ('mp', 'if acc != bit(partner.{1} & {0})', 'T'), 0xB1: ('', 'if acc != random()&1', 'T'),
     0xB2: ('mw', 'if acc == bit({1} & {0})', 'C'), 0xB3: ('mf', 'if acc == bit(self.{1} & {0})', 'C'),
-    0xB4: ('mg', 'if acc == bit([{1}] & {0})', 'C'), 0xB5: ('mp', 'if acc == bit(partner.{1} & {0})', 'C'),   # v2_vm_op_B5: ne -> skip, eq -> call
+    0xB4: ('mg', 'if acc == bit([{1}] & {0})', 'C'), 0xB5: ('mp', 'if acc == bit(partner.{1} & {0})', 'C'),   # v2_vm_op_B5_calle_bit_partner: ne -> skip, eq -> call
     0xB7: ('mw', 'if acc != bit({1} & {0})', 'C'), 0xBA: ('mp', 'if acc != bit(partner.{1} & {0})', 'C'),
     0xB6: ('', 'if acc == rng17()&1', 'T'), 0xB8: ('mf', 'if acc != bit(self.{1} & {0})', 'C'),
     0xB9: ('mg', 'if acc != bit([{1}] & {0})', 'C'), 0xBB: ('', 'if acc != random()&1', 'C'),
@@ -359,7 +359,66 @@ OPS = {
 }
 CHANNEL_OPS = {0x14, 0x15, 0x16, 0x34, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x2B, 0x50, 0x41, 0x44, 0x45, 0x48, 0x49, 0x4A, 0xD4}
 CONTROL = {0x00: 'yield', 0x01: 'nop', 0x06: 'return', 0x0F: 'exit', 0x10: 'despawn'}
-# op 13 sub-commands (v2_vm_op_13: al = the first operand byte; d9 reads a palette pointer
+# The word of every opcode: one identifier for the statement the tables above print for it. The engine's
+# handler of the opcode carries it, v2_vm_op_<XX>_<word> (src/sdl/engine); tests/opcode_names_check.py holds the
+# two together. A handler that serves several opcodes is named by the first of them.
+OP_IDENT = {
+    0x00: 'yield', 0x01: 'nop', 0x02: 'sfx', 0x03: 'goto',
+    0x04: 'sfx_stop', 0x05: 'call', 0x06: 'return', 0x07: 'hflip_if_clear',
+    0x08: 'hflip_if_set', 0x09: 'vflip_if_clear', 0x0A: 'vflip_if_set', 0x0B: 'hflip',
+    0x0C: 'vflip', 0x0D: 'unmark_anim_sub', 0x0E: 'mark_anim_sub', 0x0F: 'exit',
+    0x10: 'despawn', 0x11: 'res_deduct', 0x12: 'res_deduct', 0x13: 'palette_hud_quit',
+    0x14: 'spawn', 0x15: 'delta_active_vik', 0x16: 'delta_partner', 0x17: 'vel',
+    0x18: 'vel_tbl_partner', 0x19: 'anim', 0x1A: 'call_155d6_coll_vik', 0x1B: 'vel_obj0',
+    0x1C: 'j_anim_timer_zero', 0x1D: 'call_156c0_coll_vik', 0x1E: 'j_probe_up0', 0x1F: 'j_probe_down',
+    0x20: 'j_probe_lr', 0x21: 'j_probe_rl', 0x22: 'j_probe_up', 0x23: 'j_probe_down2',
+    0x24: 'j_probe_lr_fix', 0x25: 'j_probe_rl2', 0x26: 'quad', 0x27: 'tile_type',
+    0x28: 'cell8', 0x29: 'tile_set', 0x2A: 'tile_set_lo10', 0x2B: 'tile_set_hi6',
+    0x2C: 'search_vik_up', 0x2D: 'search_next_vik', 0x2E: 'shake_x', 0x2F: 'anim_step',
+    0x30: 'j_probe_front', 0x31: 'j_probe_front2', 0x32: 'call_15788_coll', 0x33: 'call_157eb_coll_up',
+    0x34: 'delta_nearest_vik', 0x35: 'search_all_up', 0x36: 'search_next_all', 0x37: 'call_155d6_coll',
+    0x38: 'call_156c0_coll', 0x39: 'discard3', 0x3A: 'res_deduct', 0x3B: 'shake_y',
+    0x3C: 'call_1584e_coll_down', 0x3D: 'pal_shade', 0x3E: 'pal_shade_off', 0x3F: 'sprites_hide',
+    0x40: 'sprites_show', 0x41: 'text', 0x42: 'cmdq_push2', 0x43: 'cmdq_push4',
+    0x44: 'text_menu', 0x45: 'cmdq_push_a', 0x46: 'cmdq_push6', 0x47: 'nop',
+    0x48: 'vel_to', 0x49: 'j_probe_at', 0x4A: 'j_probe_at2', 0x4B: 'set_flags_2000h',
+    0x4C: 'pal_shade2', 0x4D: 'pal_shade2_off', 0x4E: 'j_not_platform0', 0x4F: 'j_not_platform',
+    0x50: 'cmdq_push8', 0x51: 'load_imm', 0x52: 'load_self', 0x53: 'load_glob',
+    0x54: 'load_partner', 0x55: 'load_rand', 0x56: 'store_self', 0x57: 'store_glob',
+    0x58: 'store_partner', 0x59: 'add_self', 0x5A: 'add_glob', 0x5B: 'add_partner',
+    0x5C: 'sub_self', 0x5D: 'sub_glob', 0x5E: 'sub_partner', 0x5F: 'and_self',
+    0x60: 'and_glob', 0x61: 'and_partner', 0x62: 'or_self', 0x63: 'or_glob',
+    0x64: 'or_partner', 0x65: 'xor_self', 0x66: 'xor_glob', 0x67: 'xor_partner',
+    0x68: 'jae_imm', 0x69: 'jae_self', 0x6A: 'jae_glob', 0x6B: 'jae_partner',
+    0x6C: 'jae_rand', 0x6D: 'jb_imm', 0x6E: 'jb_self', 0x6F: 'jb_glob',
+    0x70: 'jb_partner', 0x71: 'jb_rand', 0x72: 'je_imm', 0x73: 'je_self',
+    0x74: 'je_glob', 0x75: 'je_partner', 0x76: 'je_rand', 0x77: 'jne_imm',
+    0x78: 'jne_self', 0x79: 'jne_glob', 0x7A: 'jne_partner', 0x7B: 'jne_rand',
+    0x7C: 'jge_imm', 0x7D: 'jge_self', 0x7E: 'jge_glob', 0x7F: 'jge_partner',
+    0x80: 'jge_rand', 0x81: 'jl_imm', 0x82: 'jl_self', 0x83: 'jl_glob',
+    0x84: 'jl_partner', 0x85: 'jl_rand', 0x86: 'calle_imm', 0x87: 'calle_self',
+    0x88: 'calle_glob', 0x89: 'calle_partner', 0x8A: 'calle_rand', 0x8B: 'callne_imm',
+    0x8C: 'callne_self', 0x8D: 'callne_glob', 0x8E: 'callne_partner', 0x8F: 'callne_rand',
+    0x90: 'addflip_self', 0x91: 'addflip_glob', 0x92: 'addflip_partner', 0x93: 'subflip_self',
+    0x94: 'subflip_glob', 0x95: 'subflip_partner', 0x96: 'set_partner', 0x97: 'load_bit_imm',
+    0x98: 'load_bit_self', 0x99: 'load_bit_glob', 0x9A: 'load_bit_partner', 0x9B: 'load_bit_rand',
+    0x9C: 'setbit_self', 0x9D: 'setbit_glob', 0x9E: 'setbit_partner', 0x9F: 'andmask_self',
+    0xA0: 'andmask_glob', 0xA1: 'addmask_partner', 0xA2: 'ormask_self', 0xA3: 'ormask_glob',
+    0xA4: 'ormask_partner', 0xA5: 'xormask_self', 0xA6: 'xormask_glob', 0xA7: 'xormask_partner',
+    0xA8: 'je_bit_imm', 0xA9: 'je_bit_self', 0xAA: 'je_bit_glob', 0xAB: 'je_bit_partner',
+    0xAC: 'je_bit_rand', 0xAD: 'jne_bit_imm', 0xAE: 'jne_bit_self', 0xAF: 'jne_bit_glob',
+    0xB0: 'jne_bit_partner', 0xB1: 'jne_bit_rand', 0xB2: 'calle_bit_imm', 0xB3: 'calle_bit_self',
+    0xB4: 'calle_bit_glob', 0xB5: 'calle_bit_partner', 0xB6: 'calle_bit_rand', 0xB7: 'callne_bit_imm',
+    0xB8: 'callne_bit_self', 0xB9: 'callne_bit_glob', 0xBA: 'callne_bit_partner', 0xBB: 'callne_bit_rand',
+    0xBC: 'shl8_self', 0xBD: 'shl8_glob', 0xBE: 'shl8_partner', 0xBF: 'j_scan_up_vik',
+    0xC0: 'j_scan_c0', 0xC1: 'j_scan_x_vik_fwd', 0xC2: 'j_scan_side_vik', 0xC3: 'j_not_scan_up_vik',
+    0xC4: 'j_not_scan_down_vik', 0xC5: 'j_not_scan_x_vik_fwd', 0xC6: 'j_not_scan_x_vik_back', 0xC7: 'spawn_rec_0',
+    0xC8: 'spawn_rec_2', 0xC9: 'spawn_rec_a', 0xCA: 'spawn_rec_c', 0xCB: 'cmdq_push4',
+    0xCC: 'j_in_viewport_self', 0xCD: 'j_in_viewport_partner', 0xCE: 'j_not_in_viewport_self', 0xCF: 'j_not_in_viewport_partner',
+    0xD0: 'j_search_vik_d0', 0xD1: 'search_vik_down', 0xD2: 'pw_chars', 0xD3: 'find_password',
+    0xD4: 'aim', 0xD5: 'music_start', 0xD6: 'music_fade_out', 0xD7: 'sfx_stop_slots',
+}
+# op 13 sub-commands (v2_vm_op_13_palette_hud_quit: al = the first operand byte; d9 reads a palette pointer
 # behind it, 01 = the DOS exit of the menu's QUIT, 11 = the HUD picture copied up into the
 # viewport and the HUD cleared; the two bytes behind 01/11 are never read — written as `pad`)
 OP13 = {0x01: 'quit_to_dos', 0x11: 'hud_to_viewport'}
