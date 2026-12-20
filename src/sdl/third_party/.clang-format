@@ -1,0 +1,5 @@
+# Other projects' code: not formatted.
+---
+BasedOnStyle: InheritParentConfig
+DisableFormat: true
+SortIncludes: Never

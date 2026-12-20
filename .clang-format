@@ -1,0 +1,47 @@
+# The layout of the port's own C++ (src/sdl, tests/unit): four spaces, braces on the statement's line, the star
+# with the type. ColumnLimit 0: a line is as long as it was written — a replica's line ends with the instruction of
+# the original it mirrors, and that comment stays on its line.
+#
+# For the lines of a change (`git clang-format`) and for a new file. Not for a whole existing file: the formatter
+# puts every statement on a line of its own and re-spaces what was aligned by hand, and the replicas keep the
+# statements of one original instruction together. The translated original (src/*.cpp, src/runtime), the generated
+# executors (src/sdl/gen) and src/sdl/third_party are switched off by the files in those directories.
+---
+Language: Cpp
+BasedOnStyle: LLVM
+ColumnLimit: 0
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+AccessModifierOffset: -4
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLambdasOnASingleLine: All
+AllowShortLoopsOnASingleLine: true
+AllowShortEnumsOnASingleLine: true
+AlignTrailingComments:
+  Kind: Leave
+ReflowComments: Never
+SortIncludes: Never
+IndentCaseLabels: false
+NamespaceIndentation: None
+MaxEmptyLinesToKeep: 2
+Cpp11BracedListStyle: true
+SpaceBeforeCpp11BracedList: false
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+AlignConsecutiveAssignments: None
+ContinuationIndentWidth: 4
+IndentPPDirectives: None
+KeepEmptyLines:
+  AtEndOfFile: false
+  AtStartOfBlock: false
+  AtStartOfFile: false
+SpacesBeforeTrailingComments: 1
+BreakConstructorInitializers: AfterColon
+PackConstructorInitializers: Never

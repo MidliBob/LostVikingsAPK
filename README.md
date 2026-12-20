@@ -743,6 +743,9 @@ src/
 tests/                    HEADLESS test scripts + replays
 tests/golden_states/      per-replay final-state dumps (the golden oracle)
 .github/workflows/build.yml  CI: test (HEADLESS smoke + replays, x86_64/arm64) ∥ linux (x86_64/arm64) + windows × {the game, test mode} → release
+.clang-format             the layout of the port's own C++, for the lines of a change (`git clang-format`) and
+                          for a new file — not for a whole existing one; switched off for the translated
+                          original, the generated executors and third_party by the files in their directories
 ```
 
 `docs2/` holds reverse-engineering notes generated during the

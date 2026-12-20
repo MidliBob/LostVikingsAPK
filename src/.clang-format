@@ -1,0 +1,5 @@
+# The translated original and its runtime: not formatted.
+---
+BasedOnStyle: InheritParentConfig
+DisableFormat: true
+SortIncludes: Never

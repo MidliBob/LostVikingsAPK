@@ -1,0 +1,4 @@
+# The port's own code: the repository's layout (the directory above switches the formatter off).
+---
+BasedOnStyle: InheritParentConfig
+DisableFormat: false
