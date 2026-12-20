@@ -210,16 +210,20 @@ system's temporary directory (`TMPDIR`, or `/tmp`; on Windows `TMP`, `TEMP`,
 or the working directory). A stand that reads a dump back sets
 `V2_DUMP_DIR` to a directory of its own (`make dump-dir-check`).
 
-The log lines of the port's own modules — the presenter, the network game,
-the input recorder, the sound worlds, the options menu, the state image, the
-content pack — are written through `src/sdl/app/log.h`, each on its channel
-(`v2_log(Log::Net, ...)`; a line's text and its stream stay as its place
-words them: the tests read these lines). `V2_LOG` chooses the channels that
-are written — `V2_LOG=net,sound` those two alone, `V2_LOG=-present` all but
-one, `V2_LOG=none` none; without it every channel is — and `--log-channels`
-lists them. A report that has to come out whatever was chosen (a fatal error,
-a divergence dump, a usage) is printed directly; the engine's own event lines
-and the debug traces are not on channels yet.
+The port's log lines — those of its own modules (the presenter, the network
+game, the input recorder, the sound worlds, the options menu, the state
+image, the content pack) and the engine's (the game's start and its levels,
+the frame loop, the memory model, the script machines, the sound driver, the
+renderer, the probes of `src/sdl/debug/`) — are written through
+`src/sdl/app/log.h`, each on its channel (`v2_log(Log::Net, ...)`; a line's
+text and its stream stay as its place words them: the tests read these
+lines). `V2_LOG` chooses the channels that are written — `V2_LOG=net,sound`
+those two alone, `V2_LOG=-present` all but one, `V2_LOG=none` none; without
+it every channel is — and `--log-channels` lists them. A report that has to
+come out whatever was chosen is printed directly: a fatal error and what it
+dumps, a start-up failure, a usage, and a verdict — a difference from the
+original, a violated invariant, a self-test's result. The test mode's
+verification layer prints nothing else, and is not on channels.
 
 The port's pure parts have unit tests of their own (`tests/unit/`, `make
 unit-tests`): the command line's table, the LZSS decompressor, the options
@@ -647,6 +651,9 @@ bash tests/camera_scene_check.sh              # the presenter's camera (make cam
                                               # is the exact logical camera
 bash tests/obj_trace_check.sh                 # the script trace of one object (make obj-trace-check): a jump's
                                               # V2_TRACE_OBJECT line shows the accumulator unchanged
+bash tests/log_channels_check.sh              # the log's channels (make log-channels-check): a run under
+                                              # V2_LOG=none prints nothing but verdicts, under V2_LOG=game the
+                                              # game channel alone
 ```
 
 The canon runs without a language bank and without the audio thread or

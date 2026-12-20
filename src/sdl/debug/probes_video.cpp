@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "app/log.h"
 #include "debug/vars.h"
 #include "engine/level.h"
 #include "engine/loop.h"
@@ -26,7 +27,7 @@ void v2_probe_tile_row_base(uint8_t* s, uint16_t bx_fs, uint16_t di_vga) {
         static int _t1 = 0;
         static int _tcall = 0; _tcall++;
         if ((_tcall % 25) == 1 && _t1 < 12) { _t1++;   // 1 line per 11439-mirror invocation (25 rows)
-            fprintf(stderr, "16DC1-MIR bx=%04X di(930B)=%04X fs[bx]=%04X fs[bx+2]=%04X fsseg=%04X 2581=%u\n",
+            v2_log(Log::Probe, "16DC1-MIR bx=%04X di(930B)=%04X fs[bx]=%04X fs[bx+2]=%04X fsseg=%04X 2581=%u\n",
                 bx_fs, di_vga,
                 bx_fs < V2_FS_SHADOW_SIZE-1 ? ld16u(v2_vm_shadow_fs + bx_fs) : 0xEEEE,
                 bx_fs < V2_FS_SHADOW_SIZE-3 ? ld16u(v2_vm_shadow_fs + bx_fs + 2) : 0xEEEE,
@@ -38,7 +39,7 @@ void v2_probe_tile_row_base(uint8_t* s, uint16_t bx_fs, uint16_t di_vga) {
 // sub_1CD7D (the dirty flags of a rectangle): the skip and the word offset are computed.
 void v2_probe_dirty_rect(int16_t cx_x, int16_t dx_y, int16_t si_off, int16_t bp_w, int16_t ax_h, int16_t dx_skip) {
     { static int _cd7d_t=0; if(_cd7d_t < 5 && si_off >= 0x5580 && si_off <= 0x5590) { _cd7d_t++;
-      fprintf(stderr,"V2-CD7D[%d]: cx=%d dx=%d si=%04X bp=%d ax=%d skip=%d\n",
+      v2_log(Log::Probe,"V2-CD7D[%d]: cx=%d dx=%d si=%04X bp=%d ax=%d skip=%d\n",
         _cd7d_t, cx_x, dx_y, (uint16_t)si_off, bp_w, ax_h, dx_skip); } }
 }
 
@@ -53,7 +54,7 @@ void v2_probe_glyph_cell(uint8_t* s, uint16_t bx, uint16_t di) {
             uint32_t moff = myDrawInfo ? myDrawInfo->myOffset : 0;
             static int _dn = 0;
             if (_dn < 30) { _dn++;
-                fprintf(stderr, "DILOG pos=%d(row%d,col%d) di=%04X page(92F9)=%04X myOffset=%04X screen_y=%d scroll_x=%d\n",
+                v2_log(Log::Probe, "DILOG pos=%d(row%d,col%d) di=%04X page(92F9)=%04X myOffset=%04X screen_y=%d scroll_x=%d\n",
                         bpos, bpos/40, bpos%40, di, v2gs(s).page_shown(), moff,
                         ((int)di - (int)moff)/86, v2gs(s).scroll_row());
             }
@@ -72,7 +73,7 @@ void v2_probe_render_count(void) {
             uint16_t f = ld16u(v2_vm_shadow_ds + di + OBJ_SPRITE_FLAGS);
             if (f & 0x8000) active++;
         }
-        printf("V2-RENDER[%d]: lvl=%d spr=%d vp=(%d,%d) scr=(%d,%d)\n",
+        v2_log_out(Log::Probe, "V2-RENDER[%d]: lvl=%d spr=%d vp=(%d,%d) scr=(%d,%d)\n",
                dbg_cnt, v2_current_level, active,
                ld16s(v2_vm_shadow_ds + DS_VIEWPORT_X),
                ld16s(v2_vm_shadow_ds + DS_VIEWPORT_Y),
@@ -92,7 +93,7 @@ void v2_probe_frame_sum(void) {
         uint32_t h = 2166136261u;
         for (uint32_t i = 0; i < 320u * 176u; i++)
             h = (h ^ v2_render_buf[i]) * 16777619u;
-        fprintf(stderr, "V2-FRAMESUM[%ld]=%08X\n", ++_fsn, h);
+        v2_log(Log::Probe, "V2-FRAMESUM[%ld]=%08X\n", ++_fsn, h);
     }
 }
 
@@ -105,7 +106,7 @@ void v2_probe_pagelist_flip(uint8_t* s) {
 // Anim command 14h (sub_134dc, a sprite load): the sprite is the one already loaded.
 void v2_probe_134dc_skip(uint16_t si_s, uint8_t spr_idx) {
     static int _skip = 0;
-    if (_skip++ < 5) fprintf(stderr, "V2-134DC-SKIP[%d]: si=%04X spr=%02X same as 191D\n",
+    if (_skip++ < 5) v2_log(Log::Probe, "V2-134DC-SKIP[%d]: si=%04X spr=%02X same as 191D\n",
                               _skip, si_s, spr_idx);
 }
 
@@ -117,7 +118,7 @@ void v2_probe_134dc_dest(V2VM& vm, uint16_t si_s, uint8_t spr_idx, uint16_t dst_
       bool is_gs = (dst_seg == gs_seg_now) && (dst_base == v2_vm_shadow_gs_tiledata);
       if (_trace < 30 && is_gs && dst_off >= 0x1F00 && dst_off <= 0x2100) {
           _trace++;
-          fprintf(stderr, "V2-134DC-TRACE[%d]: si=%04X spr=%02X dst_seg=%04X dst_off=%04X (writes ~0x2000 in shadow GS)\n",
+          v2_log(Log::Probe, "V2-134DC-TRACE[%d]: si=%04X spr=%02X dst_seg=%04X dst_off=%04X (writes ~0x2000 in shadow GS)\n",
                   _trace, si_s, spr_idx, dst_seg, dst_off);
       }
     }
@@ -135,7 +136,7 @@ void v2_probe_flip(uint8_t* s, void* ra) {
     if (on) {
         static long _ftn = 0;
         // v2_dbg_pre_vm_iter: engine/loop.h
-        fprintf(stderr, "V2-FLIP[%ld] f=%d a39c=%04X lv=%04X ra=%p\n",   // ra = the loop that flipped (addr2line -e vikings)
+        v2_log(Log::Probe, "V2-FLIP[%ld] f=%d a39c=%04X lv=%04X ra=%p\n",   // ra = the loop that flipped (addr2line -e vikings)
                 ++_ftn, v2_dbg_pre_vm_iter,
                 v2gs(s).vsync_count(), v2gs(s).level(), ra);
     }

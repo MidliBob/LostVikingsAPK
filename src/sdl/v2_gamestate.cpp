@@ -16,6 +16,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <unistd.h>   // _exit — a barrier-parked peer thread deadlocks exit()
+#include "app/log.h"
 #include "app/state_image.h"
 #include "engine/memory.h"
 #include "debug/vars.h"
@@ -62,7 +63,7 @@ static void cov_build(void) {
     g_cov_built = true;
     uint32_t covered = 0;
     for (uint32_t i = 0; i < 0x10000; i++) covered += g_cov[i];
-    fprintf(stderr, "V2-GS: coverage %u/65536 bytes typed (%.1f%%)\n",
+    v2_log(Log::State, "V2-GS: coverage %u/65536 bytes typed (%.1f%%)\n",
             covered, covered * 100.0 / 65536.0);
 }
 
@@ -191,12 +192,12 @@ void headless_golden_dump(void) {
     static int done = 0;
     const char* gp = dbg::var("V2_GOLDEN_DUMP");
     uint8_t* shd = v2_vm_get_shadow_ds();
-    if (gp) fprintf(stderr, "V2-GOLDEN: dump request (done=%d shadow=%s) -> %s\n", done, shd ? "yes" : "NULL", gp);
+    if (gp) v2_log(Log::State, "V2-GOLDEN: dump request (done=%d shadow=%s) -> %s\n", done, shd ? "yes" : "NULL", gp);
     if (done) return;
     // stage 4 II.c: the dump reads through the view (members for evacuated
     // fields) — validate the mirror right before snapshotting.
     if (shd) {
-        fprintf(stderr, "V2-GS-EVAC: %ld frame checks before dump\n",
+        v2_log(Log::State, "V2-GS-EVAC: %ld frame checks before dump\n",
                 v2_gs_evac_check_calls);
         v2_gs_evac_check(shd);
     }
@@ -237,7 +238,7 @@ void v2_gs_bounds_note(uint32_t base, uint32_t len, uint32_t off) {
     for (int i = 0; i < n_seen; i++)
         if (seen[i] == key) return;
     if (n_seen < 256) seen[n_seen++] = key;
-    fprintf(stderr, "V2-GS-BOUNDS[#%d]: field@%04X len=%u off=%u (addr=%04X) total=%llu\n",
+    v2_log(Log::State, "V2-GS-BOUNDS[#%d]: field@%04X len=%u off=%u (addr=%04X) total=%llu\n",
             n_seen, base, len, off, (uint16_t)(base + off),
             (unsigned long long)total);
 }

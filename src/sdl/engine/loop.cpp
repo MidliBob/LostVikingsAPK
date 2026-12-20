@@ -10,6 +10,7 @@
 #include <thread>
 #include <SDL2/SDL.h>
 #include "engine/loop.h"
+#include "app/log.h"
 #include "app/lvx.h"
 #include "app/parallax.h"
 #include "app/ui_service.h"
@@ -291,10 +292,10 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
             { const char* pe = dbg::var("V2_START_PREV");
               if (pe && *pe) {
                   v2gs(shadow).level((uint16_t)atoi(pe));
-                  fprintf(stderr, "V2: START_PREV hook -> level=%s\n", pe);
+                  v2_log(Log::Main, "V2: START_PREV hook -> level=%s\n", pe);
               } }
             v2gs(shadow).frame_flags(v2gs(shadow).frame_flags() | 1);
-            fprintf(stderr, "V2: START_LEVEL hook -> level_load=%d (f%d)\n",
+            v2_log(Log::Main, "V2: START_LEVEL hook -> level_load=%d (f%d)\n",
                     want, v2_dbg_pre_vm_iter);
             want = -1;
         }
@@ -307,7 +308,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
         static const int go = dbg::num_if_value("V2_TEST_GAMEOVER", -1);
         if (go > 0 && v2_dbg_pre_vm_iter == go) {
             v2gs(shadow).frame_flags(v2gs(shadow).frame_flags() | 2);
-            fprintf(stderr, "V2: TEST_GAMEOVER hook -> [334] |= 2 (f%d)\n", v2_dbg_pre_vm_iter);
+            v2_log(Log::Main, "V2: TEST_GAMEOVER hook -> [334] |= 2 (f%d)\n", v2_dbg_pre_vm_iter);
         }
     }
 
@@ -563,7 +564,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
     {
         uint16_t cur_level = ld16u(v2_vm_shadow_ds + 0x25C9);
         if (cur_level != v2_current_level) {
-            printf("V2: level change %d → %d, running v2_load_level_11080\n",
+            v2_log_out(Log::Game, "V2: level change %d → %d, running v2_load_level_11080\n",
                    v2_current_level, cur_level);
             v2_load_level_11080(v2_vm_shadow_ds);
             // Mirror orig seg000.cpp:1934 eip 0x18 (right after CALL sub_11080):
@@ -883,7 +884,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     // This matches the original game architecture.
     if (v2_current_level == 0xFFFF) {
         uint16_t target_level = v2gs(v2_vm_shadow_ds).level_load();
-        printf("V2: initial level load → %d, running v2_load_level_11080\n", target_level);
+        v2_log_out(Log::Game, "V2: initial level load → %d, running v2_load_level_11080\n", target_level);
         v2_load_level_11080(v2_vm_shadow_ds);
         v2_current_level = target_level;
     }
@@ -2214,7 +2215,7 @@ void v2_frame_delay_note_render1(void) {
     v2_stats.frame_delay_ms_x100.store((int)(g_fd.slept * 100.0 + 0.5), std::memory_order_relaxed);
     // debug: V2_FRAME_DELAY_TRACE=1 — one line per frame: the sleep, the work to the flip, its average, the miss
     static const bool tr = dbg::is_set("V2_FRAME_DELAY_TRACE");
-    if (tr) fprintf(stderr, "V2-FDELAY f%d slept=%.2f work1=%.2f ema=%.2f period=%.2f latch=%.2f%s\n", v2_dbg_pre_vm_iter, g_fd.slept, work1, g_fd.work1_ema,
+    if (tr) v2_log(Log::Loop, "V2-FDELAY f%d slept=%.2f work1=%.2f ema=%.2f period=%.2f latch=%.2f%s\n", v2_dbg_pre_vm_iter, g_fd.slept, work1, g_fd.work1_ema,
                     v2_vsync_game_period_ms(), v2_presenter_latch_margin_ms(), late ? " LATE" : "");
 }
 }  // namespace
@@ -2244,7 +2245,7 @@ static void v2_game_thread_func() {
             if (seq[i] == V2_PHASE_RENDER1) v2_frame_delay_note_render1();
         }
         if (SDL_GetTicks() - frame_start_ms > 30)
-            fprintf(stderr, "FPS-PHASE: FB=%u PV=%u VM=%u PoV=%u R1=%u PF1=%u R2=%u PF2=%u R3=%u AT=%u PF3=%u FE=%u total=%u\n",
+            v2_log(Log::Loop, "FPS-PHASE: FB=%u PV=%u VM=%u PoV=%u R1=%u PF1=%u R2=%u PF2=%u R3=%u AT=%u PF3=%u FE=%u total=%u\n",
                     phase_ms[0], phase_ms[1], phase_ms[2], phase_ms[3], phase_ms[4], phase_ms[5],
                     phase_ms[6], phase_ms[7], phase_ms[8], phase_ms[9], phase_ms[10], phase_ms[11],
                     SDL_GetTicks() - frame_start_ms);
@@ -2254,12 +2255,12 @@ static void v2_game_thread_func() {
         fps_frames_in_window++;
         if (work_ms > FRAME_PERIOD_MS) {
             fps_slow_frames++;
-            fprintf(stderr, "FPS-SLOW: frame_iter=%d work=%ums > budget=%ums\n", v2_dbg_pre_vm_iter, work_ms, FRAME_PERIOD_MS);
+            v2_log(Log::Loop, "FPS-SLOW: frame_iter=%d work=%ums > budget=%ums\n", v2_dbg_pre_vm_iter, work_ms, FRAME_PERIOD_MS);
         }
         if (work_end_ms - fps_window_start_ms >= 2000) {
             const float avg_work_ms = (float)fps_work_total_us / (float)fps_frames_in_window / 1000.0f;
             const float effective_fps = 1000.0f * fps_frames_in_window / (float)(work_end_ms - fps_window_start_ms);
-            fprintf(stderr, "FPS-STATS: window=%ums frames=%d avg_work=%.1fms slow=%d effective_fps=%.1f (target=%.1f)\n",
+            v2_log(Log::Loop, "FPS-STATS: window=%ums frames=%d avg_work=%.1fms slow=%d effective_fps=%.1f (target=%.1f)\n",
                     work_end_ms - fps_window_start_ms, fps_frames_in_window, avg_work_ms, fps_slow_frames, effective_fps, 1000.0f / FRAME_PERIOD_MS);
             fps_window_start_ms = work_end_ms; fps_frames_in_window = 0; fps_work_total_us = 0; fps_slow_frames = 0;
         }
@@ -2313,7 +2314,7 @@ static void v2_hang_detector_func() {
             uint16_t shadow_218F = v2gs(v2_vm_shadow_ds).cmd_write();
             uint16_t shadow_2B64 = v2gs(v2_vm_shadow_ds).cmd_read();
             uint16_t shadow_445  = ld16u(v2_vm_shadow_ds + 0x445);
-            fprintf(stderr,
+            v2_log(Log::Loop,
                 "V2-HANG-DETECT[%lums elapsed]: phase=%s sig=%lld cmp=%lld sig_adv=%d cmp_adv=%d "
                 "shadow lvl=%04X mode=%02X DS_VSYNC_COUNT(vsync)=%04X DS_CMD_WRITE(cmd_buf_wr)=%04X "
                 "DS_CMD_READ(cmd_buf_rd)=%04X 0x445(28925)=%04X\n",
@@ -2342,7 +2343,7 @@ void v2_signal_phase(V2Phase phase, uint16_t ds_val) {
         static const bool _pl = dbg::is_set("V2_PHASE_LOG");
         if (_pl) {
             // v2_dbg_pre_vm_iter: engine/loop.h
-            fprintf(stderr, "PHASE[f%d]: %d\n", v2_dbg_pre_vm_iter, (int)phase);
+            v2_log(Log::Loop, "PHASE[f%d]: %d\n", v2_dbg_pre_vm_iter, (int)phase);
         }
     }
     {
@@ -2361,7 +2362,7 @@ void v2_signal_phase(V2Phase phase, uint16_t ds_val) {
     static int fe_count = 0;
     static const bool diag_en = dbg::is_set("V2_BLOCK_DIAG");
     if (diag_en && phase == V2_PHASE_FRAME_END && ++fe_count % 60 == 0) {
-        fprintf(stderr,
+        v2_log(Log::Loop,
           "V2-BLOCK-DIAG[%d frame_ends]: render_callback=%lld word3287c_dec=%lld "
           "sub10130: spins=%lld exits=%lld | signal_phase=%lld phase_complete=%lld\n",
           fe_count,

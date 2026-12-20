@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "engine/memory.h"
+#include "app/log.h"
 #include "debug/probes.h"
 #include "app/lvx.h"
 #include "engine/fntest.h"
@@ -111,7 +112,7 @@ uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds) {
         static int chunk_dbg = 0;
         if (chunk_dbg < 3) {
             chunk_dbg++;
-            printf("V2-RESOLVE-CHUNK: seg=0x%04X chunk_base=0x%04X off=0x%X\n",
+            v2_log_out(Log::Memory, "V2-RESOLVE-CHUNK: seg=0x%04X chunk_base=0x%04X off=0x%X\n",
                    seg, chunk_base, (uint32_t)(seg - chunk_base) * 16);
         }
         return v2_vm_shadow_chunk + (uint32_t)(seg - chunk_base) * 16;
@@ -127,14 +128,14 @@ uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds) {
             static int fb_dyn = 0;
             if (fb_dyn < 10) {
                 fb_dyn++;
-                printf("V2-RESOLVE-FALLBACK(V2_ONLY): dynamic seg 0x%04X not in "
+                v2_log_out(Log::Memory, "V2-RESOLVE-FALLBACK(V2_ONLY): dynamic seg 0x%04X not in "
                        "shadow tables — returning snapshot zeros [%d/10]\n", seg, fb_dyn);
             }
         }
 #endif
         return v2_m2c_base + (uint32_t)seg * 16;
     }
-    printf("V2-RESOLVE: unknown segment 0x%04X!\n", seg);
+    v2_log_out(Log::Memory, "V2-RESOLVE: unknown segment 0x%04X!\n", seg);
     return nullptr;
 }
 uint8_t* v2_vm_real_ds_ptr = nullptr; // for verification — set by init_shadow_early
@@ -273,7 +274,7 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, uint8_t* ds, uint32_t* run, b
 // an address v2 does not model: a byte that reads 0 and keeps no store
 static uint8_t* v2_far_nowhere(uint16_t seg, uint32_t off) {
     static int said = 0;
-    if (said < 10) { said++; fprintf(stderr, "V2-FAR: %04X:%04X lies outside the memory v2 models — it reads as 0, a store there is lost [%d/10]\n", seg, off, said); }
+    if (said < 10) { said++; v2_log(Log::Memory, "V2-FAR: %04X:%04X lies outside the memory v2 models — it reads as 0, a store there is lost [%d/10]\n", seg, off, said); }
     static thread_local uint8_t nowhere;
     nowhere = 0;
     return &nowhere;
@@ -397,7 +398,7 @@ void v2_apply_mcb_snapshots(uint8_t* shadow_ds) {
             if (mcb_lin >= base_lin && mcb_lin + 16 <= end_lin) {
                 uint32_t off = mcb_lin - base_lin;
                 memcpy(s.buf + off, v2_mcb_snaps[i].mcb_bytes, 16);
-                fprintf(stderr, "V2-MCB-APPLY: alloc_seg=%04X(size=%04Xpara) mcb_seg=%04X → shadow_%s[0x%04X..+15]\n",
+                v2_log(Log::Memory, "V2-MCB-APPLY: alloc_seg=%04X(size=%04Xpara) mcb_seg=%04X → shadow_%s[0x%04X..+15]\n",
                         v2_mcb_snaps[i].alloc_seg, v2_mcb_snaps[i].size_para,
                         mcb_seg, s.name, (uint16_t)off);
                 break;
@@ -431,7 +432,7 @@ uint16_t v2_alloc_recorded_10d9f(uint16_t paragraphs) {
     static uint16_t v2_synth_seg = 0x1000;
     uint16_t seg = v2_synth_seg;
     v2_synth_seg += paragraphs;
-    fprintf(stderr, "V2: v2_alloc_recorded_10d9f(%04X) → synth seg=%04X\n", paragraphs, seg);
+    v2_log(Log::Memory, "V2: v2_alloc_recorded_10d9f(%04X) → synth seg=%04X\n", paragraphs, seg);
     return seg;
 #else
     // Fallback: no recorded value yet (shouldn't happen if original ran first)

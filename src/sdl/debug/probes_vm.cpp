@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "app/log.h"
 #include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -22,21 +23,21 @@
 // Op 0F (sub_1431c) at its entry, before [334] gets bit 0.
 void v2_probe_op_0f(V2VM& vm) {
     { static int _vc = 0; if (++_vc <= 10)
-        fprintf(stderr, "V2-op_0F[%d]: pre=%d post=%d rec=%d obj=%d pc=%04X 334before=%04X\n",
+        v2_log(Log::Probe, "V2-op_0F[%d]: pre=%d post=%d rec=%d obj=%d pc=%04X 334before=%04X\n",
             _vc, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_verify_orig_frame(),
             vm.obj, vm.pc, v2gs(vm.shadow).frame_flags()); }
 }
 
 // sub_142cf (the simple jump) before the target is read.
 void v2_probe_es_jump(V2VM& vm) {
-    if (vm.pc >= 0xC000) { static int _h=0; _h++; if(_h<=5) fprintf(stderr,"V2-ES-JUMP: pc=%04X obj=%d\n",vm.pc,vm.obj); }
+    if (vm.pc >= 0xC000) { static int _h=0; _h++; if(_h<=5) v2_log(Log::Probe,"V2-ES-JUMP: pc=%04X obj=%d\n",vm.pc,vm.obj); }
 }
 
 // sub_1250b (the channel dispatch of the text ops): word_2850A is written.
 void v2_probe_text_ptr(uint16_t out_mode, uint16_t result, uint16_t seg001_off, uint16_t text_ptr) {
     { static const bool _t = dbg::is_set("V2_CH_TRACE");
       if (_t) { 
-      fprintf(stderr, "V2-2850A-VMOP[f%d]: mode=%02X dispatch_result=%04X seg001_off=%04X text_ptr=%04X\n",
+      v2_log(Log::Probe, "V2-2850A-VMOP[f%d]: mode=%02X dispatch_result=%04X seg001_off=%04X text_ptr=%04X\n",
               v2_dbg_pre_vm_iter, (uint8_t)out_mode, result, seg001_off, text_ptr); } }
 }
 
@@ -46,19 +47,19 @@ void v2_probe_text_box(V2VM& vm, uint16_t text_ptr, uint16_t w, uint16_t h) {
     // review pipeline maps the seg001 pointer back to the SMD line
     { static const bool _tl = dbg::is_set("V2_CMDQ_LOG");
       if (_tl) { 
-        fprintf(stderr, "V2-TEXT41[f%d obj=%02X]: ptr=%04X w=%u h=%u\n",
+        v2_log(Log::Probe, "V2-TEXT41[f%d obj=%02X]: ptr=%04X w=%u h=%u\n",
                 v2_dbg_pre_vm_iter, vm.global_r(DS_CUR_OBJ), text_ptr, w, h); } }
 }
 
 // The spawn ops' tail: the new object stands before its parent — it is about to be appended to the priority queue.
 void v2_probe_prio_append(V2VM& vm, uint16_t idx376, uint16_t di_new) {
-    { static int _p=0; _p++; if(_p<=200) fprintf(stderr,"V2-PRIO-W[#%d]: ds:376=%04X writing di=%04X (parent ds:42=%04X)\n", _p, idx376, di_new, vm.global_r(DS_CUR_OBJ)); }
+    { static int _p=0; _p++; if(_p<=200) v2_log(Log::Probe,"V2-PRIO-W[#%d]: ds:376=%04X writing di=%04X (parent ds:42=%04X)\n", _p, idx376, di_new, vm.global_r(DS_CUR_OBJ)); }
 }
 
 // The spawn ops' tail: the new object stands at or after its parent — no append.
 void v2_probe_prio_skip(V2VM& vm, uint16_t di_new) {
     static int _ps=0; _ps++;
-    if(_ps<=200) fprintf(stderr,"V2-PRIO-SKIP[#%d]: di=%04X >= ds:42=%04X (no append)\n", _ps, di_new, vm.global_r(DS_CUR_OBJ));
+    if(_ps<=200) v2_log(Log::Probe,"V2-PRIO-SKIP[#%d]: di=%04X >= ds:42=%04X (no append)\n", _ps, di_new, vm.global_r(DS_CUR_OBJ));
 }
 
 // Op 57 (sub_146a3): the address is read, the accumulator is about to be stored there.
@@ -67,7 +68,7 @@ void v2_probe_op_57(V2VM& vm, uint16_t addr) {
     if (addr >= 0x3E4 && addr <= 0x413) {
         static int _op57 = 0; _op57++;
         if (_op57 <= 500)
-            fprintf(stderr,
+            v2_log(Log::Probe,
               "V2-OP57-3E4[%d]: obj=%02X pc=%04X addr=%04X(slot=%d) val=%04X lvl=%04X\n",
               _op57, vm.obj, (uint16_t)(vm.pc - 2), addr, (addr - (DS_HUD_ITEMS)) / 2,
               (uint16_t)v2_vm_accumulator,   // the proxy read as its word: an object through the varargs prints garbage
@@ -77,7 +78,7 @@ void v2_probe_op_57(V2VM& vm, uint16_t addr) {
     // Anim script in cutscene levels writes 0 here to force-unmute music.
     if (addr == 0x302 || addr == 0x304) {
         // v2_dbg_pre_vm_iter: engine/loop.h
-        fprintf(stderr,
+        v2_log(Log::Probe,
           "V2-OP57-302[f%d]: obj=%02X pc=%04X addr=%04X val=%04X lvl=%04X — writing music mute\n",
           v2_dbg_pre_vm_iter, vm.obj, (uint16_t)(vm.pc - 2), addr,
           (uint16_t)v2_vm_accumulator, v2gs(vm.shadow).level());
@@ -99,7 +100,7 @@ void v2_probe_tile_search_match(V2VM& vm, uint16_t si, uint16_t y_start, uint8_t
         uint16_t row_off_r = ld16u(v2_vm_real_ds_ptr + (uint16_t)(di2 - LUT_ROW_BASE));
         uint8_t* real_tm = v2_m2c_base + (uint32_t)real_tile_seg * 16;
         uint16_t real_tile = ld16u(real_tm + si2 + row_off_r);
-        printf("V2-DBG-15A70: MATCH! si=%d di=%d al=%d fval=%d shadow_tile=0x%04X real_tile=0x%04X filter=%d obj=%d\n",
+        v2_log_out(Log::Probe, "V2-DBG-15A70: MATCH! si=%d di=%d al=%d fval=%d shadow_tile=0x%04X real_tile=0x%04X filter=%d obj=%d\n",
                si, y_start, al, fval, shadow_tile, real_tile, filter_si, vm.obj);
     }
 }
@@ -108,7 +109,7 @@ void v2_probe_tile_search_match(V2VM& vm, uint16_t si, uint16_t y_start, uint8_t
 void v2_probe_y_snap_tile(V2VM& vm, int16_t ax, uint16_t di) {
     if (di == 0) {
         static int _s15972 = 0; if (++_s15972 <= 30)
-            fprintf(stderr, "V2-15972[%d]: di=0 ax=%04X(s=%d) Y=%04X Y_end=%04X Y_start=%04X\n",
+            v2_log(Log::Probe, "V2-15972[%d]: di=0 ax=%04X(s=%d) Y=%04X Y_end=%04X Y_start=%04X\n",
                 _s15972, (uint16_t)ax, ax, vm.ds_read(OBJ_WORLD_Y), vm.ds_read(OBJ_BBOX_Y1), vm.ds_read(OBJ_BBOX_Y0));
     }
 }
@@ -117,7 +118,7 @@ void v2_probe_y_snap_tile(V2VM& vm, int16_t ax, uint16_t di) {
 void v2_probe_y_snap_obj(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t di) {
     if (di == 0) {
         static int _s15da8 = 0; if (++_s15da8 <= 30)
-            fprintf(stderr, "V2-15DA8[%d]: di=0 ax_dir=%d si=%04X Y=%04X Y_end=%04X p_Y_end=%04X p_Y_start=%04X\n",
+            v2_log(Log::Probe, "V2-15DA8[%d]: di=0 ax_dir=%d si=%04X Y=%04X Y_end=%04X p_Y_end=%04X p_Y_start=%04X\n",
                 _s15da8, ax_dir, si_partner, vm.ds_read(OBJ_WORLD_Y), vm.ds_read(OBJ_BBOX_Y1),
                 ObjRef{vm, si_partner}.u16(OBJ_BBOX_Y1), ObjRef{vm, si_partner}.u16(OBJ_BBOX_Y0));
     }
@@ -135,7 +136,7 @@ void v2_probe_coll_step_end(uint16_t y_pre, uint8_t* shadow, uint16_t obj_si, ui
         uint16_t y_post = ObjMem{shadow, 0}.u16(OBJ_WORLD_Y);
         if (y_post != y_pre && _coll0_trace < 30) {
             _coll0_trace++;
-            fprintf(stderr, "V2-COLL-VM-Y[%d]: obj0 op=%02X pc=%04X Y %04X->%04X\n",
+            v2_log(Log::Probe, "V2-COLL-VM-Y[%d]: obj0 op=%02X pc=%04X Y %04X->%04X\n",
                 _coll0_trace, opcode, pc_before, y_pre, y_post);
         }
     }
@@ -144,7 +145,7 @@ void v2_probe_coll_step_end(uint16_t y_pre, uint8_t* shadow, uint16_t obj_si, ui
 // The world-script VM, an instruction of the traced object has run (the interpreter's loop and the executors'
 // G_POST test `obj == v2_trace_object` inline and call this): V2_TRACE_OBJECT=<hex>.
 void v2_probe_obj_trace(V2VM& vm, uint8_t opcode, uint16_t pc_before, uint16_t acc_before) {
-    fprintf(stderr, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X→%04X acc=%04X→%04X es=%04X\n",
+    v2_log(Log::Probe, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X→%04X acc=%04X→%04X es=%04X\n",
         vm.obj, opcode, pc_before, vm.pc, acc_before, (uint16_t)v2_vm_accumulator,
         ld16u(vm.shadow + vm.obj + OBJ_CODE_SEG));
 }
@@ -158,9 +159,9 @@ void v2_probe_anim_frame_entry(V2VM& vm, uint16_t anim_bx, uint16_t di) {
         uint8_t first_byte = vm.es[anim_bx];
         if (first_byte > 0x1A) {
             anim_debug = true;
-            printf("V2-VM: anim frame entry: obj=%d anim_bx=0x%04X first_byte=0x%02X timer(0x78)=0x%04X timer_saved(OBJ_ANIM_TIMER)=0x%04X\n",
+            v2_log_out(Log::Probe, "V2-VM: anim frame entry: obj=%d anim_bx=0x%04X first_byte=0x%02X timer(0x78)=0x%04X timer_saved(OBJ_ANIM_TIMER)=0x%04X\n",
                    vm.obj, anim_bx, first_byte, vm.ds_read(DS_ANIM_TIMER), ObjRef{vm, di}.u16(OBJ_ANIM_TIMER));
-            printf("  es=%p code_seg=0x%04X\n", (void*)vm.es,
+            v2_log_out(Log::Probe, "  es=%p code_seg=0x%04X\n", (void*)vm.es,
                    ObjRef{vm, di}.u16(OBJ_CODE_SEG));
         }
     }

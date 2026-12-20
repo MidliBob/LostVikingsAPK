@@ -2,25 +2,34 @@
 // words it — the tests read these lines — and the channel says whose it is; V2_LOG chooses the channels that are
 // written (all of them without it), --log-channels lists them.
 //     v2_log(Log::Net, "V2-NET: player %d joined\n", k);
-// A report that must come out whatever was chosen — a fatal error, a divergence dump, a usage — is no log line
-// and is printed directly.
+// A report that must come out whatever was chosen is no log line and is printed directly: a fatal error and
+// what it dumps before the process ends, a start-up failure, a usage or a listing, and a verdict — a difference
+// from the original, a violated invariant, a self-test's result. The test mode's verification layer (verify/,
+// the function tests, the headless judge) prints nothing else, and none of it is on a channel.
 #pragma once
 #include <cstdarg>
 
 enum class Log : int {
-    Main,       // the start and the end of the game, its command line, the debug hooks
+    Main,       // the program: its command line, its start and its end, the test mode's window, the debug hooks
     Input,      // the keymap, the input recorder and replayer, the scripted controller
     Net,        // the lockstep: the lobby, the peers, the hashes
     Coop,       // the players of one game: their keys, vikings and cameras
     Present,    // the presenter: the window, the vsync lock, the pacing, the composition
     Ui,         // the options menu and what it asks of the game
-    State,      // the state image: save, load, rewind
+    State,      // the game state: its typed fields, the state image (save, load, rewind), the golden dump
     Content,    // the content pack: level extensions, parallax, languages, the asset store
     Sound,      // the audio device and the OPL sink
     Snes,       // the console sound world
     Sc55,       // the SC-55 module
     Mt32,       // the MT-32 world
     Midi,       // the driver's MIDI events
+    Game,       // the game inside it: the engine's start-up, the levels it loads, its quit
+    Loop,       // the frame loop: its phases, a frame's time and delay, the hang watch
+    Memory,     // the segments, the archive's chunks, the DOS memory blocks
+    Vm,         // the script and animation machines and the generated executors
+    Ail,        // the game's sound requests and the AIL driver: its boot, its sequences and timbres
+    Render,     // the game's renderer: pages, tiles, sprites, the page lists
+    Probe,      // the probes the investigations left in place (debug/probes*.cpp)
     Count
 };
 

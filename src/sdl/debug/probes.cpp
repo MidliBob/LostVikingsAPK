@@ -9,6 +9,7 @@
 #endif
 #include <SDL2/SDL.h>
 #include "debug/probes.h"
+#include "app/log.h"
 #include "app/lvx.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
@@ -31,7 +32,7 @@ void v2_objtrace(const char* tag, int a, int b, int c, int d) {
     if (!_init) {
         _init = 1;
         if (const char* e = dbg::var("V2_OBJTRACE_DI")) v2_objtrace_di = (int)strtol(e, 0, 0);
-        fprintf(stderr, "OBJTRACE-DI=%02X\n", v2_objtrace_di);
+        v2_log(Log::Probe, "OBJTRACE-DI=%02X\n", v2_objtrace_di);
     }
     V2ObjTrace& e = v2_objtrace_ring[v2_objtrace_n % 256];
     e.seq = v2_objtrace_n++;
@@ -47,7 +48,7 @@ void v2_pixwatch_stage(const char* stage) {
     if (_pw < 0) return;
     uint8_t cur = v2_render_buf[_pw];
     if (cur != _pw_last) {
-        fprintf(stderr, "PIXWATCH[%s]: %02X -> %02X\n", stage, _pw_last, cur);
+        v2_log(Log::Probe, "PIXWATCH[%s]: %02X -> %02X\n", stage, _pw_last, cur);
         _pw_last = cur;
     }
 }
@@ -174,7 +175,7 @@ void v2_hw_wp_arm(uint8_t* ptr, const char* label) {
     v2_hw_wp_ring_size = v2_hw_wp_mmap->data_size;
 
     ioctl(v2_hw_wp_fd, PERF_EVENT_IOC_ENABLE, 0);
-    fprintf(stderr, "HW-WP: armed on %s (addr=%p) mmap ring=%zuB\n", label, ptr, v2_hw_wp_ring_size);
+    v2_log(Log::Probe, "HW-WP: armed on %s (addr=%p) mmap ring=%zuB\n", label, ptr, v2_hw_wp_ring_size);
 }
 
 // Drain ring buffer — call periodically to read samples with IP + callchain
@@ -193,7 +194,7 @@ void v2_hw_wp_drain() {
         uint8_t shadow_cur = v2_vm_shadow_gs_tiledata[0x3600];
         static uint8_t last_shadow = 0;
         if (cur != last_val || shadow_cur != last_shadow || (call_count % 100) == 1) {
-            fprintf(stderr, "HW-WP-PEEK[call=%d]: real=%s=0x%02X (was 0x%02X) shadow_gs[0x3600]=0x%02X (was 0x%02X)\n",
+            v2_log(Log::Probe, "HW-WP-PEEK[call=%d]: real=%s=0x%02X (was 0x%02X) shadow_gs[0x3600]=0x%02X (was 0x%02X)\n",
                     call_count, v2_hw_wp_label, cur, last_val, shadow_cur, last_shadow);
             last_val = cur;
             last_shadow = shadow_cur;
@@ -204,7 +205,7 @@ void v2_hw_wp_drain() {
     uint64_t head = __atomic_load_n(&v2_hw_wp_mmap->data_head, __ATOMIC_ACQUIRE);
     uint64_t tail = v2_hw_wp_mmap->data_tail;
     if (head != tail && (call_count % 50) == 1) {
-        fprintf(stderr, "HW-WP-RING[call=%d]: head=%lu tail=%lu pending=%lu\n",
+        v2_log(Log::Probe, "HW-WP-RING[call=%d]: head=%lu tail=%lu pending=%lu\n",
                 call_count, (unsigned long)head, (unsigned long)tail,
                 (unsigned long)(head - tail));
     }
@@ -228,12 +229,12 @@ void v2_hw_wp_drain() {
         // records (LOST, MMAP, THROTTLE, etc) that we may be ignoring.
         { static int _rec = 0;
           if (_rec++ < 50)
-              fprintf(stderr, "HW-WP-REC[%d]: type=%u size=%u (tail=%lu head=%lu)\n",
+              v2_log(Log::Probe, "HW-WP-REC[%d]: type=%u size=%u (tail=%lu head=%lu)\n",
                   _rec, hdr.type, hdr.size, (unsigned long)tail, (unsigned long)head);
         }
         // Safety: if size is 0 (corrupted), break to avoid infinite loop
         if (hdr.size == 0) {
-            fprintf(stderr, "HW-WP: ABORT — hdr.size=0 (type=%u tail=%lu head=%lu)\n",
+            v2_log(Log::Probe, "HW-WP: ABORT — hdr.size=0 (type=%u tail=%lu head=%lu)\n",
                 hdr.type, (unsigned long)tail, (unsigned long)head);
             break;
         }
@@ -261,7 +262,7 @@ void v2_hw_wp_drain() {
             static const bool _vb = dbg::is_set("V2_WP_VERBOSE");
             if (_vb) {
                 // v2_dbg_pre_vm_iter: engine/loop.h
-                fprintf(stderr, "HW-WP-S[f%d]: %s = 0x%02X  store=0x%lX tid=%u\n",
+                v2_log(Log::Probe, "HW-WP-S[f%d]: %s = 0x%02X  store=0x%lX tid=%u\n",
                     v2_dbg_pre_vm_iter, v2_hw_wp_label, val,
                     (unsigned long)store_ip, stid);
             }
@@ -269,7 +270,7 @@ void v2_hw_wp_drain() {
             else if (seen_cnt < 64) {
                 seen_ip[seen_cnt] = store_ip; seen_n[seen_cnt] = 1; seen_cnt++;
                 // v2_dbg_pre_vm_iter: engine/loop.h
-                fprintf(stderr, "HW-WP-NEWIP[f%d]: %s = 0x%02X  store=0x%lX tid=%u\n",
+                v2_log(Log::Probe, "HW-WP-NEWIP[f%d]: %s = 0x%02X  store=0x%lX tid=%u\n",
                     v2_dbg_pre_vm_iter, v2_hw_wp_label, val,
                     (unsigned long)store_ip, stid);
             }
@@ -280,7 +281,7 @@ void v2_hw_wp_drain() {
             if (total_samples >= 2000000) {
                 ioctl(v2_hw_wp_fd, PERF_EVENT_IOC_DISABLE, 0);
                 wp_disabled = true;
-                fprintf(stderr, "HW-WP: DISABLED after %d samples (val=0x%02X)\n", total_samples, val);
+                v2_log(Log::Probe, "HW-WP: DISABLED after %d samples (val=0x%02X)\n", total_samples, val);
             }
         }
         tail += hdr.size;
@@ -371,7 +372,7 @@ void v2_chunk_trace_note(char kind, uint16_t chunk_id,
 // debug (v2_render_funcs.h V2_PAGELIST_TRACE): the traced slot's DS fields as a pass mirror sees them
 void v2_pl_trace_ds(const char* where, const uint8_t* s, int slot) {
     if (!v2_pl_trace_on(slot)) return;
-    fprintf(stderr, "V2-PL f%d %s slot=%02X 114D=%02X 114E=%02X fl=%04X cur=(%d,%d) old=(%d,%d) off=%04X force=%02X pages=%02X/%02X/%02X\n",
+    v2_log(Log::Probe, "V2-PL f%d %s slot=%02X 114D=%02X 114E=%02X fl=%04X cur=(%d,%d) old=(%d,%d) off=%04X force=%02X pages=%02X/%02X/%02X\n",
             v2_dbg_pre_vm_iter, where, slot, s[slot + OBJ_DIRTY_MODE], s[slot + OBJ_DIRTY_CNT],
             ld16u(s + slot + OBJ_SPRITE_FLAGS),
             ld16s(s + slot + OBJ_SPRITE_CUR_X), ld16s(s + slot + OBJ_SPRITE_CUR_Y),
@@ -397,10 +398,10 @@ void v2_content_miss_report(const char* kind, uint8_t* s, uint16_t cls, uint16_t
             return;
     if (n_seen < 256) seen[n_seen++] = Seen{kind, level, cls, chunk};
     if (spawn_idx != 0xFFFF)
-        fprintf(stderr, "%s level=%u class=%02X chunk=%03X spawn=%u (f%d)\n", kind, (unsigned)level, cls, chunk,
+        v2_log(Log::Probe, "%s level=%u class=%02X chunk=%03X spawn=%u (f%d)\n", kind, (unsigned)level, cls, chunk,
                 (unsigned)spawn_idx, v2_dbg_pre_vm_iter);
     else
-        fprintf(stderr, "%s level=%u class=%02X chunk=%03X (f%d)\n", kind, (unsigned)level, cls, chunk, v2_dbg_pre_vm_iter);
+        v2_log(Log::Probe, "%s level=%u class=%02X chunk=%03X (f%d)\n", kind, (unsigned)level, cls, chunk, v2_dbg_pre_vm_iter);
 }
 
 // #32 flip-ring: in-memory trace of page flips (tag 1) and sub_10130 entries
@@ -428,15 +429,15 @@ void v2_flipring_dump(void) {
         }
         fprintf(f, "RING-TOTAL=%d\n", v2_flipring_n);
         fclose(f);
-        fprintf(stderr, "V2-FLIPRING: %d entries -> %s\n", v2_flipring_n, path);
+        v2_log(Log::Probe, "V2-FLIPRING: %d entries -> %s\n", v2_flipring_n, path);
     }
     if (dbg::is_set("V2_FLIPRING")) {
         for (int i = 0; i < v2_flipring_n; i++) {
             const V2FlipRingE& e = v2_flipring[i];
-            fprintf(stderr, "RING[%d] %s f=%u a39c=%04X lv=%04X ra=%p\n", i,
+            v2_log(Log::Probe, "RING[%d] %s f=%u a39c=%04X lv=%04X ra=%p\n", i,
                     e.tag == 1 ? "FLIP" : "WAIT", e.frame, e.a39c, e.lv, e.caller);
         }
-        fprintf(stderr, "RING-TOTAL=%d\n", v2_flipring_n);
+        v2_log(Log::Probe, "RING-TOTAL=%d\n", v2_flipring_n);
     }
 }
 
@@ -484,7 +485,7 @@ void v2_content_sweep_tick(uint8_t* s) {
     uint16_t off = (uint16_t)(idx * 0x0E);
     uint16_t sx = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off));
     if (sx == 0xFFFF) {
-        fprintf(stderr, "V2-SWEEP: level=%u done entries=%d spawned=%d denied=%d failed=%d (f%d)\n",
+        v2_log(Log::Probe, "V2-SWEEP: level=%u done entries=%d spawned=%d denied=%d failed=%d (f%d)\n",
                 (unsigned)v2gs(s).level(), idx, n_spawned, n_denied, n_failed, v2_dbg_pre_vm_iter);
         idx = -1;
         return;
@@ -516,7 +517,7 @@ void v2_content_sweep_tick(uint8_t* s) {
     else if (denied) n_denied++;
     else {
         n_failed++;
-        fprintf(stderr, "V2-SWEEP: level=%u entry=%d class=%02X at (%d,%d) not spawned (%s) (f%d)\n",
+        v2_log(Log::Probe, "V2-SWEEP: level=%u entry=%d class=%02X at (%d,%d) not spawned (%s) (f%d)\n",
                 (unsigned)v2gs(s).level(), idx, cls, (int16_t)sx, (int16_t)sy,
                 full ? "table full" : "template init failed", v2_dbg_pre_vm_iter);
     }
@@ -532,7 +533,7 @@ void v2_cmdq_log(const char* world, int cmd, uint16_t wr_before, int step) {
     static const bool _cq = dbg::is_set("V2_CMDQ_LOG");
     if (_cq) {
         // v2_dbg_pre_vm_iter: engine/loop.h
-        fprintf(stderr, "CMDQ-%s[f%d]: cmd=%d wr=%04X+=%d\n",
+        v2_log(Log::Probe, "CMDQ-%s[f%d]: cmd=%d wr=%04X+=%d\n",
                 world, v2_dbg_pre_vm_iter, cmd, wr_before, step);
     }
 }
@@ -620,7 +621,7 @@ void v2_watch_302(const char* tag) {
         }
     }
     if (r302 != prev_r || s302 != prev_s) {
-        fprintf(stderr, "WATCH-302[f%d %s]: real %04X→%04X  shadow %04X→%04X%s\n",
+        v2_log(Log::Probe, "WATCH-302[f%d %s]: real %04X→%04X  shadow %04X→%04X%s\n",
             v2_dbg_pre_vm_iter, tag, prev_r, r302, prev_s, s302,
             (r302 != s302) ? "  *** DIVERGE ***" : "");
         prev_r = r302; prev_s = s302;

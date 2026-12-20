@@ -10,6 +10,7 @@
 #include <strings.h>   // strcasecmp
 #include <SDL2/SDL.h>
 #include "engine/resources.h"
+#include "app/log.h"
 #include "app/parallax.h"
 #include "debug/probes.h"
 #include "engine/fntest.h"
@@ -293,7 +294,7 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
     memset(v2_vm_shadow_fs, 0, 0x1000);
     // Copy to comp_buf for LZSS decompression
     if (read > 0) memcpy(comp_buf, v2_vm_shadow_fs + 0x1000, read);
-    printf("V2-CHUNK: id=0x%X use_fs_temp comp=%d decomp=%d\n", chunk_id, (int)fs_read_size, decompressed_size);
+    v2_log_out(Log::Memory, "V2-CHUNK: id=0x%X use_fs_temp comp=%d decomp=%d\n", chunk_id, (int)fs_read_size, decompressed_size);
     if (read == 0) return 0;
     bool use_fs_temp = true;   // ring lives in shadow FS (orig: ds = [ds:0x2E69])
 

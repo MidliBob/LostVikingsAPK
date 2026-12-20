@@ -10,6 +10,7 @@
 #include <csignal>
 #include <atomic>
 
+#include "../app/log.h"
 #include "../debug/dumps.h"
 #include "../debug/vars.h"
 #include "../render.h"
@@ -80,7 +81,7 @@ void headless_dump_init(const char* dump_dir) {
         dbg::dump_path(g_dump_dir, sizeof(g_dump_dir), "headless_%d", (int)getpid());
     }
     mkdir_p(g_dump_dir);
-    fprintf(stderr, "headless_dump: dump directory = %s\n", g_dump_dir);
+    v2_log(Log::Main, "headless_dump: dump directory = %s\n", g_dump_dir);
 }
 
 void headless_write_ppm(const char* path, const uint8_t* pixels,

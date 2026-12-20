@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "app/log.h"
 #include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -57,7 +58,7 @@ void v2_probe_phase_log(void) {
         static const bool phase_log = dbg::is_one("V2_PHASE_LOG");
         if (phase_log && (v2_dbg_pre_vm_iter % 50) == 0) {
             uint8_t* s_ = v2_vm_shadow_ds;
-            fprintf(stderr,
+            v2_log(Log::Probe,
                 "V2-PHASE: frame=%d 25CF=%02X 25BA=%02X 3CC=%04X 25C9=%04X 3B8=%04X 447=%04X\n",
                 v2_dbg_pre_vm_iter, s_[0x25CF], s_[0x25BA],
                 v2gs(s_).game_mode_ac(), v2gs(s_).level_load(),
@@ -144,7 +145,7 @@ void v2_probe_flip_wait(uint8_t* s) {
     if (on) {
         static long _wn = 0;
         // v2_dbg_pre_vm_iter: engine/loop.h
-        fprintf(stderr, "V2-WAIT[%ld] f=%d a39c=%04X\n",
+        v2_log(Log::Probe, "V2-WAIT[%ld] f=%d a39c=%04X\n",
                 ++_wn, v2_dbg_pre_vm_iter, v2gs(s).vsync_count());
     }
 }
@@ -153,7 +154,7 @@ void v2_probe_flip_wait(uint8_t* s) {
 void v2_probe_transition_entry(uint8_t* shadow, uint16_t buttons) {
     { static int _vt = 0;
       if (++_vt <= 10)
-        fprintf(stderr, "V2-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d buttons=%04X cur_lv=%04X next_lv=%04X\n",
+        v2_log(Log::Probe, "V2-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d buttons=%04X cur_lv=%04X next_lv=%04X\n",
             _vt, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_verify_orig_frame(), buttons,
             v2gs(shadow).level(), v2gs(shadow).level_load());
     }
@@ -166,7 +167,7 @@ void v2_probe_cmdq_post_vm(void) {
         static const bool _cq = dbg::is_set("V2_CMDQ_LOG");
         if (_cq && v2_m2c_base && v2_current_ds_val) {
             uint8_t* rds = v2_m2c_base + ((uint32_t)v2_current_ds_val << 4);
-            fprintf(stderr, "CMDQ-POSTVM[f%d]: orig wr=%04X rd=%04X | v2 wr=%04X rd=%04X\n",
+            v2_log(Log::Probe, "CMDQ-POSTVM[f%d]: orig wr=%04X rd=%04X | v2 wr=%04X rd=%04X\n",
                     v2_dbg_pre_vm_iter,
                     v2gs(rds).cmd_write(), v2gs(rds).cmd_read(),
                     v2gs(v2_vm_shadow_ds).cmd_write(), v2gs(v2_vm_shadow_ds).cmd_read());
@@ -177,7 +178,7 @@ void v2_probe_cmdq_post_vm(void) {
 // A blocking loop's tick (v2_blocking_loop_tick), the frame counter bumped.
 void v2_probe_loop_tick(const char* site) {
     { static const bool on = dbg::is_set("V2_DRAIN_LOG");
-      if (on) fprintf(stderr, "LOOPTICK f=%d %s\n", v2_dbg_pre_vm_iter, site); }   // the counter this tick produced
+      if (on) v2_log(Log::Probe, "LOOPTICK f=%d %s\n", v2_dbg_pre_vm_iter, site); }   // the counter this tick produced
 }
 
 // The viking switch loop, before its call of sub_101be.
@@ -185,7 +186,7 @@ void v2_probe_101be_viking_switch(uint8_t* shadow) {
     // ROOT-CAUSE diag: tag this callsite (viking switch loop, mirror of eip 0x0174).
     { static int _vc = 0; _vc++;
       if (v2gs(shadow).pal_anim_en_b() != 0 && _vc <= 300) {
-        fprintf(stderr, "V2-101BE-VSW[#%d] 2583=%02X cnt[0..7]=%02X %02X %02X %02X %02X %02X %02X %02X\n",
+        v2_log(Log::Probe, "V2-101BE-VSW[#%d] 2583=%02X cnt[0..7]=%02X %02X %02X %02X %02X %02X %02X %02X\n",
             _vc, v2gs(shadow).pal_anim_en_b(),
             v2gs(shadow).pal_anim_timer_bytes()[0], v2gs(shadow).pal_anim_timer_bytes()[1], v2gs(shadow).pal_anim_timer_bytes()[2], v2gs(shadow).pal_anim_timer_bytes()[3],
             v2gs(shadow).pal_anim_timer_bytes()[4], v2gs(shadow).pal_anim_timer_bytes()[5], v2gs(shadow).pal_anim_timer_bytes()[6], v2gs(shadow).pal_anim_timer_bytes()[7]);

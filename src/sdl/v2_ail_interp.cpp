@@ -35,6 +35,7 @@
 #include <cstdlib>
 #include <cstdarg>
 #include "v2_ail_interp.h"
+#include "app/log.h"
 #include "debug/vars.h"
 #include "v2_gamestate.h"
 
@@ -334,7 +335,7 @@ public:
         va_list ap; va_start(ap, fmt);
         vsnprintf(fault_msg, sizeof(fault_msg), fmt, ap);
         va_end(ap);
-        fprintf(stderr, "AIL-INTERP FAULT @%04X:%04X: %s\n", r.cs, r.ip, fault_msg);
+        v2_log(Log::Ail, "AIL-INTERP FAULT @%04X:%04X: %s\n", r.cs, r.ip, fault_msg);
     }
 
     // ------------------------------------------------------------- entrypoint
@@ -424,7 +425,7 @@ prefix:
     }
 
     if (trace)
-        fprintf(stderr, "AIL-T %04X: op=%02X ax=%04X bx=%04X cx=%04X dx=%04X si=%04X di=%04X sp=%04X\n",
+        v2_log(Log::Ail, "AIL-T %04X: op=%02X ax=%04X bx=%04X cx=%04X dx=%04X si=%04X di=%04X sp=%04X\n",
                 ip0, op, r.ax, r.bx, r.cx, r.dx, r.si, r.di, r.sp);
 
     switch (op) {
@@ -851,7 +852,7 @@ uint16_t v2_ail_interp_call(uint16_t fn_off, const uint16_t* args, int argc) {
     g_ail.trace = trace;
     uint16_t ret = g_ail.call_fn(fn_off, args, argc);
     if (g_ail.fault) {
-        fprintf(stderr, "AIL-INTERP: fn @%04X faulted: %s\n", fn_off, g_ail.fault_msg);
+        v2_log(Log::Ail, "AIL-INTERP: fn @%04X faulted: %s\n", fn_off, g_ail.fault_msg);
         g_ail.fault = 0;   // one report per call; state may be inconsistent
     }
     return ret;
@@ -939,7 +940,7 @@ void v2_ail_sinki_set_midi_tap(void (*fn)(uint16_t, uint16_t, uint16_t)) { g_sin
 uint16_t v2_ail_sinki_call(uint16_t fn_off, const uint16_t* args, int argc) {
     uint16_t ret = g_sink_i.call_fn(fn_off, args, argc);
     if (g_sink_i.fault) {
-        fprintf(stderr, "AIL-SINK: fn @%04X faulted: %s\n", fn_off, g_sink_i.fault_msg);
+        v2_log(Log::Ail, "AIL-SINK: fn @%04X faulted: %s\n", fn_off, g_sink_i.fault_msg);
         g_sink_i.fault = 0;
     }
     return ret;
@@ -988,7 +989,7 @@ void v2_ail_mt32i_set_callback(uint16_t (*cb)()) { g_mt32_i.ail_callback_hook = 
 uint16_t v2_ail_mt32i_call(uint16_t fn_off, const uint16_t* args, int argc) {
     uint16_t ret = g_mt32_i.call_fn(fn_off, args, argc);
     if (g_mt32_i.fault) {
-        fprintf(stderr, "AIL-MT32: fn @%04X faulted: %s\n", fn_off, g_mt32_i.fault_msg);
+        v2_log(Log::Ail, "AIL-MT32: fn @%04X faulted: %s\n", fn_off, g_mt32_i.fault_msg);
         g_mt32_i.fault = 0;
     }
     return ret;
@@ -1037,7 +1038,7 @@ uint16_t v2_ail_fn_lookup(uint16_t fn_code) {
 uint16_t v2_ail_call_fn_code(uint16_t fn_code, const uint16_t* args, int argc) {
     uint16_t off = v2_ail_fn_lookup(fn_code);
     if (!off) {
-        fprintf(stderr, "AIL-INTERP: fn code %02X not in the blob table\n", fn_code);
+        v2_log(Log::Ail, "AIL-INTERP: fn code %02X not in the blob table\n", fn_code);
         return 0;
     }
     return v2_ail_interp_call(off, args, argc);

@@ -7,7 +7,8 @@
 
 #include <cstdio>
 #include "../audio_device.h"
+#include "../app/log.h"
 
 void sound_init() {
-    fprintf(stderr, "[headless] sound_init: no audio device (native AIL silent)\n");
+    v2_log(Log::Sound, "[headless] sound_init: no audio device (native AIL silent)\n");
 }

@@ -61,6 +61,7 @@
 #include "engine/sound.h"
 #include "headless/headless_dump.h"
 #include "v2_render_funcs.h"
+#include "app/log.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
 #include "engine/words.h"
@@ -133,7 +134,7 @@ static uint16_t v2_ailnat_dispatch(uint16_t fn, const uint16_t* a, int argc) {
     case 0xC1: v2_ailnat_release_channel_3ea3(a[1]); return 0;
     case 0xC2: return v2_ailnat_fnC2_get_map_3b3c(a[1], a[2]);
     default:
-        fprintf(stderr, "V2-AILNAT: fn %02X not natively ported (task #102)\n", fn);
+        v2_log(Log::Ail, "V2-AILNAT: fn %02X not natively ported (task #102)\n", fn);
         return 0;
     }
 }
@@ -298,19 +299,19 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
                            uint16_t ds_val, uint32_t blob_size, uint32_t bank_size) {
     if (g_booted) return 1;
     if (!blob_size) {
-        fprintf(stderr, "V2-AIL: boot without a blob (chunk not loaded?)\n");
+        v2_log(Log::Ail, "V2-AIL: boot without a blob (chunk not loaded?)\n");
         return 0;
     }
     if (!ds_val) {
         // A zero DS paragraph would make every registered state segment look
         // like a FREE slot to the driver (fn67: cmp [slot.seg],0 → skip).
-        fprintf(stderr, "V2-AIL: boot refused — ds_val=0\n");
+        v2_log(Log::Ail, "V2-AIL: boot refused — ds_val=0\n");
         return 0;
     }
     uint16_t snd_base = ld16u_wrap(s, DS_992C_SND);
     uint16_t bank_seg = ld16u_wrap(s, DS_2E6F_BANK);
     uint32_t bank_off = (uint32_t)(uint16_t)(bank_seg - snd_base) << 4;
-    if (bank_off >= snd_size) { fprintf(stderr, "V2-AIL: bank segment %04X outside the sound window\n", bank_seg); return 0; }
+    if (bank_off >= snd_size) { v2_log(Log::Ail, "V2-AIL: bank segment %04X outside the sound window\n", bank_seg); return 0; }
 
     // The interpreter works on its own copies of blob+bank (code arena); far
     // pointers arriving from the game resolve into the mapped REAL windows.
@@ -348,7 +349,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         v2_ailnat_map_segment(ds_val, s, 0x10000);
         v2_ailnat_map_segment(CACHE_PARA, g_cache, sizeof(g_cache));
         v2_ailnat_set_self_seg(v2_ail_interp_drv_para());
-        fprintf(stderr, "V2-AILNAT: native sequencer surface armed\n");
+        v2_log(Log::Ail, "V2-AILNAT: native sequencer surface armed\n");
     }
 
     // --- sub_17561 tail, DS effects included --------------------------------
@@ -377,7 +378,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
                           ld16u_wrap(s, (uint16_t)(DS_86BA_IO + 4)), ld16u_wrap(s, (uint16_t)(DS_86BA_IO + 6)) };
         uint16_t ax = sh_call(0x65, a, 5);
         if (ax != 1)
-            fprintf(stderr, "V2-AIL: fn65 detect returned %04X (chip model rejected?)\n", ax);
+            v2_log(Log::Ail, "V2-AIL: fn65 detect returned %04X (chip model rejected?)\n", ax);
     }
     // fn66 timer-install(drv, desc[0xC], desc[0xE], desc[0x10], desc[0x12]).
     // LES bx,[98E8] in the orig — we read the descriptor through the
@@ -401,7 +402,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         uint16_t hz = v2_ail_interp_peek((uint16_t)(doff + 0x14));
         if (hz != 0xFFFF && hz) {
             g_tick_hz = v2_ail_tick_hz();
-            if (hz != 120) fprintf(stderr, "V2-AIL: descriptor rate %u (+5) — the tick stays two per refresh, %.1f Hz\n", hz, g_tick_hz);
+            if (hz != 120) v2_log(Log::Ail, "V2-AIL: descriptor rate %u (+5) — the tick stays two per refresh, %.1f Hz\n", hz, g_tick_hz);
             v2_nopl_set_tick_hz(g_tick_hz);
         }
     }
@@ -438,7 +439,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         fprintf(stderr, "V2-AILNAT: selftest %s\n", ok ? "PASS" : "FAIL");
     }
 #endif
-    fprintf(stderr, "V2-AIL: boot OK — drv=0 desc=%04X:%04X tick=%.0f Hz cache=%04X\n",
+    v2_log(Log::Ail, "V2-AIL: boot OK — drv=0 desc=%04X:%04X tick=%.0f Hz cache=%04X\n",
             ld16u_wrap(s, (uint16_t)(DS_98E8_DESC + 2)), ld16u_wrap(s, DS_98E8_DESC), g_tick_hz, cache_size);
     return 1;
 }
@@ -463,7 +464,7 @@ static int v2_ail_scan_bank_17512(uint8_t* s, const uint8_t* snd, uint32_t snd_s
             return 1;
         }
     }
-    fprintf(stderr, "V2-AIL: timbre bank=%02X patch=%02X NOT FOUND (orig fatal 0x2CE7)\n", al, ah);
+    v2_log(Log::Ail, "V2-AIL: timbre bank=%02X patch=%02X NOT FOUND (orig fatal 0x2CE7)\n", al, ah);
     return 0;
 }
 
@@ -485,7 +486,7 @@ uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         handle = sh_call(0x97, a, 8);
         wrw(s, (uint16_t)(si - 0x66F4), handle);    // eip 0x76DA
     }
-    fprintf(stderr, "V2-AIL-START: bx=%04X seq=%u si=%u state=%04X:%04X -> handle=%04X "
+    v2_log(Log::Ail, "V2-AIL-START: bx=%04X seq=%u si=%u state=%04X:%04X -> handle=%04X "
             "slot0={%04X:%04X} cnt=%04X\n",
             bx_seg, ax_seq, si, ds_val, state_off, handle,
             v2_ail_interp_peek(0x2931), v2_ail_interp_peek(0x292F),
@@ -506,7 +507,7 @@ uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         sh_call(0x9C, c, 5);
         n_timbres++;
     }
-    fprintf(stderr, "V2-AIL-TIMBRES: %d installed for seq=%u si=%u\n", n_timbres, ax_seq, si);
+    v2_log(Log::Ail, "V2-AIL-TIMBRES: %d installed for seq=%u si=%u\n", n_timbres, ax_seq, si);
     // fnAA start(drv, handle) (loc_17735)
     {
         uint16_t a[2] = { drv, ld16u_wrap(s, (uint16_t)(si - 0x66F4)) };
@@ -576,7 +577,7 @@ void v2_ail_seq_set_volume(uint8_t* s, uint16_t handle, uint16_t pct) {
     if (!g_booted || handle == 0xFFFF) return;
     uint16_t a[4] = { ld16u_wrap(s, DS_98E6_DRV), handle, pct, 0 };
     sh_call(0xB1, a, 4);    // sub_1C7BD, instant (ms = 0)
-    if (vol_trace_on()) fprintf(stderr, "V2-VOL: fnB1 handle %04X -> %u%% (slot0 %04X)\n", handle, pct, ld16u_wrap(s, 0x990C));
+    if (vol_trace_on()) v2_log(Log::Ail, "V2-VOL: fnB1 handle %04X -> %u%% (slot0 %04X)\n", handle, pct, ld16u_wrap(s, 0x990C));
 }
 static uint16_t v2_ail_sfx_started(uint8_t* s, uint16_t h) {
 #ifdef V2_ONLY
@@ -671,7 +672,7 @@ int v2_ail_orig_enabled() {
 static int v2_ail_orig_lazy_init() {
     if (g_orig_inited) return 1;
     uint8_t* base = v2_m2c_base ? v2_m2c_base : v2_m2c_arena();
-    if (!base) { fprintf(stderr, "V2-AIL-ORIG-FAIL: no m2c arena\n"); return 0; }
+    if (!base) { v2_log(Log::Ail, "V2-AIL-ORIG-FAIL: no m2c arena\n"); return 0; }
     uint16_t ds_val = v2_ail_get_real_ds();
     // The first bridged calls (sub_17561 init chain) run BEFORE
     // v2_vm_init_shadow_early publishes the DS value; the ported EXE's data
@@ -680,7 +681,7 @@ static int v2_ail_orig_lazy_init() {
     if (!ds_val) ds_val = 0x19F0;
     uint8_t* rds = base + ((uint32_t)ds_val << 4);
     uint16_t blob_seg = ld16u_wrap(rds, DS_992C_SND);
-    if (!blob_seg) { fprintf(stderr, "V2-AIL-ORIG-FAIL: [992C]=0\n"); return 0; }
+    if (!blob_seg) { v2_log(Log::Ail, "V2-AIL-ORIG-FAIL: [992C]=0\n"); return 0; }
     uint8_t* blob = base + ((uint32_t)blob_seg << 4);
     uint16_t bank_seg = ld16u_wrap(rds, DS_2E6F_BANK);
     uint8_t* bank = base + ((uint32_t)bank_seg << 4);
@@ -708,7 +709,7 @@ static int v2_ail_orig_lazy_init() {
         uint16_t hz = v2_ail_interp_peek((uint16_t)(0xC7 + 0x14));
         if (hz && hz != 0xFFFF) { g_tick_hz = v2_ail_tick_hz(); v2_nopl_set_tick_hz(g_tick_hz); }
     }
-    fprintf(stderr, "V2-AIL-ORIG: bridge instance up (blob seg=%04X ds=%04X)\n",
+    v2_log(Log::Ail, "V2-AIL-ORIG: bridge instance up (blob seg=%04X ds=%04X)\n",
             blob_seg, ds_val);
     // (#83) publish the sink build parameters — the audio thread constructs
     // the sink lazily from these on its first pump.
@@ -755,7 +756,7 @@ void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg,
         static uint64_t drops = 0;
         ++drops;
         if ((drops & (drops - 1)) == 0)   // log at 1,2,4,8,...
-            fprintf(stderr, "V2-AIL-SINK: call ring FULL — %llu dropped\n",
+            v2_log(Log::Ail, "V2-AIL-SINK: call ring FULL — %llu dropped\n",
                     (unsigned long long)drops);
         return;
     }
@@ -797,7 +798,7 @@ static void v2_ail_sink_build(uint64_t pos) {
     g_sink_tick_base = pos;
     g_sink_ticks = 0;
     g_sink_built = true;
-    fprintf(stderr, "V2-AIL-SINK: up (blob=%04X ds=%04X bank=%04X)\n",
+    v2_log(Log::Ail, "V2-AIL-SINK: up (blob=%04X ds=%04X bank=%04X)\n",
             blob_seg, ds_val, bank_seg);
 }
 

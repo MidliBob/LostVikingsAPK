@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <map>
 #include "engine/sound.h"
+#include "app/log.h"
 #include "debug/probes.h"
 #include "debug/vars.h"
 #include "engine/fntest.h"
@@ -96,7 +97,7 @@ static void v2_music_play_176bd_v2(uint8_t* s, uint16_t bx_seg) {
             uint16_t bank_seg = v2gs(s).seg_sound3();
             auto ib = v2_chunk_sizes_by_seg.find(bank_seg);
             if (ib != v2_chunk_sizes_by_seg.end()) bank_size = ib->second; }
-        fprintf(stderr, "V2-AIL-MUSIC-PLAY: bx_seg=%04X ds_val=%04X blob=%u bank=%u\n",
+        v2_log(Log::Ail, "V2-AIL-MUSIC-PLAY: bx_seg=%04X ds_val=%04X blob=%u bank=%u\n",
                 bx_seg, ail_ds, blob_size, bank_size);
         if (v2_ail_boot(s, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
                         ail_ds, blob_size, bank_size)) {
@@ -118,14 +119,14 @@ static void v2_music_play_176bd_v2(uint8_t* s, uint16_t bx_seg) {
             // nothing at 100 %, so the default keeps the original's call stream
             { const int p = v2_options.music_volume.load();
               { static const bool tr = dbg::is_one("V2_VOL_TRACE");
-                if (tr) fprintf(stderr, "V2-VOL: music start handle %04X, MUSIC VOL %d%%\n", h, p); }
+                if (tr) v2_log(Log::Ail, "V2-VOL: music start handle %04X, MUSIC VOL %d%%\n", h, p); }
               if (h != 0xFFFF && p != 100) v2_ail_seq_set_volume(s, h, (uint16_t)(p < 0 ? 0 : p > 100 ? 100 : p)); }
 #endif
             return;
         }
         // native boot failed → no audible fallback anymore (#79)
     }
-    fprintf(stderr, "V2-MUSIC: native driver not booted — music start dropped\n");
+    v2_log(Log::Ail, "V2-MUSIC: native driver not booted — music start dropped\n");
 }
 
 // orig sub_177bb SDL inline (vikings.exe_seg000.cpp:15905-15909).
@@ -210,7 +211,7 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
             }
         }
         { static const bool _tr = dbg::is_one("V2_SNESSND_TRACE");
-          if (_tr) fprintf(stderr, "V2-SNESSND-HOOK: f%d seq=%04X -> id=%d (hint %d, vol hint %d)\n",
+          if (_tr) v2_log(Log::Snes, "V2-SNESSND-HOOK: f%d seq=%04X -> id=%d (hint %d, vol hint %d)\n",
                            v2_dbg_pre_vm_iter, ax_seq, id, v2_snes_sys_id_hint, v2_snes_sfx_vol_hint); }
         if (id >= 0 && id < 0x100) {
             int vol = v2_snes_sfx_vol_hint;
@@ -224,7 +225,7 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
     uint32_t size = 0;
     uint8_t* xmidi = v2_resolve_snd_seg(s, bx_seg, &size);
     if (!xmidi || size == 0) {
-        fprintf(stderr, "V2-SFX-FAIL: seq=%u bx_seg=%04X xmidi=%p size=%u (chunk_sizes_by_seg miss?)\n",
+        v2_log(Log::Ail, "V2-SFX-FAIL: seq=%u bx_seg=%04X xmidi=%p size=%u (chunk_sizes_by_seg miss?)\n",
             ax_seq, bx_seg, (void*)xmidi, size);
         return -1;
     }
@@ -247,7 +248,7 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
     // the native driver chain above is the only producer and owns the DS
     // slot words itself.
     (void)xmidi; (void)size;
-    fprintf(stderr, "V2-SFX: native driver not booted — SFX %u dropped\n", ax_seq);
+    v2_log(Log::Ail, "V2-SFX: native driver not booted — SFX %u dropped\n", ax_seq);
     return -1;
 }
 
@@ -499,7 +500,7 @@ static void v2_music_fade_178f1_helper(const uint8_t* s) {
 //   case 4 → NOP
 void v2_music_dispatch(uint8_t* s, uint16_t type_byte_offset) {
     uint16_t snd_type = ld16u(s + type_byte_offset) & 0xFF;
-    fprintf(stderr, "V2-MUSIC-DISPATCH: off=%04X snd_type=%u 25B7=%02X 25B8=%02X 25B9=%02X 25AF=%04X 302=%04X\n",
+    v2_log(Log::Ail, "V2-MUSIC-DISPATCH: off=%04X snd_type=%u 25B7=%02X 25B8=%02X 25B9=%02X 25AF=%04X 302=%04X\n",
         type_byte_offset, snd_type, v2gs(s).snd_type_b(), v2gs(s).snd_track_b(), v2gs(s).snd_flag_b(),
         v2gs(s).music_track(), v2gs(s).music_mute());
     switch (snd_type) {
@@ -521,7 +522,7 @@ void v2_music_dispatch(uint8_t* s, uint16_t type_byte_offset) {
         case 4:  // NOP (locret_177b1)
             break;
         default:
-            printf("V2-WARN: music dispatch unknown type %d (offset=%04X)\n",
+            v2_log_out(Log::Ail, "V2-WARN: music dispatch unknown type %d (offset=%04X)\n",
                    snd_type, type_byte_offset);
             break;
     }

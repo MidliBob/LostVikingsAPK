@@ -9,6 +9,7 @@
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_core.h"
+#include "app/log.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
 #include "debug/vars.h"
@@ -363,7 +364,7 @@ bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx, int& max) {
     if (!v2_gencode_enabled() || v2_gen_tmpl_dirty) return false;
     { static bool _logged = false;
       if (!_logged) { _logged = true;
-          fprintf(stderr, "V2-GEN: anim dispatch active (chunk 0x%X, bx=%04X)\n",
+          v2_log(Log::Vm, "V2-GEN: anim dispatch active (chunk 0x%X, bx=%04X)\n",
                   v2gs(vm.shadow).template_chunk(), anim_bx); } }
     switch (v2gs(vm.shadow).template_chunk()) {
     case 0x1C1: return v2_gen_anim_1c1_entry(vm, anim_bx, max);

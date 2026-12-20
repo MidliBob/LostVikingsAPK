@@ -9,19 +9,26 @@ namespace {
 struct Channel { const char* name; const char* what; };
 // In the order of the enumeration.
 const Channel k_channels[(int)Log::Count] = {
-    { "main",    "the start and the end of the game, its command line, the debug hooks" },
+    { "main",    "the program: its command line, its start and its end, the test mode's window, the debug hooks" },
     { "input",   "the keymap, the input recorder and replayer, the scripted controller" },
     { "net",     "the lockstep: the lobby, the peers, the hashes" },
     { "coop",    "the players of one game: their keys, vikings and cameras" },
     { "present", "the presenter: the window, the vsync lock, the pacing, the composition" },
     { "ui",      "the options menu and what it asks of the game" },
-    { "state",   "the state image: save, load, rewind" },
+    { "state",   "the game state: its typed fields, the state image (save, load, rewind), the golden dump" },
     { "content", "the content pack: level extensions, parallax, languages, the asset store" },
     { "sound",   "the audio device and the OPL sink" },
     { "snes",    "the console sound world" },
     { "sc55",    "the SC-55 module" },
     { "mt32",    "the MT-32 world" },
     { "midi",    "the driver's MIDI events" },
+    { "game",    "the game inside it: the engine's start-up, the levels it loads, its quit" },
+    { "loop",    "the frame loop: its phases, a frame's time and delay, the hang watch" },
+    { "memory",  "the segments, the archive's chunks, the DOS memory blocks" },
+    { "vm",      "the script and animation machines and the generated executors" },
+    { "ail",     "the game's sound requests and the AIL driver: its boot, its sequences and timbres" },
+    { "render",  "the game's renderer: pages, tiles, sprites, the page lists" },
+    { "probe",   "the probes the investigations left in place (debug/probes*.cpp)" },
 };
 
 struct Choice {

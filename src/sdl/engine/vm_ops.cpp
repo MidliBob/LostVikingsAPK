@@ -7,6 +7,7 @@
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_ops.h"
+#include "app/log.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
 #include "engine/fntest.h"
@@ -67,7 +68,7 @@ static void v2_vm_op_03_goto(V2VM& vm) {
 // applied by the dispatcher before this guard fires.
 void v2_vm_ch67_ub_guard(V2VM& vm, const char* site) {
     if (v2_fntest_vm_soft) {
-        fprintf(stderr, "V2-CH67-SOFT: %s\n", site);
+        v2_log(Log::Vm, "V2-CH67-SOFT: %s\n", site);
         v2_fntest_vm_soft = 3;   // fn-test: model-gap skip (runner counts separately)
         return;
     }
@@ -128,7 +129,7 @@ void v2_vm_runtime_dispatch(V2VM& vm, uint16_t table_ds_offset, uint16_t index) 
 static void v2_vm_subdispatch_unimpl(V2VM& vm, uint16_t cs_addr) {
     static bool logged[0x10000] = {};
     if (!logged[cs_addr]) {
-        printf("V2-VM: unimplemented sub-dispatch cs:0x%04X obj=%d\n", cs_addr, vm.obj);
+        v2_log_out(Log::Vm, "V2-VM: unimplemented sub-dispatch cs:0x%04X obj=%d\n", cs_addr, vm.obj);
         logged[cs_addr] = true;
     }
     // Can't continue — unknown handler may consume unknown bytes
@@ -508,7 +509,7 @@ static void v2_vm_op_unimpl(V2VM& vm) {
     static bool logged[256] = {};
     uint8_t op = vm.es[vm.pc - 1]; // pc already advanced past opcode
     if (!logged[op]) {
-        printf("V2-VM: unimplemented opcode 0x%02X at pc=0x%04X obj=%d\n", op, vm.pc - 1, vm.obj);
+        v2_log_out(Log::Vm, "V2-VM: unimplemented opcode 0x%02X at pc=0x%04X obj=%d\n", op, vm.pc - 1, vm.obj);
         logged[op] = true;
     }
     // Most opcodes read parameters — we don't know how many bytes to skip.
@@ -785,7 +786,7 @@ void v2_vm_init_table() {
     v2_vm_optable[0xC6] = v2_vm_op_C6_j_not_scan_x_vik_back;  // sub_151bc: vikings flip obj + off_30C8E[2], 1 byte
 
     v2_vm_table_initialized = true;
-    printf("V2-VM: opcode table initialized\n");
+    v2_log_out(Log::Vm, "V2-VM: opcode table initialized\n");
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

@@ -9,6 +9,7 @@
 #include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include "engine/level.h"
+#include "app/log.h"
 #include "app/lvx.h"
 #include "app/parallax.h"
 #include "debug/probes.h"
@@ -755,7 +756,7 @@ void v2_load_level_11080(uint8_t* s) {
     v2_input_clear_12345(s);
 
     {
-    fprintf(stderr, "V2: sub_11080 level init complete for level %d, pageflip_count=%d, 92F7=%04X 92F9=%04X 92FB=%04X\n",
+    v2_log(Log::Game, "V2: sub_11080 level init complete for level %d, pageflip_count=%d, 92F7=%04X 92F9=%04X 92FB=%04X\n",
         new_level, v2_pageflip_count,
         v2gs(s).page_draw(), v2gs(s).page_shown(), v2gs(s).page_bg()); }
     v2_watch_level_loaded(s);
@@ -781,7 +782,7 @@ static void v2_load_template(uint8_t* shadow) {
     if (v2_options.snes_balance.load()) {
         if (const V2LvxEntry* alt = v2_lvx_find_alt(level, LVX_ALT)) {
             level_chunk = alt->hdr_cid;
-            fprintf(stderr, "V2-LVX-ALT: level %u -> SNES balance head %04X\n", level, level_chunk);
+            v2_log(Log::Content, "V2-LVX-ALT: level %u -> SNES balance head %04X\n", level, level_chunk);
         }
     }
     // UX stage 9: the console finale — the SNES DE finale's BG2 dragon layer
@@ -806,7 +807,7 @@ static void v2_load_template(uint8_t* shadow) {
             // frames on the PC's 72-byte units — the shared SNES/PC anim bytes
             // carry console OAM tile numbers (integrate_snes.finale_integrate)
             if (alt->tmpl_cid && alt->tmpl_cid != 0xFFFF) template_chunk = alt->tmpl_cid;
-            fprintf(stderr, "V2-LVX-ALT: level %u -> console finale head %04X (view %d rows, script %04X)\n",
+            v2_log(Log::Content, "V2-LVX-ALT: level %u -> console finale head %04X (view %d rows, script %04X)\n",
                     level, level_chunk, v2_view_h_cur, template_chunk);
         }
     }
@@ -963,13 +964,13 @@ bool v2_load_exe_ds() {
         v2gs(v2_vm_shadow_ds).vsync_count(r_a39c);
         v2gs(v2_vm_shadow_ds).pal_req(r_7efe);
         v2_render_cb_enabled.store(true, std::memory_order_release);
-        fprintf(stderr, "V2-INIT-SYNC: v2gs(shadow).vsync_count_lobref()=%04X v2gs(shadow).pal_req_lobref()=%04X (from real)\n",
+        v2_log(Log::Game, "V2-INIT-SYNC: v2gs(shadow).vsync_count_lobref()=%04X v2gs(shadow).pal_req_lobref()=%04X (from real)\n",
                 r_a39c, r_7efe);
     } else {
         v2_render_cb_enabled.store(true, std::memory_order_release);
-        fprintf(stderr, "V2-INIT-SYNC: SKIPPED — real_ds_ptr is null\n");
+        v2_log(Log::Game, "V2-INIT-SYNC: SKIPPED — real_ds_ptr is null\n");
     }
-    printf("V2: loaded ds_static.bin (%zu bytes), ds[0x945A]=%04X\n",
+    v2_log_out(Log::Game, "V2: loaded ds_static.bin (%zu bytes), ds[0x945A]=%04X\n",
            read, ld16u(v2_vm_shadow_ds + 0x945A));
     return true;
 }

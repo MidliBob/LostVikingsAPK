@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "debug/probes.h"
+#include "app/log.h"
 #include "app/lvx.h"           // v2_view_rows
 #include "debug/dumps.h"
 #include "debug/vars.h"
@@ -21,7 +22,7 @@
 //   6 the quit prompt of post_flip3, 7 the password screen's post-loop (engine/loop.cpp).
 void v2_probe_ladder_req4(int site) {
     static const bool _lr = dbg::is_set("V2_LADDER_TRACE");
-    if(_lr){ fprintf(stderr, "LADDER[f%d] req4-set @site%d\n", v2_dbg_pre_vm_iter, site);}
+    if(_lr){ v2_log(Log::Probe, "LADDER[f%d] req4-set @site%d\n", v2_dbg_pre_vm_iter, site);}
 }
 
 // The vsync mirror (v2_render_callback, sub_1797b) is about to dispatch on the palette request.
@@ -33,7 +34,7 @@ void v2_probe_ladder_vsync(uint8_t* s, uint16_t pal_mode) {
         if (_lt2 && pal_mode != 0) {
             const uint8_t* p7 = s + DS_PAL_SRC + 0x75 * 3;
             const uint8_t* p8 = s + DS_PAL_OUT + 0x75 * 3;
-            fprintf(stderr, "LADDER[f%d] req=%u 7F02:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X 8202:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X\n",
+            v2_log(Log::Probe, "LADDER[f%d] req=%u 7F02:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X 8202:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X\n",
                 v2_dbg_pre_vm_iter, pal_mode,
                 p7[0],p7[1],p7[2],p7[3],p7[4],p7[5],p7[6],p7[7],p7[8],p7[9],p7[10],p7[11],
                 p8[0],p8[1],p8[2],p8[3],p8[4],p8[5],p8[6],p8[7],p8[8],p8[9],p8[10],p8[11]);
@@ -47,7 +48,7 @@ void v2_probe_ladder_publish(void) {
     // the per-tick publish carries BOTH intra-frame phases to the presenter.
     { static const bool _lp = dbg::is_set("V2_LADDER_TRACE");
       if (_lp) { 
-        fprintf(stderr, "LADDER[f%d] PUBLISH 77=%02X%02X%02X\n", v2_dbg_pre_vm_iter,
+        v2_log(Log::Probe, "LADDER[f%d] PUBLISH 77=%02X%02X%02X\n", v2_dbg_pre_vm_iter,
             v2_dac_shadow[0x77*3], v2_dac_shadow[0x77*3+1], v2_dac_shadow[0x77*3+2]); } }
 }
 
@@ -60,7 +61,7 @@ void v2_probe_ladder_cycle_enable(uint8_t* s) {
         static uint8_t prev_en = 0xFF;
         uint8_t en = v2gs(s).pal_anim_en_b();
         if (en != prev_en) {
-            fprintf(stderr, "LADDER[f%d] enable %02X->%02X timers=%02X %02X %02X %02X %02X %02X %02X %02X\n",
+            v2_log(Log::Probe, "LADDER[f%d] enable %02X->%02X timers=%02X %02X %02X %02X %02X %02X %02X %02X\n",
                 v2_dbg_pre_vm_iter, prev_en, en,
                 s[DS_PAL_ANIM_TIMER], s[1+DS_PAL_ANIM_TIMER], s[2+DS_PAL_ANIM_TIMER], s[3+DS_PAL_ANIM_TIMER],
                 s[4+DS_PAL_ANIM_TIMER], s[5+DS_PAL_ANIM_TIMER], s[6+DS_PAL_ANIM_TIMER], s[7+DS_PAL_ANIM_TIMER]);
@@ -75,7 +76,7 @@ void v2_probe_ladder_cycle_rot(uint8_t* s, int16_t si, uint8_t cur_idx, uint8_t 
     if (_lt) {
         static int _rc[8] = {0};
         if (_rc[si] < 8 || si == 0)
-            fprintf(stderr, "LADDER[f%d] slot%d ROT cur=%02X end=%02X en=%02X lut=%02X (#%d)\n",
+            v2_log(Log::Probe, "LADDER[f%d] slot%d ROT cur=%02X end=%02X en=%02X lut=%02X (#%d)\n",
                 v2_dbg_pre_vm_iter, si, cur_idx, end_idx,
                 v2gs(s).pal_anim_en_b(), s[(uint16_t)(si - LUT_BYTE_OR)], ++_rc[si]);
     }
@@ -117,7 +118,7 @@ void v2_probe_ladder_snap(void) {
                     uint8_t c = v2_render_buf[i];
                     if (c >= 0x75 && c <= 0x78) cnt[c - 0x75]++;
                 }
-                fprintf(stderr, "LADDER-SNAP[f%d] %s px75=%d px76=%d px77=%d px78=%d\n",
+                v2_log(Log::Probe, "LADDER-SNAP[f%d] %s px75=%d px76=%d px77=%d px78=%d\n",
                     v2_dbg_pre_vm_iter, fn, cnt[0], cnt[1], cnt[2], cnt[3]);
             }
         }
@@ -135,7 +136,7 @@ void v2_probe_ladder_frame(void) {
             static uint8_t prev[8]; static int primed = 0;
             uint8_t* lut = v2_vm_shadow_ds + 0x93BC;
             if (!primed || memcmp(prev, lut, 8) != 0) {
-                fprintf(stderr, "LADDER[f%d] LUT93BC = %02X %02X %02X %02X %02X %02X %02X %02X%s\n",
+                v2_log(Log::Probe, "LADDER[f%d] LUT93BC = %02X %02X %02X %02X %02X %02X %02X %02X%s\n",
                     v2_dbg_pre_vm_iter, lut[0],lut[1],lut[2],lut[3],lut[4],lut[5],lut[6],lut[7],
                     primed ? "" : " (first)");
                 memcpy(prev, lut, 8); primed = 1;
@@ -152,7 +153,7 @@ void v2_probe_ladder_frame(void) {
                 if (v2_render_buf[i] >= 0x75 && v2_render_buf[i] <= 0x78) n++;
             static int prev_n = -1;
             if ((n > 50) != (prev_n > 50) || (n > 50 && (v2_dbg_pre_vm_iter % 200) == 0))
-                fprintf(stderr, "LADDER[f%d] px7578=%d\n", v2_dbg_pre_vm_iter, n);
+                v2_log(Log::Probe, "LADDER[f%d] px7578=%d\n", v2_dbg_pre_vm_iter, n);
             prev_n = n;
         }
     }
@@ -165,7 +166,7 @@ void v2_probe_ladder_frame(void) {
             static int primed = 0;
             if (memcmp(prev, v2_dac_shadow + 0x75 * 3, 12) != 0) {
                 const uint8_t* d = v2_dac_shadow + 0x75 * 3;
-                fprintf(stderr, "LADDER[f%d] DAC75-78 = %02X%02X%02X %02X%02X%02X %02X%02X%02X %02X%02X%02X%s\n",
+                v2_log(Log::Probe, "LADDER[f%d] DAC75-78 = %02X%02X%02X %02X%02X%02X %02X%02X%02X %02X%02X%02X%s\n",
                     v2_dbg_pre_vm_iter, d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7],d[8],d[9],d[10],d[11],
                     primed ? "" : " (first)");
                 memcpy(prev, d, 12); primed = 1;

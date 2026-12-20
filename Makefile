@@ -543,7 +543,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check unit-tests debug-vars-check declarations-check opcode-names-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check log-channels-check unit-tests debug-vars-check declarations-check opcode-names-check compdb
 
 all: $(EXE_NAME)
 
@@ -589,6 +589,10 @@ dump-dir-check:
 # (src/sdl/app/cli.h; any build, no game data).
 cli-check:
 	bash tests/cli_check.sh
+# Every log line is on a channel: V2_LOG=none leaves a run of the game with nothing printed but verdicts,
+# V2_LOG=game with the game channel alone (src/sdl/app/log.h; needs the game build).
+log-channels-check:
+	bash tests/log_channels_check.sh
 
 # What a module gives the others is declared once, in its header: no source file declares another
 # file's function or variable for itself (a text scan: no compiler, no game data).

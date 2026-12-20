@@ -5,6 +5,7 @@
 #include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <SDL2/SDL.h>
+#include "app/log.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
 #include "engine/fntest.h"
@@ -742,7 +743,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
 
         default: {
             if (v2_fntest_vm_soft) {
-                fprintf(stderr, "V2-ANIM-SOFT: cmd=%02X handler=%04X bx=%04X\n",
+                v2_log(Log::Vm, "V2-ANIM-SOFT: cmd=%02X handler=%04X bx=%04X\n",
                         cmd, handler, anim_bx);
                 // fn-test: a cmd past the 27-entry anim table means the oracle
                 // dispatched through garbage beyond off_30BC6 — a register-

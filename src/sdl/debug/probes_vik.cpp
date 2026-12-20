@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "debug/probes.h"
+#include "app/log.h"
 #include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -19,7 +20,7 @@ void v2_probe_vik_mode_init(uint8_t* s, uint16_t mode) {
         static const bool vd = dbg::is_one("V2_VIK_DBG");
         if (vd) {
             // v2_dbg_pre_vm_iter: engine/loop.h
-            fprintf(stderr, "VIKDBG f%d MODE-INIT level=%d mode=%02X spawn=(%d,%d) code=%04X anim=%04X pool0=%04X\n",
+            v2_log(Log::Probe, "VIKDBG f%d MODE-INIT level=%d mode=%02X spawn=(%d,%d) code=%04X anim=%04X pool0=%04X\n",
                     v2_dbg_pre_vm_iter, v2gs(s).level(), mode,
                     (int16_t)v2gs(s).spawn_x(), (int16_t)v2gs(s).spawn_y(),
                     v2gs(s).spawn_code(), v2gs(s).spawn_anim(), v2gs(s).spawn_pool0());
@@ -37,19 +38,19 @@ bool vik_spawn_dbg(void) {
 }  // namespace
 // the gate of sub_13d30 denied the spawn, or the object table is full
 void v2_probe_vik_spawn_denied(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, const char* outcome) {
-    if (vik_spawn_dbg()) fprintf(stderr, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> %s\n",
+    if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> %s\n",
                              v2_dbg_pre_vm_iter, code_seg_idx, di_spawn, si_anim,
                              (int16_t)v2gs(s).text_col(), (int16_t)v2gs(s).text_row(), outcome);
 }
 // a slot is found
 void v2_probe_vik_spawn_slot(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, uint16_t slot) {
-    if (vik_spawn_dbg()) fprintf(stderr, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> slot=%04X\n",
+    if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> slot=%04X\n",
                          v2_dbg_pre_vm_iter, code_seg_idx, di_spawn, si_anim,
                          (int16_t)v2gs(s).text_col(), (int16_t)v2gs(s).text_row(), (uint16_t)slot);
 }
 // the template init or the sub-sprite allocation failed: the slot is freed
 void v2_probe_vik_spawn_failed(uint16_t code_seg_idx, const char* outcome) {
-    if (vik_spawn_dbg()) fprintf(stderr, "VIKDBG f%d SPAWN code=%04X -> %s\n",
+    if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X -> %s\n",
                              v2_dbg_pre_vm_iter, code_seg_idx, outcome);
 }
 
@@ -63,7 +64,7 @@ void v2_probe_vik_slots(uint8_t* shadow) {
         static const int vd = dbg::num_if_set("V2_VIK_DBG", 0);
         // v2_dbg_pre_vm_iter: engine/loop.h
         if (vd && (vd >= 2 || (v2_dbg_pre_vm_iter % 16) == 0)) {
-            fprintf(stderr, "VIKDBG f%d SLOTS lvl=%d 25BA=%02X 3C2=%04X vp=(%d,%d) |",
+            v2_log(Log::Probe, "VIKDBG f%d SLOTS lvl=%d 25BA=%02X 3C2=%04X vp=(%d,%d) |",
                     v2_dbg_pre_vm_iter, v2gs(shadow).level(), shadow[0x25BA],
                     v2gs(shadow).active_viking(),
                     (int16_t)ld16u(shadow + DS_VIEWPORT_X),
@@ -71,7 +72,7 @@ void v2_probe_vik_slots(uint8_t* shadow) {
             for (uint16_t sl = 0; sl <= (vd >= 3 ? 0xFE : 10); sl += 2) {   // V2_VIK_DBG=3: every slot
                 ObjMem o{shadow, sl};
                 if (vd >= 3 && o.u16(OBJ_CODE_SEG) == 0 && o.u16(OBJ_FLAGS) == 0) continue;
-                fprintf(stderr, " [%d]cs=%04X fl=%04X pc=%04X anim=%04X as=%04X apc=%04X x=%d y=%d",
+                v2_log(Log::Probe, " [%d]cs=%04X fl=%04X pc=%04X anim=%04X as=%04X apc=%04X x=%d y=%d",
                         sl, o.u16(OBJ_CODE_SEG), o.u16(OBJ_FLAGS),
                         o.u16(OBJ_PC), o.u16(OBJ_ANIM_IDX), o.u16(OBJ_ANIM_SUB),
                         o.u16(OBJ_ANIM_PC),
@@ -79,13 +80,13 @@ void v2_probe_vik_slots(uint8_t* shadow) {
                 uint16_t ss = o.u16(OBJ_SUB_SLOT);
                 if (ss && ss != 0xFFFF) {
                     ObjMem sub{shadow, ss};
-                    fprintf(stderr, "{sub=%04X sf=%04X off=%04X strips=%d sx=%d sy=%d}",
+                    v2_log(Log::Probe, "{sub=%04X sf=%04X off=%04X strips=%d sx=%d sy=%d}",
                             ss, sub.u16(OBJ_SPRITE_FLAGS), sub.u16(OBJ_SPRITE_OFF),
                             sub.u16(OBJ_STRIP_COUNT),
                             (int16_t)sub.u16(OBJ_SPRITE_X), (int16_t)sub.u16(OBJ_SPRITE_Y));
                 }
             }
-            fprintf(stderr, "\n");
+            v2_log(Log::Probe, "\n");
         }
     }
 }

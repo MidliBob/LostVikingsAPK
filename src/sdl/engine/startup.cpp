@@ -9,6 +9,7 @@
 #include <string>
 #include <SDL2/SDL.h>
 #include "engine/startup.h"
+#include "app/log.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
 #include "engine/loop.h"
@@ -176,7 +177,7 @@ void v2_quit_to_dos_10e35(uint8_t* s) {
     if (v2_data_handle) { fclose(v2_data_handle); v2_data_handle = nullptr; }   // 0E71 INT 21h/3E [2BB2]
     v2_vga_mode_restore_1686f(s);                                              // 0E7A sub_1686f
     v2_dos_int24_restore_1292f(s);                                             // 0E7D sub_1292f
-    fprintf(stderr, "V2-QUIT: loc_10e35 at frame %d — the archive closed, [92FF] %02X -> %02X ([9300] %02X)\n",
+    v2_log(Log::Game, "V2-QUIT: loc_10e35 at frame %d — the archive closed, [92FF] %02X -> %02X ([9300] %02X)\n",
             v2_dbg_pre_vm_iter, page_flag_before, v2gs(s).vga_page_flag_b(), v2gs(s).vga_mode_byte_b());
     headless_golden_dump();                                                    // direction V: a quit is a clean exit (all builds)
     fflush(stdout); fflush(stderr);
@@ -341,7 +342,7 @@ static void v2_open_data_dat_12989(uint8_t* s) {
             if (have[i] != sbpro[i]) differs = true;
         }
         if (differs) {
-            printf("V2-STARTUP: the DATA.DAT header (written by the original SETUP) selects sound card %u, music %u, "
+            v2_log_out(Log::Game, "V2-STARTUP: the DATA.DAT header (written by the original SETUP) selects sound card %u, music %u, "
                    "IO %03Xh IRQ %u DMA %u DRQ %04X; the port runs the Sound Blaster Pro FM configuration "
                    "(sound 5, music 2, 220h, IRQ 7, DMA 1) - the file is left as it is\n",
                    have[0], have[1], have[2], have[3], have[4], have[5]);
@@ -428,7 +429,7 @@ void v2_startup(uint8_t* s) {
     // (write-through keeps the image identical; per-frame check guards).
     v2_gs_evac_set_canonical(s);
 
-    printf("V2-STARTUP: running one-time init (sub_12948..sub_108b8)\n");
+    v2_log_out(Log::Game, "V2-STARTUP: running one-time init (sub_12948..sub_108b8)\n");
     v2_dos_init_12948(s);   // PRNG seed
     v2_open_data_dat_12989(s);   // DATA.DAT open + header
     v2_alloc_segments_12ab8(s);   // segment alloc + chunk decompress (level tables)
@@ -442,10 +443,10 @@ void v2_startup(uint8_t* s) {
     // MUST be after ds_static.bin load (which would overwrite earlier writes).
     if (g_debug_mode) {
         v2gs(s).flag_202(1);
-        printf("V2-STARTUP: shadow word_286E2=1 (debug cheats enabled)\n");
+        v2_log_out(Log::Game, "V2-STARTUP: shadow word_286E2=1 (debug cheats enabled)\n");
     }
 
-    printf("V2-STARTUP: complete\n");
+    v2_log_out(Log::Game, "V2-STARTUP: complete\n");
 }
 
 // Legacy API: copy real DS + segments from original emulator.
@@ -459,12 +460,12 @@ void v2_vm_init_shadow_early(uint16_t ds_val) {
     // Setting v2_vm_real_ds_ptr=nullptr disables ALL verify/compare paths
     // (PSNAP, PRE-VM-CMP, POSTVM-HASH, ITEM-TRAP, replay_verify, etc).
     v2_vm_real_ds_ptr = nullptr;
-    printf("V2: init_shadow_early: V2_ONLY mode — real DS verify disabled\n");
+    v2_log_out(Log::Game, "V2: init_shadow_early: V2_ONLY mode — real DS verify disabled\n");
 #else
     v2_vm_real_ds_ptr = ds;
     // DS is NOT copied — loaded from ds_static.bin + v2_startup instead.
     // Only set real_ds_ptr for verification comparisons.
-    printf("V2: init_shadow_early: real DS at 0x%04X (for verify only)\n", ds_val);
+    v2_log_out(Log::Game, "V2: init_shadow_early: real DS at 0x%04X (for verify only)\n", ds_val);
 #endif
     // (HW WP disabled — using ANIMDATA full compare instead.)
 }
@@ -477,8 +478,8 @@ void v2_vm_run_init(uint16_t ds_val) {
     // Don't reset real_ds_ptr in V2_ONLY mode — keep nullptr to disable verify.
     v2_vm_real_ds_ptr = v2_m2c_base + ((uint32_t)ds_val << 4);
 #endif
-    printf("V2: running v2_load_level_11080 on shadow DS (level=%d)...\n", v2_current_level);
-    printf("V2: shadow seg ptrs: ES=%04X TG=%04X AN=%04X GS=%04X FS=%04X CH=%04X\n",
+    v2_log_out(Log::Game, "V2: running v2_load_level_11080 on shadow DS (level=%d)...\n", v2_current_level);
+    v2_log_out(Log::Game, "V2: shadow seg ptrs: ES=%04X TG=%04X AN=%04X GS=%04X FS=%04X CH=%04X\n",
            v2gs(v2_vm_shadow_ds).seg_tilemap(), v2gs(v2_vm_shadow_ds).seg_tilegfx(),
            v2gs(v2_vm_shadow_ds).seg_anim(), v2gs(v2_vm_shadow_ds).seg_gs(),
            v2gs(v2_vm_shadow_ds).seg_fs(), v2gs(v2_vm_shadow_ds).seg_chunk());
@@ -488,7 +489,7 @@ void v2_vm_run_init(uint16_t ds_val) {
     // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while
     // real[0xA39C]=1 → 1-byte verify diff at frame 1.
     v2gs(v2_vm_shadow_ds).vsync_count(1);
-    printf("V2: v2_load_level_11080 complete, level=%d\n", v2_current_level);
+    v2_log_out(Log::Game, "V2: v2_load_level_11080 complete, level=%d\n", v2_current_level);
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

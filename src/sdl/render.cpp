@@ -14,6 +14,7 @@
 #include "presenter.h"
 #include "v2_ail.h"
 #include "v2_orig.h"
+#include "app/log.h"
 #include "debug/probes.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
@@ -116,7 +117,7 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
                     if (base < sizeof(myDrawInfo->drawBuffer)) {
                         // v2_a2_softwp_ptr: file-scope definition above
                         v2_a2_softwp_ptr = myDrawInfo->drawBuffer + base;
-                        fprintf(stderr, "A2WP-ARM(soft): base=0x%X x=%d y=%d\n", base, x, y);
+                        v2_log(Log::Probe, "A2WP-ARM(soft): base=0x%X x=%d y=%d\n", base, x, y);
                         wp_armed = 1;
                     }
                     // Also arm a soft watch on the REAL FS render-map word of
@@ -134,7 +135,7 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
                         if (fsseg && v2_m2c_base) {
                             v2_a2_softwp_fs_ptr = v2_m2c_base + (uint32_t)fsseg * 16 + moff;
                             v2_a2_softwp_fs_moff = moff;
-                            fprintf(stderr, "A2WP-ARM(fs): moff=%04X\n", moff);
+                            v2_log(Log::Probe, "A2WP-ARM(fs): moff=%04X\n", moff);
                         }
                     }
                 }
@@ -213,7 +214,7 @@ std::atomic<bool> g_dump_pgm_request{false};  // set by F12 → both render thre
 static void save_pgm(const char* path, const uint8_t* buf_320x176_or_344_stride,
                      int stride, const SDL_Color* palette /*nullable*/) {
     FILE* f = fopen(path, "wb");
-    if (!f) { fprintf(stderr, "PGM-DUMP: cannot open %s\n", path); return; }
+    if (!f) { v2_log(Log::Render, "PGM-DUMP: cannot open %s\n", path); return; }
     if (palette) {
         // PPM (binary RGB) so colors are visible
         fprintf(f, "P6\n320 176\n255\n");
@@ -232,7 +233,7 @@ static void save_pgm(const char* path, const uint8_t* buf_320x176_or_344_stride,
             fwrite(buf_320x176_or_344_stride + y * stride, 1, 320, f);
     }
     fclose(f);
-    fprintf(stderr, "PGM-DUMP: saved %s (%s)\n", path, palette ? "PPM with palette" : "PGM raw");
+    v2_log(Log::Render, "PGM-DUMP: saved %s (%s)\n", path, palette ? "PPM with palette" : "PGM raw");
 }
 
 // Cherry-pick 3f2114a: gate updateDraw() on word_3287c (VSYNC counter).
@@ -375,7 +376,7 @@ void enter_trace_sub12352() {
     int seq = g_enter_seq.load(std::memory_order_relaxed);
     uint32_t ms = enter_trace_ms_now();
     uint32_t dkd = ms - g_enter_keydown_ms.load(std::memory_order_relaxed);
-    fprintf(stderr,
+    v2_log(Log::Input,
             "ENTER-TRACE-SUB12352 seq=%d arm=%d t=%ums dkd=%ums "
             "w30bbe=%04X w28896=%04X w28898=%04X w2889a=%04X input_keys=%04X "
             "press_edges=%04X w30bba=%04X w30bbc=%04X w288ac=%04X "
@@ -446,7 +447,7 @@ void sdl_spec_snapshot_take() {
             static const bool _il = dbg::is_set("V2_INT9_LOG");
             if (_il) {
                 // v2_dbg_pre_vm_iter: engine/loop.h
-                fprintf(stderr, "INT9-DRAIN[f%d]: scan=%02X\n",
+                v2_log(Log::Input, "INT9-DRAIN[f%d]: scan=%02X\n",
                         v2_dbg_pre_vm_iter, pend & 0xFF);
             }
             v2_mirror_int9_char((uint8_t)(pend & 0xFF));
@@ -506,7 +507,7 @@ void updateDraw()
           }
         }
         fclose(f);
-        printf("V2-DBG-ORIG: Saved viewport dump to %s (offset=%x)\n", fname, offset);
+        v2_log_out(Log::Render, "V2-DBG-ORIG: Saved viewport dump to %s (offset=%x)\n", fname, offset);
       }
     }
   }
@@ -555,12 +556,12 @@ void updateDraw()
 	// thread's first drawPixel under heavy parallel startup → NULL deref @ f0.
 	assert(myDrawInfo);
 
-	printf("render: Starting initialization...\n");
+	v2_log_out(Log::Main, "render: Starting initialization...\n");
 	if( SDL_Init( SDL_INIT_VIDEO ) < 0 )
     {
-	  printf( "SDL could not initialize! SDL_Error: %s\n", SDL_GetError() );
+	  v2_log_out(Log::Main,  "SDL could not initialize! SDL_Error: %s\n", SDL_GetError() );
     }
-	printf("render: Creating window...\n");
+	v2_log_out(Log::Main, "render: Creating window...\n");
 #ifdef V2_ONLY
 	// V2_ONLY: hide orig window — orig m2c renders to myDrawInfo->drawBuffer for v2's
 	// drawBuffer mirror but orig window itself is unused.
@@ -575,12 +576,12 @@ void updateDraw()
 	myWindow = SDL_CreateWindow( "FFFF", 0, 0, SCREEN_WIDTH * SCREEN_SCALE, SCREEN_HEIGHT * SCREEN_SCALE, _window_flags );
 		if( myWindow == NULL )
 		{
-			printf( "Window could not be created! SDL_Error: %s\n", SDL_GetError() );
+			v2_log_out(Log::Main,  "Window could not be created! SDL_Error: %s\n", SDL_GetError() );
 		}
 		else
 		{
-		  printf("render: Window created successfully!\n");
-		  printf("render: Creating renderer...\n");
+		  v2_log_out(Log::Main, "render: Window created successfully!\n");
+		  v2_log_out(Log::Main, "render: Creating renderer...\n");
 		  //struct m2c::_STATE state;
 		  //struct m2c::_STATE *_state = &state;
 			  //    X86_REGREF
@@ -593,7 +594,7 @@ void updateDraw()
 
 			myFormat = SDL_AllocFormat(SDL_PIXELFORMAT_RGBA8888);
 
-		   printf("render: Entering main loop...\n");
+		   v2_log_out(Log::Main, "render: Entering main loop...\n");
 		   while (!need_quit)
 			{
 			   SDL_Event event;
@@ -766,7 +767,7 @@ void updateDraw()
 						 g_enter_keydown_ms.store(ms, std::memory_order_relaxed);
 						 g_enter_trace_arm.store(50, std::memory_order_relaxed);
 #ifndef V2_ONLY
-						 fprintf(stderr,
+						 v2_log(Log::Input,
 							 "ENTER-TRACE-KEYDOWN seq=%d t=%ums word_30bbe=%04X (post-OR) "
 							 "input_keys=%04X edges=%04X f=%d\n",
 							 seq, ms, word_30bbe, input_keys,
@@ -783,7 +784,7 @@ void updateDraw()
 						 [[maybe_unused]] uint32_t dkd = ms - g_enter_keydown_ms.load(std::memory_order_relaxed);
 						 [[maybe_unused]] int seq = g_enter_seq.load(std::memory_order_relaxed);
 #ifndef V2_ONLY
-						 fprintf(stderr,
+						 v2_log(Log::Input,
 							 "ENTER-TRACE-KEYUP seq=%d t=%ums dkd=%ums word_30bbe=%04X "
 							 "(post-AND) input_keys=%04X f=%d\n",
 							 seq, ms, dkd, word_30bbe, input_keys, v2_dbg_pre_vm_iter);
@@ -793,7 +794,7 @@ void updateDraw()
 				   // Spec key SDL state. Modifiers: KEYDOWN sets, KEYUP clears.
 				   // Triggers: KEYDOWN sets only (snapshot consumes via exchange).
 				   if (event.type == SDL_KEYDOWN) {
-					 fprintf(stderr, "KEY-DBG sym=%d spec_off=0x%04X repeat=%d\n",
+					 v2_log(Log::Input, "KEY-DBG sym=%d spec_off=0x%04X repeat=%d\n",
 					         (int)event.key.keysym.sym, spec_off, (int)event.key.repeat);
 				   }
 				   if (spec_off) {
@@ -814,12 +815,12 @@ void updateDraw()
 				   break;
 
 				 case SDL_QUIT:
-				   fprintf(stderr, "SDL_QUIT received — _exit\n");
+				   v2_log(Log::Main, "SDL_QUIT received — _exit\n");
 				   fflush(stderr);
 				   _exit(0);
 				 case SDL_WINDOWEVENT:
 				   if (event.window.event == SDL_WINDOWEVENT_CLOSE) {
-					 fprintf(stderr, "SDL_WINDOWEVENT_CLOSE (windowID=%u) — _exit\n", event.window.windowID);
+					 v2_log(Log::Main, "SDL_WINDOWEVENT_CLOSE (windowID=%u) — _exit\n", event.window.windowID);
 					 fflush(stderr);
 					 _exit(0);
 				   }
@@ -890,7 +891,7 @@ void updateDraw()
 			           snprintf(t, sizeof(t), "Lost Vikings orig - frame %d", f);
 			           if (myWindow) SDL_SetWindowTitle(myWindow, t);
 			           { static const bool _tl = dbg::is_set("V2_TITLE_DBG");
-			             if (_tl) fprintf(stderr, "TITLE-SET f=%d win=%p err=%s\n",
+			             if (_tl) v2_log(Log::Main, "TITLE-SET f=%d win=%p err=%s\n",
 			                              f, (void*)myWindow, SDL_GetError()); }
 			       }
 			   }

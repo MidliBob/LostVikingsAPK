@@ -25,6 +25,7 @@ extern "C" void __gcov_dump(void);   // libgcov: flush counters before _exit
 #include "../v2_keymap.h"
 #include "headless_main.h"
 #include "../app/cli.h"
+#include "../app/log.h"
 #include "../v2_main.h"   // g_debug_mode
 #include "../v2_fn_test.h"
 #include "../v2_gamestate.h"
@@ -91,7 +92,7 @@ void headless_init(int argc, char* argv[]) {
     // Init input recorder — strict mode (CI: no human input ever)
     v2_input_recorder_init(nullptr, g_headless_replay_input, /*strict=*/1);
 
-    fprintf(stderr, "HEADLESS: initialized. replay=%s max_frames=%d seed=%d\n",
+    v2_log(Log::Main, "HEADLESS: initialized. replay=%s max_frames=%d seed=%d\n",
             g_headless_replay_input, g_headless_max_frames, g_headless_seed);
 }
 
@@ -99,7 +100,7 @@ void headless_init(int argc, char* argv[]) {
 // Returns true if exit condition met.
 int headless_check_exit(void) {
     if (v2_dbg_pre_vm_iter >= g_headless_max_frames) {
-        fprintf(stderr, "HEADLESS: max-frames=%d reached, exiting cleanly\n",
+        v2_log(Log::Main, "HEADLESS: max-frames=%d reached, exiting cleanly\n",
                 g_headless_max_frames);
         // Final reports: SFX audit + opcode coverage + PSNAP summary (the listeners of
         // v2_watch_final_reports: the audit and the summary are test mode's) +
