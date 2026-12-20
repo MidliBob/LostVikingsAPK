@@ -662,6 +662,8 @@ bash tests/tsan_check.sh                      # the game's three threads under T
 bash tests/blocking_loop_check.sh             # a menu left alone waits: the inventory and the level's Yes/No
                                               # prompt opened and nothing pressed for 10400 frames — the loop is
                                               # still turning when the run's frame budget ends it
+bash tests/sound_keys_check.sh                # the original's sound hotkeys: ALT+S and ALT+M on the first level —
+                                              # the run goes on, and the end state has the key's mute word set
 bash tests/mt32_dump.sh                       # the MT-32 world: its MIDI stream against the level's MT-32 track
 bash tests/wide_canon.sh                      # the wide view: the canon replays at 320 px, byte for byte
 bash tests/quit_chain_check.sh                # the quit to DOS (make quit-chain-check): the title's F10 and the

@@ -62,3 +62,10 @@ M5 закрытие (VERIFICATION_GAPS_ANALYSIS): mode-0-ветки sub_11cbb с
 level 1, подбор предмета, TAB-инвентарь: стрелки по слотам (вкл. «в упор»),
 Action на предмете и пустом слоте, Exit, повторный вход. 55 транзишн-кадров.
 Первый прогон: PSNAP 0 диффов по всем фазам, CALLPAR 0, SFX 0 unmatched.
+
+## synth_sound_keys (4500 frames, scripted)
+The original's sound hotkeys on the first level: ALT held from frame 3800, S and M tapped for one
+frame each — effects off (3810), on (3900), music off (4000), on (4100: sub_176bd starts the track
+again), effects off (4200). sub_108c8's two XORs, the stop of the occupied slots and the restart
+run in both worlds; no other replay presses these keys, and the function's unit is skipped (its
+oracle was the removed SDL channel). The end state carries ds:0304h = 1.

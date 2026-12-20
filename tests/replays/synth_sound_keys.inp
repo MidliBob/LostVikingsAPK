@@ -1,0 +1,71 @@
+# Synthetic scenario (coverage): the original's sound hotkeys, ALT+S and ALT+M, on the first level.
+# Built on the level1.inp prefix (frames <3580 — title skip; world state identical to the level1
+# replay) and the two SPACEs of synth_pause_item that dismiss the level's opening box.
+# sub_108c8 reads the keys once a frame: with ALT down, S XORs the low byte of the effects' mute
+# word (ds:0304h) and M the music's (ds:0302h), and clears the key's byte. The port fills that
+# byte from the key's state before every read, so a held key toggles at every frame: each tap
+# here is one frame long.
+#   3800        ALT down
+#   3810        S: effects muted — the occupied effect slots are stopped (fnAB, fn98; FFFFh, FFFFh)
+#   3900        S: effects on
+#   4000        M: music muted — the sequence is stopped, its slot words stay
+#   4100        M: music on — sub_176bd starts the level's track again
+#   4200        S: effects muted; the end state carries ds:0304h = 1
+#   4300        ALT up
+17 KD SPACE
+19 KU SPACE
+23 KD SPACE
+24 KU SPACE
+34 KD SPACE
+35 KU SPACE
+53 KD SPACE
+54 KU SPACE
+111 KU Y
+113 KU S
+113 KU S
+113 KU Q
+113 KU N
+114 KU F
+114 KU E
+114 KU D
+114 KU A
+2839 KU R
+2839 KU R
+2839 KU M
+2839 KU D
+3511 KU DEL
+3511 KU Y
+3511 KU Y
+3511 KU X
+3511 KU X
+3511 KU X
+3512 KU S
+3512 KU S
+3512 KU R
+3512 KU R
+3512 KU Q
+3512 KU N
+3512 KU M
+3512 KU F
+3512 KU E
+3560 KU E
+3560 KU N
+3560 KU Q
+3561 KU Y
+3580 KD SPACE
+3600 KU SPACE
+3660 KD SPACE
+3680 KU SPACE
+3800 KD LALT
+3810 KD S
+3811 KU S
+3900 KD S
+3901 KU S
+4000 KD M
+4001 KU M
+4100 KD M
+4101 KU M
+4200 KD S
+4201 KU S
+4300 KU LALT
+# end-frame 4500
