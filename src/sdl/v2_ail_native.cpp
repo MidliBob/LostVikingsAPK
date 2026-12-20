@@ -128,11 +128,12 @@ uint16_t v2_ailnat_find_slot_15e9(uint16_t ax) {
 // Shape (from the listing — NOT a loop): the dirty mask cs:[si+0xE49] is
 // tested bit by bit in a one-shot chain 0x80,0x40,0x20,0x10,0x08,0x01
 // (1D34..1D73); each serviced tail clears its bit and jumps back to the
-// NEXT test. Percussion slots (voice mode cs:[si+0xDA9]==3) run the chain
-// twice: pass A on voice+3 with the MODIFIED layer (cs:0x108D..0x1208) —
+// NEXT test. Four-operator slots (S_type cs:[si+0xDA9] == 3, OPL3_INST) run the chain
+// twice: pass A on voice+3 with the MODIFIED layer (cs:0x108D..0x1208: operators 2 and 3) —
 // its 0x01 group only clears the bit (2011 -> 214C) — then 1D76 restores
 // the mask from [bp-0x12] and pass B runs on the voice with the timbre
-// BASE layer (cs:0xE99..0x108C). Melodic slots run pass B only (1C83).
+// BASE layer (cs:0xE99..0x108C: operators 0 and 1). Two-operator slots (BNK_INST) run pass B
+// only (1C83).
 // ---------------------------------------------------------------------------
 static void nat_upd_pass_1C8C(uint16_t si, int passA, uint8_t vel_scale);
 
@@ -164,14 +165,14 @@ void v2_ailnat_update_voice_1b7c(uint16_t si) {
         al = (uint8_t)(al + (al >= 1 ? 1 : 0));
         vel_scale = al;                           // 1BC2 mov [bp-0x8],al
     }
-    int perc = (rd8n((uint16_t)(si + ail::S_type)) == 3) ? 1 : 0;   // 1BC5..1BD3 [bp-0x10]
+    int four_op = (rd8n((uint16_t)(si + ail::S_type)) == 3) ? 1 : 0;   // 1BC5..1BD3 [bp-0x10]: S_type == OPL3_INST
 
     // 1BD6..1C80: the 4-op connection image cs:0xD1C <-> OPL reg 0x104 (bank 1)
     {
         uint16_t di = (uint16_t)(rd16n((uint16_t)(si + ail::S_voice)) & 0xFF);
         uint8_t cl = rd8n(ail::conn_shadow);                 // 1BDF
         uint8_t dl = rd8n((uint16_t)(di + ail::conn_sel));// per-voice connection bit
-        if (perc) {                               // 1BE9 or ax,ax; je 1C07
+        if (four_op) {                            // 1BE9 or ax,ax; je 1C07
             cl = (uint8_t)(cl | dl);              // 1BED
             if (cl != rd8n(ail::conn_shadow)) {              // 1BEF (equal -> 1C83)
                 wr8n(ail::conn_shadow, cl);                  // 1BF9
@@ -190,7 +191,7 @@ void v2_ailnat_update_voice_1b7c(uint16_t si) {
         }
     }
     // 1C83: [bp-0x10]!=0 -> pass A first; the pass itself restores the mask
-    if (perc) nat_upd_pass_1C8C(si, 1, vel_scale);
+    if (four_op) nat_upd_pass_1C8C(si, 1, vel_scale);
     nat_upd_pass_1C8C(si, 0, vel_scale);          // 1D8C pass B, 1D76 -> exit
 }
 
@@ -333,7 +334,7 @@ void v2_ailnat_voice_release_1b11(uint16_t si) {
     uint16_t ch = rd8n((uint16_t)(si + ail::S_channel));   // 1B36 bh=0; mov bl,..
     wr8n((uint16_t)(ch + ail::MIDI_voices), (uint8_t)(rd8n((uint16_t)(ch + ail::MIDI_voices)) - 1));
     uint16_t v = rd8n((uint16_t)(si + ail::S_voice));    // 1B42
-    if (rd8n((uint16_t)(si + ail::S_type)) == 3)        // percussion: free the pair mark
+    if (rd8n((uint16_t)(si + ail::S_type)) == 3)        // a four-operator slot: free the pair mark
         wr8n((uint16_t)(v + (ail::V_channel + 3)), 0xFF);
     wr8n((uint16_t)(v + ail::V_channel), 0xFF);           // free the voice
     wr8n((uint16_t)(si + ail::S_voice), 0xFF);
@@ -348,7 +349,7 @@ void v2_ailnat_voice_release_1b11(uint16_t si) {
 // NOTE (from the listing): the victim locals [bp-0x4]/[bp-0x6]/[bp-0x8] are
 // UNINITIALIZED stack words in the original; every judged domain must make
 // the selection loop assign them before use (>=1 active voiced slot, and a
-// 4-op-capable one when a percussion requester exists).
+// 4-op-capable one when a four-operator requester exists).
 // ---------------------------------------------------------------------------
 void v2_ailnat_steal_2155(void) {
     uint16_t count = 0;                           // [bp-0x2]
@@ -383,13 +384,13 @@ void v2_ailnat_steal_2155(void) {
         // ---- 21F8..2204: stop conditions
         if (ax < dx) return;                      // cmp ax,dx; jae — else exit
         if (ax == 0) return;
-        // ---- 2207..2243: percussion requester steals a 4-op-capable voice
+        // ---- 2207..2243: a four-operator requester steals a 4-op-capable voice
         uint16_t si = victim_si;
         uint16_t bx = req_si;
         if (rd8n((uint16_t)(bx + ail::S_type)) == 3) {
             si = victim4_si;
             if (rd8n((uint16_t)(si + ail::S_type)) != 3) {
-                // melodic victim on a 4-op voice: also release the slot that
+                // a two-operator victim on a 4-op voice: also release the slot that
                 // holds the mate voice cs:[si+0x5E9] (slot-indexed, as listed)
                 uint8_t al = rd8n((uint16_t)(si + ail::alt_voice));
                 for (uint16_t di = 0; di < 0x14; di++) {
@@ -408,7 +409,7 @@ void v2_ailnat_steal_2155(void) {
         uint16_t ch = rd8n((uint16_t)(si + ail::S_channel));           // mov bl,..
         wr8n((uint16_t)(ch + ail::MIDI_voices), (uint8_t)(rd8n((uint16_t)(ch + ail::MIDI_voices)) + 1));
         wr8n((uint16_t)(v + ail::V_channel), (uint8_t)ch);
-        if (rd8n((uint16_t)(si + ail::S_type)) == 3)                // pair mark for perc
+        if (rd8n((uint16_t)(si + ail::S_type)) == 3)                // pair mark of a four-operator slot
             wr8n((uint16_t)(v + (ail::V_channel + 3)), (uint8_t)ch);
         wr8n((uint16_t)(si + ail::S_update), 0xF9);       // all dirty groups but 0x04|0x02
         v2_ailnat_update_voice_1b7c(si);
@@ -418,8 +419,8 @@ void v2_ailnat_steal_2155(void) {
 }
 
 // ---------------------------------------------------------------------------
-// 1A5A: voice assign (note-on) — round-robin allocation; melodic voices scan
-// the 18-voice ring (cursor cs:0xD18), percussion the 6-entry 4-op map
+// 1A5A: voice assign (note-on) — round-robin allocation; two-operator slots scan
+// the 18-voice ring (cursor cs:0xD18), four-operator ones the 6-entry 4-op map
 // cs:[0x631] (cursor cs:0xD1A) requiring voice AND pair (+3) free. On a full
 // ring the steal path 2155 runs instead.
 // ---------------------------------------------------------------------------
@@ -427,7 +428,7 @@ void v2_ailnat_voice_assign_1a5a(uint16_t si) {
     uint16_t bx;
     if (rd8n((uint16_t)(si + ail::S_type)) != 3) {      // 1A63
         uint16_t dx = 0;
-        bx = rd16n(ail::rover_2op);                        // melodic ring cursor
+        bx = rd16n(ail::rover_2op);                        // the two-operator ring cursor
         for (;; dx++) {
             if (dx == 0x12) { v2_ailnat_steal_2155(); return; }   // 1AB8
             bx = (uint16_t)(bx + 1);
@@ -435,9 +436,9 @@ void v2_ailnat_voice_assign_1a5a(uint16_t si) {
             wr16n(ail::rover_2op, bx);
             if (rd8n((uint16_t)(bx + ail::V_channel)) == 0xFF) break;     // free voice
         }
-    } else {                                      // 1AC1: percussion
+    } else {                                      // 1AC1: a four-operator slot
         uint16_t dx = 0;
-        uint16_t di = rd16n(ail::rover_4op);               // percussion map cursor
+        uint16_t di = rd16n(ail::rover_4op);               // the four-operator map cursor
         for (;; dx++) {
             if (dx == 0x6) { v2_ailnat_steal_2155(); return; }    // -> 1AB8
             di = (uint16_t)(di + 1);
@@ -457,7 +458,7 @@ void v2_ailnat_voice_assign_1a5a(uint16_t si) {
         v2_ailnat_update_voice_1b7c(si);
         return;
     }
-    wr8n((uint16_t)(si + ail::S_voice), (uint8_t)bx);    // 1A8F melodic tail
+    wr8n((uint16_t)(si + ail::S_voice), (uint8_t)bx);    // 1A8F the two-operator tail
     uint16_t ch = rd8n((uint16_t)(si + ail::S_channel));   // mov bl,..
     wr8n((uint16_t)(ch + ail::MIDI_voices), (uint8_t)(rd8n((uint16_t)(ch + ail::MIDI_voices)) + 1));
     wr8n((uint16_t)(bx + ail::V_channel), (uint8_t)ch);
@@ -562,15 +563,15 @@ void v2_ailnat_sustain_release_25ee(uint16_t ch) {
 }
 
 // ---------------------------------------------------------------------------
-// 2384: melodic timbre install — map the far timbre record into the BASE
-// parameter layer (cs:0xE99..0x108C rows) of slot si.
+// 2384 (BNK_phase): the slot's parameters from a two-operator timbre — map the far timbre
+// record (BNK) into the BASE parameter layer (cs:0xE99..0x108C rows) of slot si.
 // ---------------------------------------------------------------------------
-void v2_ailnat_timbre_mel_2384(uint16_t si) {
+void v2_ailnat_bnk_phase_2384(uint16_t si) {
     uint16_t bx = (uint16_t)(si * 2);             // 238D shl bx,1
     uint16_t di = rd16n((uint16_t)(bx + ail::S_timbre_off));  // timbre far ptr (per slot)
     uint16_t sg = rd16n((uint16_t)(bx + ail::S_timbre_seg));
-    wr8n((uint16_t)(si + ail::S_BLOCK), 0x20);           // 239B key/sustain image
-    wr8n((uint16_t)(si + ail::S_type), 0x00);           // melodic mode
+    wr8n((uint16_t)(si + ail::S_BLOCK), 0x20);           // 239B set KON, clear the BLOCK mask
+    wr8n((uint16_t)(si + ail::S_type), 0x00);           // S_type = BNK_INST
     wr16n((uint16_t)(bx + ail::S_duration), 0xFFFF);        // 23A7 release-pending off
     wr16n((uint16_t)(bx + ail::S_p_val), 0x7FFF);        // 23AE priority word
     uint8_t t8 = fr8(sg, (uint16_t)(di + ail::BNK::B_fb_c));   // 23B7 ah=[di+8]
@@ -603,15 +604,15 @@ void v2_ailnat_timbre_mel_2384(uint16_t si) {
 }
 
 // ---------------------------------------------------------------------------
-// 2299: percussion timbre install — 2384 first (base layer), then the 4-op
-// MODIFIED layer (cs:0x108D..0x1208 rows) from the record's second half.
+// 2299 (OPL_phase): the slot's parameters from a four-operator timbre — 2384 first (base layer), then the 4-op
+// MODIFIED layer (cs:0x108D..0x1208 rows) from the record's second half (OPL3BNK).
 // ---------------------------------------------------------------------------
-void v2_ailnat_timbre_perc_2299(uint16_t si) {
-    v2_ailnat_timbre_mel_2384(si);                // 22A3
+void v2_ailnat_opl_phase_2299(uint16_t si) {
+    v2_ailnat_bnk_phase_2384(si);                // 22A3
     uint16_t bx = (uint16_t)(si * 2);
     uint16_t di = rd16n((uint16_t)(bx + ail::S_timbre_off));
     uint16_t sg = rd16n((uint16_t)(bx + ail::S_timbre_seg));
-    wr8n((uint16_t)(si + ail::S_type), 0x3);            // 22BA percussion mode
+    wr8n((uint16_t)(si + ail::S_type), 0x3);            // 22BA S_type = OPL3_INST
     uint8_t c8 = fr8(sg, (uint16_t)(di + ail::BNK::B_fb_c));   // 22C0 [di+8]&0x80 >> 6
     wr8n((uint16_t)(si + ail::S_FBC),
          (uint8_t)(rd8n((uint16_t)(si + ail::S_FBC)) | (uint8_t)((c8 & 0x80) >> 6)));
@@ -688,9 +689,9 @@ void v2_ailnat_note_on_24e4(uint16_t ch, uint16_t note, uint16_t vel) {
     wr16n((uint16_t)(si * 2 + ail::S_timbre_seg), dseg);
     wr8n((uint16_t)(si + ail::S_status), 1);              // active
     wr8n((uint16_t)(si + ail::S_sustain), 0);              // not pedal-held
-    uint16_t tlen = fr16(dseg, doff);             // 25B9 record type word
-    if (tlen == 0x19)      v2_ailnat_timbre_perc_2299(si);
-    else if (tlen == 0x0E) v2_ailnat_timbre_mel_2384(si);
+    uint16_t tlen = fr16(dseg, doff);             // 25B9 B_length: 19h = a four-operator record, 0Eh = a two-operator one
+    if (tlen == 0x19)      v2_ailnat_opl_phase_2299(si);
+    else if (tlen == 0x0E) v2_ailnat_bnk_phase_2384(si);
     else return;                                  // 25D9 unknown record
     wr8n((uint16_t)(si + ail::S_voice), 0xFF);           // 25DB
     v2_ailnat_voice_assign_1a5a(si);              // 25E3

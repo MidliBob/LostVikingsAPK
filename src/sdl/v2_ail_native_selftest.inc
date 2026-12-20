@@ -650,7 +650,7 @@ int v2_ailnat_selftest(void) {
         // ---- bank-format timbre sources at seqfix:0x5000 ----
         for (int i = 0; i < ntimb; i++) {
             uint32_t b2 = 0x5000u + (uint32_t)i * 0x40;
-            uint16_t tl = (tb[i] == 0x7F) ? 0x19 : 0x0E;      // drums = perc
+            uint16_t tl = (tb[i] == 0x7F) ? 0x19 : 0x0E;      // the timbres of bank 7Fh are made four-operator records
             q[b2] = (uint8_t)tl; q[b2+1] = (uint8_t)(tl >> 8);
             for (uint32_t o = 2; o < tl; o++) q[b2+o] = (uint8_t)(xrnd() & 0x7F);
         }
