@@ -25,8 +25,23 @@
 
 namespace ail {
 
-// The sizes the tables are declared with.
-enum : uint16_t { NUM_CHANS = 16, MAX_NOTES = 32, FOR_NEST = 4, NSEQS = 8, NUM_VOICES = 18, NUM_SLOTS = 20, MAX_TIMBS = 192 };
+// The sizes the tables are declared with and the counts the loops run to (XMIDI.ASM, then YAMAHA.INC; of a
+// conditional pair the one this build assembles). NUM_CONTROLS is the length of logged_ctrls.
+enum : uint16_t {
+    NUM_CHANS      = 16,   // # of MIDI channels
+    MAX_NOTES      = 32,   // Max # of notes "on" simultaneously
+    FOR_NEST       = 4,    // # of FOR loop nesting levels
+    NSEQS          = 8,    // # of sequence handles available
+    NUM_CONTROLS   = 9,    // the controllers the sequencer logs: $-logged_ctrls
+    MAX_REC_CHAN   = 10,   // Max channel recognized by synths
+    MAX_TRUE_CHAN  = 9,    // Max channel available for locking
+    MIN_TRUE_CHAN  = 2,    // Min channel # (1-based)
+    MAX_TIMBS      = 192,  // Max # of timbres in local cache
+    NUM_VOICES     = 18,   // # of physical voices available
+    NUM_4OP_VOICES = 6,
+    NUM_SLOTS      = 20,   // # of virtual voices available
+    IOWVAL         = 8,
+};
 
 // state_table (XMIDI.ASM): the state of one sequence, 208h bytes. A far pointer is two words, offset first.
 struct state_table { enum : uint16_t {

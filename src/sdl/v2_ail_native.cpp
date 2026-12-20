@@ -72,7 +72,7 @@ static void nat_update_reg_13df(uint8_t reg_bl, uint8_t bank_bh, uint8_t val_cl)
     for (int i = 0; i < 6; i++)                    // mov ah,6; in al,dx; dec ah; jne
         if (g_nat_in) (void)g_nat_in(dx);
     if (g_nat_out) g_nat_out((uint16_t)(dx + 1), val_cl); // inc dx; out dx,al(cl); dec dx
-    for (int i = 0; i < 8; i++)                    // mov ah,8; in al,dx; dec ah; jne
+    for (int i = 0; i < ail::IOWVAL; i++)                    // mov ah,8; in al,dx; dec ah; jne
         if (g_nat_in) (void)g_nat_in(dx);
 }
 
@@ -113,7 +113,7 @@ void v2_ailnat_send_byte_13c4(uint16_t voice_index, uint8_t reg_base, uint8_t va
 // ---------------------------------------------------------------------------
 uint16_t v2_ailnat_index_timbre_15e9(uint16_t ax) {
     uint8_t ah = (uint8_t)(ax >> 8), al = (uint8_t)ax;
-    for (uint16_t si = 0; si < 0xC0; si++) {       // mov si,0 / inc si / cmp si,0xC0; jb
+    for (uint16_t si = 0; si < ail::MAX_TIMBS; si++) {       // mov si,0 / inc si / cmp si,0xC0; jb
         if (!(rd8n((uint16_t)(si + ail::timb_attribs)) & 0x80))    // test cs:[si+0xC4B],0x80; je next
             continue;
         if (rd8n((uint16_t)(si + ail::timb_bank)) != ah)        // cmp cs:[si+0xACB],ah; jne next
@@ -357,7 +357,7 @@ void v2_ailnat_release_voice_1b11(uint16_t si) {
 void v2_ailnat_update_priority_2155(void) {
     uint16_t count = 0;                           // [bp-0x2]
     // ---- 2163..21A4: effective score per active slot -> cs:[si*2+0x135B]
-    for (uint16_t si = 0; si < 0x14; si++) {
+    for (uint16_t si = 0; si < ail::NUM_SLOTS; si++) {
         if (rd8n((uint16_t)(si + ail::S_status)) == ail::FREE) continue;
         count = (uint16_t)(count + 1);
         uint16_t di = (uint16_t)(rd16n((uint16_t)(si + ail::S_channel)) & 0xF);
@@ -372,7 +372,7 @@ void v2_ailnat_update_priority_2155(void) {
         // ---- 21A6..21F6: pick requester (max score, voiceless) and victims
         uint16_t ax = 0, dx = 0xFFFF, cx = 0xFFFF;
         uint16_t req_si = 0, victim_si = 0, victim4_si = 0;   // [bp-6]/[bp-4]/[bp-8]
-        for (uint16_t si = 0; si < 0x14; si++) {
+        for (uint16_t si = 0; si < ail::NUM_SLOTS; si++) {
             if (rd8n((uint16_t)(si + ail::S_status)) == ail::FREE) continue;
             uint16_t di = rd16n((uint16_t)(si * 2 + ail::S_V_priority));
             uint8_t bl = rd8n((uint16_t)(si + ail::S_voice));
@@ -396,7 +396,7 @@ void v2_ailnat_update_priority_2155(void) {
                 // a two-operator victim on a 4-op voice: also release the slot that
                 // holds the mate voice cs:[si+0x5E9] (slot-indexed, as listed)
                 uint8_t al = rd8n((uint16_t)(si + ail::alt_voice));
-                for (uint16_t di = 0; di < 0x14; di++) {
+                for (uint16_t di = 0; di < ail::NUM_SLOTS; di++) {
                     if (rd8n((uint16_t)(di + ail::S_status)) == ail::FREE) continue;
                     if (rd8n((uint16_t)(di + ail::S_voice)) != al) continue;
                     v2_ailnat_release_voice_1b11(di);         // 223F
@@ -533,7 +533,7 @@ void v2_ailnat_set_cb77(nat_cb77_fn f) { g_nat_cb77 = f; }
 void v2_ailnat_note_off_2477(uint16_t ch, uint16_t note) {
     uint8_t al = (uint8_t)note;                   // 2480 mov al,[bp+8]
     uint8_t bl = (uint8_t)ch;                     // 2483 mov bl,[bp+6]
-    for (uint16_t si = 0; si < 0x14; si++) {      // 2486 inc si; cmp 0x14
+    for (uint16_t si = 0; si < ail::NUM_SLOTS; si++) {      // 2486 inc si; cmp 0x14
         if (rd8n((uint16_t)(si + ail::S_status)) != ail::KEYON) continue;
         if (rd8n((uint16_t)(si + ail::S_keynum)) != al) continue;
         if (rd8n((uint16_t)(si + ail::S_channel)) != bl) continue;
@@ -556,7 +556,7 @@ void v2_ailnat_note_off_2477(uint16_t ch, uint16_t note) {
 // pushes the caller's DI, which every call site loads with the channel.)
 // ---------------------------------------------------------------------------
 void v2_ailnat_release_sustain_25ee(uint16_t ch) {
-    for (uint16_t si = 0; si < 0x14; si++) {
+    for (uint16_t si = 0; si < ail::NUM_SLOTS; si++) {
         if (rd8n((uint16_t)(si + ail::S_status)) == ail::FREE) continue;
         if (rd8n((uint16_t)(si + ail::S_channel)) != (uint8_t)ch) continue;   // 2602
         if (rd8n((uint16_t)(si + ail::S_sustain)) == 0) continue;             // 2609
@@ -705,7 +705,7 @@ void v2_ailnat_note_on_24e4(uint16_t ch, uint16_t note, uint16_t vel) {
 // 2CA0: flush every pending note of one sequence (note-offs now).
 // ---------------------------------------------------------------------------
 void v2_ailnat_flush_note_queue_2ca0(uint16_t sg, uint16_t so) {
-    for (uint16_t bx = 0; bx < 0x20; bx++) {      // 2CAA..2CE8
+    for (uint16_t bx = 0; bx < ail::MAX_NOTES; bx++) {      // 2CAA..2CE8
         uint8_t al = fr8(sg, (uint16_t)(so + ST::note_chan + bx));
         if (al == 0xFF) continue;
         fw8(sg, (uint16_t)(so + ST::note_chan + bx), 0xFF);
@@ -731,7 +731,7 @@ void v2_ailnat_flush_channel_notes_2c1e(uint16_t ch) {
         uint16_t so = rd16n((uint16_t)(cur + ail::sequence_state));
         uint16_t sg = rd16n((uint16_t)(cur + (ail::sequence_state + 2)));
         if (fr16(sg, (uint16_t)(so + ST::note_count)) != 0) {
-            for (uint16_t bx = 0; bx < 0x20; bx++) {          // 2C50..2C92
+            for (uint16_t bx = 0; bx < ail::MAX_NOTES; bx++) {          // 2C50..2C92
                 uint8_t al = fr8(sg, (uint16_t)(so + ST::note_chan + bx));
                 if (al != (uint8_t)ch) continue;              // cmp [bp+6]
                 fw8(sg, (uint16_t)(so + ST::note_chan + bx), 0xFF);
@@ -759,7 +759,7 @@ uint16_t v2_ailnat_fnBF_lock_channel_3e20(void) {
     uint8_t mask = 0xC0;                          // 3E2D
     for (;;) {
         uint8_t cl = 0xFF; uint16_t si = 0xFFFF;  // 3E28
-        for (uint16_t di = 8; di >= 1; di--) {    // 3E30..3E4C
+        for (uint16_t di = ail::MAX_TRUE_CHAN - 1; di >= ail::MIN_TRUE_CHAN - 1; di--) {    // 3E30..3E4C
             if (rd8n((uint16_t)(di + ail::lock_status)) & mask) continue;
             if (rd8n((uint16_t)(di + ail::active_notes)) >= cl) continue;    // jae
             cl = rd8n((uint16_t)(di + ail::active_notes));
@@ -794,12 +794,12 @@ void v2_ailnat_fnC1_release_channel_3ea3(uint16_t ch_plus_1) {
     v2_ailnat_send_midi_message_2629((uint16_t)(si | 0xB0), ail::ALL_NOTES_OFF, 0);  // all notes off
     si = (uint16_t)(si & 0xF);
     uint16_t bx = si;                             // 3F05
-    for (uint16_t di = 0; di < 9; di++) {         // controller image replay
+    for (uint16_t di = 0; di < ail::NUM_CONTROLS; di++) {         // controller image replay
         uint8_t dl = rd8n((uint16_t)(bx + ail::global_controls));
         if (dl != 0xFF)
             v2_ailnat_send_midi_message_2629((uint16_t)((bx & 0xF) | 0xB0),
                                 rd8n((uint16_t)(di + ail::logged_ctrls)), dl);
-        bx = (uint16_t)(bx + 0x10);               // 3F2B next row
+        bx = (uint16_t)(bx + ail::NUM_CHANS);               // 3F2B next row
     }
     uint8_t pr = rd8n((uint16_t)(si + ail::global_program));   // 3F37 program image
     if (pr != 0xFF)
@@ -817,7 +817,7 @@ void v2_ailnat_fnC1_release_channel_3ea3(uint16_t ch_plus_1) {
 // (sustain, channel locks, protect, voice protect) on all 16 channels.
 // ---------------------------------------------------------------------------
 void v2_ailnat_reset_sequence_2cf4(uint16_t sg, uint16_t so) {
-    for (uint16_t di = 0; di < 0x10; di++) {      // 2CFD..2D9D
+    for (uint16_t di = 0; di < ail::NUM_CHANS; di++) {      // 2CFD..2D9D
         if ((int8_t)fr8(sg, (uint16_t)(so + (ST::chan_controls + ail::ctrl_log::SUS) + di)) >= 0x40) {   // sustain row
             wr8n((uint16_t)(di + (ail::global_controls + ail::ctrl_log::SUS)), 0);     // global sustain image
             v2_ailnat_send_midi_message_2629((uint16_t)(di | 0xB0), ail::SUSTAIN, 0);
@@ -856,7 +856,7 @@ void v2_ailnat_fn98_release_seq_393c(uint16_t handle_off) {
 // 2E8A: cascade the sequence volume to all 16 channel volume controllers.
 // ---------------------------------------------------------------------------
 void v2_ailnat_xmidi_volume_2e8a(uint16_t sg, uint16_t so) {
-    for (uint16_t bx = 0; bx < 0x10; bx++) {      // 2E93..2EE2
+    for (uint16_t bx = 0; bx < ail::NUM_CHANS; bx++) {      // 2E93..2EE2
         uint8_t al = fr8(sg, (uint16_t)(so + ST::chan_controls + bx));   // channel vol shadow
         if (al == 0xFF) continue;
         uint16_t ax = (uint16_t)((al * fr16(sg, (uint16_t)(so + ST::vol_percent))) / 0x64);
@@ -924,9 +924,9 @@ uint16_t v2_ailnat_xmidi_control_2ee9(uint16_t sg, uint16_t so,
         return 3;
     case ail::FOR_LOOP: {                         // 3004 FOR: push loop point
         uint16_t sl = 0;
-        for (; sl < 8; sl += 2)
+        for (; sl < ail::FOR_NEST * 2; sl += 2)
             if (fr16(sg, (uint16_t)(so + ST::FOR_loop_cnt + sl)) == 0xFFFF) break;
-        if (sl == 8) return 3;                    // stack full
+        if (sl == ail::FOR_NEST * 2) return 3;                    // stack full
         fw16(sg, (uint16_t)(so + ST::FOR_loop_cnt + sl), dl);
         fw16(sg, (uint16_t)(so + ST::FOR_ptrs + sl * 2), fr16(sg, (uint16_t)(so + ST::EVNT_ptr)));
         fw16(sg, (uint16_t)(so + (ST::FOR_ptrs + 2) + sl * 2), fr16(sg, (uint16_t)(so + (ST::EVNT_ptr + 2))));
@@ -934,7 +934,7 @@ uint16_t v2_ailnat_xmidi_control_2ee9(uint16_t sg, uint16_t so,
     }
     case ail::NEXT_LOOP: {                        // 3029 NEXT: loop back
         if ((int8_t)dl < 0x40) return 3;
-        int16_t sl = 6;
+        int16_t sl = ail::FOR_NEST * 2 - 2;
         for (; sl >= 0; sl -= 2)
             if (fr16(sg, (uint16_t)(so + ST::FOR_loop_cnt + sl)) != 0xFFFF) break;
         if (sl < 0) return 3;
@@ -1006,7 +1006,7 @@ uint16_t v2_ailnat_xmidi_note_on_30cd(uint16_t sg, uint16_t so) {
     // 3127: find a free deferred slot (first 0xFF); none -> slot 0, and the
     // pending count only grows on a real find
     uint16_t idx = 0xFFFF;
-    for (uint16_t i = 0; i < 0x20; i++)
+    for (uint16_t i = 0; i < ail::MAX_NOTES; i++)
         if (fr8(sg, (uint16_t)(so + ST::note_chan + i)) == 0xFF) { idx = i; break; }
     if (idx == 0xFFFF) idx = 0;                   // 3134 (repnz found nothing)
     else fw16(sg, (uint16_t)(so + ST::note_count),
@@ -1135,7 +1135,7 @@ void v2_ailnat_fn67_serve_driver_331e(void) {
                     fw16(sg, (uint16_t)(so + ST::beat_fraction_h), (uint16_t)(clk >> 16));
                     // 33B1: deferred note-offs
                     if (fr16(sg, (uint16_t)(so + ST::note_count)) != 0) {
-                        for (uint16_t i = 0; i < 0x20; ) {    // 33EE scan
+                        for (uint16_t i = 0; i < ail::MAX_NOTES; ) {    // 33EE scan
                             if (fr8(sg, (uint16_t)(so + ST::note_chan + i)) == 0xFF) {
                                 i++; continue;
                             }
@@ -1304,7 +1304,7 @@ void v2_ailnat_fn67_serve_driver_331e(void) {
 // the channel and flush it through the register updater.
 // ---------------------------------------------------------------------------
 static void nat_mark_channel_272d(uint16_t ch, uint8_t bits) {
-    for (uint16_t si = 0; si < 0x14; si++) {
+    for (uint16_t si = 0; si < ail::NUM_SLOTS; si++) {
         if (rd8n((uint16_t)(si + ail::S_status)) == ail::FREE) continue;
         if (rd8n((uint16_t)(si + ail::S_channel)) != (uint8_t)ch) continue;
         wr8n((uint16_t)(si + ail::S_update), (uint8_t)(rd8n((uint16_t)(si + ail::S_update)) | bits));
@@ -1358,7 +1358,7 @@ void v2_ailnat_send_midi_message_2629(uint16_t status, uint16_t d1, uint16_t d2)
             return;
         }
         else if (si == ail::ALL_NOTES_OFF) {      // 2773 all notes off
-            for (uint16_t s2 = 0; s2 < 0x14; s2++) {
+            for (uint16_t s2 = 0; s2 < ail::NUM_SLOTS; s2++) {
                 if (rd8n((uint16_t)(s2 + ail::S_status)) != ail::KEYON) continue;
                 if (rd8n((uint16_t)(s2 + ail::S_channel)) != (uint8_t)di) continue;
                 v2_ailnat_note_off_2477(di, rd16n((uint16_t)(s2 + ail::S_note)));
@@ -1388,7 +1388,7 @@ void v2_ailnat_send_midi_message_2629(uint16_t status, uint16_t d1, uint16_t d2)
         return;
     }
     if (ax == 0x90) {                             // 265A note on (channels 1..9)
-        if (di < 1 || di > 9) return;
+        if (di < ail::MIN_TRUE_CHAN - 1 || di > ail::MAX_REC_CHAN - 1) return;
         if (cl == 0) { v2_ailnat_note_off_2477(di, si); return; }  // 2669 jcxz
         v2_ailnat_note_on_24e4(di, si, (uint16_t)cl);
         return;
@@ -1491,15 +1491,15 @@ static void nat_reset_synth_1582(void) {
 // 19BE: timbre system reset — LRU clock, slot tables, channel maps, rings.
 static void nat_init_synth_19be(void) {
     wr16n(ail::note_event_l, 0); wr16n(ail::note_event_h, 0);
-    for (uint16_t i = 0; i < 0xC0; i++) wr8n((uint16_t)(i + ail::timb_attribs), 0);
-    for (uint16_t i = 0; i < 0x10; i++) {
+    for (uint16_t i = 0; i < ail::MAX_TIMBS; i++) wr8n((uint16_t)(i + ail::timb_attribs), 0);
+    for (uint16_t i = 0; i < ail::NUM_CHANS; i++) {
         wr8n((uint16_t)(i + ail::MIDI_timbre), 0xFF);
         wr8n((uint16_t)(i + ail::MIDI_voices), 0);
         wr8n((uint16_t)(i + ail::MIDI_program), 0xFF);
         wr8n((uint16_t)(i + ail::MIDI_bank), 0);
     }
-    for (uint16_t i = 0; i < 0x14; i++) wr8n((uint16_t)(i + ail::S_status), ail::FREE);
-    for (uint16_t i = 0; i < 0x12; i++) wr8n((uint16_t)(i + ail::V_channel), 0xFF);
+    for (uint16_t i = 0; i < ail::NUM_SLOTS; i++) wr8n((uint16_t)(i + ail::S_status), ail::FREE);
+    for (uint16_t i = 0; i < ail::NUM_VOICES; i++) wr8n((uint16_t)(i + ail::V_channel), 0xFF);
     for (uint16_t i = 0; i < 0x80; i++) wr8n((uint16_t)(i + ail::RBS_timbres), 0xFF);
     wr16n(ail::TV_accum, 0); wr16n(ail::pri_accum, 0);
     wr8n(ail::vol_update, 0);
@@ -1533,18 +1533,18 @@ void v2_ailnat_fn66_init_driver_35d8(uint16_t io) {
     for (uint16_t i = 0; i < 0x8 * 2; i++)  wr8n((uint16_t)(ail::active_notes + i), 0x00);
     {                                             // 361F controller remap rows
         uint16_t ax = 0;
-        for (uint16_t si = 0; si < 9; si++) {
+        for (uint16_t si = 0; si < ail::NUM_CONTROLS; si++) {
             uint8_t ctl = rd8n((uint16_t)(si + ail::logged_ctrls));
             wr8n((uint16_t)(ctl + ail::ctrl_hash), (uint8_t)ax);
-            ax = (uint16_t)(ax + 0x10);
+            ax = (uint16_t)(ax + ail::NUM_CHANS);
         }
     }
     v2_ailnat_set_io_parms_1383(io);                 // 3647 (extra args unused)
     nat_reset_synth_1582();                         // 364E
     nat_init_synth_19be();                      // 3652
     v2_ailnat_fnBE_cancel_callback_37d4();                    // 3656
-    for (uint16_t si = 0; si < 9; si++) {         // 3659 controller defaults
-        for (uint16_t di = 1; di <= 9; di++) {
+    for (uint16_t si = 0; si < ail::NUM_CONTROLS; si++) {         // 3659 controller defaults
+        for (uint16_t di = ail::MIN_TRUE_CHAN - 1; di <= ail::MAX_REC_CHAN - 1; di++) {
             uint16_t ax = (uint16_t)(di | 0xB0);
             uint16_t bx = rd8n((uint16_t)(si + ail::logged_ctrls));
             uint8_t cl = rd8n((uint16_t)(si + ail::ctrl_default));
@@ -1556,7 +1556,7 @@ void v2_ailnat_fn66_init_driver_35d8(uint16_t io) {
             v2_ailnat_send_midi_message_2629(ax, dxr, cl);     // 3687
         }
     }
-    for (uint16_t di = 1; di <= 9; di++) {        // 3699 pitch + program
+    for (uint16_t di = ail::MIN_TRUE_CHAN - 1; di <= ail::MAX_REC_CHAN - 1; di++) {        // 3699 pitch + program
         wr8n((uint16_t)(di + ail::global_pitch_l), ail::DEF_PITCH_L);
         wr8n((uint16_t)(di + ail::global_pitch_h), ail::DEF_PITCH_H);
         v2_ailnat_send_midi_message_2629((uint16_t)(di | 0xE0), ail::DEF_PITCH_L, ail::DEF_PITCH_H);   // 36C3
@@ -1610,7 +1610,7 @@ uint16_t v2_ailnat_fn9B_get_request_1736(uint16_t handle) {
 static void nat_delete_lru_1790(void) {
     uint16_t victim = 0xFFFF;                     // [bp-0x2]
     uint16_t lo = 0xFFFF, hi = 0xFFFF;            // ax/dx running minimum
-    for (uint16_t si = 0; si < 0xC0; si++) {      // 17A8
+    for (uint16_t si = 0; si < ail::MAX_TIMBS; si++) {      // 17A8
         uint8_t st = rd8n((uint16_t)(si + ail::timb_attribs));
         if (!(st & 0x80)) continue;
         if (st & 0x40) continue;                  // locked
@@ -1633,7 +1633,7 @@ static void nat_delete_lru_1790(void) {
     }
     wr8n((uint16_t)(victim + ail::timb_attribs), 0);          // 1820
     wr16n(ail::cache_end, (uint16_t)(rd16n(ail::cache_end) - vlen));
-    for (uint16_t di = 0; di < 0x10; di++) {      // 182E unlink patch maps
+    for (uint16_t di = 0; di < ail::NUM_CHANS; di++) {      // 182E unlink patch maps
         uint8_t t = rd8n((uint16_t)(di + ail::MIDI_timbre));
         if (t != 0xFF && t == (uint8_t)victim)
             wr8n((uint16_t)(di + ail::MIDI_timbre), 0xFF);
@@ -1641,14 +1641,14 @@ static void nat_delete_lru_1790(void) {
     for (uint16_t di = 0; di < 0x80; di++)        // 184E drum maps
         if (rd8n((uint16_t)(di + ail::RBS_timbres)) == (uint8_t)victim)
             wr8n((uint16_t)(di + ail::RBS_timbres), 0xFF);
-    for (uint16_t si = 0; si < 0xC0; si++) {      // 1868 shift later offsets
+    for (uint16_t si = 0; si < ail::MAX_TIMBS; si++) {      // 1868 shift later offsets
         if (!(rd8n((uint16_t)(si + ail::timb_attribs)) & 0x80)) continue;
         uint16_t o2 = rd16n((uint16_t)(si * 2 + ail::timb_offsets));
         if (o2 > voff)
             wr16n((uint16_t)(si * 2 + ail::timb_offsets), (uint16_t)(o2 - vlen));
     }
     uint16_t vabs = (uint16_t)(voff + base_o);    // 1892
-    for (uint16_t si = 0; si < 0x14; si++) {      // 189C live slot pointers
+    for (uint16_t si = 0; si < ail::NUM_SLOTS; si++) {      // 189C live slot pointers
         if (rd8n((uint16_t)(si + ail::S_status)) == ail::FREE) continue;
         uint16_t po = rd16n((uint16_t)(si * 2 + ail::S_timbre_off));
         if (po < vabs) continue;
@@ -1670,7 +1670,7 @@ void v2_ailnat_fn9C_install_timbre_18db(uint16_t bank, uint16_t patch,
         if ((off | seg) == 0) return;             // 1900 null source
         uint16_t di;
         for (;;) {
-            for (di = 0; di < 0xC0; di++)         // 190B free slot scan
+            for (di = 0; di < ail::MAX_TIMBS; di++)         // 190B free slot scan
                 if (!(rd8n((uint16_t)(di + ail::timb_attribs)) & 0x80)) break;
             if (di == 0xC0) { nat_delete_lru_1790(); continue; }    // 1930
             uint16_t len = fr16(seg, off);        // 191F word [src]
@@ -1695,7 +1695,7 @@ void v2_ailnat_fn9C_install_timbre_18db(uint16_t bank, uint16_t patch,
             break;
         }
     }
-    for (uint16_t di = 0; di < 0x10; di++) {      // 198B relink channels
+    for (uint16_t di = 0; di < ail::NUM_CHANS; di++) {      // 198B relink channels
         if (rd8n((uint16_t)(di + ail::MIDI_program)) != (uint8_t)patch) continue;
         if (rd8n((uint16_t)(di + ail::MIDI_bank)) != (uint8_t)bank) continue;
         wr8n((uint16_t)(di + ail::MIDI_timbre), (uint8_t)slot);
@@ -1759,18 +1759,18 @@ static void nat_find_seq_2a3d(uint16_t sg, uint16_t so, uint16_t count,
 static void nat_rewind_seq_2b67(uint16_t handle) {
     uint16_t so = rd16n((uint16_t)(handle + ail::sequence_state));
     uint16_t sg = rd16n((uint16_t)(handle + (ail::sequence_state + 2)));
-    for (uint16_t l = 0; l < 4; l++)
+    for (uint16_t l = 0; l < ail::FOR_NEST; l++)
         fw16(sg, (uint16_t)(so + ST::FOR_loop_cnt + 2 * l), 0xFFFF);      // loop stack
-    for (int bx = 0xF; bx >= 0; bx--) {           // 2B85
+    for (int bx = ail::NUM_CHANS - 1; bx >= 0; bx--) {           // 2B85
         fw8(sg, (uint16_t)(so + ST::chan_map + bx), (uint8_t)bx);     // identity map
         fw8(sg, (uint16_t)(so + ST::chan_program + bx), 0xFF);
         fw8(sg, (uint16_t)(so + ST::chan_pitch_l + bx), 0xFF);
         fw8(sg, (uint16_t)(so + ST::chan_pitch_h + bx), 0xFF);
         fw8(sg, (uint16_t)(so + ST::chan_indirect + bx), 0xFF);
     }
-    for (int bx = 0x8F; bx >= 0; bx--)            // 2BA1 controller rows
+    for (int bx = ail::ctrl_log::SIZE - 1; bx >= 0; bx--)            // 2BA1 controller rows
         fw8(sg, (uint16_t)(so + ST::chan_controls + bx), 0xFF);
-    for (int bx = 0x1F; bx >= 0; bx--)            // 2BAC deferred notes
+    for (int bx = ail::MAX_NOTES - 1; bx >= 0; bx--)            // 2BAC deferred notes
         fw8(sg, (uint16_t)(so + ST::note_chan + bx), 0xFF);
     fw16(sg, (uint16_t)(so + ST::cur_callback), 0xFFFF);      // 2BB7 callback value
     fw16(sg, (uint16_t)(so + ST::interval_cnt), 0);
@@ -1799,7 +1799,7 @@ uint16_t v2_ailnat_fn97_register_seq_37f6(uint16_t seq_off, uint16_t seq_seg,
                                                  uint16_t st_off, uint16_t st_seg,
                                                  uint16_t tbl_off, uint16_t tbl_seg) {
     uint16_t handle = 0xFFFF;                     // 3801 free handle scan
-    for (uint16_t bx = 0, cx = 8; cx; bx += 4, cx--)
+    for (uint16_t bx = 0, cx = ail::NSEQS; cx; bx += 4, cx--)
         if (rd16n((uint16_t)(bx + (ail::sequence_state + 2))) == 0) { handle = bx; break; }
     if (handle == 0xFFFF) return 0xFFFF;          // 3814
     uint16_t xg = 0, xo = 0;
@@ -1875,7 +1875,7 @@ void v2_ailnat_fnAA_start_seq_3980(uint16_t handle) {
 // 2DA7(seq): resume support — re-lock remapped channels, replay the
 // per-sequence controller shadows and program/pitch images.
 static void nat_restore_sequence_2da7(uint16_t sg, uint16_t so) {
-    for (uint16_t di = 0; di < 0x10; di++) {      // 2DB3 channel locks
+    for (uint16_t di = 0; di < ail::NUM_CHANS; di++) {      // 2DB3 channel locks
         uint8_t l = fr8(sg, (uint16_t)(so + (ST::chan_controls + ail::ctrl_log::C_LOCK) + di));
         if (l == 0xFF) continue;
         if ((int8_t)l < 0x40) continue;
@@ -1884,17 +1884,17 @@ static void nat_restore_sequence_2da7(uint16_t sg, uint16_t so) {
         if (r == 0xFFFF) r = di;
         fw8(sg, (uint16_t)(so + ST::chan_map + di), (uint8_t)r);
     }
-    for (uint16_t row = 0; row < 9; row++) {      // 2DE8 controller replay
+    for (uint16_t row = 0; row < ail::NUM_CONTROLS; row++) {      // 2DE8 controller replay
         uint8_t ctl = rd8n((uint16_t)(row + ail::logged_ctrls));
         if (ctl == ail::CHAN_LOCK) continue;      // 2DF5 remap done above
         uint8_t roff = rd8n((uint16_t)(ctl + ail::ctrl_hash));
-        for (uint16_t di = 0; di < 0x10; di++) {
+        for (uint16_t di = 0; di < ail::NUM_CHANS; di++) {
             uint8_t v = fr8(sg, (uint16_t)(so + ST::chan_controls + roff + di));
             if (v == 0xFF) continue;
             v2_ailnat_xmidi_control_2ee9(sg, so, di, ctl, v);     // 2E1D
         }
     }
-    for (uint16_t di = 0; di < 0x10; di++) {      // 2E32 pitch + program
+    for (uint16_t di = 0; di < ail::NUM_CHANS; di++) {      // 2E32 pitch + program
         uint8_t lo = fr8(sg, (uint16_t)(so + ST::chan_pitch_l + di));
         if (lo != 0xFF) {
             uint8_t hi = fr8(sg, (uint16_t)(so + ST::chan_pitch_h + di));
@@ -2077,7 +2077,7 @@ void v2_ailnat_fn68_shutdown_driver_3709(uint16_t x, uint16_t y) {
 void v2_ailnat_fn9D_protect_timbre_161c(uint16_t bank, uint16_t patch) {
     uint16_t key = (uint16_t)(((bank & 0xFF) << 8) | (patch & 0xFF));
     if (key == 0xFFFF) {                          // 162A all slots
-        for (uint16_t bx = 0; bx < 0xC0; bx++)
+        for (uint16_t bx = 0; bx < ail::MAX_TIMBS; bx++)
             wr8n((uint16_t)(bx + ail::timb_attribs), (uint8_t)(rd8n((uint16_t)(bx + ail::timb_attribs)) | 0x40));
         return;
     }
@@ -2088,7 +2088,7 @@ void v2_ailnat_fn9D_protect_timbre_161c(uint16_t bank, uint16_t patch) {
 void v2_ailnat_fn9E_unprotect_timbre_1662(uint16_t bank, uint16_t patch) {
     uint16_t key = (uint16_t)(((bank & 0xFF) << 8) | (patch & 0xFF));
     if (key == 0xFFFF) {
-        for (uint16_t bx = 0; bx < 0xC0; bx++)
+        for (uint16_t bx = 0; bx < ail::MAX_TIMBS; bx++)
             wr8n((uint16_t)(bx + ail::timb_attribs), (uint8_t)(rd8n((uint16_t)(bx + ail::timb_attribs)) & 0xBF));
         return;
     }
@@ -2165,7 +2165,7 @@ void v2_ailnat_fnB5_branch_index_3b69(uint16_t handle, uint16_t id) {
     fw16(sg, (uint16_t)(so + (ST::EVNT_ptr + 2)), (uint16_t)(lin >> 4));
     fw16(sg, (uint16_t)(so + ST::interval_cnt), 0);           // 3C07
     v2_ailnat_flush_note_queue_2ca0(sg, so);       // 3C0F
-    for (uint16_t l = 0; l < 4; l++)              // 3C15 loop stack
+    for (uint16_t l = 0; l < ail::FOR_NEST; l++)              // 3C15 loop stack
         fw16(sg, (uint16_t)(so + ST::FOR_loop_cnt + 2 * l), 0xFFFF);
 }
 
@@ -2201,7 +2201,7 @@ uint16_t v2_ailnat_fnB9_get_chan_notes_3de6(uint16_t handle, uint16_t ch) {
     uint16_t sg = rd16n((uint16_t)(handle + (ail::sequence_state + 2)));
     uint16_t ax = 0;
     uint8_t cl = (uint8_t)(ch - 1);               // 3E06
-    for (uint16_t bx = 0; bx < 0x20; bx++)
+    for (uint16_t bx = 0; bx < ail::MAX_NOTES; bx++)
         if (fr8(sg, (uint16_t)(so + ST::note_chan + bx)) == cl) ax = (uint16_t)(ax + 1);
     return ax;
 }
