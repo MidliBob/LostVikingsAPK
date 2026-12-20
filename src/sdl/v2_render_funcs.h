@@ -326,6 +326,11 @@ extern const uint16_t* v2_tile_override;
 extern thread_local const uint16_t* v2_tls_tile_ovr;
 // the text cells come from the page's glyph commands: v2_draw_ui paints only the CJK overlay
 extern thread_local bool v2_tls_ui_cells_from_page;
+// the CJK text items (app/locale.h) of a presenter pass: the list as its snapshot's flip had it,
+// beside that flip's cells — V2_TEXT_ITEMS of them. A presenter pass (v2_tls_presenter) paints
+// these and never looks at the game's list; nullptr there = no items.
+struct V2TextItem;
+extern thread_local const V2TextItem* v2_tls_text_items;
 void v2_page_list_clear(uint16_t page);
 void v2_page_lists_clear_all(void);
 void v2_compose_page(uint16_t ds_val, uint16_t page);

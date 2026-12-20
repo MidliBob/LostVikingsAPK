@@ -45,6 +45,7 @@ thread_local const uint32_t* v2_tls_par_acc = nullptr;
 thread_local bool            v2_tls_presenter = false;
 thread_local const uint16_t* v2_tls_tile_ovr = nullptr;        // v2_render_funcs.h: the snapshot's page tile words (presenter)
 thread_local bool            v2_tls_ui_cells_from_page = false; // v2_render_funcs.h: text cells are page commands
+thread_local const V2TextItem* v2_tls_text_items = nullptr;      // v2_render_funcs.h: the snapshot's CJK text items (presenter)
 thread_local bool            v2_tls_fg_from_page = false;       // v2_render_funcs.h: flagged tiles are page commands
 thread_local uint8_t*        v2_tls_cov = nullptr;              // v2_render_funcs.h: sub-pixel presentation — the coverage plane of the layer being composed
 thread_local int             v2_tls_kx_margin = 0;              // v2_render_funcs.h: sub-pixel presentation — pixels of margin the world passes paint right of / below the frame (a multiple of 8)
@@ -495,6 +496,23 @@ void v2_swap_render_buf() {
         // snapshots (v2_present_compose). The former publication of pixels (the composition
         // buffer, the chunk-screen page fetch with the CJK overlay, the HUD copy, the badges)
         // lives in the presenter now, from the snapshot.
+        //
+        // debug: V2_STALE_PASS=1 — before this flip is captured, the snapshot of the flip before
+        // it is composed once more, here on the game thread: the presenter's everyday situation —
+        // showing a flip the game is already past — made certain, at every flip. A composition is
+        // a function of its snapshot and leaves the game's state alone: with this set a replay
+        // must be the same game, shot for shot (tests/locale_box.sh).
+        {
+            static int stale = -1;
+            if (stale < 0) { const char* e = getenv("V2_STALE_PASS"); stale = (e && *e == '1') ? 1 : 0; }
+            if (stale) {
+                static uint8_t map[V2_FB_MAX_W * 240], hud[320 * 64]; static V2DisplayBadge bd[3];
+                int W = 320, rows = 0;
+                const int clip = v2_clip_h, trows = v2_tile_rows;   // this thread's pass state: the game's own passes go on with it
+                v2_flip_frame_for_dump(map, hud, bd, &W, &rows);
+                v2_clip_h = clip; v2_tile_rows = trows;
+            }
+        }
         v2_smooth_capture();
 #else
         v2_display_fullscreen = 0;   // verification build presents the shadow-VGA window only
@@ -2706,9 +2724,19 @@ void v2_draw_ui(uint16_t ds_val) {
     }
     // UX6 phase 2: the CJK text items — Unifont 16x16 glyphs of the active bank
     // over the space-filled cells, the DOS letter style (body 2, shadow (-1,+1) 1)
-    for (auto& it : v2_text_items) {
+    // The game thread's pass paints the game's list and retires an item whose cells are gone. A
+    // presenter pass paints its snapshot's copy (v2_tls_text_items: the list as that flip had it,
+    // beside that flip's cells) and retires nothing. It used to walk the game's list: against the
+    // cells of a flip the game is already past, every item added since looks dead — a menu line
+    // put up between two flips went out for good the moment the presenter showed the older one.
+    const V2TextItem* const items = v2_tls_presenter ? v2_tls_text_items : v2_text_items;
+    for (int n = 0; items && n < V2_TEXT_ITEMS; n++) {
+        const V2TextItem& it = items[n];
         if (!it.on) continue;
-        if (it.row >= 22 || it.col >= 40 || ui_list[it.row * 40 + it.col] != 0x20) { it.on = 0; continue; }
+        if (it.row >= 22 || it.col >= 40 || ui_list[it.row * 40 + it.col] != 0x20) {
+            if (!v2_tls_presenter) v2_text_items[n].on = 0;
+            continue;
+        }
         int x = it.col * 8 + (v2_fbw - 320) / 2, y = it.row * 8;   // centred like the cells
         for (size_t i = 0; it.utf8[i]; ) {
             uint8_t c = (uint8_t)it.utf8[i];
@@ -2733,12 +2761,16 @@ void v2_draw_ui(uint16_t ds_val) {
     }
     // debug: V2_UI_BOXSHOT=<dir> dumps the indexed frame (with the glyph
     // layer just drawn) as <dir>/uibox_<n>.ppm each time the glyph buffer
-    // changes while non-empty — text-box review headless (UX stage 6)
+    // changes while non-empty — text-box review headless (UX stage 6).
+    // The game thread's passes only: the shots are then a function of the game's frames. The
+    // presenter runs this pass too, on the snapshots it happens to show in real time — with its
+    // calls counted in, the same run numbered its shots three or four ways (the counter and the
+    // signature below are shared), and tests/locale_box.sh compared whichever came third.
     {
         static const char* dir = nullptr; static int init = 0, shots = 0;
         static uint32_t last_sig = 0;
         if (!init) { dir = getenv("V2_UI_BOXSHOT"); init = 1; }
-        if (dir && shots < 16) {
+        if (dir && shots < 16 && !v2_tls_presenter) {
             uint32_t sig = 0; int nz = 0;
             for (int pos = 0; pos < 0x370; pos++) { if (ui_list[pos]) { nz++; sig = sig * 31 + ui_list[pos] + pos; } }
             for (auto& it : v2_text_items) if (it.on) { for (const char* c = it.utf8; *c; c++) sig = sig * 31 + (uint8_t)*c; sig = sig * 31 + it.col + it.row; }   // the CJK items too

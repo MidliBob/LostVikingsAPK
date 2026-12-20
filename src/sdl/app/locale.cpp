@@ -37,7 +37,7 @@ static int v2_lang_current = 0;
 const uint8_t* v2_lang_wide = nullptr;   // WGLY table: u16 count, entries [u16 cp][u8 w][u8 0][16 x u16 rows]
 static uint16_t v2_lang_wide_n = 0;
 enum { V2_LANG_CID0 = 0x300 };
-V2TextItem v2_text_items[8];
+V2TextItem v2_text_items[V2_TEXT_ITEMS];
 void v2_text_items_clear() { memset(v2_text_items, 0, sizeof v2_text_items); }
 const uint8_t* v2_lang_wide_glyph(uint32_t cp, uint8_t* w) {
     if (!v2_lang_wide || cp > 0xFFFF) return nullptr;

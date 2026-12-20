@@ -9,8 +9,18 @@
 # first level (V2_START_LEVEL=0: the opening line of the three vikings), lets
 # V2_UI_BOXSHOT dump the frame of the first dialogue box and compares the box
 # area (x 8..160, y 60..94 of the 320x200 frame, cropped as P6) with the
-# golden crop of each language in tests/golden_locale/. The crop is
-# deterministic across runs (the frame is the game's own, no presenter).
+# golden crop of each language in tests/golden_locale/. The shots are the
+# game thread's own passes over its own frame — a function of the game's
+# frames, the same in every run.
+#
+# The runs set V2_STALE_PASS=1: at every flip the game thread composes the
+# snapshot of the flip before it once more — what the presenter does, in its
+# own time, whenever it shows a flip the game is already past. A composition
+# must leave the game's state alone. The CJK text items once did not survive
+# it (2026-12: a presenter pass over an older flip retired every item added
+# since — a title menu without its lines, now and then); with the pass forced
+# at every flip such a loss is certain and ends in one shot too many, the box
+# without its text — so the number of shots each scene makes is held as well.
 #
 # Needs: a game build (BIN, default ./vikings — build: make),
 # content/ with the language banks (make content, with the collection's
@@ -25,19 +35,20 @@ LANGS=${LANGS:-en ru ja}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 GOLD=$ROOT/tests/golden_locale
 CONTENT=${CONTENT:-$ROOT/content}
-# The scenes, each a level jump, a frame count, the box shot to take and the crop
-# of the 320-px frame that holds the text (x0 y0 x1 y1):
+# The scenes, each a level jump, a frame count, the box shot to take, the number
+# of box shots the run makes (every language the same) and the crop of the
+# 320-px frame that holds the text (x0 y0 x1 y1):
 #   level0  — the vikings' opening line of the first level (the level dialogues)
 #   title   — the title menu after a key press: NEW GAME / PASSWORD / QUIT TO DOS
 #             at column 14, rows 14/16/18 (raw strings, op 45 -> cmd 0x0A)
 #   scene53 — the first line of the Prehistoria interlude (a Genesis scene: text
 #             index 0x3BA0, past the EXE table — the bank's XTRA records)
 SCENES=${SCENES:-level0 title scene53}
-scene_args() {   # -> "<level> <max-frames> <shot index> <crop>"
+scene_args() {   # -> "<level> <max-frames> <shot index> <shots> <crop>"
     case "$1" in
-        level0)  echo "0 1500 0 8 60 160 94" ;;
-        title)   echo "39 900 2 100 108 320 160" ;;
-        scene53) echo "53 900 0 24 114 224 146" ;;
+        level0)  echo "0 200 0 1 8 60 160 94" ;;
+        title)   echo "39 900 2 3 100 108 320 160" ;;
+        scene53) echo "53 900 0 8 24 114 224 146" ;;
         *) echo "FAIL: unknown scene $1" >&2; exit 1 ;;
     esac
 }
@@ -49,14 +60,19 @@ printf '300 KD SPACE\n302 KU SPACE\n' > "$D/title.inp"     # the title scene: a 
 mkdir -p "$GOLD"
 fail=0
 for L in $LANGS; do for SC in $SCENES; do
-    set -- $(scene_args "$SC"); LEVEL=$1; FRAMES=$2; SHOT=$3; CROP="$4 $5 $6 $7"
+    set -- $(scene_args "$SC"); LEVEL=$1; FRAMES=$2; SHOT=$3; NSHOTS=$4; CROP="$5 $6 $7 $8"
     REPLAY=""; [ "$SC" = title ] && REPLAY="--replay-input=title.inp"
     rm -rf "${D:?}/shots"; mkdir -p "$D/shots"
     printf 'language=%s\n' "$L" > "$D/v2_options.cfg"
     ( cd "$D" && env SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy V2_FAST_VSYNC=1 V2_NOVSYNC=1 V2_START_LEVEL="$LEVEL" \
-        V2_ASSETS_DIR="$CONTENT/.compiled" V2_EXE_STATIC="$CONTENT/exe_static.bin" V2_UI_BOXSHOT="$D/shots" \
-        timeout 300 ./vikings $REPLAY --max-frames="$FRAMES" > "$D/run_${SC}_$L.log" 2>&1 )
+        V2_ASSETS_DIR="$CONTENT/.compiled" V2_EXE_STATIC="$CONTENT/exe_static.bin" V2_UI_BOXSHOT="$D/shots" V2_STALE_PASS=1 \
+        timeout -k 5 300 ./vikings $REPLAY --max-frames="$FRAMES" > "$D/run_${SC}_$L.log" 2>&1 )
     if [ ! -f "$D/shots/uibox_$SHOT.ppm" ]; then echo "FAIL: $SC $L — box shot $SHOT missing within $FRAMES frames (see $D/run_${SC}_$L.log)"; fail=1; continue; fi
+    N=$(ls "$D/shots" | wc -l)
+    if [ "$N" != "$NSHOTS" ]; then
+        mv "$D/shots" "$D/shots_${SC}_$L"
+        echo "FAIL: $SC $L — $N box shots, the scene makes $NSHOTS (a box changed once more or less: a text item lost? shots kept: $D/shots_${SC}_$L)"; fail=1; continue
+    fi
     python3 - "$D/shots/uibox_$SHOT.ppm" "$D/box_${SC}_$L.ppm" $CROP <<'EOF'
 import sys
 def read_ppm(p):

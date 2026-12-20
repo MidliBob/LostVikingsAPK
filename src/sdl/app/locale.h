@@ -10,8 +10,14 @@ const uint8_t* v2_glyph_bytes(const uint8_t* s, uint16_t glyph_index);
 // (or a raw YES/NO word) that v2_draw_ui paints with the bank's Unifont 16x16
 // glyphs over the cells loc_124c5 filled with spaces. Lives while its first
 // cell still holds that space (the box close / sub_12816 zero the cells).
+// The list is the game thread's alone — its state beside the DS: the text
+// commands add and retire the items, v2_text_item_row_after places the
+// password letters by them. A flip's snapshot carries a copy (compose.cpp),
+// and that copy is what the presenter paints (v2_render_funcs.h
+// v2_tls_text_items).
 struct V2TextItem { uint8_t on, raw; uint16_t col, row; char utf8[400]; };
-extern V2TextItem v2_text_items[8];
+enum { V2_TEXT_ITEMS = 8 };
+extern V2TextItem v2_text_items[V2_TEXT_ITEMS];
 const uint8_t* v2_lang_wide_glyph(uint32_t cp, uint8_t* w);   // 16 rows u16 LE, bit 15 = left; null = none
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -78,6 +78,7 @@
 #include <mutex>
 #include "compose.h"
 #include "v2_render_funcs.h"
+#include "app/locale.h"     // the CJK text items: a flip's snapshot carries the list
 #include "app/lvx.h"
 #include "app/parallax.h"
 #include "engine/loop.h"
@@ -105,6 +106,7 @@ struct Snap {
     bool vga_full;
     uint32_t crtc; uint8_t pan;  // the CRTC start and pel pan the flip set (sub_16775 mirror)
     uint8_t hud[320 * 64];      // the HUD art as the HUD mirrors left it at this flip
+    V2TextItem text[V2_TEXT_ITEMS];   // the CJK text items (app/locale.h) as the game had them at this flip, beside the cells in ds
     int rows;                   // v2_view_rows at the flip: 176 (HUD band below), 200 (LVX scene), 224 (LVX_TALL224)
     uint32_t par_acc_x, par_acc_y;
     int subframe;               // the flip's sub-frame: 1..3 from render1..3 to the frame's end, 0 from FRAME_BEGIN to render1 (compose.h MOTION EXACT; v2_flip_subframe)
@@ -176,6 +178,7 @@ static void fill(Snap& S, const uint8_t* s) {
     memcpy(S.vga, S.vga_full ? v2_vga : v2_vga_bg, sizeof S.vga);   // the page's source: the whole shadow VGA, or the tile layer's plane
     S.crtc = v2_vga_crtc; S.pan = v2_vga_pan;
     memcpy(S.hud, v2_hud_buf, sizeof S.hud);
+    memcpy(S.text, v2_text_items, sizeof S.text);
     S.rows = v2_view_rows();
     S.par_acc_x = v2_parallax.acc_x;
     S.par_acc_y = v2_parallax.acc_y;
@@ -329,6 +332,7 @@ static void compose_map(const Snap& C, const int16_t* pos_x, const int16_t* pos_
     v2_tls_par_acc = acc;
     v2_tls_presenter = true;
     v2_tls_tile_ovr = C.tile_ovr_valid ? C.tile_ovr : nullptr; v2_tls_ui_cells_from_page = C.tile_ovr_valid; v2_tls_vga_bg = C.vga;
+    v2_tls_text_items = C.text;
     v2_draw_tiles(0);
     if (!v2_parallax.on) {   // the exact page: every command in the passes' order (v2_render_funcs.h V2_CMD_FGTILE)
         v2_tls_fg_from_page = true;
@@ -341,6 +345,7 @@ static void compose_map(const Snap& C, const int16_t* pos_x, const int16_t* pos_
         v2_draw_list(C.draws, pos_x, pos_y, 1);
     }
     v2_draw_ui(0);
+    v2_tls_text_items = nullptr;
     v2_tls_tile_ovr = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_vga_bg = nullptr;
     v2_tls_presenter = false;
     v2_tls_par_acc = nullptr;
@@ -360,9 +365,9 @@ static void compose_page(const Snap& C, uint8_t* work, uint8_t* out, uint8_t* hu
     for (int y = 0; y < 64; y++) memcpy(hud + y * 320, C.vga + (size_t)y * 0x56u * 4u, 320);
     memcpy(work, C.ds, DS_SIZE);
     const int savew = v2_fbw;
-    v2_tls_ds = work; v2_tls_out = out; v2_fbw = 320; v2_tls_presenter = true; v2_tls_ui_cells_from_page = true;
+    v2_tls_ds = work; v2_tls_out = out; v2_fbw = 320; v2_tls_presenter = true; v2_tls_ui_cells_from_page = true; v2_tls_text_items = C.text;
     v2_draw_ui(0);   // the CJK overlay only (the cells are the page's glyph commands, already in the picture)
-    v2_tls_ui_cells_from_page = false; v2_tls_presenter = false; v2_tls_out = nullptr; v2_tls_ds = nullptr;
+    v2_tls_text_items = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_presenter = false; v2_tls_out = nullptr; v2_tls_ds = nullptr;
     v2_fbw = savew;
 }
 
@@ -508,7 +513,9 @@ static void compose_layers(const Snap& C, const int* dev_x, const int* dev_y, co
     //    anchored, no shift, the frame's own width and clip
     memset(s_ui, 0, (size_t)W * 240); memset(s_ui_cov, 0, (size_t)W * 240);
     v2_tls_out = s_ui; v2_tls_cov = s_ui_cov; v2_fbw = W; v2_clip_h = clip_h;
+    v2_tls_text_items = C.text;
     v2_draw_ui(0);
+    v2_tls_text_items = nullptr;
     L->ui = V2PresentLayer{ s_ui, s_ui_cov, W, clip_h, W, 0, 0 };
     if (!cov_any(s_ui_cov, (size_t)W * (size_t)clip_h)) L->ui.px = nullptr;   // no text this frame: no layer
     v2_tls_cov = nullptr;

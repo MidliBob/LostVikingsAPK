@@ -564,8 +564,11 @@ Benches of the game build (the windowed binary under SDL's dummy
 drivers; they need what the feature needs):
 
 ```sh
-bash tests/locale_box.sh                      # the language banks reach the level dialogues: the first box of
-                                              # level 0 in en/ru/ja against tests/golden_locale/ (needs content/;
+bash tests/locale_box.sh                      # the language banks reach the game's text: the first box of level 0,
+                                              # the title menu and a scene line in en/ru/ja against
+                                              # tests/golden_locale/; at every flip the flip before it is composed
+                                              # once more and each scene's count of box shots is held — a
+                                              # composition costs the game no text item (needs content/;
                                               # UPDATE=1 retakes the goldens, LANGS="..." picks languages)
 bash tests/mt32_dump.sh                       # the MT-32 world: its MIDI stream against the level's MT-32 track
 bash tests/wide_canon.sh                      # the wide view: the canon replays at 320 px, byte for byte
