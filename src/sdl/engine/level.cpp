@@ -636,8 +636,8 @@ void v2_load_level_11080(uint8_t* s) {
     // transition leaks into v2_read_input_12352_iter via input_keys → dialog cmd 4 wait
     // sees ax=0x8000 → edge fires on first iter → dialog auto-dismiss.
     {
-        __atomic_store_n(&input_keys, (uint16_t)0, __ATOMIC_RELAXED);
-        __atomic_store_n(&input_keys_v2, (uint16_t)0, __ATOMIC_RELAXED);
+        input_keys.store(0, std::memory_order_relaxed);
+        input_keys_v2.store(0, std::memory_order_relaxed);
     }
     v2gs(s).input_keys(0); // word_28896
     v2gs(s).input_edges(0); // word_28898

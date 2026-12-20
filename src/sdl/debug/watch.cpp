@@ -94,8 +94,8 @@ void v2_watch_level_loaded(uint8_t* s) {
 #ifndef V2_ONLY
         v2_verify_level_loaded_input(s);   // test mode's part (b): verify/watch.cpp
 #endif
-        uint16_t ik = __atomic_load_n(&input_keys, __ATOMIC_RELAXED);
-        uint16_t ikv = __atomic_load_n(&input_keys_v2, __ATOMIC_RELAXED);
+        uint16_t ik = input_keys.load(std::memory_order_relaxed);
+        uint16_t ikv = input_keys_v2.load(std::memory_order_relaxed);
         if (ik != 0 || ikv != 0) {
             static bool _logged_ik = false;
             if (!_logged_ik) {

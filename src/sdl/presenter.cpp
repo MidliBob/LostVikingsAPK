@@ -806,7 +806,7 @@ void v2_present_layers(const V2PresentLayers& layers) {
     v2_present_end();
 }
 }  // namespace
-uint16_t input_keys_v2 = 0;
+std::atomic<uint16_t> input_keys_v2{0};   // presenter.h
 bool need_quit_v2 = false;  // Не используется, но оставим для совместимости
 
 unsigned int plane4_to_linear_v2(unsigned int plane, unsigned int offset)

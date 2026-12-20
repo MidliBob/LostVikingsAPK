@@ -54,7 +54,8 @@ extern thread_local uint16_t g_v2_exec_obj;
 
 // SDL side (render thread): per-player held bits and tap edges — the
 // counterparts of input_keys / sdl_input_press_edges for players 2 and 3.
-extern uint16_t v2_coop_held[V2_COOP_MAX];
+// (The held words are atomic like input_keys: the event loop writes them, the game thread reads them.)
+extern std::atomic<uint16_t> v2_coop_held[V2_COOP_MAX];
 extern std::atomic<uint16_t> v2_coop_press[V2_COOP_MAX];
 
 void v2_coop_set_players(int n);

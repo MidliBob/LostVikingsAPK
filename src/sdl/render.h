@@ -50,7 +50,10 @@ void render_init(void* state);
 // ---------------------------------------------------------------------------------------------------------------------
 // The keyboard layer (replaces the original's int 9 ISR)
 // ---------------------------------------------------------------------------------------------------------------------
-extern uint16_t input_keys;   // the action bits held now, written by the window's event loop
+// The action bits held now. The window's event loop sets and clears them key by key (on its own thread in the game
+// build), the game thread reads them at its input reads and clears them at a level's load: an atomic word, every
+// `|=`, `&=` and `=` of it one step.
+extern std::atomic<uint16_t> input_keys;
 extern bool need_quit;        // the process is asked to stop: every loop leaves at its next boundary
 
 // SDL spec-key state (replaces the orig int 9 ISR's writes to byte_31669 etc.); the roles of the keys and the

@@ -181,7 +181,7 @@ SDL_Renderer* myRenderer = NULL;
 SDL_Texture* myTexture = NULL;
 SDL_PixelFormat *myFormat = NULL;
 
-uint16_t input_keys = 0;
+std::atomic<uint16_t> input_keys{0};   // render.h
 bool need_quit = false;
 
 // Phase 1: mirror orig DOS INT 9 ISR semantics — render thread updates
@@ -382,7 +382,7 @@ void enter_trace_sub12352() {
             "press_edges=%04X w30bba=%04X w30bbc=%04X w288ac=%04X "
             "queue: rd=%04X wr=%04X | f=%d w287e2=%04X\n",
             seq, armed, ms, dkd,
-            word_30bbe, word_28896, word_28898, word_2889a, input_keys,
+            word_30bbe, word_28896, word_28898, word_2889a, (uint16_t)input_keys,
             sdl_input_press_edges.load(std::memory_order_relaxed),
             word_30bba, word_30bbc, word_288ac,
             word_2b044, word_2a66f, v2_dbg_pre_vm_iter, word_287e2);
@@ -770,7 +770,7 @@ void updateDraw()
 						 v2_log(Log::Input,
 							 "ENTER-TRACE-KEYDOWN seq=%d t=%ums word_30bbe=%04X (post-OR) "
 							 "input_keys=%04X edges=%04X f=%d\n",
-							 seq, ms, word_30bbe, input_keys,
+							 seq, ms, word_30bbe, (uint16_t)input_keys,
 							 sdl_input_press_edges.load(std::memory_order_relaxed),
 							 v2_frame_now());
 #endif
@@ -787,7 +787,7 @@ void updateDraw()
 						 v2_log(Log::Input,
 							 "ENTER-TRACE-KEYUP seq=%d t=%ums dkd=%ums word_30bbe=%04X "
 							 "(post-AND) input_keys=%04X f=%d\n",
-							 seq, ms, dkd, word_30bbe, input_keys, v2_frame_now());
+							 seq, ms, dkd, word_30bbe, (uint16_t)input_keys, v2_frame_now());
 #endif
 					 }
 				   }
