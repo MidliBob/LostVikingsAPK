@@ -118,9 +118,11 @@ void v2_load_static_data() {
     FILE* f = fopen(path.c_str(), "rb");
     if (!f) {
         fprintf(stderr,
-            "V2_ONLY: exe_static.bin not found — text/menu rendering will hang.\n"
-            "  Run default build once: `make -j$(nproc) && ./vikings` to generate it,\n"
-            "  then rebuild with `V2_ONLY=1 make`.\n");
+            "V2_ONLY: exe_static.bin not found (looked for %s) — text/menu rendering will hang.\n"
+            "  The file ships with the game — the repository root, a release bundle, the content pack — and is\n"
+            "  read from the working directory (V2_EXE_STATIC=<file> names another). A test-mode build writes\n"
+            "  it anew: `TEST=1 make`, then one run of ./vikings in this directory.\n",
+            path.c_str());
         return;
     }
     size_t n = fread(v2_m2c_buf, 1, V2_EXE_STATIC_SIZE, f);
