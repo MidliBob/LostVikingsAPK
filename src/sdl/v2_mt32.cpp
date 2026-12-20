@@ -25,9 +25,9 @@
 #include "debug/vars.h"
 
 
-static bool munt_mode() { return v2_options.sound_mode.load() == SoundMode::Mt32; }   // MT32 = Munt renders; SC55 = the stream goes to the SC-55
-
 namespace {
+bool munt_mode() { return v2_options.sound_mode.load() == SoundMode::Mt32; }   // MT32 = Munt renders; SC55 = the stream goes to the SC-55
+
 
 // ---------------------------------------------------------------------------
 // the call ring (game thread -> audio thread), the init transcript, the tracks
@@ -537,6 +537,7 @@ void v2_mt32_publish(const uint8_t* game_ds, uint16_t ds_para, uint8_t* arena, u
     if (v2_mt32_enabled()) load_data();
 }
 
+namespace {
 // v2_main, before the game thread, with MT32 chosen at start: the chunks and
 // Munt (the ROM images, a fraction of a second) come up now, and the world is
 // ARMED now — every event from the game's first scene on is in the ring (its
@@ -551,7 +552,8 @@ void v2_mt32_publish(const uint8_t* game_ds, uint16_t ds_para, uint8_t* arena, u
 // built from the transcript and restarted the track from its top, whose leading
 // rest (0.9 s) was the silence right after the "MT-32: ..." toast. Without ROMs
 // the status says so and build() reports it (the OPL stays, the world runs unheard).
-static uint32_t g_mix_rate_hint = 0;   // the device rate audio_device.cpp got from SDL (0 until sound_init; HEADLESS has no audio)
+uint32_t g_mix_rate_hint = 0;   // the device rate audio_device.cpp got from SDL (0 until sound_init; HEADLESS has no audio)
+}  // namespace
 void v2_mt32_set_mix_rate(uint32_t rate) { g_mix_rate_hint = rate; }
 void v2_mt32_prepare() {
     v2_options_ensure_loaded();

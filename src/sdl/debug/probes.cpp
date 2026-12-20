@@ -72,9 +72,11 @@ struct V2WriteRingEntry {
     bool is_shadow;       // true=shadow, false=real
     const char* src_label; // static string from caller
 };
-static const int V2_WRITE_RING_SIZE = 256;
-static V2WriteRingEntry v2_write_ring[V2_WRITE_RING_SIZE] = {};
-static int v2_write_ring_head = 0;
+namespace {
+const int V2_WRITE_RING_SIZE = 256;
+V2WriteRingEntry v2_write_ring[V2_WRITE_RING_SIZE] = {};
+int v2_write_ring_head = 0;
+}  // namespace
 
 
 void v2_log_write_ring(uint16_t addr, uint16_t old_val, uint16_t new_val,
@@ -124,12 +126,14 @@ void v2_dump_write_ring(const char* reason) {
 #include <linux/perf_event.h>
 #include <linux/hw_breakpoint.h>
 
-static int v2_hw_wp_fd = -1;
-static struct perf_event_mmap_page* v2_hw_wp_mmap = nullptr;
-static uint8_t* v2_hw_wp_ring = nullptr; // ring buffer data starts after mmap page
-static const char* v2_hw_wp_label = "";
-static uint8_t* v2_hw_wp_ptr = nullptr;
-static size_t v2_hw_wp_ring_size = 0;
+namespace {
+int v2_hw_wp_fd = -1;
+struct perf_event_mmap_page* v2_hw_wp_mmap = nullptr;
+uint8_t* v2_hw_wp_ring = nullptr; // ring buffer data starts after mmap page
+const char* v2_hw_wp_label = "";
+uint8_t* v2_hw_wp_ptr = nullptr;
+size_t v2_hw_wp_ring_size = 0;
+}  // namespace
 
 // Arm watchpoint on any byte. Uses mmap ring buffer for samples with real IP.
 void v2_hw_wp_arm(uint8_t* ptr, const char* label) {
@@ -285,7 +289,8 @@ void v2_hw_wp_drain() {
 
 // stage-4 writer hunt: V2_WP_SHADOW_EARLY=<hex> arms BEFORE main() — catches
 // init-time writers that run before the first frame_begin arm point.
-__attribute__((constructor)) static void v2_hw_wp_early_arm() {
+namespace {
+__attribute__((constructor)) void v2_hw_wp_early_arm() {
     const char* e = dbg::var("V2_WP_SHADOW_EARLY");
     if (e && *e) {
         unsigned off = (unsigned)strtoul(e, nullptr, 16) & 0xFFFF;
@@ -298,6 +303,7 @@ __attribute__((constructor)) static void v2_hw_wp_early_arm() {
     if (em && *em)
         v2_hw_wp_arm((uint8_t*)&g_gs_evac.rt_0354[2], "member:rt_0354[2]");
 }
+}  // namespace
 
 // Convenience: arm on shadow DS offset
 void v2_hw_wp_arm_ds(uint16_t offset) {
@@ -399,8 +405,10 @@ void v2_content_miss_report(const char* kind, uint8_t* s, uint16_t cls, uint16_t
 // #32 flip-ring: in-memory trace of page flips (tag 1) and sub_10130 entries
 // (tag 2). Dumped from headless_check_exit — printf probes shift the count.
 struct V2FlipRingE { uint8_t tag; uint16_t frame, a39c, lv; void* caller; };
-static V2FlipRingE v2_flipring[8192];
-static int v2_flipring_n = 0;
+namespace {
+V2FlipRingE v2_flipring[8192];
+int v2_flipring_n = 0;
+}  // namespace
 void v2_flipring_push(uint8_t tag, uint16_t frame,
                       uint16_t a39c, uint16_t lv, void* caller) {
     if (v2_flipring_n < 8192)
@@ -587,10 +595,12 @@ void v2_pcdump_note(uint8_t* shadow, uint16_t pc_before, uint8_t opcode) {
     }
 }
 
-[[maybe_unused]] static void v2_check_117D(const char* where, uint8_t* s, uint8_t* r) {
+namespace {
+[[maybe_unused]] void v2_check_117D(const char* where, uint8_t* s, uint8_t* r) {
     uint8_t sv = v2gs(s).render_117d_lobref(), rv = r ? r[0x117D] : sv;
     if (sv != rv) fprintf(stderr, "V2-117D[%s]: shadow=%02X real=%02X\n", where, sv, rv);
 }
+}  // namespace
 // DIAG: polling watch for ds:0x302 divergence. Call from any phase to log
 // changes in real_ds[0x302] or shadow_ds[0x302]. Helper for hunting writer.
 void v2_watch_302(const char* tag) {

@@ -18,37 +18,45 @@
 // chunk's compressed block must fit the archive loader's FS window of 0xF000 bytes);
 // the parts occupy 0x312.. and are read until the first missing chunk (at most SND_NDATA).
 enum { SND_DRIVER = 0x310, SND_DIR = 0x311, SND_DATA0 = 0x312, SND_NDATA = 4, SND_LEVELS = 0x316, SND_SFXMAP = 0x317 };
-static const uint16_t DRIVER_SIZE = 0x15A2;          // $05:8D35 LDX #$15A2
-static const uint16_t DRIVER_ENTRY = 0x1000;         // $05:8D22 LDA #$1000
+namespace {
+const uint16_t DRIVER_SIZE = 0x15A2;          // $05:8D35 LDX #$15A2
+const uint16_t DRIVER_ENTRY = 0x1000;         // $05:8D22 LDA #$1000
 // $00:885F: the music volume per set — eight bytes, but the glue indexes it
 // by the set number without a bound: sets 8 and 9 (the finale) read the code
 // bytes that follow the table ($8867 AD, $8868 60) — kept as the console does
-static const uint8_t MUSIC_VOL[10] = { 0x50, 0x20, 0x20, 0x30, 0x30, 0x30, 0x50, 0x30, 0xAD, 0x60 };
+const uint8_t MUSIC_VOL[10] = { 0x50, 0x20, 0x20, 0x30, 0x30, 0x30, 0x50, 0x30, 0xAD, 0x60 };
+}  // namespace
 
 int v2_snes_sfx_vol_hint = -1;
 int v2_snes_sys_id_hint = -1;
+namespace {
 // V2_SNESSND_TRACE=1: every API function the manager issues (play / param / 07 / stop all)
 // and the menu glue, with the engine's tick — the console-side view of a run.
-static int snd_trace_on() { static const bool on = dbg::is_one("V2_SNESSND_TRACE"); return on; }
+int snd_trace_on() { static const bool on = dbg::is_one("V2_SNESSND_TRACE"); return on; }
+}  // namespace
 
 struct Block { uint8_t type, id; uint16_t len; uint32_t off; };
-static std::vector<uint8_t> g_driver, g_dir, g_data;
-static std::vector<Block>   g_blocks;
-static uint8_t g_levels[256];                         // [set][entry mode][exit mode][0] per slot
-static bool g_assets_ok = false;
+namespace {
+std::vector<uint8_t> g_driver, g_dir, g_data;
+std::vector<Block>   g_blocks;
+uint8_t g_levels[256];                         // [set][entry mode][exit mode][0] per slot
+bool g_assets_ok = false;
+}  // namespace
 
 // ------------------------------------------------------- game -> sound --
 enum CmdKind : uint8_t { CMD_LEVEL_START = 1, CMD_LEVEL_EXIT, CMD_SFX, CMD_STOP, CMD_PARAM, CMD_MUSIC, CMD_FADE, CMD_MUSIC_ON, CMD_SFX_ON, CMD_MUSIC_VOL, CMD_MENU_OPEN, CMD_MENU_CLOSE };
 struct Cmd { uint8_t kind; uint8_t a; uint16_t b; };
 enum { CMD_RING = 256 };
-static Cmd g_cmd[CMD_RING];
-static std::atomic<uint32_t> g_cmd_wr{0}, g_cmd_rd{0};
-static void push(uint8_t kind, uint8_t a = 0, uint16_t b = 0) {
+namespace {
+Cmd g_cmd[CMD_RING];
+std::atomic<uint32_t> g_cmd_wr{0}, g_cmd_rd{0};
+void push(uint8_t kind, uint8_t a = 0, uint16_t b = 0) {
     uint32_t wr = g_cmd_wr.load(std::memory_order_relaxed);
     if (wr - g_cmd_rd.load(std::memory_order_acquire) >= CMD_RING) return;   // full: drop (never blocks the game)
     g_cmd[wr % CMD_RING] = { kind, a, b };
     g_cmd_wr.store(wr + 1, std::memory_order_release);
 }
+}  // namespace
 
 // ------------------------------------------------------ engine -> device --
 // Pull model (2026-09-11; the thread + 2 s ring of stage 10 ran up to two
@@ -65,16 +73,18 @@ static void push(uint8_t kind, uint8_t a = 0, uint16_t b = 0) {
 // delivers silence and no tick advances — the console's loading screen. One
 // writer at a time (the callback, or the helper while busy), one reader.
 enum { OUT_FIFO = 1 << 15 };                          // stereo frames at 32 kHz (1 s: far above the ~one tick that ever waits)
-static int16_t g_out[OUT_FIFO * 2];
-static std::atomic<uint32_t> g_out_wr{0}, g_out_rd{0};
-static std::atomic<bool> g_engine_on{false};          // the engine exists and may be driven from the callback
-static std::atomic<int>  g_in_mix{0};                 // callbacks inside v2_snes_sound_mix (the shutdown waits for zero)
-static std::atomic<bool> g_busy{false};               // a level command with a set load runs on g_loader
-static std::thread g_loader;
-static uint32_t wall_ms() {                           // trace stamps: the command's push and its drain on one clock
+namespace {
+int16_t g_out[OUT_FIFO * 2];
+std::atomic<uint32_t> g_out_wr{0}, g_out_rd{0};
+std::atomic<bool> g_engine_on{false};          // the engine exists and may be driven from the callback
+std::atomic<int>  g_in_mix{0};                 // callbacks inside v2_snes_sound_mix (the shutdown waits for zero)
+std::atomic<bool> g_busy{false};               // a level command with a set load runs on g_loader
+std::thread g_loader;
+uint32_t wall_ms() {                           // trace stamps: the command's push and its drain on one clock
     static const auto t0 = std::chrono::steady_clock::now();
     return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
 }
+}  // namespace
 
 // --------------------------------------------------------------- state --
 // The 65816 side ($7F:C000..): four 0x40-byte track blocks (byte-addressed
@@ -99,25 +109,26 @@ struct Engine {
     FILE*    port_log; uint32_t frame_no;
     bool     dead;                                    // a protocol timeout — stop driving the SPC
 };
-static Engine* E = nullptr;
+namespace {
+Engine* E = nullptr;
 
-static inline uint16_t r16(const uint8_t* p) { return (uint16_t)(p[0] | (p[1] << 8)); }
-static inline void w16(uint8_t* p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
-static inline uint16_t tr16(int t, int off) { return r16(&E->trk[t][off]); }
-static inline void trw16(int t, int off, uint16_t v) { w16(&E->trk[t][off], v); }
-static inline uint8_t rd8(uint32_t off) { return off < g_data.size() ? g_data[off] : 0; }   // $8CD8 on the store
+inline uint16_t r16(const uint8_t* p) { return (uint16_t)(p[0] | (p[1] << 8)); }
+inline void w16(uint8_t* p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
+inline uint16_t tr16(int t, int off) { return r16(&E->trk[t][off]); }
+inline void trw16(int t, int off, uint16_t v) { w16(&E->trk[t][off], v); }
+inline uint8_t rd8(uint32_t off) { return off < g_data.size() ? g_data[off] : 0; }   // $8CD8 on the store
 
 // --------------------------------------------------------- SPC access --
 // One SPC frame = a run of samples; ports are read/written at the start of
 // the next frame (time 0). Handshake polls advance the SPC one stereo
 // sample (32 clocks) per step — the console's tight CPU loops poll about
 // that often.
-static bool audio_live() {                            // any sequence playing
+bool audio_live() {                            // any sequence playing
     for (int t = 0; t < 4; t++) if (!(r16(E->trk[t]) & 0x8000)) return true;
     return false;
 }
-static inline uint32_t out_avail() { return g_out_wr.load(std::memory_order_acquire) - g_out_rd.load(std::memory_order_acquire); }
-static void out_push(const int16_t* buf, int frames) {
+inline uint32_t out_avail() { return g_out_wr.load(std::memory_order_acquire) - g_out_rd.load(std::memory_order_acquire); }
+void out_push(const int16_t* buf, int frames) {
     uint32_t wr = g_out_wr.load(std::memory_order_relaxed);
     for (int i = 0; i < frames; i++) {
         if (wr - g_out_rd.load(std::memory_order_acquire) >= OUT_FIFO - 1) break;   // cannot happen (under one tick ever waits); never block
@@ -129,7 +140,7 @@ static void out_push(const int16_t* buf, int frames) {
 }
 // The tick's samples: the DSP output of the frame, delivered whatever plays
 // (silence and echo tails included — the device paces the engine through them).
-static void run_samples(int n) {
+void run_samples(int n) {
     static int16_t buf[64 * 2];
     while (n > 0) {
         int k = n > 64 ? 64 : n;
@@ -145,7 +156,7 @@ static void run_samples(int n) {
 // for its port traffic); during a set load (nothing playing — the reset comes
 // first) they are dropped: the console spends that time on its loading screen,
 // the device's timeline does not.
-static void run_clocks(int clocks) {
+void run_clocks(int clocks) {
     static int16_t buf[32];
     E->spc.set_output(buf, 32);
     E->spc.end_frame(clocks);
@@ -154,29 +165,29 @@ static void run_clocks(int clocks) {
     out_push(buf, n);
     E->hs_pushed += (uint32_t)n;
 }
-static const int GAP_CLOCKS = 12;                     // ~ the console's inter-access time (STA/CMP loops of the 65816)
-static inline int port_rd(int p) { return E->spc.read_port(0, p); }
+const int GAP_CLOCKS = 12;                     // ~ the console's inter-access time (STA/CMP loops of the 65816)
+inline int port_rd(int p) { return E->spc.read_port(0, p); }
 // Every CPU-side port write is followed by one SPC sample (32 clocks): on
 // the console the 65816's own instructions between two port writes give the
 // driver's polling loops time to observe each value (the echo wait of $12E6
 // needs to see the zero before the next command lands).
-static inline void port_wr(int p, int v) {
+inline void port_wr(int p, int v) {
     E->spc.write_port(0, p, v);
     if (E->port_log) fprintf(E->port_log, "W f%u %04X %02X\n", E->frame_no, 0x2140 + p, v & 0xFF);
     run_clocks(GAP_CLOCKS);
 }
-static const int POLL_LIMIT = 1000000;                // 12-clock steps (~12 s) before giving up
-static bool wait_port_eq(int p, int v) {
+const int POLL_LIMIT = 1000000;                // 12-clock steps (~12 s) before giving up
+bool wait_port_eq(int p, int v) {
     for (int i = 0; i < POLL_LIMIT; i++) { if (port_rd(p) == v) return true; run_clocks(GAP_CLOCKS); }
     fprintf(stderr, "V2-SNESSND: port %d never became %02X — driver dead\n", p, v); E->dead = true; return false;
 }
 // $05:8D99 — byte command with echo
-static void send_byte(uint8_t cmd) {
+void send_byte(uint8_t cmd) {
     if (E->dead) return;
     port_wr(0, cmd); if (!wait_port_eq(0, cmd)) return; port_wr(0, 0);
 }
 // $05:8DAE — word: lo/1, hi/2, returns the port-1 value that ended the wait
-static uint16_t send_word(uint16_t w) {
+uint16_t send_word(uint16_t w) {
     if (E->dead) return 0;
     port_wr(0, w & 0xFF); port_wr(1, 1);
     if (!wait_port_eq(1, 1)) return 0;
@@ -192,7 +203,7 @@ static uint16_t send_word(uint16_t w) {
     return (uint16_t)(a & 0xFF);
 }
 // $05:8DED — receive a word
-static uint16_t recv_word() {
+uint16_t recv_word() {
     if (E->dead) return 0;
     if (!wait_port_eq(1, 1)) return 0;
     int lo = port_rd(0); port_wr(1, 1);
@@ -207,12 +218,12 @@ static uint16_t recv_word() {
 // ------------------------------------------------------------- store --
 // $05:8C2B — find (type, id) in the directory; data offset by summing the
 // lengths before it (the blocks lie in directory order after the directory)
-static bool find_block(uint8_t type, uint8_t id, uint32_t* off, uint16_t* len) {
+bool find_block(uint8_t type, uint8_t id, uint32_t* off, uint16_t* len) {
     for (const Block& b : g_blocks) if (b.type == type && b.id == id) { *off = b.off; *len = b.len; return true; }
     return false;
 }
 // $05:8E27 (proto 1, cmd 03) / $8EA5 (2, 05) / $8F21 (3, 0B): 0F query, then the upload
-static bool upload_block(uint8_t proto, uint8_t cmd, uint8_t id, uint32_t off, uint16_t len) {
+bool upload_block(uint8_t proto, uint8_t cmd, uint8_t id, uint32_t off, uint16_t len) {
     send_byte(0x0F);
     send_word((uint16_t)((id << 8) | proto));
     uint16_t reply = recv_word();
@@ -232,7 +243,7 @@ static bool upload_block(uint8_t proto, uint8_t cmd, uint8_t id, uint32_t off, u
 
 // ------------------------------------------------- engine functions --
 // function 0 ($8386): the driver upload + a clean state
-static void fn_init() {
+void fn_init() {
     // the console pushes the driver through the IPL protocol; the emulated
     // S-SMP starts with the same image (RAM $1000.. = driver, PC = $1000)
     static uint8_t img[0x10200];
@@ -253,7 +264,7 @@ static void fn_init() {
     E->magic = true;
 }
 // function 1 ($8444): reset — tracks off, note table off, FE
-static void fn_reset() {
+void fn_reset() {
     E->magic = false;
     for (int t = 0; t < 4; t++) { trw16(t, 0x00, 0xFFFF); trw16(t, 0x10, 0xFFFF); }
     for (int i = 0; i < 16; i++) { E->noteoff[i][0] = 0xFFFF; E->noteoff[i][1] = 0xFFFF; }
@@ -261,7 +272,7 @@ static void fn_reset() {
     E->magic = true;
 }
 // function 2 ($84C1): load the song set (type 4) — every [type][id] pair with type < 3
-static int fn_load_set(uint8_t set) {
+int fn_load_set(uint8_t set) {
     uint32_t off; uint16_t len;
     if (!find_block(4, set, &off, &len)) return 1;
     for (uint32_t p = off; p + 1 < off + len;) {
@@ -278,12 +289,12 @@ static int fn_load_set(uint8_t set) {
     return 0;
 }
 // $8AD8: release the voices of track t — note-off entries of the track fire next tick
-static void release_track_voices(int t) {
+void release_track_voices(int t) {
     for (int i = 0; i < 16; i++)
         if (!(E->noteoff[i][0] & 0x8000) && (E->noteoff[i][1] & 0xF0) == (t << 4)) E->noteoff[i][0] = 1;
 }
 // function 3 ($858A): play sequence `id` (>= 0x80: restart if already playing)
-static int fn_play(uint8_t id, uint16_t flag, uint16_t vol) {
+int fn_play(uint8_t id, uint16_t flag, uint16_t vol) {
     if (snd_trace_on()) fprintf(stderr, "V2-SNESSND-TRACE: t%u play %02X vol %02X\n", E->frame_no, id, vol);
     int t = -1;
     if (id >= 0x80) {
@@ -306,7 +317,7 @@ static int fn_play(uint8_t id, uint16_t flag, uint16_t vol) {
     return 0;
 }
 // function 4 ($889F): FFFF = stop the sequence, else fade-out step v
-static int fn_param(uint8_t id, uint16_t v) {
+int fn_param(uint8_t id, uint16_t v) {
     if (snd_trace_on()) fprintf(stderr, "V2-SNESSND-TRACE: t%u param %02X %04X\n", E->frame_no, id, v);
     for (int t = 0; t < 4; t++) if (tr16(t, 0) == id) {
         if (v == 0xFFFF) { trw16(t, 0, 0xFFFF); release_track_voices(t); }
@@ -316,9 +327,9 @@ static int fn_param(uint8_t id, uint16_t v) {
     return 5;
 }
 // function 7 ($879B) / 9 ($8852): 07 + word + word
-static void fn_07(uint16_t sel, uint16_t v) { E->magic = false; send_byte(0x07); send_word(sel); send_word(v); E->magic = true; }
+void fn_07(uint16_t sel, uint16_t v) { E->magic = false; send_byte(0x07); send_word(sel); send_word(v); E->magic = true; }
 // function 8 ($87E8): stop all — tracks off, note table off, 0E
-[[maybe_unused]] static void fn_stop_all() {
+[[maybe_unused]] void fn_stop_all() {
     E->magic = false;
     for (int t = 0; t < 4; t++) trw16(t, 0x00, 0xFFFF);
     for (int i = 0; i < 16; i++) { E->noteoff[i][0] = 0xFFFF; E->noteoff[i][1] = 0xFFFF; }
@@ -327,11 +338,11 @@ static void fn_07(uint16_t sel, uint16_t v) { E->magic = false; send_byte(0x07);
 }
 
 // --------------------------------------------------------- the tick --
-static inline void pkt_push(uint8_t b) { if (E->pkt_len < sizeof E->pkt) E->pkt[E->pkt_len++] = b; }
+inline void pkt_push(uint8_t b) { if (E->pkt_len < sizeof E->pkt) E->pkt[E->pkt_len++] = b; }
 // $05:891C — 8-bit value, or 15-bit when bit 7 of the low byte is set
-static inline uint16_t val891C(uint8_t lo, uint8_t hi) { return (lo & 0x80) ? (uint16_t)(((lo & 0x7F) << 8) | hi) : lo; }
+inline uint16_t val891C(uint8_t lo, uint8_t hi) { return (lo & 0x80) ? (uint16_t)(((lo & 0x7F) << 8) | hi) : lo; }
 // $05:8932 — track position := entry `idx` of the sequence's offset table
-static void goto_entry(int t, uint16_t idx) {
+void goto_entry(int t, uint16_t idx) {
     uint32_t seq = tr16(t, 0x02) | ((uint32_t)tr16(t, 0x04) << 16);
     uint16_t n = (uint16_t)(rd8(seq) | (rd8(seq + 1) << 8));
     uint32_t ent = seq + idx * 2 + 2;
@@ -340,12 +351,12 @@ static void goto_entry(int t, uint16_t idx) {
     trw16(t, 0x06, (uint16_t)pos); trw16(t, 0x08, (uint16_t)(pos >> 16));
 }
 // $05:8A74 — a note-off entry (timer = dur, voice); false = table full
-static bool alloc_noteoff(uint16_t dur, uint16_t voice) {
+bool alloc_noteoff(uint16_t dur, uint16_t voice) {
     for (int i = 0; i < 16; i++) if (E->noteoff[i][0] == 0xFFFF) { E->noteoff[i][0] = dur; E->noteoff[i][1] = voice; return true; }
     return false;
 }
 // $05:89B4 — note-offs due this frame; true = the event budget ran out
-static bool tick_noteoffs() {
+bool tick_noteoffs() {
     for (int i = 0; i < 16; i++) {
         uint16_t tm = E->noteoff[i][0];
         if (tm & 0x8000) continue;
@@ -361,7 +372,7 @@ static bool tick_noteoffs() {
     return false;
 }
 // $05:8B2A — track volume fades; true = budget ran out
-static bool tick_fades() {
+bool tick_fades() {
     for (int t = 0; t < 4; t++) {
         if (tr16(t, 0) & 0x8000) continue;
         uint16_t st = tr16(t, 0x10);
@@ -378,7 +389,7 @@ static bool tick_fades() {
     return false;
 }
 // $05:8049 — the frame
-static void tick() {
+void tick() {
     if (!E->magic || E->dead) return;
     E->budget = 12; E->pkt_len = 0;
     bool flush = tick_noteoffs();
@@ -446,7 +457,7 @@ static void tick() {
 
 // ---------------------------------------------------------- the glue --
 // $00:880E: load the set if it changed (reset + load)
-static void glue_load_set(uint8_t set) {
+void glue_load_set(uint8_t set) {
     if (E->cur_set == set) return;
     fn_reset();
     E->cur_set = set;
@@ -458,15 +469,15 @@ static void glue_load_set(uint8_t set) {
 // (function 3's volume byte: the music table $885F, the effects' own values, the menu's
 // 0xE7 at 0x60, the ambient restarts of $898B) scaled by the option; at 100 % untouched.
 // An effect never goes below 1 (the engine starts the track at vol - 1: 0 would wrap).
-static uint16_t vol_scaled(uint16_t vol, int pct) {
+uint16_t vol_scaled(uint16_t vol, int pct) {
     if (pct >= 100) return vol;
     if (pct < 0) pct = 0;
     int v = (int)((vol * pct + 50) / 100);
     if (v < 1 && vol > 0) v = 1;
     return (uint16_t)v;
 }
-static int g_music_vol_base = 0;   // the unscaled start volume of the music track playing (for a live MUSIC VOL change)
-static void glue_play_music_for_set(uint8_t set) {
+int g_music_vol_base = 0;   // the unscaled start volume of the music track playing (for a live MUSIC VOL change)
+void glue_play_music_for_set(uint8_t set) {
     glue_load_set(set);
     if (E->music_on) {
         uint8_t id = (set == 7) ? 1 : set;
@@ -480,7 +491,7 @@ static void glue_play_music_for_set(uint8_t set) {
 // fresh track its volume — a one-step fade up from v - 1 to v (+0x14, +0x16, step +0x12 = 1.0,
 // state +0x10 = 0): the next tick ($8B2A, tick_fades) sends `07 t 20 v v` to the SPC and idles
 // the fade. A track fading out (function 4, state 1) is on its way out and is left alone.
-static void snes_music_volume_live(int pct) {
+void snes_music_volume_live(int pct) {
     if (!E->music_on || g_music_vol_base <= 0) return;
     const uint16_t v = vol_scaled((uint16_t)g_music_vol_base, pct);
     for (int t = 0; t < 4; t++) if (tr16(t, 0) == (uint16_t)E->last_music_id) {
@@ -490,7 +501,7 @@ static void snes_music_volume_live(int pct) {
     }
 }
 // $00:87E1 (+ dispatch $8804 by mode) — mode 0 play, 1 nothing, 2 fade (function 4 of the last music, 0x80), 3 load only
-static void glue_dispatch(uint8_t set, uint8_t mode) {
+void glue_dispatch(uint8_t set, uint8_t mode) {
     switch (mode) {
     case 0: glue_play_music_for_set(set); break;
     case 2: fn_param((uint8_t)E->last_music_id, 0x0080); break;
@@ -504,32 +515,32 @@ static void glue_dispatch(uint8_t set, uint8_t mode) {
 // remembered as its bit of $897B in $19D5 — and restarted with its own volume
 // ($898B) when the menu closes on the continue path ($84AC / $EF75; the quit
 // exit skips it). Both menus then play 0xE7 through $88D4 (volume 0x60).
-static const uint8_t AMBIENT_IDS[8] = { 0x85, 0x8D, 0x91, 0x98, 0x99, 0xAC, 0xB5, 0xE0 };   // $00:8983
-static const uint8_t AMBIENT_VOL[8] = { 0x7F, 0x40, 0x61, 0x4F, 0x4F, 0x7F, 0x40, 0x7F };   // $00:898B
-static void glue_stop_ambient() {                     // $890A
+const uint8_t AMBIENT_IDS[8] = { 0x85, 0x8D, 0x91, 0x98, 0x99, 0xAC, 0xB5, 0xE0 };   // $00:8983
+const uint8_t AMBIENT_VOL[8] = { 0x7F, 0x40, 0x61, 0x4F, 0x4F, 0x7F, 0x40, 0x7F };   // $00:898B
+void glue_stop_ambient() {                     // $890A
     if (!E->sfx_on) return;                           // $0304
     E->ambient_mask = 0;                              // STZ $19D5
     for (int i = 0; i < 8; i++)                       // $891F: function 4 (id, FFFF); BCC -> $19D5 |= $897B[X]
         if (fn_param(AMBIENT_IDS[i], 0xFFFF) == 0) E->ambient_mask |= (uint8_t)(1 << i);
 }
-static void glue_restart_ambient() {                  // $8943
+void glue_restart_ambient() {                  // $8943
     if (!E->sfx_on) return;                           // $0304
     for (int i = 0; i < 8; i++)                       // $8955: bit set -> function 3 (id, FFFF, $898B[X])
         if (E->ambient_mask & (1 << i)) fn_play(AMBIENT_IDS[i], 0xFFFF, vol_scaled(AMBIENT_VOL[i], v2_options.sfx_volume.load()));
 }
-static void glue_menu_open() {                        // $843A-$8440 / $EF26-$EF44
+void glue_menu_open() {                        // $843A-$8440 / $EF26-$EF44
     if (snd_trace_on()) fprintf(stderr, "V2-SNESSND-TRACE: t%u menu open (depth %d)\n", E->frame_no, E->menu_depth);
     if (E->menu_depth++ == 0) glue_stop_ambient();
     if (E->sfx_on) fn_play(0xE7, 0xFFFF, vol_scaled(0x60, v2_options.sfx_volume.load()));      // $88D4 -> $88E5 (function 3 when $0304)
 }
-static void glue_menu_close() {                       // $84AC / $EF75
+void glue_menu_close() {                       // $84AC / $EF75
     if (snd_trace_on()) fprintf(stderr, "V2-SNESSND-TRACE: t%u menu close (depth %d, mask %02X)\n", E->frame_no, E->menu_depth, E->ambient_mask);
     if (E->menu_depth > 0 && --E->menu_depth == 0) glue_restart_ambient();
 }
 // $00:9BCC — the level entry: $87E1 (function 7 by $0306, then the dispatch by
 // the head's entry mode) and $88B1 (the silent song when music is off). No
 // effect plays here: 0xE7 belongs to the menus above.
-static void glue_level_start(uint16_t level) {
+void glue_level_start(uint16_t level) {
     E->menu_depth = 0;
     fn_07(0, E->sound_on ? 0 : 0xFFFF);              // $87E1: function 7 by $0306
     const uint8_t* L = &g_levels[(level & 63) * 4];
@@ -537,12 +548,12 @@ static void glue_level_start(uint16_t level) {
     glue_dispatch(L[0], L[1]);                        // by head+4
     if (!E->music_on) fn_play(0x30, 0xFFFF, 0x20);   // $88B1
 }
-static void glue_level_exit(uint16_t level) {
+void glue_level_exit(uint16_t level) {
     const uint8_t* L = &g_levels[(level & 63) * 4];
     if (L[0] == 0xFF) return;
     glue_dispatch(L[0], L[2]);                        // $87F9: by head+6
 }
-static void handle(const Cmd& c) {
+void handle(const Cmd& c) {
     switch (c.kind) {
     case CMD_LEVEL_START: glue_level_start(c.b); break;
     case CMD_LEVEL_EXIT:  glue_level_exit(c.b); break;
@@ -562,7 +573,7 @@ static void handle(const Cmd& c) {
 // -------------------------------------------------------------- engine --
 // Created on the game thread by v2_snes_sound_start (function 0 = the driver
 // upload runs there, nothing plays yet), then owned by the audio callback.
-static void engine_init() {
+void engine_init() {
     E = new Engine();
     memset(E->trk, 0, sizeof E->trk); E->pkt_len = 0; E->budget = 12; E->magic = false;
     E->cur_set = -1; E->music_on = true; E->sfx_on = true; E->sound_on = true; E->last_music_id = 0;
@@ -574,7 +585,7 @@ static void engine_init() {
 }
 // The level commands that load a song set ($00:880E through the dispatch modes
 // 0 and 3 when the set changed) go to the helper thread — see g_busy.
-static bool needs_set_load(const Cmd& c) {
+bool needs_set_load(const Cmd& c) {
     if (c.kind != CMD_LEVEL_START && c.kind != CMD_LEVEL_EXIT) return false;
     const uint8_t* L = &g_levels[(c.b & 63) * 4];
     if (L[0] == 0xFF) return false;
@@ -585,7 +596,7 @@ static bool needs_set_load(const Cmd& c) {
 // ($85:8000), then the frame's 532.4 samples less the handshake samples already
 // delivered — the DSP ran through the port traffic, the frame does not stretch.
 // false = a set load was started instead (the engine is busy, nothing produced).
-static bool produce_tick() {
+bool produce_tick() {
     const double SAMPLES_PER_TICK = 32000.0 / 60.0988;
     E->hs_pushed = 0;
     for (;;) {
@@ -609,17 +620,19 @@ static bool produce_tick() {
     if (n > 0) run_samples(n);
     return true;
 }
+}  // namespace
 
 // ---------------------------------------------------------------- API --
 bool v2_snes_sound_enabled() { return v2_options.sound_mode.load() == SoundMode::Snes; }
 
+namespace {
 // PC effect number -> the console's sequence id (0 = the PC sound has no console twin).
 // The scripts are the same programs on both machines but op 2 / anim command 2 carry
 // each machine's own numbering (PC: the XMIDI sequence 0x03..0x5D, SNES: the driver
 // sequences 0x80..0xEA); tools/assets/snes_sfx_map.py derives the table from the
 // paired class and animation code, integrate_snes.py packs it as chunk 0x317.
-static uint8_t g_sfx_map[256];
-static bool load_assets() {
+uint8_t g_sfx_map[256];
+bool load_assets() {
     if (g_assets_ok) return true;
     static uint8_t buf[0x10000];
     uint32_t n = v2_snd_read_chunk(SND_DRIVER, buf, sizeof buf);
@@ -653,6 +666,7 @@ static bool load_assets() {
     g_assets_ok = true;
     return true;
 }
+}  // namespace
 void v2_snes_sound_start() {
     if (g_engine_on.load()) return;
     if (!load_assets()) return;
@@ -668,7 +682,9 @@ void v2_snes_sound_shutdown() {
     if (E->port_log) fclose(E->port_log);
     delete E; E = nullptr;
 }
-static inline bool live() { return g_engine_on.load(std::memory_order_acquire); }
+namespace {
+inline bool live() { return g_engine_on.load(std::memory_order_acquire); }
+}  // namespace
 void v2_snes_snd_level_start(uint16_t level)       { if (live()) push(CMD_LEVEL_START, 0, level); }
 void v2_snes_snd_level_exit(uint16_t level)        { if (live()) push(CMD_LEVEL_EXIT, 0, level); }
 void v2_snes_snd_play_sfx(uint8_t id, uint8_t vol) { if (live()) push(CMD_SFX, id, vol); }

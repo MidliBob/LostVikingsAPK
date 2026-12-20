@@ -14,12 +14,14 @@
 #include "verify/sfx_audit.h"
 #endif
 
+namespace {
 // The mirror's own invariants: object bounds, the page roles, object references.
-static void v2_watch_invariants(uint8_t* shadow) {
+void v2_watch_invariants(uint8_t* shadow) {
     v2_vm_verify_object_consistency(shadow);
     v2_vm_verify_page_state(shadow);
     v2_vm_verify_object_refs(shadow);
 }
+}  // namespace
 
 // The frame's begin (v2_phase_frame_begin).
 void v2_watch_frame_begin(V2FrameBeginPoint at) {

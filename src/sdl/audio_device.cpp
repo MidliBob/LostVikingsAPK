@@ -18,15 +18,19 @@
 #include "audio_device.h"
 #include "debug/vars.h"
 
-static auto _sound_t0 = std::chrono::steady_clock::now();
-static uint32_t _sound_now_ms() {
+namespace {
+auto _sound_t0 = std::chrono::steady_clock::now();
+uint32_t _sound_now_ms() {
     using namespace std::chrono;
     return (uint32_t)duration_cast<milliseconds>(steady_clock::now() - _sound_t0).count();
 }
+}  // namespace
 
 const uint32_t MYFREQ = 44100;
-static SDL_AudioFormat myFormat;
-static uint8_t myBuffer[16384];   // device mix buffer (cherry-pick 3f2114a size)
+namespace {
+SDL_AudioFormat myFormat;
+uint8_t myBuffer[16384];   // device mix buffer (cherry-pick 3f2114a size)
+}  // namespace
 
 #include "v2_snes_sound.h"
 #include "v2_sc55.h"       // UX stage 11: the SC-55 option
@@ -34,7 +38,9 @@ static uint8_t myBuffer[16384];   // device mix buffer (cherry-pick 3f2114a size
 #include "v2_ui.h"         // 2026-09-11: the AUDIO BUF option (the device buffer size)
 #include "v2_stats.h"      // 2026-09-11: the STATS overlay's audio counters
 #include "v2_native_opl.h"
-static uint32_t g_snes_mix_rate = 0;   // UX stage 10: the device rate for the SNES resampler
+namespace {
+uint32_t g_snes_mix_rate = 0;   // UX stage 10: the device rate for the SNES resampler
+}  // namespace
 void my_audio_callback(void* argument, Uint8* stream, int len)
 {
     auto _cb_start = std::chrono::steady_clock::now();

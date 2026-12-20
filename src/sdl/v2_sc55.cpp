@@ -23,15 +23,17 @@ const char* nsc55_model_name(void);
 const char* nsc55_last_error(void);
 }
 
-static std::atomic<bool> g_on{false};     // the module runs (ROMs loaded, work thread up)
-static uint8_t g_fifo[0x10000]; static uint32_t g_fifo_wr = 0, g_fifo_rd = 0; static bool g_fifo_overflow = false;   // the MT-32 world's bytes while the firmware boots
-static std::atomic<bool> g_ready{false};  // its firmware has booted (lcd_stub's signal) and the channel state is replayed
-static uint32_t g_t0 = 0;                // SDL ticks at start
-[[maybe_unused]] static std::atomic<uint64_t> g_events{0}, g_frames_pulled{0};
-static bool trace_on() { static const bool on = dbg::has_value("V2_SC55_TRACE"); return on; }   // V2_SC55_TRACE=1: boot / UART / ring diagnostics on stderr
-static std::mutex g_mix_mtx;             // start/stop (game thread) vs mix (audio thread): the ring lives only while running
-static bool g_loaded = false;
-static char g_status[160] = "SC-55: off";
+namespace {
+std::atomic<bool> g_on{false};     // the module runs (ROMs loaded, work thread up)
+uint8_t g_fifo[0x10000]; uint32_t g_fifo_wr = 0, g_fifo_rd = 0; bool g_fifo_overflow = false;   // the MT-32 world's bytes while the firmware boots
+std::atomic<bool> g_ready{false};  // its firmware has booted (lcd_stub's signal) and the channel state is replayed
+uint32_t g_t0 = 0;                // SDL ticks at start
+[[maybe_unused]] std::atomic<uint64_t> g_events{0}, g_frames_pulled{0};
+bool trace_on() { static const bool on = dbg::has_value("V2_SC55_TRACE"); return on; }   // V2_SC55_TRACE=1: boot / UART / ring diagnostics on stderr
+std::mutex g_mix_mtx;             // start/stop (game thread) vs mix (audio thread): the ring lives only while running
+bool g_loaded = false;
+char g_status[160] = "SC-55: off";
+}  // namespace
 
 bool v2_sc55_enabled() { return v2_options.sound_mode.load() == SoundMode::Sc55; }
 bool v2_sc55_running() { return g_on.load(std::memory_order_acquire); }
@@ -46,14 +48,16 @@ const char* v2_sc55_status() { return g_status; }
 // switch — inherent). CC 121 resets what the MIDI spec says it resets.
 // ---------------------------------------------------------------------------
 struct ChState { int16_t prog, bend, pressure; int16_t cc[128]; };
-static ChState g_ch[16];
-static bool g_ch_init = false;
-static void ch_defaults(ChState& c, bool all) {
+namespace {
+ChState g_ch[16];
+bool g_ch_init = false;
+void ch_defaults(ChState& c, bool all) {
     if (all) { c.prog = -1; for (int i = 0; i < 128; i++) c.cc[i] = -1; }
     c.bend = -1; c.pressure = -1;
     c.cc[1] = -1; c.cc[11] = -1; for (int i = 64; i <= 69; i++) c.cc[i] = -1;   // Reset All Controllers (RP-015)
     c.cc[6] = -1; c.cc[38] = -1; c.cc[98] = -1; c.cc[99] = -1; c.cc[100] = -1; c.cc[101] = -1;
 }
+}  // namespace
 void v2_sc55_observe(uint16_t status, uint16_t d1, uint16_t d2) {
     if (!g_ch_init) { for (auto& c : g_ch) ch_defaults(c, true); g_ch_init = true; }
     ChState& c = g_ch[status & 0x0F]; d1 &= 0x7F; d2 &= 0x7F;
@@ -68,8 +72,9 @@ void v2_sc55_observe(uint16_t status, uint16_t d1, uint16_t d2) {
     default: break;
     }
 }
-static void post3(uint8_t s, uint8_t a, uint8_t b) { nsc55_post(s); nsc55_post(a); nsc55_post(b); }
-static int replay_channel_state() {
+namespace {
+void post3(uint8_t s, uint8_t a, uint8_t b) { nsc55_post(s); nsc55_post(a); nsc55_post(b); }
+int replay_channel_state() {
     int n = 0;
     if (!g_ch_init) return 0;
     for (int ch = 0; ch < 16; ch++) {
@@ -86,6 +91,7 @@ static int replay_channel_state() {
     }
     return n;
 }
+}  // namespace
 
 // game thread, every tick: the boot gate — until the firmware is up the OPL
 // stays audible (v2_sc55_mix falls through) and events are only tracked;
@@ -143,10 +149,12 @@ void v2_sc55_stop() {
     fprintf(stderr, "V2-SC55: stopped\n");
 }
 
+namespace {
 // The MT-32 world's bytes (audio thread). Single producer of the module's UART: nothing else posts.
-static void fifo_flush() {
+void fifo_flush() {
     while (g_fifo_rd != g_fifo_wr) { nsc55_post(g_fifo[g_fifo_rd]); g_fifo_rd = (g_fifo_rd + 1) & 0xFFFF; }
 }
+}  // namespace
 void v2_sc55_uart_bytes(const uint8_t* b, size_t n) {
     if (!g_on.load(std::memory_order_acquire)) return;
     if (!g_ready.load(std::memory_order_acquire)) {                    // booting: keep everything in order for the flush

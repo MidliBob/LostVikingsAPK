@@ -26,12 +26,14 @@ void v2_probe_vik_mode_init(uint8_t* s, uint16_t mode) {
     }
 }
 
+namespace {
 // sub_13809 (the spawn of an object): V2_VIK_DBG=1: scene-spawn forensics (viking trio disappearing after the
 // vortex, user report) — log every spawn call with its args and outcome. One flag for the five outcomes.
-static bool vik_spawn_dbg(void) {
+bool vik_spawn_dbg(void) {
     static const bool vik_dbg = dbg::is_one("V2_VIK_DBG");
     return vik_dbg != 0;
 }
+}  // namespace
 // the gate of sub_13d30 denied the spawn, or the object table is full
 void v2_probe_vik_spawn_denied(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, const char* outcome) {
     if (vik_spawn_dbg()) fprintf(stderr, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> %s\n",

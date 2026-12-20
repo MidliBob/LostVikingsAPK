@@ -13,11 +13,12 @@
 
 uint32_t v2_cc_orig[CC_COUNT] = {0};
 uint32_t v2_cc_v2[CC_COUNT]   = {0};
+namespace {
 // V2_CC_TRACE=<id>: per-hit stream for one counter (legacy format "O %u fN").
 // V2_CC_TRACE=all: per-hit stream for EVERY counter ("O<id> %u fN") — the M2
 // golden-trace channel: a test-mode run and a V2_ONLY run of the same
 // replay must produce identical V-streams (tests/m2_golden_compare.py).
-static int v2_cc_trace_id() {
+int v2_cc_trace_id() {
     static int id = -2;
     if (id == -2) {
         const char* e = dbg::var("V2_CC_TRACE");
@@ -25,7 +26,7 @@ static int v2_cc_trace_id() {
     }
     return id;
 }
-static FILE* v2_cc_trace_f() {
+FILE* v2_cc_trace_f() {
     static FILE* f = nullptr; static bool opened = false;
     if (!opened) {
         opened = true;
@@ -33,6 +34,7 @@ static FILE* v2_cc_trace_f() {
     }
     return f;
 }
+}  // namespace
 void v2_cc_orig_hit(int id) {
     if (id < 0 || id >= CC_COUNT) return;
     v2_cc_orig[id]++;

@@ -53,11 +53,13 @@ void v2_lvx_pin_camera(uint8_t* s) {
         fprintf(stderr, "LVX-TRACE pin_camera: level=%u flags=%04X -> viewport (%u,%u), scroll locked\n",
                 v2gs(s).level(), fl, px, py);
 }
-static uint32_t v2_tmpl_fnv1a(const uint8_t* p, uint32_t n) {
+namespace {
+uint32_t v2_tmpl_fnv1a(const uint8_t* p, uint32_t n) {
     uint32_t h = 2166136261u;
     for (uint32_t i = 0; i < n; i++) h = (h ^ p[i]) * 16777619u;
     return h;
 }
+}  // namespace
 void v2_gen_tmpl_check(uint16_t chunk, const uint8_t* p, uint32_t n) {
     static const struct { uint16_t cid; uint32_t len, fnv; } CANON[6] = {
         {0x1C1, 48972, 0xB52912B6u}, {0x1C2, 38998, 0x6970ED54u},

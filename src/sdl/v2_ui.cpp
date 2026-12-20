@@ -26,8 +26,10 @@ std::atomic<bool> v2_ui_rewind_hold{false};
 V2UiLevel v2_ui_levels[64];
 std::atomic<int> v2_ui_nlevels{0};
 
+namespace {
 // ---------------------------------------------------------------- options --
-static const char* OPT_PATH = "v2_options.cfg";
+const char* OPT_PATH = "v2_options.cfg";
+}  // namespace
 char v2_options_lang_code[8] = "en";
 char v2_options_sc55_roms[256] = "";
 char v2_options_mt32_roms[256] = "";
@@ -97,7 +99,8 @@ void v2_options_save() {
 // ------------------------------------------------------------------- font --
 // 5x7 glyphs, one string per row, '#' = pixel.
 struct Glyph { char ch; const char* rows[7]; };
-static const Glyph FONT[] = {
+namespace {
+const Glyph FONT[] = {
     {'A', {" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"}},
     {'B', {"#### ", "#   #", "#   #", "#### ", "#   #", "#   #", "#### "}},
     {'C', {" ####", "#    ", "#    ", "#    ", "#    ", "#    ", " ####"}},
@@ -147,12 +150,12 @@ static const Glyph FONT[] = {
     {'.', {"     ", "     ", "     ", "     ", "     ", " ##  ", " ##  "}},
     {'/', {"    #", "    #", "   # ", "  #  ", " #   ", "#    ", "#    "}},
 };
-static const Glyph* glyph(char c) {
+const Glyph* glyph(char c) {
     if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
     for (const Glyph& g : FONT) if (g.ch == c) return &g;
     return nullptr;
 }
-static void put_text(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x, int y, const char* s, uint32_t color) {
+void put_text(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x, int y, const char* s, uint32_t color) {
     for (; *s; s++, x += 6) {
         const Glyph* g = glyph(*s);
         if (!g) continue;
@@ -164,8 +167,8 @@ static void put_text(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x, 
                 }
     }
 }
-static bool g_ui_transparent = false;   // v2_ui_draw(transparent): the buffer is an overlay blended over the picture on the GPU
-static void darken_box(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x0, int y0, int bw, int bh) {
+bool g_ui_transparent = false;   // v2_ui_draw(transparent): the buffer is an overlay blended over the picture on the GPU
+void darken_box(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x0, int y0, int bw, int bh) {
     const uint32_t veil = SDL_MapRGBA(fmt, 0, 0, 0, 192);   // three quarters black over the picture — what the r/4 below does to the pixel beneath
     for (int y = y0; y < y0 + bh && y < h; y++)
         for (int x = x0; x < x0 + bw && x < w; x++) {
@@ -176,6 +179,7 @@ static void darken_box(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x
             rgba[y * w + x] = SDL_MapRGBA(fmt, r / 4, g / 4, b / 4, 255);
         }
 }
+}  // namespace
 
 // ------------------------------------------------------------------- menu --
 enum Item { IT_PARALLAX, IT_SCENES, IT_BALANCE,
@@ -191,36 +195,40 @@ enum Item { IT_PARALLAX, IT_SCENES, IT_BALANCE,
             IT_STATS,                                                      // 2026-09-11: the STATS overlay
             IT_NET_PLAYERS, IT_NET_DELAY, IT_NET_HOST, IT_NET_JOIN,      // UX stage 8 tails: the co-op lobby
             IT_LEVEL, IT_SAVE, IT_LOAD, IT_COUNT };
+namespace {
 // cfg codes: 0 NEAREST, 1 SHARP, 2 LINEAR (stage 9), 3 XBRZ, 4 HQX, 5 NONE (stage 11 tail); the menu walks NONE..HQX
-static const char* const FILTER_NAMES[6] = { "NEAREST", "SHARP  ", "LINEAR ", "XBRZ   ", "HQX    ", "NONE   " };
-static const Filter FILTER_ORDER[6] = { Filter::None, Filter::Nearest, Filter::Sharp, Filter::Linear, Filter::Xbrz, Filter::Hqx };
-static Filter filter_step(Filter code, int d) {
+const char* const FILTER_NAMES[6] = { "NEAREST", "SHARP  ", "LINEAR ", "XBRZ   ", "HQX    ", "NONE   " };
+const Filter FILTER_ORDER[6] = { Filter::None, Filter::Nearest, Filter::Sharp, Filter::Linear, Filter::Xbrz, Filter::Hqx };
+Filter filter_step(Filter code, int d) {
     int i = 0; for (int k = 0; k < 6; k++) if (FILTER_ORDER[k] == code) i = k;
     return FILTER_ORDER[(i + d + 6) % 6];
 }
-static const char* const BORDER_NAMES[2] = { "BLACK", "GLOW " };
-static int cursor = 0, sel_slot = 1, sel_level_idx = 0, net_port = 7420;
-static bool editing_addr = false;           // the JOIN line takes the address from the keyboard
-static std::string toast_text; static uint32_t toast_until = 0;
+const char* const BORDER_NAMES[2] = { "BLACK", "GLOW " };
+int cursor = 0, sel_slot = 1, sel_level_idx = 0, net_port = 7420;
+bool editing_addr = false;           // the JOIN line takes the address from the keyboard
+std::string toast_text; uint32_t toast_until = 0;
+}  // namespace
 void v2_ui_toast(const char* text) { toast_text = text; toast_until = SDL_GetTicks() + 1500; }
 
-static int n_items() { return g_debug_mode ? IT_COUNT : IT_LEVEL; }
+namespace {
+int n_items() { return g_debug_mode ? IT_COUNT : IT_LEVEL; }
 // UX stage 8 tails: in a network game the options that shape the simulation
 // are the host's for everybody (they came with HELLO); changing one here would
 // split the worlds at the next level
-static bool net_locked() {
+bool net_locked() {
     if (!v2_net_active() || v2_net_peer_count() == 0) return false;
     v2_ui_toast("NOT IN A NETWORK GAME");
     return true;
 }
 // 2026-10-06: the same options are fixed while a recording or a replay runs — a recording
 // carries them in its header once, at its start, and a replay plays the recorded world
-static bool sim_locked() {
+bool sim_locked() {
     if (net_locked()) return true;
     const int m = v2_input_recorder_mode();
     if (m) { v2_ui_toast(m == 1 ? "NOT WHILE RECORDING" : "NOT WHILE REPLAYING"); return true; }
     return false;
 }
+}  // namespace
 
 // the simulation-shaping options as one line, and back (v2_ui.h)
 void v2_options_sim_string(char* buf, size_t n) {
@@ -245,7 +253,8 @@ void v2_options_sim_apply(const char* opts) {
         while (*c && *c != ' ') c++;
     }
 }
-static void activate() {
+namespace {
+void activate() {
     switch (cursor) {
     case IT_PARALLAX: v2_options.parallax = !v2_options.parallax.load(); v2_options_save(); break;
     case IT_SCENES:   if (sim_locked()) break; v2_options.scenes = !v2_options.scenes.load(); v2_options_save(); break;
@@ -279,7 +288,7 @@ static void activate() {
     case IT_LOAD:     v2_ui_req_load = sel_slot; v2_ui_menu_open = false; break;
     }
 }
-static void adjust(int d) {
+void adjust(int d) {
     switch (cursor) {
     case IT_PARALLAX: case IT_SCENES: case IT_BALANCE: case IT_VIKKEYS: case IT_FINALE: case IT_SUBPIXEL: case IT_MOTION: case IT_CAMERA: case IT_INTEGER: activate(); break;
     case IT_SMOOTH:   v2_options.smooth = v2_option_step(v2_options.smooth.load(), d, 3); v2_options_save(); break;
@@ -300,7 +309,7 @@ static void adjust(int d) {
     }
 }
 // the JOIN line's address editor: letters, digits, '.', ':', '-', BACKSPACE; RETURN connects, ESC cancels
-static bool edit_addr_key(SDL_Keycode k) {
+bool edit_addr_key(SDL_Keycode k) {
     std::string a = v2_ui_net_addr;
     if (k == SDLK_ESCAPE) { editing_addr = false; return true; }
     if (k == SDLK_RETURN || k == SDLK_KP_ENTER) {
@@ -319,7 +328,8 @@ static bool edit_addr_key(SDL_Keycode k) {
 }
 
 // the F1 / R3 toggle: the menu opens with its cursor on a valid item
-static void menu_toggle() { v2_ui_menu_open = !v2_ui_menu_open.load(); if (cursor >= n_items()) cursor = 0; }
+void menu_toggle() { v2_ui_menu_open = !v2_ui_menu_open.load(); if (cursor >= n_items()) cursor = 0; }
+}  // namespace
 
 // Game controllers (2026-10-06, a player's request): a controller drives the
 // menu too. R3 (the right stick's click — the game itself has no use for it,

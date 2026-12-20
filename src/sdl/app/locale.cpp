@@ -21,21 +21,27 @@
 // original never activates one — its path is byte-identical to before.
 // ============================================================================
 struct V2Locale { char code[8]; uint16_t cid; };
-static V2Locale v2_locales[16];
-static int v2_locale_n = 0;                  // slot 0 = the original English (no bank)
-static uint8_t v2_lang_bank[0x10000];       // records < 0x8000 (virtual pointers), the wide-glyph table beyond
+namespace {
+V2Locale v2_locales[16];
+int v2_locale_n = 0;                  // slot 0 = the original English (no bank)
+uint8_t v2_lang_bank[0x10000];       // records < 0x8000 (virtual pointers), the wide-glyph table beyond
 // the bank's XTRA table: (text index >= the 390 of the EXE table, record offset)
 // pairs for the strings the content build appends past the table — the scene
 // lines of the Genesis interludes at 0x3BA0+ (build_locale.xtra_trailer)
-static const uint16_t* v2_lang_xtra = nullptr;
-static uint16_t v2_lang_xtra_n = 0;
+const uint16_t* v2_lang_xtra = nullptr;
+uint16_t v2_lang_xtra_n = 0;
+}  // namespace
 bool v2_lang_on = false;
-static uint16_t v2_lang_nstr = 0, v2_lang_nglyph = 0, v2_lang_g0 = 0x60, v2_lang_nascii = 0;
-static const uint16_t* v2_lang_offs = nullptr;
-static const uint8_t* v2_lang_page = nullptr;
-static int v2_lang_current = 0;
+namespace {
+uint16_t v2_lang_nstr = 0, v2_lang_nglyph = 0, v2_lang_g0 = 0x60, v2_lang_nascii = 0;
+const uint16_t* v2_lang_offs = nullptr;
+const uint8_t* v2_lang_page = nullptr;
+int v2_lang_current = 0;
+}  // namespace
 const uint8_t* v2_lang_wide = nullptr;   // WGLY table: u16 count, entries [u16 cp][u8 w][u8 0][16 x u16 rows]
-static uint16_t v2_lang_wide_n = 0;
+namespace {
+uint16_t v2_lang_wide_n = 0;
+}  // namespace
 enum { V2_LANG_CID0 = 0x300 };
 V2TextItem v2_text_items[V2_TEXT_ITEMS];
 void v2_text_items_clear() { memset(v2_text_items, 0, sizeof v2_text_items); }

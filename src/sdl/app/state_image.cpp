@@ -33,11 +33,12 @@
 // ============================================================================
 struct V2StateBlock { const char* tag; void* ptr; uint32_t len; bool optional; };   // optional: an older image may lack it
 enum { V2_STATE_BLOCKS_MAX = 24 };   // room for the list v2_state_blocks fills (20 blocks)
+namespace {
 // The sound driver's lock (v2_ail_interp.cpp, recursive): in the game build its
 // timer ticks run on the audio thread (v2_native_opl.cpp, 2026-10-07) and write
 // the DS state blocks, the driver memory, the cache and the register file —
 // an image is copied, in either direction, with the lock held.
-static bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
+bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     int k = 0;
     b[k++] = { "DS  ", ds_img,                   0x10000, false };
     b[k++] = { "TMAP", v2_vm_shadow_tilemap,     V2_TILEMAP_SHADOW_SIZE, false };
@@ -82,8 +83,9 @@ static bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
 // block (the co-op state, the view, the frame counter). The lockstep sends it
 // to a joining client and carries the host's LOAD to every peer; the files
 // of v2_state_save/load are the same bytes.
-static void wr32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; i++) o.push_back((uint8_t)(v >> (8 * i))); }
-static uint32_t rd32(const uint8_t* p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
+void wr32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; i++) o.push_back((uint8_t)(v >> (8 * i))); }
+uint32_t rd32(const uint8_t* p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
+}  // namespace
 void v2_state_serialize(std::vector<uint8_t>& out) {
     static V2GameState st_gs;
     static uint8_t ds_img[0x10000];
@@ -111,11 +113,12 @@ void v2_state_serialize(std::vector<uint8_t>& out) {
     wr32(out, (uint32_t)pgls.size());
     out.insert(out.end(), pgls.begin(), pgls.end());
 }
+namespace {
 // Tag-directed: the blocks in any order, a tag this build does not know is
 // skipped, the COOP block is optional (an older file = a one-player world), the
 // PGLS block too (an older file: the pages' records are dropped — the restored
 // pages hold their tiles, the sprites return as the engine redraws them).
-static int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, const char* what) {
+int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, const char* what) {
     static V2GameState st_gs;
     static uint8_t ds_img[0x10000];
     V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0;
@@ -179,6 +182,7 @@ static int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_fr
             (unsigned)v2_current_level, v2_dbg_pre_vm_iter);
     return 0;
 }
+}  // namespace
 int v2_state_save(const char* path) {
     std::vector<uint8_t> img;
     v2_state_serialize(img);
@@ -214,14 +218,15 @@ int v2_state_apply_image(const uint8_t* img, size_t size) {
     return r;
 }
 
+namespace {
 // rewind ring: raw copies of the state blocks (debug only, lazily allocated); the pages'
 // records (v2_render_funcs.h, variable-length) beside every slot
-static uint8_t* v2_rw_mem = nullptr;
-static uint32_t v2_rw_stride = 0;
-static int v2_rw_cap = 96, v2_rw_head = 0, v2_rw_count = 0;
-static V2GameState v2_rw_st;
-static std::vector<uint8_t>* v2_rw_pgls = nullptr;   // [v2_rw_cap]
-static bool v2_rw_alloc() {
+uint8_t* v2_rw_mem = nullptr;
+uint32_t v2_rw_stride = 0;
+int v2_rw_cap = 96, v2_rw_head = 0, v2_rw_count = 0;
+V2GameState v2_rw_st;
+std::vector<uint8_t>* v2_rw_pgls = nullptr;   // [v2_rw_cap]
+bool v2_rw_alloc() {
     if (v2_rw_mem) return true;
     V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0; v2_state_blocks(b, &n, v2_vm_shadow_ds);
     uint32_t total = 0; for (int i = 0; i < n; i++) total += b[i].len;
@@ -232,6 +237,7 @@ static bool v2_rw_alloc() {
     fprintf(stderr, "V2-UI: rewind ring %d x %u B (+ the pages' records)\n", v2_rw_cap, total);
     return true;
 }
+}  // namespace
 // The DS block goes through the typed model exactly like v2_state_save /
 // v2_state_load (shadow -> V2GameState -> image and back): a raw memcpy into
 // the shadow would leave the stage-4 evacuated members behind the bytes

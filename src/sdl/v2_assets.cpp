@@ -15,10 +15,11 @@
 #include "v2_assets.h"
 #include "debug/vars.h"
 
-static const char* g_assets_dir = nullptr;
-static bool g_assets_dir_init = false;
+namespace {
+const char* g_assets_dir = nullptr;
+bool g_assets_dir_init = false;
 
-static const char* v2_assets_dir_cached() {
+const char* v2_assets_dir_cached() {
     if (!g_assets_dir_init) {
         g_assets_dir = dbg::var("V2_ASSETS_DIR");
         if (g_assets_dir && !*g_assets_dir) g_assets_dir = nullptr;
@@ -26,6 +27,7 @@ static const char* v2_assets_dir_cached() {
     }
     return g_assets_dir;
 }
+}  // namespace
 
 // The console content pack (v2_main.cpp, V2_ONLY): content/.compiled found beside
 // the executable or in the working directory becomes the store when

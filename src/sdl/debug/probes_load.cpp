@@ -59,7 +59,9 @@ void v2_probe_health_init(uint8_t* s) {
 // The LZSS decompressor (sub_10982's loop) under trace: armed around the decompression of chunk 1AAh; the first 30
 // steps of a decompression are printed.
 bool v2_probe_lzss_on = false;
-static int lzss_trace_n = 0;   // the lines of the current decompression
+namespace {
+int lzss_trace_n = 0;   // the lines of the current decompression
+}  // namespace
 void v2_probe_lzss_start(uint16_t decompressed_size, const uint8_t* src) {
     lzss_trace_n = 0;
     fprintf(stderr, "LZSS-TRACE: START decomp_size=%d src[0..3]=%02X%02X%02X%02X\n", decompressed_size, src[0], src[1], src[2], src[3]);

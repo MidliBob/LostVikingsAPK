@@ -87,18 +87,19 @@ const unsigned MEAS_TRUST = 256, MEAS_CAP = 4096;
 // within RATE_TOL of 60 k (the user's bound: half a per cent of speed, inaudible in the music,
 // which ticks on the audio clock anyway); farther off, the 60 Hz schedule on the refreshes
 const double RATE_TOL = 0.005;
-static bool vs_exact_divider(double hz, int* k_out) {
+bool vs_exact_divider(double hz, int* k_out) {
     const int k = (int)(hz / 60.0 + 0.5);
     if (k_out) *k_out = k;
     return k >= 1 && fabs(hz - 60.0 * k) <= RATE_TOL * 60.0 * k;
 }
 }
-static void v2_vsync_query_display(SDL_Window* w) {
+namespace {
+void v2_vsync_query_display(SDL_Window* w) {
     SDL_DisplayMode m; const int di = w ? SDL_GetWindowDisplayIndex(w) : -1;
     g_display_hz = (di >= 0 && SDL_GetCurrentDisplayMode(di, &m) == 0 && m.refresh_rate > 0) ? (double)m.refresh_rate : 0.0;
 }
 // presenter thread, right after SDL_RenderPresent returned (= the display's vsync when it blocks)
-static void v2_vsync_on_present(void) {
+void v2_vsync_on_present(void) {
     const uint64_t now = SDL_GetPerformanceCounter(); const double freq = (double)SDL_GetPerformanceFrequency();
     if (g_present_last) {
         const double dt = (double)(now - g_present_last) / freq * 1000.0;
@@ -175,6 +176,7 @@ static void v2_vsync_on_present(void) {
       if (g_vs_acc >= 1.0 - 1e-9) { g_vs_acc -= 1.0; if (g_vs_acc > 1.0 || g_vs_acc < 0.0) g_vs_acc = 0.0; g_vs_game_seq++; fire = true; } }
     if (fire) g_vs_cv.notify_all();
 }
+}  // namespace
 // game thread (v2_tick_sleep): block until the presenter's next game vsync.
 // false = no lock, or the presenter stalled (a hidden window): the caller paces
 // itself. A vsync that fired while the game was busy counts (the backlog is
@@ -225,7 +227,8 @@ double v2_presenter_latch_margin_ms(void) {
       if (forced > 0.0) margin = forced; }
     return margin;
 }
-static void v2_vsync_latch_sleep(void) {
+namespace {
+void v2_vsync_latch_sleep(void) {
     if (!g_vs_locked.load(std::memory_order_acquire) || g_present_last == 0 || g_present_ema_ms <= 0.0) { g_latch_ticks = 0; return; }
     const double freq = (double)SDL_GetPerformanceFrequency();
     const double margin = v2_presenter_latch_margin_ms();
@@ -238,6 +241,7 @@ static void v2_vsync_latch_sleep(void) {
     }
     g_latch_ticks = SDL_GetPerformanceCounter();
 }
+}  // namespace
 bool   v2_vsync_locked(void) { return g_vs_locked.load(std::memory_order_acquire); }
 double v2_vsync_display_hz(void) { return g_vs_hz_x100.load(std::memory_order_relaxed) / 100.0; }
 // SMOOTH AUTO: interpolate only where the 60 Hz schedule is uneven on this display
@@ -262,17 +266,18 @@ void v2_flip_notify(void) {
     { std::lock_guard<std::mutex> lk(g_flip_mx); g_flip_seq++; }
     g_flip_cv.notify_all();
 }
-static bool v2_pacing_vrr(void) { return v2_options.pacing.load(std::memory_order_relaxed) == Pacing::Vrr; }
+namespace {
+bool v2_pacing_vrr(void) { return v2_options.pacing.load(std::memory_order_relaxed) == Pacing::Vrr; }
 // presenter: wait for the game's next flip (VRR pacing), at most `ms` (menus and
 // waits without flips still get their presents)
-static void v2_presenter_wait_flip(uint32_t ms) {
+void v2_presenter_wait_flip(uint32_t ms) {
     static uint64_t seen = 0;
     std::unique_lock<std::mutex> lk(g_flip_mx);
     g_flip_cv.wait_for(lk, std::chrono::milliseconds(ms), [] { return g_flip_seq > seen || need_quit; });
     seen = g_flip_seq;
 }
 // presenter, once per loop: the option changed -> the renderer's vsync follows, the lock starts over
-static void v2_pacing_apply(SDL_Renderer* r) {
+void v2_pacing_apply(SDL_Renderer* r) {
     const Pacing want = v2_options.pacing.load(std::memory_order_relaxed);
     if ((int)want == g_pacing_applied || !r) return;
     g_pacing_applied = (int)want;
@@ -289,6 +294,7 @@ static void v2_pacing_apply(SDL_Renderer* r) {
     v2_stats.vsync_locked.store(0, std::memory_order_relaxed);
     fprintf(stderr, "render_v2: pacing %s (present %s)\n", want == Pacing::Vrr ? "VRR" : "VSYNC", v2_present_vsync ? "waits for the refresh" : "returns at once");
 }
+}  // namespace
 const int SCREEN_WIDTH_V2 = 320;
 const int SCREEN_HEIGHT_V2 = 240;
 const int RENDER_WIDTH_V2 = 512;   // the linear stride of stableBuffer / tempDrawBuffer = V2_FB_MAX_W (v2_render_funcs.h; the static_assert below) — was the 344-px VGA pitch, a wide frame needs more
@@ -306,6 +312,7 @@ SDL_Texture* myTexture_v2 = NULL;
 SDL_PixelFormat *myFormat_v2 = NULL;
 
 
+namespace {
 // UX stage 9, step 3 — the presenter's own layout (no SDL logical size):
 //   the canvas is always the 320x240 raster (square pixels; a 224-row scene sits
 //           at the top with black below — 2026-09-06, the ASPECT toggle is gone);
@@ -316,9 +323,9 @@ SDL_PixelFormat *myFormat_v2 = NULL;
 //   BORDER  BLACK, or GLOW = the frame averaged down to ~40 px wide, drawn linear
 //           over the whole output at 28 % brightness behind the picture.
 // V2_PRESENT_SHOT=<path.ppm>[:<call>] dumps the composed output once.
-static SDL_Texture* g_sharp_tex = nullptr; static int g_sharp_k = 0, g_sharp_h = 0, g_sharp_w = 0;
-static int g_tex_filter = -1;   // the sampling the source texture was created with (0 nearest, 1 linear)
-static SDL_Texture* v2_make_texture(int access, int w, int h, int linear);
+SDL_Texture* g_sharp_tex = nullptr; int g_sharp_k = 0, g_sharp_h = 0, g_sharp_w = 0;
+int g_tex_filter = -1;   // the sampling the source texture was created with (0 nearest, 1 linear)
+SDL_Texture* v2_make_texture(int access, int w, int h, int linear);
 // GLOW (2026-10-08): the frame is brought down to the glow's size by halving it step by step —
 // each step a bilinear 2 x downscale, i.e. the exact average of a 2 x 2 block — so the glow is the
 // true area average of the picture and a one-pixel shift of the picture changes it smoothly.
@@ -329,8 +336,8 @@ static SDL_Texture* v2_make_texture(int access, int w, int h, int linear);
 // glow's texels by more than 8/255, the chain's 0 %, and the chain's change is linear in the shift).
 // The source is sampled linear for the first step whatever its own mode (FILTER NEAREST keeps the
 // picture crisp; the glow is a blur by design). The chain's targets are kept per source size.
-static SDL_Texture* g_glow_chain[8]; static int g_glow_n = 0, g_glow_src_w = 0, g_glow_src_h = 0;
-static void v2_glow_draw(SDL_Texture* src, const SDL_Rect* src_rect, int sw, int sh) {
+SDL_Texture* g_glow_chain[8]; int g_glow_n = 0, g_glow_src_w = 0, g_glow_src_h = 0;
+void v2_glow_draw(SDL_Texture* src, const SDL_Rect* src_rect, int sw, int sh) {
     if (!src || sw <= 0 || sh <= 0) return;
     if (g_glow_src_w != sw || g_glow_src_h != sh) {
         for (int i = 0; i < g_glow_n; i++) if (g_glow_chain[i]) SDL_DestroyTexture(g_glow_chain[i]);
@@ -359,7 +366,7 @@ static void v2_glow_draw(SDL_Texture* src, const SDL_Rect* src_rect, int sw, int
     SDL_SetRenderTarget(myRenderer_v2, NULL);
     SDL_RenderCopy(myRenderer_v2, g_glow_chain[g_glow_n - 1], NULL, NULL);
 }
-static SDL_Texture* v2_make_texture(int access, int w, int h, int linear) {
+SDL_Texture* v2_make_texture(int access, int w, int h, int linear) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, linear ? "1" : "0");   // sampled at creation time
     SDL_Texture* tx = SDL_CreateTexture(myRenderer_v2, SDL_PIXELFORMAT_RGBA8888, access, w, h);
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
@@ -369,9 +376,9 @@ static SDL_Texture* v2_make_texture(int access, int w, int h, int linear) {
 // UX stage 11 tail: FILTER < XBRZ | HQX > — the frame after the palette scaled by an integer k on the
 // CPU (xBRZ 1.8: 2-6x, row slices on several threads; hqx: 2-4x, LUT), uploaded as ARGB8888 and
 // stretched linearly for the remainder; FILTER < NONE > — the raster 1:1 in the middle of the window.
-static SDL_Texture* g_hq_tex = nullptr; static int g_hq_w = 0, g_hq_h = 0;
-static std::vector<uint32_t> g_hq_src, g_hq_dst;
-static bool v2_present_hq(Filter filter, int PW, int H, double s, int* k_out) {
+SDL_Texture* g_hq_tex = nullptr; int g_hq_w = 0, g_hq_h = 0;
+std::vector<uint32_t> g_hq_src, g_hq_dst;
+bool v2_present_hq(Filter filter, int PW, int H, double s, int* k_out) {
     const int kmax = (filter == Filter::Xbrz) ? 6 : 4;
     int k = (int)s; if (k < 2) k = 2; if (k > kmax) k = kmax;
     const size_t n = (size_t)PW * H;
@@ -412,7 +419,7 @@ static bool v2_present_hq(Filter filter, int PW, int H, double s, int* k_out) {
 
 // the picture's place in the window for a canvas cw x ch: the largest fit (whole multiples only
 // under INT.SCALE), centred; FILTER NONE = the raster itself, 1:1. *s_out = the scale used.
-static SDL_Rect v2_present_dst(int cw, int ch, Filter filter, bool integer, int* W, int* Hout, double* s_out) {
+SDL_Rect v2_present_dst(int cw, int ch, Filter filter, bool integer, int* W, int* Hout, double* s_out) {
     *W = 0; *Hout = 0;
     SDL_GetRendererOutputSize(myRenderer_v2, W, Hout);
     double s = (*W > 0 && *Hout > 0) ? ((double)*W / cw < (double)*Hout / ch ? (double)*W / cw : (double)*Hout / ch) : 1.0;
@@ -425,7 +432,7 @@ static SDL_Rect v2_present_dst(int cw, int ch, Filter filter, bool integer, int*
 }
 // V2_PRESENT_SHOT=<path.ppm>[:<call>] or <path>:f<game frame> dumps the composed output once (UX
 // stage 8: a shot at a known point of a replay); kx = the sub-pixel presentation's k (0 = flat)
-static void v2_present_shot(const SDL_Rect& dst, Filter filter, bool integer, Border border, int H, int kx) {
+void v2_present_shot(const SDL_Rect& dst, Filter filter, bool integer, Border border, int H, int kx) {
     static int shot = -1, at = 1, at_frame = -1, calls = 0; static const char* path = nullptr; static char pbuf[512];
     if (shot < 0) {
         const char* e = dbg::var("V2_PRESENT_SHOT");
@@ -448,7 +455,7 @@ static void v2_present_shot(const SDL_Rect& dst, Filter filter, bool integer, Bo
 }
 // the end of a present: the presenter's work since its latch (v2_vsync_latch_sleep sizes the
 // margin by it), the present itself, the display's vsync handed to the game
-static void v2_present_end(void) {
+void v2_present_end(void) {
     if (g_latch_ticks) {
         const double w = (double)(SDL_GetPerformanceCounter() - g_latch_ticks) / (double)SDL_GetPerformanceFrequency() * 1000.0;
         g_work_ema_ms = g_work_ema_ms > 0.0 ? g_work_ema_ms * 0.9 + w * 0.1 : w;
@@ -458,7 +465,7 @@ static void v2_present_end(void) {
     v2_vsync_on_present();   // the display's vsync -> the game's (see the module above)
 }
 
-static void v2_present_frame(int H) {
+void v2_present_frame(int H) {
     const int PW = v2_present_w;
     const Filter filter = v2_options.filter.load();
     const bool integer = v2_options.integer_scale.load();
@@ -502,6 +509,7 @@ static void v2_present_frame(int H) {
     v2_present_shot(dst, filter, integer, border, H, 0);
     v2_present_end();
 }
+}  // namespace
 
 // ============================================================================
 // Sub-pixel presentation (2026-09-15, SUBPIXEL < OFF | ON >, compose.h V2PresentLayers): a
@@ -595,7 +603,7 @@ void kx_layer_rects(const V2PresentLayer& layer, const Uint32* lut, int k, const
         g_kx_ops.push_back(op);
     }
 }
-static SDL_Rect kx_rect_and(const SDL_Rect& a, const SDL_Rect& b) {
+SDL_Rect kx_rect_and(const SDL_Rect& a, const SDL_Rect& b) {
     const int x0 = a.x > b.x ? a.x : b.x, y0 = a.y > b.y ? a.y : b.y;
     const int x1 = (a.x + a.w) < (b.x + b.w) ? (a.x + a.w) : (b.x + b.w), y1 = (a.y + a.h) < (b.y + b.h) ? (a.y + a.h) : (b.y + b.h);
     return SDL_Rect{ x0, y0, x1 > x0 ? x1 - x0 : 0, y1 > y0 ? y1 - y0 : 0 };
@@ -713,7 +721,8 @@ int v2_present_scale_k(int cw) {   // presenter.h: the k for a frame cw wide —
 #endif
 }
 
-static void v2_present_layers(const V2PresentLayers& layers) {
+namespace {
+void v2_present_layers(const V2PresentLayers& layers) {
     // debug: V2_SMOOTH_TIME=1 — this path's own cost per present, avg/max every 2 s, split into
     // `target` (the palette, the layers into the atlas and the copies into the target; the
     // selftest's / dump's readback when on) and `window` (the target and the overlay into the
@@ -795,6 +804,7 @@ static void v2_present_layers(const V2PresentLayers& layers) {
     v2_present_shot(dst, filter, integer, border, RENDER_HEIGHT_V2, k);
     v2_present_end();
 }
+}  // namespace
 uint16_t input_keys_v2 = 0;
 bool need_quit_v2 = false;  // Не используется, но оставим для совместимости
 
@@ -888,7 +898,9 @@ void updateDraw_v2()
 }
 
 std::thread render_thread_v2;
-static void* g_presenter_state = nullptr;   // the state handed to render_callback_v2 by every iteration
+namespace {
+void* g_presenter_state = nullptr;   // the state handed to render_callback_v2 by every iteration
+}  // namespace
 
 // The presenter in three parts (2026-09-15): the window and the renderer, one iteration, the
 // loop — the test build runs all three on its render thread (render_thread_proc_v2 below), the
@@ -1013,7 +1025,8 @@ size_t g_pad_script_pos = 0;
 SDL_Joystick* g_pad_virtual = nullptr;
 int g_pad_script_state = -1;   // -1 unread, 0 none, 1 running
 }
-static void v2_pad_script_tick() {
+namespace {
+void v2_pad_script_tick() {
     if (g_pad_script_state < 0) {
         g_pad_script_state = 0;
         const char* path = dbg::var("V2_UI_PAD_SCRIPT");
@@ -1056,8 +1069,11 @@ static void v2_pad_script_tick() {
         fprintf(stderr, "V2-PAD-SCRIPT: f%d (clock %d) %s %d = %d\n", v2_dbg_pre_vm_iter, clock, l.kind ? "axis" : "btn", l.id, l.value);
     }
 }
+}  // namespace
 #else
-[[maybe_unused]] static void v2_pad_script_tick() {}
+namespace {
+[[maybe_unused]] void v2_pad_script_tick() {}
+}  // namespace
 #endif
 
 // one presenter iteration: the events, the pacing wait, the frame, the present

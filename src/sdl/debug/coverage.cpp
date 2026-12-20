@@ -10,16 +10,18 @@
 #include "verify/render_compare.h"   // the palette probe's counters of the report (test mode)
 #endif
 
+namespace {
 // #96 probe: count every op/cmd the INTERPRETER loops still execute when the
 // gencode dispatch is on. Expectation on canon/monkey runs: 0/0 — the loop is
 // then provably dead in battle builds. First 8 entry points are printed
 // immediately (which pc/bx escaped the static model); totals go via atexit.
-static uint64_t v2_interp_fb_ops = 0, v2_interp_fb_anim = 0;
-static void v2_interp_fb_report() {
+uint64_t v2_interp_fb_ops = 0, v2_interp_fb_anim = 0;
+void v2_interp_fb_report() {
     fprintf(stderr, "V2-INTERP-FALLBACK: world_ops=%llu anim_cmds=%llu\n",
             (unsigned long long)v2_interp_fb_ops,
             (unsigned long long)v2_interp_fb_anim);
 }
+}  // namespace
 void v2_interp_fallback_note(int which, uint16_t where) {
     static bool armed = false;
     if (!armed) { armed = true; atexit(v2_interp_fb_report); }

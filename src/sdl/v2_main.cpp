@@ -50,9 +50,11 @@
 #include <unistd.h>   // _exit (glibc pulls it in through other headers, other libcs do not)
 #endif
 
-static void sigint_handler(int) {
+namespace {
+void sigint_handler(int) {
     need_quit = true;
 }
+}  // namespace
 
 // Stubs for missing m2c globals (referenced by the engine / render.cpp etc).
 namespace m2c {
@@ -61,13 +63,14 @@ namespace m2c {
     _STATE* k_state = &_the_state;
 }
 
+namespace {
 // Static EXE data: exe_static.bin is dumped from test-mode m2c::m[0..0x29F00]
 // after the C++ Initializer in vikings.exe.cpp populates it. Without this data,
 // seg001 text/menu region (+0x9480) is zero, sub_12529 reads width=0, sub_12388
 // LOOPs cx=0xFFFE = 65k iterations → hang.
 // V2_EXE_STATIC_SIZE comes from v2_render_funcs.h (shared with v2_resolve_segment's
 // V2_ONLY fallback classifier).
-static uint8_t v2_m2c_buf[0x100000] = {0};
+uint8_t v2_m2c_buf[0x100000] = {0};
 
 // The console content pack (the SNES / Genesis material of the UX plan —
 // tools/assets/build_content.py, `make content`): a content/ directory with
@@ -77,9 +80,9 @@ static uint8_t v2_m2c_buf[0x100000] = {0};
 // (the store and the image must come from one tree). V2_CONTENT=0 turns the
 // lookup off — the A/B benches of tests/ run the canon content from the repo
 // root, where content/ may sit.
-static std::string g_content_dir;
+std::string g_content_dir;
 
-static bool v2_content_dir_ok(const std::string& dir) {
+bool v2_content_dir_ok(const std::string& dir) {
     FILE* a = fopen((dir + "/.compiled/0000.bin").c_str(), "rb");
     FILE* b = fopen((dir + "/exe_static.bin").c_str(), "rb");
     if (a) fclose(a);
@@ -87,7 +90,7 @@ static bool v2_content_dir_ok(const std::string& dir) {
     return a && b;
 }
 
-static void v2_find_content() {
+void v2_find_content() {
     if (dbg::has_value("V2_ASSETS_DIR") || dbg::has_value("V2_EXE_STATIC")) return;
     if (dbg::is_zero("V2_CONTENT")) return;
     std::vector<std::string> cands;
@@ -103,7 +106,7 @@ static void v2_find_content() {
            g_content_dir.c_str());
 }
 
-static void v2_load_static_data() {
+void v2_load_static_data() {
     // V2_EXE_STATIC: alternate image path (task #108 — the dialog texts
     // live in seg001 of this image; the editor plays patched copies);
     // else the content pack's image, else exe_static.bin of the working directory.
@@ -132,6 +135,7 @@ static void v2_load_static_data() {
            "%02X %02X %02X %02X)\n",
            n, path.c_str(), v2_m2c_buf[0x9480], v2_m2c_buf[0x9481], v2_m2c_buf[0x9482], v2_m2c_buf[0x9483]);
 }
+}  // namespace
 
 // --debug CLI flag: enable orig debug-build cheats (F4 INT 3, F5/F6 level cheats).
 // Mirrors orig DOS conditional gated by word_286E2 (ds:0x202) being non-zero.

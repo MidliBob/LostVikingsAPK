@@ -21,12 +21,13 @@
 // engine/hud.cpp) are the reference for every rule repeated here (sub_12352's edge,
 // sub_10813's off-screen gate, sub_12e84's cycling, sub_12e16's death scan).
 
+namespace {
 // The DS words themselves, past the view hook: the co-op bookkeeping below
 // may run inside an object's execution (the dialog wait loop re-reads the
 // input from a viking's op 41), where the getters would hand it that
 // player's view. The image is the write-through twin of the evacuated
 // members (V2_GS_AE1 checks them equal on every read).
-static inline uint16_t coop_ds_u16(const uint8_t* s, uint16_t off) { return *(const uint16_t*)(s + off); }
+inline uint16_t coop_ds_u16(const uint8_t* s, uint16_t off) { return *(const uint16_t*)(s + off); }
 
 // The view of ds:3B6 / 3B8 / 3C2 the VM sees while it executes an object: the
 // words of the player whose active viking that object is. Player 1's viking
@@ -34,7 +35,7 @@ static inline uint16_t coop_ds_u16(const uint8_t* s, uint16_t off) { return *(co
 // sub_13c0c's window around a camera (ds:34/36/38/3A with the X low bound
 // clamped at 0 and the Y pair from the clamped value), tested on object `obj`
 // the way the despawn loop does (x +- half width, y +- half height).
-static bool v2_coop_in_window(const uint8_t* s, uint16_t obj, uint16_t cx, uint16_t cy) {
+bool v2_coop_in_window(const uint8_t* s, uint16_t obj, uint16_t cx, uint16_t cy) {
     uint16_t axr = (uint16_t)(cx - 0x10);
     uint16_t b34 = ((int16_t)cx >= (int16_t)0x10) ? axr : 0;
     uint16_t b36 = (uint16_t)(axr + (v2_view_w + 0x20));
@@ -49,6 +50,7 @@ static bool v2_coop_in_window(const uint8_t* s, uint16_t obj, uint16_t cx, uint1
     if ((int16_t)(uint16_t)(y - hh) >= (int16_t)b3a) return false;
     return true;
 }
+}  // namespace
 // sub_13c0c in co-op: an object leaves the world only when it is outside the
 // window of EVERY camera — the DS one (tested by the caller) and these.
 bool v2_coop_outside_all(const uint8_t* s, uint16_t obj) {
@@ -113,17 +115,18 @@ uint16_t v2_coop_view(uint16_t off, uint16_t real, const uint8_t* s) {
     return v;
 }
 
-static bool v2_coop_alive(const uint8_t* s, uint16_t vk) {
+namespace {
+bool v2_coop_alive(const uint8_t* s, uint16_t vk) {
     return vk < 6 && (int16_t)*(const uint16_t*)(s + vk + OBJ_ANIM_IDX) >= 0;
 }
 // no other player holds viking vk (`me` = the asking player)
-static bool v2_coop_free(uint16_t vk, int me) {
+bool v2_coop_free(uint16_t vk, int me) {
     for (int k = 0; k < g_v2_coop_players; k++)
         if (k != me && g_coop.p[k].active == vk) return false;
     return true;
 }
 // a gameplay level (0..0x24) outside the attract/demo drive
-static bool v2_coop_playing(const uint8_t* s) {
+bool v2_coop_playing(const uint8_t* s) {
     return v2gs(s).level() < 0x25 && v2gs(s).game_mode_ac() != 0x8000;
 }
 // ---- step 2: the cameras of players 2..3 --------------------------------
@@ -139,7 +142,7 @@ static bool v2_coop_playing(const uint8_t* s) {
 // scroll lock follows the DS viewport (the level wants that fixed camera);
 // switching vikings pans like the DOS camera does. A player without a viking
 // has no camera (cam_valid = false: the presenter shows the DS camera).
-static void v2_coop_cam_init(uint8_t* s, V2CoopPlayer& p) {
+void v2_coop_cam_init(uint8_t* s, V2CoopPlayer& p) {
     int16_t ax = (int16_t)(*(const uint16_t*)(s + p.active + OBJ_WORLD_X) - (uint16_t)(v2_view_w / 2));   // sub_113d8 X
     if (ax < 0) ax = 0;
     if (ax > (int16_t)v2gs(s).scroll_limit_x()) ax = (int16_t)v2gs(s).scroll_limit_x();
@@ -153,7 +156,7 @@ static void v2_coop_cam_init(uint8_t* s, V2CoopPlayer& p) {
     p.cam_valid = true;
     p.cam_scanned = false;
 }
-static void v2_coop_cam_follow(uint8_t* s, V2CoopPlayer& p) {
+void v2_coop_cam_follow(uint8_t* s, V2CoopPlayer& p) {
     const uint16_t vx = *(const uint16_t*)(s + p.active + OBJ_WORLD_X);
     const uint16_t vy = *(const uint16_t*)(s + p.active + OBJ_WORLD_Y);
     // X (sub_1064b eips 0x66F-0x6B8 with this camera for word_28524)
@@ -201,6 +204,7 @@ static void v2_coop_cam_follow(uint8_t* s, V2CoopPlayer& p) {
         }
     }
 }
+}  // namespace
 // POST_VM, after sub_1064b moved the DS camera.
 void v2_coop_cameras(uint8_t* s) {
     if (g_v2_coop_players <= 1) return;
@@ -209,12 +213,13 @@ void v2_coop_cameras(uint8_t* s) {
         if (p.cam_valid && p.active < 6 && v2_coop_playing(s)) v2_coop_cam_follow(s, p);
     }
 }
+namespace {
 // A DOS spawn scan on behalf of camera k: the scans read the viewport words,
 // so the camera is put there for the call and the DS viewport restored right
 // after (every client does the same: deterministic). The scratch words a scan
 // leaves behind (the 34..3A bounds, cur_obj = FFFF, the staged spawn fields)
 // are what the DOS tracker leaves when it scans.
-static void v2_coop_scan_as(uint8_t* s, const V2CoopPlayer& p, void (*scan)(uint8_t*)) {
+void v2_coop_scan_as(uint8_t* s, const V2CoopPlayer& p, void (*scan)(uint8_t*)) {
     uint16_t sx = coop_ds_u16(s, DS_VIEWPORT_X), sy = coop_ds_u16(s, DS_VIEWPORT_Y);
     v2gs(s).viewport_x(p.cam_x);
     v2gs(s).viewport_y(p.cam_y);
@@ -222,6 +227,7 @@ static void v2_coop_scan_as(uint8_t* s, const V2CoopPlayer& p, void (*scan)(uint
     v2gs(s).viewport_x(sx);
     v2gs(s).viewport_y(sy);
 }
+}  // namespace
 // sub_1673c for the extra cameras, right after the DOS tracker: a new camera
 // first runs sub_13a0e's full-window scan (sub_11080 does that for the DS
 // camera at level init), then every change of its tile-scroll words runs the
@@ -260,7 +266,8 @@ void v2_coop_spawn_trackers(uint8_t* s) {
 // Step 2: a player who has a viking has a camera (placed by sub_113d8's rule
 // the moment he gets his first viking in the level; kept across a switch).
 uint16_t g_coop_sync_level = 0xFFFF;   // the level the assignments belong to (part of the state image's COOP block)
-static void v2_coop_sync(uint8_t* s) {
+namespace {
+void v2_coop_sync(uint8_t* s) {
     uint16_t level = v2gs(s).level();
     if (level != g_coop_sync_level) {
         g_coop_sync_level = level;
@@ -281,6 +288,7 @@ static void v2_coop_sync(uint8_t* s) {
         else { p.cam_valid = false; p.cam_scanned = false; }
     }
 }
+}  // namespace
 // After sub_12352 wrote player 1's words: the words of players 2..3 for this
 // read — held bits OR the taps since the last read, the edge against the
 // previous read (the tap forces its bit low in prev so the edge fires now,
@@ -415,6 +423,7 @@ void v2_coop_death(uint8_t* s) {
     v2_coop_sync(s);
 }
 
+namespace {
 // ---- the state image's "COOP" block (UX stage 8 tails) -------------------
 // The co-op / lockstep state outside the DS. Little-endian words, an explicit
 // layout (no struct dumps):
@@ -424,9 +433,10 @@ void v2_coop_death(uint8_t* s) {
 //                    (version 2) u16 blink_prev, blink_cnt
 // The frame counter is restored only by the lockstep (every client applies
 // the image with the same counting); the debug LOAD slot keeps its own.
-static void coop_put16(std::vector<uint8_t>& o, uint16_t v) { o.push_back((uint8_t)v); o.push_back((uint8_t)(v >> 8)); }
-static uint16_t coop_get16(const uint8_t* p) { return (uint16_t)(p[0] | (p[1] << 8)); }
-static const size_t V2_COOP_PLAYER_V1 = 8 * 2 + 2, V2_COOP_PLAYER_V2 = V2_COOP_PLAYER_V1 + 2 * 2;
+void coop_put16(std::vector<uint8_t>& o, uint16_t v) { o.push_back((uint8_t)v); o.push_back((uint8_t)(v >> 8)); }
+uint16_t coop_get16(const uint8_t* p) { return (uint16_t)(p[0] | (p[1] << 8)); }
+const size_t V2_COOP_PLAYER_V1 = 8 * 2 + 2, V2_COOP_PLAYER_V2 = V2_COOP_PLAYER_V1 + 2 * 2;
+}  // namespace
 void v2_coop_state_write(std::vector<uint8_t>& o) {
     coop_put16(o, 2);
     coop_put16(o, (uint16_t)g_v2_coop_players);

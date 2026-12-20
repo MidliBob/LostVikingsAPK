@@ -37,11 +37,12 @@ template <class T, class F> inline void on_change(Watched<T>& w, T now, F&& acti
 }
 }
 
+namespace {
 // ============================================================================
 // UX stage 3: the game-thread side of the options menu / debug tools
 // (v2_ui.h). Runs once per tick at the top of v2_game_loop_pre_vm.
 // ============================================================================
-static void v2_ui_fill_levels(uint8_t* s) {
+void v2_ui_fill_levels(uint8_t* s) {
     int n = 0;
     for (int lvl = 0; lvl < 37 && n < 64; lvl++) {          // the DS password table (sub_1287a)
         V2UiLevel& e = v2_ui_levels[n++]; e.slot = lvl;
@@ -57,6 +58,7 @@ static void v2_ui_fill_levels(uint8_t* s) {
     }
     v2_ui_nlevels = n;
 }
+}  // namespace
 void v2_ui_service(uint8_t* s) {
     v2_options_ensure_loaded();
     if (v2_ui_nlevels.load() == 0 && v2_shadow_initialized) v2_ui_fill_levels(s);

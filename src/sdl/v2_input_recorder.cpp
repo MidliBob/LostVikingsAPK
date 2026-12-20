@@ -56,7 +56,7 @@ struct ReplayEvent {
 };
 // `ACTION@k` (k = 2 or 3, the player number as written): strips the suffix,
 // returns the 0-based player; 0 without a suffix; -1 on a bad number
-static int split_player(char* action) {
+int split_player(char* action) {
     char* at = strchr(action, '@');
     if (!at) return 0;
     int k = atoi(at + 1);
@@ -70,13 +70,13 @@ static int split_player(char* action) {
 // of a keyboard key carrying it, so a replay typed that key's letter into the password
 // screen, and a bit whose only keys carry a spec offset (X = 0x80, S's bit) had no
 // name at all and was lost from recordings and from the lockstep batches.
-static bool parse_bits_token(const char* a, uint16_t* bits) {
+bool parse_bits_token(const char* a, uint16_t* bits) {
     if (!a || a[0] != 'B' || strlen(a) != 5) return false;
     for (int i = 1; i < 5; i++) if (!isxdigit((unsigned char)a[i])) return false;
     *bits = (uint16_t)strtoul(a + 1, nullptr, 16);
     return true;
 }
-static std::string bits_token(uint16_t bits) { char b[8]; snprintf(b, sizeof b, "B%04X", bits); return b; }
+std::string bits_token(uint16_t bits) { char b[8]; snprintf(b, sizeof b, "B%04X", bits); return b; }
 std::vector<ReplayEvent> g_replay_queue;
 size_t g_replay_pos = 0;
 bool g_replay_exhausted_logged = false;
@@ -191,7 +191,7 @@ void parse_replay_file(const char* path) {
 // so dropping them made recordings of letter-typed passwords unreplayable
 // (the level3 recording lost its T/L/P presses entirely). The replay
 // parser already resolves single-char names via parse_sdl_key.
-static const char* raw_key_name(SDL_Keycode k) {
+const char* raw_key_name(SDL_Keycode k) {
     static char names[36][2];
     if ((k >= 'a' && k <= 'z')) { char* s = names[k - 'a'];      s[0] = (char)k; s[1] = 0; return s; }
     if ((k >= '0' && k <= '9')) { char* s = names[26 + k - '0']; s[0] = (char)k; s[1] = 0; return s; }

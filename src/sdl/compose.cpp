@@ -137,7 +137,7 @@ int g_cur_i = -1, g_prev_i = -1;    // published (under g_mx)
 int g_pin_c = -1, g_pin_p = -1;     // pinned by the presenter (under g_mx)
 std::mutex g_mx;
 uint32_t g_fill_seq = 0;            // under g_mx
-static int free_slot() {   // under g_mx: a slot neither published nor pinned
+int free_slot() {   // under g_mx: a slot neither published nor pinned
     for (int i = 0; i < POOL_N; i++)
         if (i != g_cur_i && i != g_prev_i && i != g_pin_c && i != g_pin_p) return i;
     return -1;   // unreachable with POOL_N >= 5
@@ -158,7 +158,8 @@ int v2_smooth_last_w = 320;         // the width of the last composed frame (its
 int v2_smooth_last_reason = 0;     // debug: 0 = a frame was composed, 2 = no snapshot yet
 
 
-static void fill(Snap& snap, const uint8_t* s) {
+namespace {
+void fill(Snap& snap, const uint8_t* s) {
     memcpy(snap.ds, s, DS_SIZE);
     memcpy(snap.fs, v2_vm_shadow_fs, FS_SIZE);
     v2_drawlist_copy(snap.draws, v2_frame_draws);   // the flip's display list (records + the used arena)
@@ -211,6 +212,7 @@ static void fill(Snap& snap, const uint8_t* s) {
     snap.seq = ++g_fill_seq;
     snap.valid = true;
 }
+}  // namespace
 
 // Game thread, at every page flip (v2_swap_render_buf): the flip becomes the
 // newest sub-frame; a flip within SAME_SUBFRAME_MS of the newest replaces it
@@ -267,14 +269,16 @@ void v2_smooth_capture(void) {
 uint32_t v2_smooth_subframe_seq(void) { return g_subframe_seq.load(std::memory_order_relaxed); }
 uint64_t v2_smooth_last_flip_ticks(void) { return g_last_flip_ticks.load(std::memory_order_relaxed); }
 
+namespace {
 // the SMOOTH option: 0 NONE, 1 AUTO (the display's refresh is no multiple of 60), 2 ON
-static bool smooth_wanted(void) {
+bool smooth_wanted(void) {
     switch (v2_options.smooth.load()) {
         case Smooth::On: return true;
         case Smooth::Auto: return v2_vsync_auto_smooth();
         default: return false;
     }
 }
+}  // namespace
 bool v2_smooth_effective(void) { return g_effective.load(std::memory_order_relaxed); }
 
 // The HUD band as presented (compose.h): the 320-px HUD art sits centred on a wide frame; the
@@ -321,10 +325,11 @@ void v2_layout_hud_band(uint8_t* dst, int stride, int FW, const uint8_t* hud320,
     }
 }
 
+namespace {
 // the passes of a tile frame, in the gameplay frame's order, on the caller's buffers: `work` is
 // the snapshot's DS with the camera and the moved positions already written, pos_x/pos_y the
 // commands' positions (nullptr = each command's own), acc the parallax accumulators
-static void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, const uint32_t* acc, uint8_t* work, uint8_t* out) {
+void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, const uint32_t* acc, uint8_t* work, uint8_t* out) {
     const int savew = v2_fbw;
     v2_tls_ds = work;
     v2_tls_out = out;
@@ -360,7 +365,7 @@ static void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* po
 // of the snapshot's whole shadow VGA — the window through the CRTC start the sub_16775 mirror
 // set (the title's scroll from the art to the logo), 320 x 176 — the HUD band from the VGA rows
 // 0..63 (the picture's bottom lives there behind the split), the CJK text overlay (UX6) over it
-static void compose_page(const Snap& cur, uint8_t* work, uint8_t* out, uint8_t* hud) {
+void compose_page(const Snap& cur, uint8_t* work, uint8_t* out, uint8_t* hud) {
     memset(out, 0, (size_t)320 * 240);
     v2_vga_readout(out, 320, 176, cur.vga, cur.crtc, cur.pan, false);
     for (int y = 0; y < 64; y++) memcpy(hud + y * 320, cur.vga + (size_t)y * 0x56u * 4u, 320);
@@ -371,6 +376,7 @@ static void compose_page(const Snap& cur, uint8_t* work, uint8_t* out, uint8_t* 
     v2_tls_text_items = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_presenter = false; v2_tls_out = nullptr; v2_tls_ds = nullptr;
     v2_fbw = savew;
 }
+}  // namespace
 
 // The sub-pixel layers (compose.h V2PresentLayers): the presenter's own buffers. A world
 // layer carries one tile of margin beyond the frame (it is shown shifted left/up by the camera's
@@ -400,14 +406,13 @@ bool cov_any(const uint8_t* cov, size_t n) {
     for (size_t i = n8 * 8; i < n; i++) if (cov[i]) return true;
     return false;
 }
-}  // namespace
 
 // The layers of a tile frame (compose.h): compose_map's passes split by what moves separately
 // at k x. dev_x/dev_y = each command's device position (its 1/k position relative to the
 // presentation camera, computed by the caller); pcam = the presentation camera (game px, exact);
 // Vr = the flip's logical camera, which `work` (the snapshot's DS) holds — the world layers are
 // composed around it with CAM_MARGIN px on every side and placed by their distance to pcam.
-static void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const uint32_t* acc, int k, const double pcam[2], const int Vr[2],
+void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const uint32_t* acc, int k, const double pcam[2], const int Vr[2],
                            const SDL_Rect& win, int rec_clip,
                            uint8_t* work, uint8_t* hud, V2DisplayBadge* badges, V2PresentLayers* layers) {
     const int W = cur.w, rows = cur.rows;
@@ -534,6 +539,7 @@ static void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, 
     layers->k = k; layers->w = W; layers->rows = rows > 176 ? rows : 0; layers->map_h = rows; layers->clip_h = clip_h;
     layers->n_cmd = n; layers->cmd = s_cmd; layers->hud = hud; layers->badges = badges;
 }
+}  // namespace
 
 // One frame from a snapshot (prev = the previous one when interpolating, t its fraction; local =
 // the player whose own camera replaces the DS camera, -1 for the DS camera): the map rows into
@@ -765,7 +771,8 @@ struct ComposeRequest {
     bool exact = false;                    // MOTION EXACT: the sprite commands at their exact positions
     bool cam_smooth = false;               // CAMERA SMOOTH: the layers placed by the presentation camera
 };
-static bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
+namespace {
+bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
     const Snap* prev = rq.prev; const double t = rq.t; const bool interp = rq.interp; const int local = rq.local;
     uint8_t* const work = rq.work; uint8_t* const out = rq.out; uint8_t* const hud = rq.hud; V2DisplayBadge* const badges = rq.badges;
     int* const w = rq.w; int* const rows = rq.rows;
@@ -1037,6 +1044,7 @@ static bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
     *rows = cur.rows > 176 ? cur.rows : 0;
     return cam_moving;
 }
+}  // namespace
 
 // Presenter thread (compose.h): the frame to show now — the newest snapshot, or under SMOOTH
 // an interpolation between the two newest by the wall-clock fraction of their period. The two

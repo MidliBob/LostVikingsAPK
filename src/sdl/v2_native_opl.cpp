@@ -75,23 +75,27 @@ extern "C" {
 }
 
 
+namespace {
 // SDL mixer rate. audio_device.cpp sets the obtained device rate after SDL_OpenAudio;
 // the 44100 default keeps HEADLESS builds (no audio_device.cpp, no audio device)
 // self-contained — there the queue is never drained, only the fn67 ticks
 // matter (they advance the driver's DS state deterministically).
 // g_device: the device is open (set before it starts) — without one there is
 // no sample clock, and the ticks fall back to the frame mode (nopl_frame_mode).
-static uint32_t g_rate = 44100;
-static std::atomic<int> g_device{0};
+uint32_t g_rate = 44100;
+std::atomic<int> g_device{0};
+}  // namespace
 void v2_nopl_set_mix_rate(uint32_t rate) { if (rate) g_rate = rate; g_device.store(1, std::memory_order_release); }
 
+namespace {
 // ---------------------------------------------------------------------------
 // state
 // ---------------------------------------------------------------------------
-static opl3_chip    g_chip;                 // single OPL3 (bank 1 via 0x222/3)
-static std::atomic<bool> g_inited{false};   // set by the first port write (the fn65 probe, game thread, under the driver lock); the mixer reads it
-static FILE*        g_trace   = nullptr;
-static int          g_trace_resolved = 0;
+opl3_chip    g_chip;                 // single OPL3 (bank 1 via 0x222/3)
+std::atomic<bool> g_inited{false};   // set by the first port write (the fn65 probe, game thread, under the driver lock); the mixer reads it
+FILE*        g_trace   = nullptr;
+int          g_trace_resolved = 0;
+}  // namespace
 
 // The game-thread register file: the per-bank index latches, the two shadow
 // register files (the detect probe reads them) and the SBPro mixer. One packed
@@ -109,8 +113,9 @@ alignas(8) static uint8_t g_oplr[2 + 2 * 256 + 1 + 256 + 5 + 8];
 #define g_mixer        (g_oplr + 2 + 2 * 256 + 1)                          // [256]
 #define g_tick_acc     (*reinterpret_cast<double*>(g_oplr + 776))          // the frame-mode tick accumulator
 uint8_t* v2_nopl_regs_data(uint32_t* size) { if (size) *size = (uint32_t)sizeof g_oplr; return g_oplr; }
-static int          g_last_frame = -1;      // the render frame the accumulator was last advanced to (re-based after a restore)
-static std::atomic<int> g_force_frame{0};   // a lockstep game: the sequencer ticks by frames on every peer (v2_nopl_force_frame_ticks)
+namespace {
+int          g_last_frame = -1;      // the render frame the accumulator was last advanced to (re-based after a restore)
+std::atomic<int> g_force_frame{0};   // a lockstep game: the sequencer ticks by frames on every peer (v2_nopl_force_frame_ticks)
 
 // The tick clock. g_tick_hz and g_base_samples are set once at the driver's boot
 // (v2_nopl_set_tick_hz, game thread) and read by whichever thread ticks — both
@@ -118,7 +123,7 @@ static std::atomic<int> g_force_frame{0};   // a lockstep game: the sequencer ti
 // ticking thread (the audio thread in the real-time mode, the game thread in
 // the frame mode) and are read elsewhere only under the lock (the MIDI lane's
 // clock, the port model's stamps).
-static double       g_tick_hz = 0.0;
+double       g_tick_hz = 0.0;
 
 // Sample clock: the audio thread advances it at the end of every callback; the
 // game thread's writes are stamped with it, the real-time ticks are scheduled
@@ -132,11 +137,11 @@ static double       g_tick_hz = 0.0;
 // buffer's start — a latency of 0..1 buffer by the phase of the call, and always
 // ahead of the buffer's ticks). The three values are read together under a seqlock
 // (g_clock_seq odd while the audio thread writes them).
-static std::atomic<uint64_t> g_samples_played{0};
-static std::atomic<uint64_t> g_cb_end_pc{0};         // SDL_GetPerformanceCounter at the end of the last callback (0: none yet)
-static std::atomic<uint32_t> g_cb_frames{0};         // the frames that callback mixed
-static std::atomic<uint32_t> g_clock_seq{0};
-static void nopl_clock_read(uint64_t* played, uint64_t* end_pc, uint32_t* frames) {
+std::atomic<uint64_t> g_samples_played{0};
+std::atomic<uint64_t> g_cb_end_pc{0};         // SDL_GetPerformanceCounter at the end of the last callback (0: none yet)
+std::atomic<uint32_t> g_cb_frames{0};         // the frames that callback mixed
+std::atomic<uint32_t> g_clock_seq{0};
+void nopl_clock_read(uint64_t* played, uint64_t* end_pc, uint32_t* frames) {
     for (;;) {
         const uint32_t s1 = g_clock_seq.load(std::memory_order_acquire);
         if (s1 & 1u) continue;
@@ -147,11 +152,11 @@ static void nopl_clock_read(uint64_t* played, uint64_t* end_pc, uint32_t* frames
         if (g_clock_seq.load(std::memory_order_relaxed) == s1) return;
     }
 }
-static int late_on(void);                                                            // debug V2_NOPL_LATE (below)
-static int nopl_frame_mode(void);                                                    // the tick pacing mode (below)
-static uint64_t nopl_next_tick_due(void);                                            // the sample of the next tick to run (the real-time mode; with the clock's base below)
-static uint64_t g_late_call_phase[8] = {0};                                          // call stamps (distinct) by the eighth of the buffer the call's moment fell in
-static uint64_t g_late_call_clamped = 0;                                             // ... of them held back to the next tick's sample
+int late_on(void);                                                            // debug V2_NOPL_LATE (below)
+int nopl_frame_mode(void);                                                    // the tick pacing mode (below)
+uint64_t nopl_next_tick_due(void);                                            // the sample of the next tick to run (the real-time mode; with the clock's base below)
+uint64_t g_late_call_phase[8] = {0};                                          // call stamps (distinct) by the eighth of the buffer the call's moment fell in
+uint64_t g_late_call_clamped = 0;                                             // ... of them held back to the next tick's sample
 // The stamp of a game-thread call made now (the audio thread's own writes carry the
 // tick's position). The real-time mode: the moment's position inside the next buffer,
 // bounded by the sample of the next tick to run — this call runs BEFORE that tick (the
@@ -162,7 +167,7 @@ static uint64_t g_late_call_clamped = 0;                                        
 // stamped earlier — applied 332 samples late). Within the bound the moment is the
 // finest placement the DS cannot tell from the truth. The frame mode (the ticks on the
 // game thread, by frames) keeps the buffer's start, as before.
-static uint64_t nopl_call_stamp(uint32_t* phase_bin, int* clamped) {
+uint64_t nopl_call_stamp(uint32_t* phase_bin, int* clamped) {
     uint64_t played = 0, end_pc = 0; uint32_t frames = 0;
     nopl_clock_read(&played, &end_pc, &frames);
     if (phase_bin) *phase_bin = 0;
@@ -181,24 +186,27 @@ static uint64_t nopl_call_stamp(uint32_t* phase_bin, int* clamped) {
     if (ts > due) { ts = due; if (clamped) *clamped = 1; }
     return ts;
 }
-static uint64_t     g_ticks_done = 0;
-static uint64_t     g_cur_ts    = 0;        // ts stamped on the writes of the tick being run ...
-static bool         g_in_tick   = false;    // ... while this is set (outside a tick a write takes the played position)
+uint64_t     g_ticks_done = 0;
+uint64_t     g_cur_ts    = 0;        // ts stamped on the writes of the tick being run ...
+bool         g_in_tick   = false;    // ... while this is set (outside a tick a write takes the played position)
+}  // namespace
 
 // Command ring: produced under the driver lock (the game thread's calls, the
 // ticking thread's fn67), consumed by the audio thread. `tick` marks a write of
 // a tick (the V2_NOPL_LATE diagnostic tells the two kinds apart).
 struct NoplCmd { uint64_t ts; uint8_t chip; uint8_t reg; uint8_t val; uint8_t tick; };
-static const size_t NOPL_RING = 1 << 14;
-static NoplCmd      g_ring[NOPL_RING];
-static std::atomic<size_t> g_wr{0}, g_rd{0};
+namespace {
+const size_t NOPL_RING = 1 << 14;
+NoplCmd      g_ring[NOPL_RING];
+std::atomic<size_t> g_wr{0}, g_rd{0};
 
-static void nopl_lazy_init() {
+void nopl_lazy_init() {
     if (g_inited.load(std::memory_order_relaxed)) return;
     OPL3_Reset(&g_chip, g_rate);      // Nuked resamples its 49716 core to g_rate
     g_inited.store(true, std::memory_order_release);
     fprintf(stderr, "v2_native_opl: OPL3 ACTIVE (mix rate=%u)\n", g_rate);
 }
+}  // namespace
 
 // ---------------------------------------------------------------------------
 // SBPro port model — called from the interpreter's OUT/IN hooks (game thread)
@@ -297,6 +305,7 @@ void v2_nopl_force_frame_ticks(void) {
     g_force_frame.store(1, std::memory_order_release);
 }
 
+namespace {
 // ---------------------------------------------------------------------------
 // (#83) SINK port model — audio thread. Same SBPro translation, but the
 // register write goes STRAIGHT into the chip (we are already on the mixer
@@ -304,10 +313,11 @@ void v2_nopl_force_frame_ticks(void) {
 // accurate like DOSBox. Separate index latches/regs: the game-thread model
 // above belongs to the (now silent) verify pair and the V2_ONLY world.
 // ---------------------------------------------------------------------------
-static uint8_t g_sink_index[2] = {0, 0};
-static uint8_t g_sink_regs[2][256] = {{0}};
-static uint8_t g_sink_mixer_index = 0;
-static uint8_t g_sink_mixer[256] = {0};
+uint8_t g_sink_index[2] = {0, 0};
+uint8_t g_sink_regs[2][256] = {{0}};
+uint8_t g_sink_mixer_index = 0;
+uint8_t g_sink_mixer[256] = {0};
+}  // namespace
 
 void v2_nopl_sink_out(uint16_t port, uint8_t val) {
     if (port >= 0x220 && port <= 0x223) {
@@ -370,22 +380,24 @@ uint8_t v2_nopl_sbpro_in(uint16_t port) {
     return 0xFF;
 }
 
+namespace {
 // ---------------------------------------------------------------------------
 // tick pump (game thread)
 // ---------------------------------------------------------------------------
 // Base of the tick clock: samples already played when the driver booted.
 // Without it the sequencer would owe ticks for all the audio time that
 // passed before the first music start and slam through them at once.
-static uint64_t g_base_samples = 0;
+uint64_t g_base_samples = 0;
 
 // The real-time schedule: tick n at g_base_samples + n * samples per tick — the audio
 // thread runs it there (nopl_ticks_on_clock), a game-thread call's stamp is bounded by
 // tick g_ticks_done's sample (nopl_call_stamp); both under the driver lock.
-static uint64_t nopl_tick_due(uint64_t n) {
+uint64_t nopl_tick_due(uint64_t n) {
     const double spt = (double)g_rate / g_tick_hz;    // samples per tick
     return g_base_samples + (uint64_t)((double)n * spt);
 }
-static uint64_t nopl_next_tick_due(void) { return g_tick_hz > 0.0 ? nopl_tick_due(g_ticks_done) : ~0ull; }
+uint64_t nopl_next_tick_due(void) { return g_tick_hz > 0.0 ? nopl_tick_due(g_ticks_done) : ~0ull; }
+}  // namespace
 
 void v2_nopl_set_tick_hz(double hz) {
     // under the driver lock: the audio thread schedules its ticks from these two
@@ -417,6 +429,7 @@ void v2_nopl_out(uint16_t port, uint8_t val) {
     (void)port; (void)val;
 }
 
+namespace {
 // Tick pacing. The DOS INT8 fired at [desc+0x14]+5 Hz by REAL TIME regardless
 // of the frame rate — and the V2_ONLY game loop is NOT 60 Hz (the phase
 // chain blocks on VSYNC waits inside sub_10130; ~19 game frames/s, see
@@ -432,21 +445,22 @@ void v2_nopl_out(uint16_t port, uint8_t val) {
 // frame (g_tick_hz / 60): a fully deterministic driver DS state (the ticks are
 // a pure function of the frame counter), at the cost of tempo tracking the
 // frame rate.
-static const double NOPL_FRAME_HZ = 60.0;
+const double NOPL_FRAME_HZ = 60.0;
 // (g_tick_acc lives in g_oplr, see the register file above)
 
-static int nopl_frame_mode(void);
+int nopl_frame_mode(void);
 
 // debug (V2_NOPL_LATE=1): the timing of the queued writes against the mixer — a tick's writes
 // must be applied exactly at the tick's sample (late = 0, one tick per mixer instant); a call's
 // writes land in the next chunk drained (late by up to one device buffer). The audio thread
 // prints a summary line every 1000 callbacks.
-static uint64_t g_late_cbs = 0;
-static uint64_t g_late_tick_applied = 0, g_late_tick_late = 0, g_late_tick_max = 0;   // tick writes: applied, applied after their stamp, the worst lateness (samples)
-static uint64_t g_late_call_applied = 0, g_late_call_hist[8] = {0};                  // call writes, late: 0 | ≤4 | ≤8 | ≤12 | ≤16 | ≤24 | ≤32 | >32 ms
-static uint64_t g_late_instants[2] = {0, 0};                                         // mixer instants with tick writes of 1 | ≥2 distinct stamps
-static uint64_t g_late_ring_inv = 0, g_late_ring_prev = 0;                            // ring entries stamped before the entry drained ahead of them (the real-time mode: 0 — the call stamps are bounded by the next tick)
-static int late_on(void) { static const bool on = dbg::is_one("V2_NOPL_LATE"); return on; }
+uint64_t g_late_cbs = 0;
+uint64_t g_late_tick_applied = 0, g_late_tick_late = 0, g_late_tick_max = 0;   // tick writes: applied, applied after their stamp, the worst lateness (samples)
+uint64_t g_late_call_applied = 0, g_late_call_hist[8] = {0};                  // call writes, late: 0 | ≤4 | ≤8 | ≤12 | ≤16 | ≤24 | ≤32 | >32 ms
+uint64_t g_late_instants[2] = {0, 0};                                         // mixer instants with tick writes of 1 | ≥2 distinct stamps
+uint64_t g_late_ring_inv = 0, g_late_ring_prev = 0;                            // ring entries stamped before the entry drained ahead of them (the real-time mode: 0 — the call stamps are bounded by the next tick)
+int late_on(void) { static const bool on = dbg::is_one("V2_NOPL_LATE"); return on; }
+}  // namespace
 
 void v2_nopl_pump(void) {
 #if defined(V2_ONLY) && !defined(HEADLESS)
@@ -503,6 +517,7 @@ void v2_nopl_pump(void) {
     g_cur_ts = 0;
 }
 
+namespace {
 // The real-time mode's ticks — audio thread, inside v2_nopl_mix, at the start of
 // a chunk beginning at sample `pos`: every tick due at or before pos runs now
 // (tick n is due at g_base_samples + n * samples per tick; its writes, stamped
@@ -519,7 +534,7 @@ void v2_nopl_pump(void) {
 // after a lost timer interrupt), so no tick is ever owed beyond the ticks of the
 // buffer being mixed (the "tick debt" branch of the game-thread pump, which guarded
 // a clock the game thread could fall behind, is gone — 2026-10-08).
-static uint32_t nopl_ticks_on_clock(uint64_t pos, uint32_t chunk) {
+uint32_t nopl_ticks_on_clock(uint64_t pos, uint32_t chunk) {
     if (nopl_frame_mode()) return chunk;      // the frame mode ticks on the game thread (v2_nopl_pump)
     v2_ail_interp_lock();
     if (g_tick_hz > 0.0) {
@@ -548,7 +563,7 @@ static uint32_t nopl_ticks_on_clock(uint64_t pos, uint32_t chunk) {
 // thread, nopl_ticks_on_clock); V2_AIL_FRAME_TICKS=1 keeps its deterministic
 // frame mode for replays, and a build without an audio device (HEADLESS, or a
 // device that failed to open) has no sample clock and takes the frame mode too.
-static int nopl_frame_mode(void) {
+int nopl_frame_mode(void) {
     if (g_force_frame.load(std::memory_order_relaxed)) return 1;    // UX stage 8 tails: a network game ticks by frames (the audio clock is not shared)
     static int frame_mode = -1;
     if (frame_mode < 0) {
@@ -564,6 +579,7 @@ static int nopl_frame_mode(void) {
     }
     return frame_mode;
 }
+}  // namespace
 
 // ---------------------------------------------------------------------------
 // audio-thread mix: apply queued writes at their timestamps, generate both

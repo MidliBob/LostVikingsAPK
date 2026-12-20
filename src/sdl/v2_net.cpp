@@ -37,14 +37,16 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 typedef SOCKET sock_t;
-static const sock_t BAD_SOCK = INVALID_SOCKET;
-static bool sock_init() { WSADATA w; return WSAStartup(MAKEWORD(2, 2), &w) == 0; }
-static void sock_close(sock_t s) { closesocket(s); }
-static void sock_shutdown(sock_t s) { shutdown(s, SD_BOTH); }
-static int  sock_send(sock_t s, const char* p, size_t n) { return send(s, p, (int)n, 0); }
-static int  sock_recv(sock_t s, char* p, size_t n) { return recv(s, p, (int)n, 0); }
-static void sock_nodelay(sock_t s) { int one = 1; setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char*)&one, sizeof one); }
-static void sock_reuse(sock_t s) { int one = 1; setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&one, sizeof one); }
+namespace {
+const sock_t BAD_SOCK = INVALID_SOCKET;
+bool sock_init() { WSADATA w; return WSAStartup(MAKEWORD(2, 2), &w) == 0; }
+void sock_close(sock_t s) { closesocket(s); }
+void sock_shutdown(sock_t s) { shutdown(s, SD_BOTH); }
+int  sock_send(sock_t s, const char* p, size_t n) { return send(s, p, (int)n, 0); }
+int  sock_recv(sock_t s, char* p, size_t n) { return recv(s, p, (int)n, 0); }
+void sock_nodelay(sock_t s) { int one = 1; setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char*)&one, sizeof one); }
+void sock_reuse(sock_t s) { int one = 1; setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&one, sizeof one); }
+}  // namespace
 #else
 #include <arpa/inet.h>
 #include <cerrno>
@@ -55,14 +57,16 @@ static void sock_reuse(sock_t s) { int one = 1; setsockopt(s, SOL_SOCKET, SO_REU
 #include <sys/types.h>
 #include <unistd.h>
 typedef int sock_t;
-static const sock_t BAD_SOCK = -1;
-static bool sock_init() { return true; }
-static void sock_close(sock_t s) { close(s); }
-static void sock_shutdown(sock_t s) { shutdown(s, SHUT_RDWR); }
-static int  sock_send(sock_t s, const char* p, size_t n) { return (int)send(s, p, n, MSG_NOSIGNAL); }
-static int  sock_recv(sock_t s, char* p, size_t n) { return (int)recv(s, p, n, 0); }
-static void sock_nodelay(sock_t s) { int one = 1; setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one); }
-static void sock_reuse(sock_t s) { int one = 1; setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one); }
+namespace {
+const sock_t BAD_SOCK = -1;
+bool sock_init() { return true; }
+void sock_close(sock_t s) { close(s); }
+void sock_shutdown(sock_t s) { shutdown(s, SHUT_RDWR); }
+int  sock_send(sock_t s, const char* p, size_t n) { return (int)send(s, p, n, MSG_NOSIGNAL); }
+int  sock_recv(sock_t s, char* p, size_t n) { return (int)recv(s, p, n, 0); }
+void sock_nodelay(sock_t s) { int one = 1; setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one); }
+void sock_reuse(sock_t s) { int one = 1; setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one); }
+}  // namespace
 #endif
 
 

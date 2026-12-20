@@ -18,8 +18,10 @@
 // engine would hold.
 // ============================================================================
 V2ParallaxLayer v2_parallax = {};
-static uint8_t  v2_parallax_tilebuf[2 + 1024 * 64];
-static uint8_t  v2_parallax_mapbuf[4 + 128 * 128 * 2];
+namespace {
+uint8_t  v2_parallax_tilebuf[2 + 1024 * 64];
+uint8_t  v2_parallax_mapbuf[4 + 128 * 128 * 2];
+}  // namespace
 
 bool v2_parallax_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size, uint32_t* out_len) {
     static uint8_t rec[0x10000 + 16];

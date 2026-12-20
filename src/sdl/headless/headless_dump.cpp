@@ -238,7 +238,8 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
     _exit(1);
 }
 
-static void headless_sigsegv_handler(int sig) {
+namespace {
+void headless_sigsegv_handler(int sig) {
     fprintf(stderr, "\n=== HEADLESS SIGSEGV (sig=%d) @ f%d ===\n", sig, v2_dbg_pre_vm_iter);
 #ifdef __linux__
     void* bt[40];
@@ -249,6 +250,7 @@ static void headless_sigsegv_handler(int sig) {
     headless_dump_divergence("SEGFAULT", v2_dbg_pre_vm_iter, "process crashed");
     _exit(4);
 }
+}  // namespace
 
 void headless_install_sigsegv_handler(void) {
     signal(SIGSEGV, headless_sigsegv_handler);
