@@ -1,0 +1,38 @@
+// loop.inc — the function tests' wrappers over the replicas of engine/loop.cpp (v2_fn_test.cpp calls them; engine/fntest.h
+// declares them). A part of loop.cpp's translation unit in test mode: the file includes this one at its end under
+// #ifndef V2_ONLY — the wrappers reach its static replicas, and the game is built without them.
+
+// (#84 wave 5) pw-family pair: bare-entry + (input-iter + pw-iter)* + post.
+int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
+    // BARE sub_104a1 entry (eip 0x4A1-0x4C0): blink=0x11, quit_active=1,
+    // glyph-dirty=1, DAC color 3 = white (0x3F triplet). The full prelude
+    // (1450b save + QUIT? prints) belongs to the 1047C/103CA callers —
+    // v2_pw_pre_loop mirrors THAT and is not part of this pair.
+    v2gs(shadow).quit_blink(0x11);          // word_28925
+    v2gs(shadow).quit_active(1);     // word_28923
+    v2gs(shadow).glyph_dirty_b(1);          // byte_31A4B
+    // DAC color 3 = white: OUT-only in the orig entry (no DS bytes; the
+    // [7F0B]-mirror writes belong to the 1041C/10389 callers).
+    v2_dac_shadow[9] = 0x3F; v2_dac_shadow[10] = 0x3F; v2_dac_shadow[11] = 0x3F;
+    v2_pw_did_save_1450b = false;           // post-loop 14590 tail gated off
+    int it = 0;
+    while (it++ < max_iters) {
+        v2_read_input_12352_iter(shadow);
+        if (v2_pw_iter_body(shadow)) break;
+    }
+    // orig exit path (eip 0x4F1): one more sub_12352 — the edge killer.
+    // Post-exit the key is gone, so the latch feed for this call is 0.
+    v2_input_snapshot = 0;
+    g_last_sub12352_new_keydowns = 0;
+    v2_read_input_12352_iter(shadow);
+    v2_pw_post_loop(shadow);
+    return it;
+}
+
+int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax) {
+    return v2_pw_exit_check_105cb(shadow, out_ax) ? 1 : 0;
+}
+
+int v2_fntest_call_pw_gate(const uint8_t* shadow) {
+    return v2_pw_gate_1041c(shadow) ? 1 : 0;
+}

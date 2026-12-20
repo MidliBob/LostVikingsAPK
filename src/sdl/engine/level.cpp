@@ -109,18 +109,6 @@ void v2_save_game_1450b(uint8_t* s, uint8_t al, uint16_t si, uint16_t di) {
     // JMP sub_10E99: palette correction — writes 768 bytes to ds:0x8202
     v2_pal_correct_10e99(s);
 }
-static void v2_level_init_render_115d2(uint8_t* s);
-void v2_fntest_call_115d2(uint8_t* shadow) {
-#ifdef V2_RENDER_FROM_SHADOW
-    // unit world: the draw layer gates on v2_vm_in_frame (render thread
-    // frame bracket) — arm it for the mirrored call (declared in v2_render_funcs.h).
-    bool save = v2_vm_in_frame; v2_vm_in_frame = true;
-    v2_level_init_render_115d2(shadow);
-    v2_vm_in_frame = save;
-#else
-    v2_level_init_render_115d2(shadow);
-#endif
-}
 
 // sub_111a1: clear sprite table — 0xE00 words at ds:0x44D
 static void v2_clear_sprite_table_111a1(uint8_t* s) {
@@ -386,26 +374,6 @@ static uint16_t v2_load_viking_cfg_112ae(uint8_t* s, uint16_t di_start) {
     // jmp sub_10e99: palette color correction (copies 7F02 → 8202 with shading)
     v2_pal_correct_10e99(s);
     return di + 2;
-}
-uint16_t v2_fntest_call_sub_112ae(uint8_t* test_shadow, uint16_t di) {
-    return v2_load_viking_cfg_112ae(test_shadow, di);
-}
-
-// Units 70/71: sub_1167a / sub_116ae segment-loader loops. Unit images point
-// ds:0x2E73 at the FT dest zone — snapshot the sprite-shadow channel state so
-// a selftest run can't disturb live resolve state.
-uint16_t v2_fntest_call_sub_1167a(uint8_t* test_shadow, uint16_t di) {
-    uint32_t save_base = v2_sprite_shadow_base;
-    bool save_act = v2_sprite_shadow_active;
-    uint32_t save_end = v2_sprite_loaded_end;
-    uint16_t r = v2_load_sprites_1167a(test_shadow, di);
-    v2_sprite_shadow_base = save_base;
-    v2_sprite_shadow_active = save_act;
-    v2_sprite_loaded_end = save_end;
-    return r;
-}
-uint16_t v2_fntest_call_sub_116ae(uint8_t* test_shadow, uint16_t di) {
-    return v2_load_anims_116ae(test_shadow, di);
 }
 
 // sub_116e3: init level descriptor. Sets transition mode based on level number.
@@ -1089,9 +1057,6 @@ static void v2_load_level_data(uint8_t* shadow) {
         }
     }
 }
-void v2_fntest_call_11204(uint8_t* shadow) {
-    v2_load_level_data(shadow);
-}
 
 // Combined loader for backward compatibility (called from game loop)
 [[maybe_unused]] static void v2_load_level(uint8_t* shadow) {
@@ -1142,30 +1107,8 @@ bool v2_load_exe_ds() {
            read, *(uint16_t*)(v2_vm_shadow_ds + 0x945A));
     return true;
 }
-// K1 units (35-43): parameterless DS clear/init leaves of the sub_11080
-// level-load chain — full-DS contract, no input registers.
-void v2_fntest_call_sub_11192(uint8_t* test_shadow) { v2_clear_bit_flags_11192(test_shadow); }
-void v2_fntest_call_sub_111a1(uint8_t* test_shadow) { v2_clear_sprite_table_111a1(test_shadow); }
-void v2_fntest_call_sub_111df(uint8_t* test_shadow) { v2_clear_viking_state_111df(test_shadow); }
-void v2_fntest_call_sub_137f1(uint8_t* test_shadow) { v2_clear_obj_slots_137f1(test_shadow); }
-void v2_fntest_call_sub_12fb3(uint8_t* test_shadow) { v2_clear_sprite_res_12fb3(test_shadow); }
-void v2_fntest_call_sub_12ce4(uint8_t* test_shadow) { v2_viking_health_init_12ce4(test_shadow); }
-void v2_fntest_call_sub_11446(uint8_t* test_shadow) { v2_game_mode_init_11446(test_shadow); }
-void v2_fntest_call_sub_1450b(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di) {
-    v2_save_game_1450b(test_shadow, (uint8_t)al, si, di);
-}
-// K2a units (44-47): level-init leaves with data-directed axes.
-void v2_fntest_call_sub_11397(uint8_t* test_shadow) { v2_collision_lut_init_11397(test_shadow); }
-void v2_fntest_call_sub_116e3(uint8_t* test_shadow) { v2_level_desc_init_116e3(test_shadow); }
-void v2_fntest_call_111b1(uint8_t* shadow) {
-    v2_load_template(shadow);
-}
-void v2_fntest_call_11439(uint8_t* shadow) {
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = shadow;
-    bool saved_tv = v2_tilegfx_shadow_valid;
-    v2_tilegfx_shadow_valid = true;   // v2 own tilegfx copy (runner-seeded)   // tilegfx resolve -> shared m2c zone (unit-136 channel)
-    v2_render_flag_init_11439(shadow);
-    v2_tilegfx_shadow_valid = saved_tv;
-    v2_vm_acc_base = saved_acc;
-}
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/level.inc"
+#endif

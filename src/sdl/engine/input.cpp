@@ -125,12 +125,14 @@ uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t 
     return prev_ax_or | input;
 }
 [[maybe_unused]] static uint16_t v2_word30BBE_snapshot = 0; // snapshot of word_30BBE at barrier sync point
-// (#84) unit sub_12352: a call wrapper for the fn-test runner (same body the
-// INPUT_UPDATE signal runs).
-void v2_fntest_call_12352_iter(uint8_t* shadow) {
-    v2_read_input_12352_iter(shadow);
-}
 
+// Task #37: mirror of the orig INT9 line eip 0x647F-0x6483 —
+//   ax = ds:[si-0x7198] (si = scancode*2); word_2876C = ax.
+// Fired from the SDL KEYDOWN handler for EVERY key press (typematic repeats
+// included — DOS hardware repeat re-sent make codes, and the password
+// bytecode polls/clears ds:0x028C per character). The LUT itself is the
+// ORIGINAL static table read from DS (letters/digits → ASCII, ENTER/SPACE →
+// 0x81, non-character keys → 0), never hardcoded here.
 void v2_mirror_int9_char(uint8_t dos_scan) {
     uint16_t off = (uint16_t)((uint16_t)(dos_scan * 2) - 0x7198);
     {
@@ -161,11 +163,6 @@ void v2_mirror_int9_char(uint8_t dos_scan) {
 void v2_input_clear_12345(uint8_t* s) {
     v2gs(s).input_keys(0);   // word_28896
     v2gs(s).input_edges(0);  // word_28898
-}
-// sub_12345 mirror: clear the input accumulator pair (ds:0x3B6 / ds:0x3B8).
-void v2_fntest_call_clear_12345(uint8_t* test_shadow) {
-    v2gs(test_shadow).input_keys(0);
-    v2gs(test_shadow).input_edges(0);
 }
 
 // Helper: replicate orig sub_12352 input read into shadow DS.
@@ -311,3 +308,8 @@ void v2_demo_input_12d72(uint8_t* s) {
         }
     }
 }
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/input.inc"
+#endif

@@ -146,6 +146,26 @@ class RulesTest(unittest.TestCase):
         files = {'src/orig.cpp': 'extern uint8_t getPixel(uint8_t plane, uint32_t off);\nextern bool trace_instructions;\n'}
         self.assertEqual(self.run_check(files, [], ['src/orig.cpp'], {}), [])
 
+    def test_a_part_included_by_name_is_checked_as_the_text_of_its_source(self):
+        files = {
+            'src/sdl/engine/a.cpp': (
+                'static int helper(int x) { return x; }\n'
+                '#ifndef V2_ONLY\n'
+                '#include "engine/fntest/a.inc"\n'
+                '#endif\n'),
+            'src/sdl/engine/fntest/a.inc': (
+                'static int helper(int);\n'                # the source defines it: a forward declaration
+                'extern int somebody_elses;\n'
+                'extern int v2_frame;\n'
+                'int v2_fntest_call_a(int x) { return helper(x) + somebody_elses + v2_frame; }\n'),
+        }
+        bad = self.run_check(files, ['src/sdl/engine/a.cpp'], [], {'v2_frame': {'src/sdl/engine/loop.h'}})
+        self.assertEqual(sorted((p, line) for p, line, _ in bad), [('src/sdl/engine/fntest/a.inc', 2), ('src/sdl/engine/fntest/a.inc', 3)])
+
+    def test_the_generated_executors_parts_and_absent_files_are_not_read(self):
+        files = {'src/sdl/gen/exec.cpp': '#include "gen/chunk_01c1.gen.inc"\n#include "engine/fntest/absent.inc"\nint f() { return 1; }\n'}
+        self.assertEqual(self.run_check(files, ['src/sdl/gen/exec.cpp'], [], {}), [])
+
     def test_a_name_declared_by_two_headers_is_reported(self):
         bad = self.run_check({}, [], [], {'v2_vsync_wait_game': {'src/sdl/presenter.h', 'src/sdl/v2_timing.h'}})
         self.assertEqual(len(bad), 1)
@@ -163,6 +183,12 @@ class TreeTest(unittest.TestCase):
         for name in ('v2_signal_phase', 'v2_dbg_pre_vm_iter', 'v2_draw_tiles', 'v2_ail_boot', 'myDrawInfo', 'v2_fntest_call_sub_14207'):
             self.assertIn(name, names)
         self.assertEqual(names['v2_dbg_pre_vm_iter'], {'src/sdl/engine/loop.h'})
+
+    def test_the_wrapper_files_of_the_engine_are_seen(self):
+        # the function tests' wrappers stand in engine/fntest/<file>.inc: the check reads them as parts of the sources
+        found = [p for src in dc.own_sources() for p, _ in dc.parts(dc.read(src))]
+        self.assertIn('src/sdl/engine/fntest/vm_collision.inc', found)
+        self.assertGreaterEqual(len(found), 19)
 
 
 if __name__ == '__main__':

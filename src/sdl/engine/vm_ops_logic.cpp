@@ -520,31 +520,6 @@ void v2_vm_op_5C(V2VM& vm) {
     uint16_t addr = (uint16_t)(si + OBJ_BBOX_Y0);
     vm.ds_write(addr, vm.ds_read(addr) - v2_vm_accumulator);
 }
-// Unit 92: sub_15505 (resource deduct). (Unit 93, sub_15517 — velocity clear — is in engine/objects.cpp.)
-void v2_fntest_call_sub_15505(uint8_t* test_shadow, uint16_t si, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
-    v2_vm_res_deduct_15505(vm, si, di);
-}
-
-// Unit 120: sub_13c93 — despawn (subs clear, unlink, 372 shrink, respawn tail).
-void v2_fntest_call_sub_13c93(uint8_t* test_shadow, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow; vm.obj = di;
-    v2_despawn_13c93(vm, di);
-}
-
-// Units 114-115: sub_136a0 / sub_13757 — h/v-flip bodies.
-void v2_fntest_call_sub_136a0(uint8_t* test_shadow, uint16_t si) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow; vm.obj = si;
-    v2_vm_hflip_body_136a0(vm, si);
-}
-void v2_fntest_call_sub_13757(uint8_t* test_shadow, uint16_t si) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow; vm.obj = si;
-    v2_vm_vflip_body_13757(vm, si);
-}
 
 // 0x91 (sub_146f6): Conditional add/subtract accumulator to/from ds:[addr].
 // If NOT hflip (flag 0x40 clear) → ds:[addr] += acc (sub_14704)
@@ -1712,3 +1687,8 @@ void v2_vm_op_A3(V2VM& vm) {
     uint16_t addr = vm.read_u16();
     vm.ds_write(addr, vm.ds_read(addr) | v2_vm_accumulator);
 }
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/vm_ops_logic.inc"
+#endif

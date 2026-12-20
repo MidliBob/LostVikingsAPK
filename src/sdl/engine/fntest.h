@@ -1,6 +1,8 @@
 // fntest.h — what the engine gives the function tests (v2_fn_test.cpp): thin exports over the static replicas and
-// tables of its files — each wrapper stands in the file of the replica it calls. A wrapper runs one mirror on a test
-// image of DS (test_shadow) with the unit's register inputs; the name carries the original function's address.
+// tables of its files. The wrappers of engine/<file>.cpp stand in engine/fntest/<file>.inc, which that file includes
+// at its end in test mode only (#ifndef V2_ONLY): a wrapper reaches the file's statics, and the game is built
+// without it. A wrapper runs one mirror on a test image of DS (test_shadow) with the unit's register inputs; the
+// name carries the original function's address.
 #pragma once
 #include <cstdint>
 

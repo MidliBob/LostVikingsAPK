@@ -451,54 +451,8 @@ void v2_scroll_tracker_16661(uint8_t* shadow) {
         }
     }
 }
-// Camera/scroll cluster (functions defined near v2_camera_follow_1064b above).
-void v2_fntest_call_sub_1064b(uint8_t* test_shadow) {
-    v2_camera_follow_1064b(test_shadow);
-}
-void v2_fntest_call_sub_10704(uint8_t* test_shadow) {
-    v2_scroll_step1_10704(test_shadow);
-}
-void v2_fntest_call_sub_10753(uint8_t* test_shadow) {
-    v2_scroll_step2_10753(test_shadow);
-}
-void v2_fntest_call_sub_17496(uint8_t* test_shadow, uint16_t si_speed) {
-    v2_scroll_left_17496(test_shadow, (int16_t)si_speed);
-}
-void v2_fntest_call_sub_1746c(uint8_t* test_shadow, uint16_t si_speed) {
-    v2_scroll_right_1746c(test_shadow, (int16_t)si_speed);
-}
-// Unit 66 (sub_173c7 FS builder): shadow-zone helpers.
-void v2_fntest_call_sub_173c7(uint8_t* test_shadow) { v2_scroll_init_173c7(test_shadow); }
-// Units 128-130: sub_139ef (viewport bounds leaf) / sub_13a14 / sub_13a34
-// (scroll-band spawn scans).
-void v2_fntest_call_sub_139ef(uint8_t* test_shadow) {
-    v2_viewport_bounds_139ef(test_shadow);
-}
-void v2_fntest_call_sub_13a14(uint8_t* test_shadow) {
-    v2_scroll_spawn_up_13a14(test_shadow);
-}
-void v2_fntest_call_sub_13a34(uint8_t* test_shadow) {
-    v2_scroll_spawn_down_13a34(test_shadow);
-}
-// Units 149-150: sub_16661 (scroll tracker aggregate), sub_1673c (spawn tracker aggregate). (Units 147-148,
-// the sprite dirty marks, are in engine/video.cpp.)
-void v2_fntest_call_sub_16661(uint8_t* test_shadow) {
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;   // band tilegfx resolve
-    v2_scroll_tracker_16661(test_shadow);
-    v2_replay_verify_active = saved_rv;
-    v2_vm_acc_base = saved_acc;
-}
-void v2_fntest_call_sub_1673c(uint8_t* test_shadow) {
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;   // 13809 template resolve
-    v2_scroll_spawn_tracker_1673c(test_shadow);
-    v2_replay_verify_active = saved_rv;
-    v2_vm_acc_base = saved_acc;
-}
-void v2_fntest_call_sub_113b0(uint8_t* test_shadow) { v2_scroll_limits_113b0(test_shadow); }
-void v2_fntest_call_sub_113d8(uint8_t* test_shadow) { v2_viewport_init_113d8(test_shadow); }
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/camera.inc"
+#endif

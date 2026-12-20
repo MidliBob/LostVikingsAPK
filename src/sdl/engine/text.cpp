@@ -20,17 +20,6 @@
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
 
-void v2_fntest_call_1086f(uint8_t* shadow, int max_iters) {
-    // battle handler processes ONE cmd (or the empty-tail) per signal —
-    // loop it the way the orig loop spins. Empty tail resets both cursors
-    // to 0, so "processed the tail" == read==write afterwards.
-    for (int i = 0; i < max_iters; i++) {
-        bool was_empty = v2gs(shadow).cmd_read() == v2gs(shadow).cmd_write();
-        v2_cmd_loop_1086f(shadow);
-        if (was_empty) break;
-    }
-}
-
 // sub_1241e: write single glyph to glyph buffer.
 // Original: PUSH si; PUSH di; SHL di,1; ADD si,[di-6CBA]; MOV [si-6A94],al; POP di; POP si; INC si; RETN
 // Input: al = character, si = column, di = row.
@@ -247,26 +236,6 @@ void v2_glyph_list_clear_12816(uint8_t* s) {
     memset(s + DS_GLYPH_BUF, 0, 0x1B8 * 2); // REP STOSW
     v2_gs_evac_mirror_span(s, DS_GLYPH_BUF, 0x1B8 * 2);
     v2_text_items_clear();                   // UX6 phase 2: the CJK text items die with the cells
-}
-void v2_fntest_call_sub_12816(uint8_t* test_shadow) { v2_glyph_list_clear_12816(test_shadow); }
-void v2_fntest_call_sub_12549(uint8_t* test_shadow, uint16_t ax) { v2_text_align_12549(test_shadow, ax); }
-uint16_t v2_fntest_call_sub_1241e(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di) {
-    uint16_t si2 = si;
-    v2_glyph_put_1241e(test_shadow, (uint8_t)al, si2, di);
-    return si2;
-}
-void v2_fntest_call_sub_12515(uint8_t* test_shadow, uint16_t ax) { v2_text_lookup_12515(test_shadow, ax); }
-uint16_t v2_fntest_call_sub_12529(uint8_t* test_shadow, uint16_t bx) {
-    uint16_t bx2 = bx;
-    v2_text_dims_12529(test_shadow, bx2);
-    return bx2;
-}
-
-void v2_fntest_call_12388(uint8_t* shadow, uint16_t si, uint16_t di, uint16_t ax) {
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = shadow;
-    v2_text_frame_12388(shadow, si, di, (uint8_t)ax);
-    v2_vm_acc_base = saved_acc;
 }
 
 // V2_PHASE_PRE_SUB_1086F handler — processes ONE shadow cmd in lockstep with
@@ -542,3 +511,8 @@ void v2_text_print_1265b(uint8_t* s, uint16_t ax, uint16_t si, uint16_t di) {
     uint16_t bx = v2gs(s).text_idx();
     v2_text_render_124c5(s, si, di, bx);
 }
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/text.inc"
+#endif

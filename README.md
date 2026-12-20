@@ -171,9 +171,11 @@ clang-tidy — the compile lines of the configuration its variables name
 
 What a source file of `src/sdl/` gives the others is declared once, in the
 header named after it (`engine/loop.cpp` → `engine/loop.h`; `engine/fntest.h`
-lists the function tests' wrappers, which stand in the files of the replicas
-they call, and `engine/vm_gen.h` holds the VM state the generated executors
-share with the engine);
+lists the function tests' wrappers — those of `engine/<file>.cpp` stand in
+`engine/fntest/<file>.inc`, which that file includes at its end in test mode
+only, so they reach its static replicas and the game is built without them —
+and `engine/vm_gen.h` holds the VM state the generated executors share with
+the engine);
 `v2_orig.h` declares what the original's side defines for the port. No source
 file declares another file's function or variable for itself — `make
 declarations-check` (`tests/declarations_check.py`, a text scan the CI runs).

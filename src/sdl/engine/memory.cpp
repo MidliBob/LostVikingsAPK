@@ -311,22 +311,6 @@ const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scra
     return scratch;
 }
 
-// Task #37: mirror of the orig INT9 line eip 0x647F-0x6483 —
-//   ax = ds:[si-0x7198] (si = scancode*2); word_2876C = ax.
-// Fired from the SDL KEYDOWN handler for EVERY key press (typematic repeats
-// included — DOS hardware repeat re-sent make codes, and the password
-// bytecode polls/clears ds:0x028C per character). The LUT itself is the
-// ORIGINAL static table read from DS (letters/digits → ASCII, ENTER/SPACE →
-// 0x81, non-character keys → 0), never hardcoded here.
-// fn-test (#62): the delivery unit runs without the barrier channel that
-// normally publishes the real-DS segment — expose a setter.
-void v2_fntest_set_current_ds(uint16_t v) { v2_current_ds_val = v; }
-// Sprite-shadow window for unit 70's dest-content compare (loop writes from
-// offset 0; also lets the runner 0xCC-baseline / porch-corrupt the window).
-uint8_t* v2_fntest_sprite_shadow_win(uint32_t off) {
-    return (off < V2_SPRITE_SHADOW_SIZE) ? v2_sprite_shadow + off : nullptr;
-}
-
 // sub_12ab8: segment allocation + initial data load.
 // Original: 9× sub_10d9f (DOS INT 21h/48h = alloc memory), then chunk decompressions.
 // For v2: shadow buffers already allocated. Write segment addresses to DS, load chunks.
@@ -597,50 +581,18 @@ void v2_alloc_segments_12ab8(uint8_t* s) {
     v2_apply_mcb_snapshots(s);
 }
 
-// fn-test unit sub_11204: dispatcher mirror — 0xCC-baseline every v2 dest
-// buffer the four branches can touch, then run v2_load_level_data.
 uint8_t* v2_vm_get_shadow_gs_tiledata() { return v2_vm_shadow_gs_tiledata; }
 
 // Shadow state management
 // (v2_vm_real_ds_ptr is defined above)
 bool v2_shadow_initialized = false;
-void v2_fntest_set_tilemap(const uint8_t* data, uint32_t len) {
-    if (len > V2_TILEMAP_SHADOW_SIZE) len = V2_TILEMAP_SHADOW_SIZE;
-    memset(v2_vm_shadow_tilemap, 0, V2_TILEMAP_SHADOW_SIZE);
-    memcpy(v2_vm_shadow_tilemap, data, len);
-}
-uint8_t* v2_fntest_tilemap_ptr(void) { return v2_vm_shadow_tilemap; }
-void v2_fntest_set_gs_tiledata(const uint8_t* data, uint32_t len) {
-    if (len > V2_GS_TILEDATA_SIZE) len = V2_GS_TILEDATA_SIZE;
-    memset(v2_vm_shadow_gs_tiledata, 0, V2_GS_TILEDATA_SIZE);
-    memcpy(v2_vm_shadow_gs_tiledata, data, len);
-}
-uint8_t* v2_fntest_fs_ptr(void) { return v2_vm_shadow_fs; }
-void v2_fntest_clear_fs(uint8_t fill) { memset(v2_vm_shadow_fs, fill, 0x10000); }
-void v2_fntest_set_animdata(const uint8_t* data, uint32_t len) {
-    if (len > V2_ANIMDATA_SHADOW_SIZE) len = V2_ANIMDATA_SHADOW_SIZE;
-    memset(v2_vm_shadow_animdata, 0, V2_ANIMDATA_SHADOW_SIZE);
-    memcpy(v2_vm_shadow_animdata, data, len);
-    v2_animdata_shadow_valid = true;
-}
-uint8_t* v2_fntest_vga_ptr(void) {
-    return v2_vga;
-}
-// Units 102-103: sub_16235 (partner stash) / sub_16243 (partner fetch).
-void v2_fntest_call_sub_16235(uint8_t* test_shadow, uint16_t si, uint16_t di) {
-    uint16_t addr = (uint16_t)((uint16_t)(di << 4) + v2gs(test_shadow).coll_bit_idx() + 0x1B25);
-    *(uint16_t*)(test_shadow + addr) = si;
-}
-uint16_t v2_fntest_call_sub_16243(uint8_t* test_shadow, uint16_t di) {
-    uint16_t addr = (uint16_t)((uint16_t)(di << 4) + v2gs(test_shadow).coll_bit_idx() + 0x1B25);
-    return *(uint16_t*)(test_shadow + addr);
-}
 
+// sub_10e85: segment para-advance — es += (di >> 4) + 1, di = 0 (register-pure,
+// no DS writes). v2's loaders address linearly (64K-wrap canon), so the only
+// battle mirror is this formula; the unit diffs it against the oracle's ES-out.
 uint16_t v2_para_advance_10e85(uint16_t es_in, uint16_t di_in) {
     return (uint16_t)(es_in + (di_in >> 4) + 1);
 }
-void v2_fntest_reset_v2_dac(void) { memset(v2_dac_shadow, 0, 768); }
-uint8_t* v2_fntest_dac_shadow_ptr(void) { return v2_dac_shadow; }
 // Sync shadow DS from real DS for rendering. Called right before v2_draw_tiles/sprites.
 // Copies all game-loop-updated fields that the renderer needs but v2 VM doesn't produce.
 void v2_vm_sync_for_render() {
@@ -690,3 +642,8 @@ uint8_t* v2_vm_get_shadow_sprite(uint32_t linear_addr) {
     if (off >= V2_SPRITE_SHADOW_SIZE) return nullptr;
     return v2_sprite_shadow + off;
 }
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/memory.inc"
+#endif

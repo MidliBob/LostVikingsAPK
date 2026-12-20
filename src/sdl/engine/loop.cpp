@@ -138,34 +138,8 @@ void v2_vsync_wait_10130(uint8_t* s) {
         v2_render_callback();         // mirrors orig sub_10130 → sub_1797b call
     }
 }
-// (#84 wave 5) pw-family pair: bare-entry + (input-iter + pw-iter)* + post.
 static bool v2_pw_iter_body(uint8_t* shadow);
 static void v2_pw_post_loop(uint8_t* shadow);
-int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
-    // BARE sub_104a1 entry (eip 0x4A1-0x4C0): blink=0x11, quit_active=1,
-    // glyph-dirty=1, DAC color 3 = white (0x3F triplet). The full prelude
-    // (1450b save + QUIT? prints) belongs to the 1047C/103CA callers —
-    // v2_pw_pre_loop mirrors THAT and is not part of this pair.
-    v2gs(shadow).quit_blink(0x11);          // word_28925
-    v2gs(shadow).quit_active(1);     // word_28923
-    v2gs(shadow).glyph_dirty_b(1);          // byte_31A4B
-    // DAC color 3 = white: OUT-only in the orig entry (no DS bytes; the
-    // [7F0B]-mirror writes belong to the 1041C/10389 callers).
-    v2_dac_shadow[9] = 0x3F; v2_dac_shadow[10] = 0x3F; v2_dac_shadow[11] = 0x3F;
-    v2_pw_did_save_1450b = false;           // post-loop 14590 tail gated off
-    int it = 0;
-    while (it++ < max_iters) {
-        v2_read_input_12352_iter(shadow);
-        if (v2_pw_iter_body(shadow)) break;
-    }
-    // orig exit path (eip 0x4F1): one more sub_12352 — the edge killer.
-    // Post-exit the key is gone, so the latch feed for this call is 0.
-    v2_input_snapshot = 0;
-    g_last_sub12352_new_keydowns = 0;
-    v2_read_input_12352_iter(shadow);
-    v2_pw_post_loop(shadow);
-    return it;
-}
 
 // Atomic flag set when shadow DS is initialized — gates v2_render_callback
 // (which runs on render thread) from touching uninitialized shadow.
@@ -679,18 +653,6 @@ void v2_game_loop_post_render(uint8_t* shadow, bool include_anim_queue) {
     // SKIP if include_anim_queue=false (orig block 8 doesn't call sub_1406d).
     if (!include_anim_queue) return;
     v2_anim_queue_1406d(shadow);                       // CALL sub_1406D
-}
-
-// sub_10e85: segment para-advance — es += (di >> 4) + 1, di = 0 (register-pure,
-// no DS writes). v2's loaders address linearly (64K-wrap canon), so the only
-// battle mirror is this formula; the unit diffs it against the oracle's ES-out.
-static bool v2_pw_exit_check_105cb(uint8_t* shadow, uint16_t* out_ax);
-int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax) {
-    return v2_pw_exit_check_105cb(shadow, out_ax) ? 1 : 0;
-}
-
-int v2_fntest_call_pw_gate(const uint8_t* shadow) {
-    return v2_pw_gate_1041c(shadow) ? 1 : 0;
 }
 
 // ============================================================================
@@ -3041,3 +3003,8 @@ void v2_game_thread_stop() {
     if (v2_game_thread.joinable()) v2_game_thread.join();
 #endif
 }
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/loop.inc"
+#endif

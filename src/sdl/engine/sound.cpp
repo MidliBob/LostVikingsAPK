@@ -304,11 +304,6 @@ static void v2_seq_stop_all_17912_v2(uint8_t* s) {
         si += 2;
     }
 }
-// (#84) unit sub_17749/sub_1774f pair-diff: a call wrapper of the music
-// dispatcher mirror.
-void v2_fntest_call_music_dispatch(uint8_t* shadow, uint16_t off) {
-    v2_music_dispatch(shadow, off);
-}
 // #61 bridge getter: the real-world AIL instance needs the m2c DS paragraph.
 uint16_t v2_ail_get_real_ds(void) { return v2_current_ds_val; }
 
@@ -536,3 +531,8 @@ void v2_music_dispatch(uint8_t* s, uint16_t type_byte_offset) {
             break;
     }
 }
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/sound.inc"
+#endif

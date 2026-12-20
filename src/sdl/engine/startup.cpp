@@ -489,5 +489,8 @@ void v2_vm_run_init(uint16_t ds_val) {
     v2gs(v2_vm_shadow_ds).vsync_count(1);
     printf("V2: v2_load_level_11080 complete, level=%d\n", v2_current_level);
 }
-void v2_fntest_call_sub_12ca3(uint8_t* test_shadow) { v2_game_state_init_12ca3(test_shadow); }
-void v2_fntest_call_sub_108b8(uint8_t* test_shadow) { v2_start_level_set_108b8(test_shadow); }
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/startup.inc"
+#endif

@@ -10,7 +10,9 @@ struct with another layout). This check keeps the copies out:
   1. no source file — the port's own (src/sdl) or the original's side (src/runtime, src/vikings.exe*.cpp) —
      declares a name that a header of src/sdl declares;
   2. in the port's own sources every `extern` declaration and every prototype names something the same file
-     defines (a forward declaration), or a library / third-party symbol of the short list below;
+     defines (a forward declaration), or a library / third-party symbol of the short list below — a file a
+     source includes by a name ending in .inc (engine/fntest/<file>.inc, the function tests' wrappers) is a
+     part of that source: held to the same rules, with the source's definitions for its own;
   3. no name is declared by two headers.
 
     python3 tests/declarations_check.py        # prints the violations, exit status 1 if there are any
@@ -56,6 +58,24 @@ def headers():
 def read(path):
     with open(os.path.join(ROOT, path), 'rb') as f:
         return f.read().decode('latin-1')           # the original's side carries raw bytes in its strings
+
+
+# a source's own textual part: `#include "engine/fntest/camera.inc"` (gen/*.gen.inc is the generated executors' code)
+PART = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"((?!gen/)[^"\n]+\.inc)"', re.M)
+
+
+def parts(src):
+    """[(path, text)] of the files a source includes by a name ending in .inc: text compiled as that source's own
+    (engine/fntest/<file>.inc — the function tests' wrappers of an engine file, the end of its translation unit in
+    test mode). They are held to the same rules, and what the source defines is theirs to forward-declare."""
+    out = []
+    for m in PART.finditer(src):
+        path = 'src/sdl/' + m.group(1)
+        try:
+            out.append((path, read(path)))
+        except (OSError, KeyError):
+            pass
+    return out
 
 
 @functools.lru_cache(maxsize=8)
@@ -239,26 +259,36 @@ def check(own=None, orig=None, hdr_names=None):
     orig = orig_sources() if orig is None else orig
     hdr_names = header_names() if hdr_names is None else hdr_names
     bad = []
-    for path in own + orig:
+
+    def unit(path):
+        """The texts of a source — the file, and for the port's own code its parts — and all of it as one text:
+        what the translation unit defines."""
         src = read(path)
+        texts = [(path, src)] + (parts(src) if path in own else [])
+        return texts, '\n'.join(text for _, text in texts)
+
+    for path in own + orig:
+        texts, whole = unit(path)
         # (the header as an include names it: its path under src/sdl)
         where = lambda name: ', '.join(sorted(h[len('src/sdl/'):] if h.startswith('src/sdl/') else h for h in hdr_names[name]))
-        for line, name, text in extern_declarations(src):
-            if name in hdr_names:
-                bad.append((path, line, '`%s` is declared in %s: include it instead of `extern %s;`' % (name, where(name), text)))
-        for line, name, text in prototypes(src):
-            if name in hdr_names and not defines(src, name):       # a forward declaration of the file's own function may stay
-                bad.append((path, line, '`%s` is declared in %s: include it instead of `%s`' % (name, where(name), text)))
+        for at, src in texts:
+            for line, name, text in extern_declarations(src):
+                if name in hdr_names:
+                    bad.append((at, line, '`%s` is declared in %s: include it instead of `extern %s;`' % (name, where(name), text)))
+            for line, name, text in prototypes(src):
+                if name in hdr_names and not defines(whole, name):     # a forward declaration of the file's own function may stay
+                    bad.append((at, line, '`%s` is declared in %s: include it instead of `%s`' % (name, where(name), text)))
     for path in own:
-        src = read(path)
+        texts, whole = unit(path)
         seen = set()
-        for line, name, text in extern_declarations(src) + prototypes(src):
-            if name in hdr_names or name in seen or allowed(name):
-                continue
-            seen.add(name)
-            if not defines(src, name):
-                bad.append((path, line, '`%s` is declared here and defined elsewhere: its declaration belongs in the '
-                                        'header of the file that defines it (%s)' % (name, text)))
+        for at, src in texts:
+            for line, name, text in extern_declarations(src) + prototypes(src):
+                if name in hdr_names or name in seen or allowed(name):
+                    continue
+                seen.add(name)
+                if not defines(whole, name):
+                    bad.append((at, line, '`%s` is declared here and defined elsewhere: its declaration belongs in the '
+                                          'header of the file that defines it (%s)' % (name, text)))
     for name, hs in sorted(hdr_names.items()):
         if len(hs) > 1:
             bad.append((sorted(hs)[0], 0, '`%s` is declared by %d headers: %s' % (name, len(hs), ', '.join(sorted(hs)))))
@@ -269,8 +299,8 @@ def main():
     bad = check()
     for path, line, text in bad:
         print('%s:%d: %s' % (path, line, text))
-    print('declarations: %d source files, %d headers, %d violations'
-          % (len(own_sources()) + len(orig_sources()), len(headers()), len(bad)))
+    print('declarations: %d source files (and %d parts included by name), %d headers, %d violations'
+          % (len(own_sources()) + len(orig_sources()), sum(len(parts(read(p))) for p in own_sources()), len(headers()), len(bad)))
     return 1 if bad else 0
 
 

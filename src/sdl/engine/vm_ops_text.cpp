@@ -14,7 +14,6 @@
 #include "v2_render_funcs.h"
 
 static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode);
-static bool v2_vm_ch_escape_125a3(V2VM& vm, uint16_t& out_si, uint16_t& out_di);
 
 // sub_125fa: mode byte + X/Y dispatch pair → si=[6C], di=Y (plain RETN).
 // A ch6/7 X-site escape is orig-UB (soft guard); a Y-site escape returns
@@ -47,63 +46,6 @@ void v2_vm_glyph_clamp_12613(V2VM& vm, uint16_t& si_pos, uint16_t& di_pos) {
     di_pos = (uint16_t)(di_pos + w16);
     if ((int16_t)di_pos >= 0x16) di_pos = 0x15;
     di_pos = (uint16_t)(di_pos - w16);
-}
-
-// Wave B3b: text-engine channel wrappers. Each builds a minimal V2VM over
-// the scratch DS with vm.es at the FT_VM_TESTSEG zone (same bytes the oracle
-// reads via es_override) and returns the register outcomes for comparison.
-void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc,
-                                   uint16_t testseg, uint16_t si_in, uint16_t di_in,
-                                   uint16_t* out_ax, uint16_t* out_pc,
-                                   uint16_t* out_si, uint16_t* out_di) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
-    vm.es = v2_m2c_base ? v2_m2c_base + (uint32_t)testseg * 16 : test_shadow;
-    vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
-    vm.obj = 6; vm.pc = pc; vm.running = true; vm.slot = 3;
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
-    int soft_save = v2_fntest_vm_soft;
-    v2_fntest_vm_soft = 1;
-    uint16_t ax = 0, si = si_in, di = di_in;
-    switch (which) {
-    case 0: {                                   // sub_1250b (+12515 tail)
-        uint8_t mode = 0;
-        v2_vm_ch_dispatch_1250b(vm, mode);
-        ax = vm.ds_read(DS_TEXT_IDX);           // tail leaves [2A] in bx path; ax≈dispatch result unused
-        break;
-    }
-    case 1: {                                   // sub_12543: Y-dispatch from [32]
-        bool intr = false;
-        ax = v2_vm_dispatch_30C98(vm, (uint8_t)(vm.ds_read(DS_MODE_WORD) >> 3), 0x2546, &intr);
-        break;
-    }
-    case 2: {                                   // sub_125a3: X/Y position pair
-        uint16_t so = 0, dio = 0;
-        if (v2_vm_ch_escape_125a3(vm, so, dio)) {
-            // Y-site live escape (task #15): the orig RETNs through with the
-            // setter's registers — mirrored in si/di_track. (X-site escapes
-            // raise the soft guard; the unit case is skipped.)
-            si = vm.si_track; di = vm.di_track;
-        } else { si = so; di = dio; }
-        break;
-    }
-    case 3: {                                   // sub_125fa mirror
-        (void)v2_vm_text_xy_125fa(vm, si, di);
-        break;
-    }
-    case 4: {                                   // sub_12613 mirror
-        si = si_in; di = di_in;
-        v2_vm_glyph_clamp_12613(vm, si, di);
-        break;
-    }
-    }
-    v2_fntest_vm_soft = soft_save;
-    if (out_ax) *out_ax = ax;
-    if (out_pc) *out_pc = vm.pc;
-    if (out_si) *out_si = si;
-    if (out_di) *out_di = di;
-    v2_vm_acc_base = saved_acc;
 }
 
 // 0x43 (sub_1267b): Command buffer write type=4. 0 bytes.
@@ -437,3 +379,8 @@ void v2_vm_op_44(V2VM& vm) {
         vm.ds_write(DS_CMD_WRITE, bx + 0xA);
     }
 }
+
+// The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
+#ifndef V2_ONLY
+#include "engine/fntest/vm_ops_text.inc"
+#endif
