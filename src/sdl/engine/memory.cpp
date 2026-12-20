@@ -9,6 +9,7 @@
 #include "engine/fntest.h"
 #include "engine/resources.h"
 #include "engine/sound.h"
+#include "v2_ail.h"   // the driver's timbre cache: the last of the original's allocations (v2_far_run)
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"
@@ -136,6 +137,180 @@ uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds) {
 }
 uint8_t* v2_vm_real_ds_ptr = nullptr; // for verification — set by init_shadow_early
 
+// ============================================================================
+// The game's memory as the 8086 addresses it (v2_far_run and the readers built on it, engine/memory.h).
+//
+// The original makes ten allocations, all at start-up, none freed before its quit to DOS (loc_10E35): nine in
+// sub_12AB8 (INT 21h/48h through sub_10D9F, eips 2ABBh..2B62h) and the sound driver's timbre cache in the driver's
+// init (sub_10D96, eip 7612h: (size >> 4) + 1 paragraphs, the size the driver's fn99 returned to ds:9942h). DOS
+// carves them one after another out of the free memory behind the program (shrunk to its own size at 2956h, INT
+// 21h/4Ah), each behind its 16-byte memory control block, so in the original's memory they lie in this order:
+//
+//     tile graphics | GS masks | GS tile data | tile map | FS | sprites | sound arena | chunk buffer | animation data
+//     | timbre cache
+//
+// (the sound arena only with the sound on — sub_12AB8 skips it when both mute words carry bit 15). A far address is
+// resolved by walking that chain: the block the segment lies in, then for every block's worth the offset is past its
+// end the control block and the bytes of the next. The segment values themselves do not matter — test mode replays
+// the original's, the game build numbers its own without the control blocks' paragraphs — only the order and the
+// sizes do.
+//
+// The control block of an allocation, as the original's side writes it (src/runtime/memmgr.cpp DosMemAlloc): 4Dh,
+// owner 0001h, the size in paragraphs, eleven zero bytes. test mode checks every recorded one against that
+// (v2_record_alloc), and after the init compares the walk around every allocation's end with the original's own
+// memory (verify/ds_verify.cpp v2_vm_verify_far_seams). A store into a control block stays (g_dos_mcb): the
+// original's heap is corrupt from there on, which only its exit finds out — v2 keeps the bytes for whoever reads
+// them back.
+//
+// What is not modelled reads as 0 and says so: the memory behind the last allocation (free DOS memory — whatever the
+// machine left there), and the driver's image at the head of the sound arena is the blob as loaded — the mirror's
+// driver works on a copy of it (v2_ail_interp.cpp), the original's in place.
+// ============================================================================
+uint32_t v2_sprite_loaded_end = 0;
+
+namespace {
+struct V2DosBlock {
+    uint16_t seg_at;       // the DS word holding the block's segment
+    uint16_t paragraphs;   // the size the original asks for; 0 = the timbre cache, sized by ds:9942h
+    uint8_t* buf;          // v2's buffer of the block
+};
+enum { V2_DOS_SPRITE = 5, V2_DOS_CACHE = 9, V2_DOS_BLOCKS = 10 };
+const V2DosBlock g_dos_blocks[V2_DOS_BLOCKS] = {
+    { DS_SEG_TILEGFX,    0x8B8,  v2_vm_shadow_tilegfx     },   // 2ABBh
+    { DS_SEG_GS,         0x200,  v2_vm_shadow_gs          },   // 2AC4h
+    { DS_SEG_TILEDATA,   0x360,  v2_vm_shadow_gs_tiledata },   // 2ACDh
+    { DS_SEG_TILEMAP,    0x313,  v2_vm_shadow_tilemap     },   // 2AD6h
+    { DS_SEG_FS,         0xC08,  v2_vm_shadow_fs          },   // 2ADFh
+    { DS_SEG_SPRITE,     0x700,  v2_sprite_shadow         },   // 2AE8h
+    { DS_SEG_SOUND_BASE, 0xE47,  v2_vm_shadow_sound       },   // 2AFDh (sound on)
+    { DS_SEG_CHUNK,      0x2ABA, v2_vm_shadow_chunk       },   // 2B4Ah
+    { DS_SEG_ANIM,       0xC00,  v2_vm_shadow_animdata    },   // 2B62h
+    { DS_XMI_BUF_PTR,    0,      nullptr                  },   // 7612h: the timbre cache (v2_ail_cache_data)
+};
+// every buffer holds its block whole
+static_assert(0x8B8 * 16 <= V2_TILEGFX_SHADOW_SIZE && 0x200 * 16 <= V2_GS_SHADOW_SIZE && 0x360 * 16 <= V2_GS_TILEDATA_SIZE &&
+              0x313 * 16 <= V2_TILEMAP_SHADOW_SIZE && 0xC08 * 16 <= V2_FS_SHADOW_SIZE && 0x700 * 16 <= V2_SPRITE_SHADOW_SIZE &&
+              0xE47 * 16 <= V2_SOUND_SHADOW_SIZE && 0x2ABA * 16 <= V2_CHUNK_SHADOW_SIZE && 0xC00 * 16 <= V2_ANIMDATA_SHADOW_SIZE,
+              "a shadow buffer is smaller than the original's allocation");
+// a block's segment and size in bytes as the DS has them now; 0 bytes = not allocated
+uint32_t v2_dos_block(int b, const uint8_t* ds, uint16_t* seg) {
+    const V2DosBlock& k = g_dos_blocks[b];
+    *seg = *(const uint16_t*)(ds + k.seg_at);
+    if (*seg == 0) return 0;
+    if (b != V2_DOS_CACHE) return (uint32_t)k.paragraphs * 16u;
+    const uint16_t size = *(const uint16_t*)(ds + DS_SOUND_FIELD_942);          // the driver's cache size (fn99)
+    return size ? ((uint32_t)(size >> 4) + 1u) * 16u : 0;                       // sub_10D96: shr bx,4 / inc bx
+}
+// the control block of block b, an allocation of that many bytes: as the original's side writes it, or as a far
+// store left it
+uint8_t g_dos_mcb[V2_DOS_BLOCKS][16];
+bool    g_dos_mcb_stored[V2_DOS_BLOCKS];
+uint8_t* v2_dos_mcb(int b, uint32_t bytes, bool write) {
+    if (g_dos_mcb_stored[b]) return g_dos_mcb[b];
+    static thread_local uint8_t fresh[V2_DOS_BLOCKS][16];                       // a reader's copy: nothing shared is touched
+    uint8_t* mcb = write ? g_dos_mcb[b] : fresh[b];
+    const uint16_t paragraphs = (uint16_t)(bytes >> 4);
+    memset(mcb, 0, 16);
+    mcb[0] = 0x4D; mcb[1] = 0x01;
+    mcb[3] = (uint8_t)paragraphs; mcb[4] = (uint8_t)(paragraphs >> 8);
+    if (write) g_dos_mcb_stored[b] = true;
+    return mcb;
+}
+// The byte at seg:off (off = 10000h: the byte behind the segment's 64K, for the high byte of a word at FFFFh); run =
+// how many bytes from there lie in the same buffer. nullptr = not modelled.
+uint8_t* v2_far_locate(uint16_t seg, uint32_t off, uint8_t* ds, uint32_t* run, bool write) {
+    if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr) {
+        if (off >= 0x10000u) return nullptr;                                    // the unit's scratch DS: 64K, nothing behind it
+        *run = 0x10000u - off;
+        return v2_fntest_ds_seg_ptr + off;
+    }
+    if (v2_replay_verify_active && v2_m2c_base) {                               // the replay runs on the original's own memory
+        *run = off < 0x10000u ? 0x10000u - off : 1;
+        return v2_m2c_base + (uint32_t)seg * 16u + off;
+    }
+    if (!ds) ds = v2_vm_shadow_ds;
+    int b = -1; uint16_t base = 0; uint32_t bytes = 0;
+    for (int i = 0; i < V2_DOS_BLOCKS; i++) {
+        uint16_t s0; const uint32_t n = v2_dos_block(i, ds, &s0);
+        if (n && seg >= s0 && (uint32_t)(seg - s0) * 16u < n) { b = i; base = s0; bytes = n; break; }
+    }
+    if (b < 0) {
+        // not one of the allocations: the program's own image — v2_resolve_segment's last resort, the original's
+        // flat memory in test mode, the static image of the executable in the game build (1 MB)
+        if (!v2_m2c_base) return nullptr;
+        const uint32_t lin = (uint32_t)seg * 16u + off;
+#ifdef V2_ONLY
+        if (lin >= 0x100000u) return nullptr;
+        *run = 0x100000u - lin;
+#else
+        *run = 0x10000u;
+#endif
+        return v2_m2c_base + lin;
+    }
+    uint32_t x = (uint32_t)(seg - base) * 16u + off;
+    for (;;) {
+        uint8_t* buf = g_dos_blocks[b].buf; uint32_t held = bytes;
+        if (b == V2_DOS_SPRITE) {                                               // v2's sprite segment holds what was loaded
+            const uint32_t loaded = v2_sprite_loaded_end < V2_SPRITE_SHADOW_SIZE ? v2_sprite_loaded_end : V2_SPRITE_SHADOW_SIZE;
+            if (loaded > held) held = loaded;
+        } else if (b == V2_DOS_CACHE) {
+            buf = v2_ail_cache_data(nullptr);
+        }
+        if (x < held) { *run = held - x; return buf + x; }
+        x -= bytes;                                                             // past the block as DOS sized it
+        int nb = -1; uint16_t s1; uint32_t nbytes = 0;
+        for (int i = b + 1; i < V2_DOS_BLOCKS && nb < 0; i++) { nbytes = v2_dos_block(i, ds, &s1); if (nbytes) nb = i; }
+        if (nb < 0) return nullptr;                                             // behind the last allocation
+        if (x < 16) { *run = 16 - x; return v2_dos_mcb(nb, nbytes, write) + x; }
+        x -= 16;
+        b = nb; bytes = nbytes;
+    }
+}
+}  // namespace
+
+// an address v2 does not model: a byte that reads 0 and keeps no store
+static uint8_t* v2_far_nowhere(uint16_t seg, uint32_t off) {
+    static int said = 0;
+    if (said < 10) { said++; fprintf(stderr, "V2-FAR: %04X:%04X lies outside the memory v2 models — it reads as 0, a store there is lost [%d/10]\n", seg, off, said); }
+    static thread_local uint8_t nowhere;
+    nowhere = 0;
+    return &nowhere;
+}
+
+uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write, uint8_t* shadow_ds) {
+    uint32_t in_buffer = 0;
+    uint8_t* p = v2_far_locate(seg, off, shadow_ds, &in_buffer, write);
+    if (!p) { *run = 1; return v2_far_nowhere(seg, off); }
+    const uint32_t to_wrap = 0x10000u - off;                                   // the offset wraps behind FFFFh
+    *run = in_buffer < to_wrap ? in_buffer : to_wrap;
+    return p;
+}
+
+uint8_t v2_far_get(uint16_t seg, uint16_t off, uint8_t* shadow_ds) {
+    uint32_t run = 0;
+    return *v2_far_run(seg, off, &run, false, shadow_ds);
+}
+
+uint16_t v2_far_get16(uint16_t seg, uint16_t off, uint8_t* shadow_ds) {
+    uint32_t run = 0;
+    const uint8_t* hi = v2_far_locate(seg, (uint32_t)off + 1u, shadow_ds, &run, false);
+    if (!hi) hi = v2_far_nowhere(seg, (uint32_t)off + 1u);
+    return (uint16_t)(v2_far_get(seg, off, shadow_ds) | (*hi << 8));
+}
+
+const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, uint8_t* shadow_ds) {
+    uint32_t run = 0;
+    const uint8_t* p = v2_far_run(seg, off, &run, false, shadow_ds);
+    if (run >= n) return p;                                                    // one buffer, no wrap: in place
+    for (uint32_t done = 0; done < n; ) {
+        if (done) p = v2_far_run(seg, (uint16_t)(off + done), &run, false, shadow_ds);
+        const uint32_t take = run < n - done ? run : n - done;
+        memcpy(scratch + done, p, take);
+        done += take;
+    }
+    return scratch;
+}
+
 // Task #37: mirror of the orig INT9 line eip 0x647F-0x6483 —
 //   ax = ds:[si-0x7198] (si = scancode*2); word_2876C = ax.
 // Fired from the SDL KEYDOWN handler for EVERY key press (typematic repeats
@@ -185,6 +360,11 @@ void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr) {
         v2_mcb_snaps[v2_mcb_snap_count].size_para = sz_para;
         memcpy(v2_mcb_snaps[v2_mcb_snap_count].mcb_bytes, mcb_ptr, 16);
         v2_mcb_snap_count++;
+        // the control block v2_far_get models for an allocation: 4Dh, owner 0001h, the size, zeros
+        uint8_t modelled[16] = { 0x4D, 0x01, 0x00, (uint8_t)sz_para, (uint8_t)(sz_para >> 8) };
+        if (memcmp(modelled, mcb_ptr, 16) != 0)
+            fprintf(stderr, "V2-MCB: the original's control block of %04X (%04X paragraphs) is not the modelled one: "
+                    "%02X %02X %02X %02X %02X ...\n", seg, sz_para, mcb_ptr[0], mcb_ptr[1], mcb_ptr[2], mcb_ptr[3], mcb_ptr[4]);
     }
 }
 

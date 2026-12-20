@@ -3363,6 +3363,37 @@ int ft_selftest_anim_cmd(const char* uname, uint8_t cmd, uint32_t seed) {
         static const FtWr wfl[] = {{(uint16_t)(0x48 + 0x44D), 0x0070}};
         (void)wfl;
         A(c1, 3, 0, 0, 0x48, 0x4C, wn, nn);
+        // The stream's start wraps: 3520 add si,[bx+si] is a 16-bit add. A table word that carries past FFFFh
+        // puts the frame BELOW its table: D000h + F200h = C200h. (v2 summed the two without the wrap and read
+        // 64K further.)
+        {
+            const uint16_t TBL2 = 0xD000, FRM = 0xC200;
+            FtWr ww[240]; int n2 = 0;
+            auto WW = [&](uint16_t a, uint16_t v) { ww[n2].addr = a; ww[n2].val = v; n2++; };
+            WW((uint16_t)(0x48 + 0x94D), dsseg);
+            WW((uint16_t)(0x48 + 0xB4D), dsseg);
+            WW((uint16_t)(0x48 + 0xA4D), TBL2);
+            WW((uint16_t)(0x48 + 0x84D), (uint16_t)(DST + 1));
+            WW((uint16_t)(OBJ + 0x191D), 0x1234);
+            WW((uint16_t)(TBL2 + 2), (uint16_t)(FRM - TBL2));
+            for (int i = 0; i < 0x1C0 && n2 < 236; i += 2) WW((uint16_t)(FRM + i), 0xABF0);   // mask F0, data AB...
+            A(c1, 3, 0, 0, 0x48, 0x4C, ww, n2);
+        }
+        // The LODSBs wrap: the frame starts 16 bytes below the segment's end, si runs through FFFFh to 0 and
+        // reads on from the segment's head.
+        {
+            const uint16_t FRM = 0xFFF0;
+            FtWr ww[240]; int n2 = 0;
+            auto WW = [&](uint16_t a, uint16_t v) { ww[n2].addr = a; ww[n2].val = v; n2++; };
+            WW((uint16_t)(0x48 + 0x94D), dsseg);
+            WW((uint16_t)(0x48 + 0xB4D), dsseg);
+            WW((uint16_t)(0x48 + 0xA4D), TBL);
+            WW((uint16_t)(0x48 + 0x84D), (uint16_t)(DST + 1));
+            WW((uint16_t)(OBJ + 0x191D), 0x1234);
+            WW((uint16_t)(TBL + 2), (uint16_t)(FRM - TBL));
+            for (int i = 0; i < 0x10; i += 2) WW((uint16_t)(FRM + i), 0xABF0);
+            A(c1, 3, 0, 0, 0x48, 0x4C, ww, n2);
+        }
         v2_fntest_ds_seg_override = 0;
         v2_fntest_ds_seg_ptr = nullptr;
         break;

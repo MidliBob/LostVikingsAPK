@@ -37,6 +37,8 @@ enum V2JudgeSensor {
     V2_JS_AFTER_VM_DS,       // the whole DS after both VM passes (v2_phase_vm)
     V2_JS_POST_FLIP1,        // the DS hash after the post-flip-1 block (v2_phase_post_flip1)
     V2_JS_TRANSITION,        // the sub-sprite rows around a level change: before the old level's VM pass, after it, after the load
+    V2_JS_SPRITE_STREAM,     // sprites of the late pass whose strip bytes were compared with the original's (v2_verify_sprite_stream)
+    V2_JS_FAR_SEAMS,         // bytes around the ends of the original's allocations read through the far walk (v2_vm_verify_far_seams)
     V2_JS_COUNT
 };
 
@@ -45,7 +47,8 @@ void v2_judge_add(V2JudgeSensor sensor, uint64_t n = 1);
 // frame budget's end and after a divergence's dump.
 void v2_judge_report();
 // V2_JUDGE_FAULT=<n>:<hex address>[@<point>] (tests/judge_alive.sh): at the mirror's n-th pass of a point the low bit
-// of the byte of its DS at that address is flipped, and the judge must end the run as a divergence — the proof that
-// a difference found still stops a run. The points, called in test mode only: "frame" (the default) — the head of
-// the frame-begin phase; "15546" — right after the mirror's sub_15546 in the post-VM chain.
+// of the byte at that address is flipped, and the judge must end the run as a divergence — the proof that a
+// difference found still stops a run. The points, called in test mode only: "frame" (the default) — the head of
+// the frame-begin phase, the address in the mirror's DS; "15546" — right after the mirror's sub_15546 in the post-VM
+// chain, the same; "strips" — a sprite about to be painted by the late pass, the address in its strip bytes.
 void v2_judge_fault(const char* point, uint8_t* shadow);

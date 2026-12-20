@@ -142,6 +142,43 @@ int v2_fntest_ds_skip(uint32_t addr) {
 // Post-game-loop verification functions
 // ============================================================================
 
+// The far walk against the original's own memory (engine/memory.h v2_far_get). Around the end of every allocation
+// the original made — its last 32 bytes, the control block DOS put behind it, the first 32 bytes of the next
+// allocation — the byte the mirror finds at a far address must be the original's at that address: the order of the
+// allocations, their sizes and the control blocks between them are what the walk models. Once, after the init — the
+// allocations never move. Behind the last allocation lies free memory: only its own last bytes are compared.
+static void v2_vm_verify_far_seams() {
+    static const uint16_t seg_words[] = { DS_SEG_TILEGFX, DS_SEG_GS, DS_SEG_TILEDATA, DS_SEG_TILEMAP, DS_SEG_FS,
+                                          DS_SEG_SPRITE, DS_SEG_SOUND_BASE, DS_SEG_CHUNK, DS_SEG_ANIM };
+    if (!v2_m2c_base) return;
+    int diffs = 0;
+    for (uint16_t word : seg_words) {
+        const uint16_t seg = *(uint16_t*)(v2_vm_real_ds_ptr + word);
+        const uint16_t paragraphs = seg ? v2_get_alloc_size_para(seg) : 0;
+        if (!paragraphs) continue;
+        const bool has_next = v2_get_alloc_size_para((uint16_t)(seg + paragraphs + 1)) != 0;
+        const uint16_t tail = (uint16_t)(seg + paragraphs - 2);   // 32 bytes before the allocation's end
+        const int n = has_next ? 32 + 16 + 32 : 32;
+        v2_judge_add(V2_JS_FAR_SEAMS, (uint64_t)n);
+        for (int k = 0; k < n; k++) {
+            const uint8_t orig = v2_m2c_base[(uint32_t)tail * 16u + (uint32_t)k];
+            const uint8_t mine = v2_far_get(tail, (uint16_t)k, v2_vm_shadow_ds);
+            if (orig == mine) continue;
+            if (diffs < 16)
+                fprintf(stderr, "V2-FAR-SEAM: %04X:%04X — byte %d from 32 before the end of the allocation at %04X (%04X paragraphs): orig=%02X v2=%02X\n",
+                        tail, k, k, seg, paragraphs, orig, mine);
+            diffs++;
+        }
+    }
+    if (diffs) {
+        fprintf(stderr, "V2-FAR-SEAM: %d bytes differ\n", diffs);
+#ifdef HEADLESS
+        char buf[64]; snprintf(buf, sizeof(buf), "%d bytes around the allocations' ends", diffs);
+        headless_dump_divergence("far-seam", 0, buf);
+#endif
+    }
+}
+
 // Post-init verification: compare ALL segments after init, before game loop.
 void v2_vm_verify_after_init(uint16_t ds_val) {
     if (!v2_vm_real_ds_ptr || !v2_shadow_initialized) return;
@@ -267,6 +304,7 @@ void v2_vm_verify_after_init(uint16_t ds_val) {
         }
         printf("V2-INIT-DS: total diffs=%d\n", ds_diffs);
     }
+    v2_vm_verify_far_seams();
     printf("V2-INIT-VERIFY: Done.\n");
 }
 

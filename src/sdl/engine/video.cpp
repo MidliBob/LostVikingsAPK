@@ -4,6 +4,7 @@
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 #ifndef _WIN32
 #include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
@@ -24,6 +25,8 @@
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"
+#include "verify/judge.h"
+#include "verify/render_compare.h"
 
 // sub_1686f (seg000): VGA mode restore on exit. Verified with seg000 lines 15588-15597.
 // The original calls it at the fatal exit (sub_10dba 0DCF) and at the quit to DOS (loc_10e35 0E7A); the port's
@@ -916,6 +919,26 @@ static bool v2_sprite_visible_1CDEF(uint8_t* s, int16_t slot) {
 // returned), or the sprite with this column mask and these top/bottom strip clips. Filled
 // by the three handlers, read by the sub_1DD9C mirror right after the dispatch.
 static struct { uint8_t drawn, mand, clip_top, clip_bot; } g_draw_clip;
+// The strip stream a type handler paints from: the n bytes its engine walks from seg:start — the masks at [si-1], the
+// data at [si+k], `add si, 9` — each where the original's memory has it (v2_far_read, engine/memory.h: the offset
+// wraps at 64K, the address runs on past the segment's allocation). A sprite whose data offset [slot+84Dh] is 0
+// starts at offset FFFFh: its first mask is a byte of what lies behind the sprite segment, the rest is the head of
+// the first bank. Sub-sprites stand so from their creation until an animation command gives them data, when their
+// object's class names no sprite bank: sub_12F82 answers bank id FFFFh / FFFEh with base 0, sub_13E52 stores it,
+// sub_13DD6 hands it on. The original paints that, and so does this. test mode compares the bytes with the
+// original's (v2_verify_sprite_stream; v2_judge_fault is the compare's own test).
+static const uint8_t* v2_sprite_strips(uint8_t* s, int16_t slot, uint16_t seg, uint16_t start, uint32_t n) {
+    static std::vector<uint8_t> gathered;
+    if (gathered.size() < n) gathered.resize(n);
+    const uint8_t* strips = v2_far_read(seg, start, n, gathered.data(), s);
+#ifndef V2_ONLY
+    v2_judge_fault("strips", const_cast<uint8_t*>(strips));   // V2_JUDGE_FAULT (tests/judge_alive.sh)
+    v2_verify_sprite_stream(slot, seg, start, n, strips);
+#else
+    (void)slot;
+#endif
+    return strips;
+}
 static void v2_draw_type1_1CE78(uint8_t* s, int16_t slot) {
     int16_t px = (int16_t)*(uint16_t*)(s + slot + OBJ_SPRITE_X);
     int16_t py = (int16_t)*(uint16_t*)(s + slot + OBJ_SPRITE_Y);
@@ -952,8 +975,8 @@ static void v2_draw_type1_1CE78(uint8_t* s, int16_t slot) {
     if (sp) {
         int hflip = (*(uint16_t*)(s + slot + OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0;
         // engine mask sits at [si-1]; [84D] is the 1-based data
-        // offset (si), so the strip stream starts at si-1.
-        v2_vga_sprite8(sp + (uint16_t)(spr_off + cs3d - 1), di_vga, pan, hflip, 0xFF);
+        // offset (si), so the strip stream starts at si-1: 4 plane passes of 2 strips, 9 bytes each.
+        v2_vga_sprite8(v2_sprite_strips(s, slot, spr_seg, (uint16_t)(spr_off + cs3d - 1), 72), di_vga, pan, hflip, 0xFF);
     }
 }
 
@@ -1047,7 +1070,8 @@ static void v2_draw_type2_1D8A8(uint8_t* s, int16_t slot) {
             // mirrored clip mask — the 1379/138B LUT words carry both).
             uint8_t mand = hflip ? (uint8_t)(col_mask >> 8) : (uint8_t)(col_mask & 0xFF);
             g_draw_clip.drawn = 1; g_draw_clip.mand = mand; g_draw_clip.clip_top = (uint8_t)clip_top; g_draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists
-            v2_vga_sprite32_type2(sp + (uint16_t)(spr_off + skip_top - 1),
+            // 4 plane passes of `rows` strips, skip_tail between the passes
+            v2_vga_sprite32_type2(v2_sprite_strips(s, slot, spr_seg, (uint16_t)(spr_off + skip_top - 1), 4u * rows * 9u + 3u * skip_tail),
                                   di_vga, pan, hflip, mand, rows, skip_tail);
         }
     }
@@ -1130,7 +1154,8 @@ static void v2_draw_type4_1D3B2(uint8_t* s, int16_t slot) {
             int hflip = (*(uint16_t*)(s + slot + OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0; // 37060
             uint8_t mand = hflip ? (uint8_t)(col_mask >> 8) : (uint8_t)(col_mask & 0xFF);
             g_draw_clip.drawn = 1; g_draw_clip.mand = mand; g_draw_clip.clip_top = (uint8_t)clip_top; g_draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists (units)
-            v2_vga_sprite16_type4(sp + (uint16_t)(spr_off + skip_top - 1),
+            // 4 plane passes of `units` strips, skip_tail between the passes
+            v2_vga_sprite16_type4(v2_sprite_strips(s, slot, spr_seg, (uint16_t)(spr_off + skip_top - 1), 4u * units * 9u + 3u * skip_tail),
                                   di_vga, pan, hflip, mand, units, skip_tail);
         }
     }

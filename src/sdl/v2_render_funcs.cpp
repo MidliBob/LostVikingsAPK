@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdio>
+#include <vector>
 #include "presenter.h"
 #include "v2_gamestate.h"
 #include "v2_ds_layout.h"
@@ -1312,13 +1313,20 @@ static void v2_raster_sprite(uint8_t* buf, int type, uint16_t flags, int sx0, in
 #ifdef V2_RENDER_FROM_SHADOW
     uint8_t* seg_base = rec_data ? nullptr : v2_resolve_segment(sprite_seg);
     if (!seg_base && !rec_data) return;
-    uint8_t* sprite = seg_base ? seg_base + sprite_off - 1 : nullptr;
+    // The stream from the live bank: 4 sections of num_strips strips, 9 bytes each, from offset-1 as the original's
+    // [si-1] walks it (v2_far_read, engine/memory.h): with sprite_off = 0 that is offset FFFFh — the first mask is
+    // the byte behind the sprite segment's allocation, the rest the head of the segment.
+    static thread_local std::vector<uint8_t> gathered;
+    const uint32_t stream_len = 36u * (uint32_t)num_strips;
+    if (seg_base && gathered.size() < stream_len) gathered.resize(stream_len);
+    const uint8_t* sprite = seg_base ? v2_far_read(sprite_seg, (uint16_t)(sprite_off - 1), stream_len, gathered.data()) : nullptr;
     if (!v2_tls_presenter && !rec_data) {
         static int cmp_mismatch = 0;
         // real-vs-shadow compare only meaningful when orig updates real
         // memory (V2_ONLY: dynamic segments in the snapshot buffer stay 0).
         if (v2_vm_get_real_ds() && cur_lvl < 38 && cmp_mismatch < 10) {
-            uint8_t* real_sprite = v2_m2c_base + ((uint32_t)sprite_seg << 4) + sprite_off - 1;
+            uint8_t real_sprite[32];   // the original's bytes at the same far addresses (the offset wraps at 64K)
+            for (int k = 0; k < 32; k++) real_sprite[k] = v2_m2c_base[((uint32_t)sprite_seg << 4) + (uint16_t)(sprite_off - 1 + k)];
             if (memcmp(sprite, real_sprite, 32) != 0) {
                 cmp_mismatch++;
                 printf("V2-SPRMIS: obj=%02x seg=%04x off=%04x shadow_ptr=%s\n",
@@ -1558,7 +1566,12 @@ static const uint8_t* v2_cmd_live_data(const V2DrawCmd& c) {
 #ifdef V2_RENDER_FROM_SHADOW
     uint8_t* seg_base = v2_resolve_segment(c.seg);
     if (!seg_base) return nullptr;
-    return seg_base + c.off - 1;
+    // the rasteriser's stream: v2_cmd_data_len bytes from offset-1, each where the original's memory has it
+    // (v2_far_read); gathered bytes stay valid until this thread's next call
+    static thread_local std::vector<uint8_t> gathered;
+    const uint32_t len = v2_cmd_data_len(c);
+    if (gathered.size() < len) gathered.resize(len);
+    return v2_far_read(c.seg, (uint16_t)(c.off - 1), len, gathered.data());
 #else
     return v2_m2c_base + ((uint32_t)c.seg << 4) + c.off - 1;
 #endif

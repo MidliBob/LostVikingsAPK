@@ -192,6 +192,7 @@ static uint16_t v2_load_sprites_1167a(uint8_t* s, uint16_t di) {
     }
     uint16_t si = 0;
     uint16_t bx = 0; // offset within sprite segment
+    v2_sprite_loaded_end = 0;   // this level's banks: where they end in the segment (engine/memory.h)
     while (true) {
         uint16_t chunk_id = *(uint16_t*)(s + di + DS_SPAWN_TABLE);
         if (chunk_id == 0xFFFF) { di += 2; break; }
@@ -217,6 +218,7 @@ static uint16_t v2_load_sprites_1167a(uint8_t* s, uint16_t di) {
                chunk_id, bx, dest_sz,
                v2_sprite_shadow[bx], v2_sprite_shadow[bx+1],
                v2_sprite_shadow[bx+2], v2_sprite_shadow[bx+3]);
+        if ((uint32_t)bx + dest_sz > v2_sprite_loaded_end) v2_sprite_loaded_end = (uint32_t)bx + dest_sz;
         bx += (uint16_t)dest_sz;
         di += 6;
         si += 2;
@@ -395,9 +397,11 @@ uint16_t v2_fntest_call_sub_112ae(uint8_t* test_shadow, uint16_t di) {
 uint16_t v2_fntest_call_sub_1167a(uint8_t* test_shadow, uint16_t di) {
     uint32_t save_base = v2_sprite_shadow_base;
     bool save_act = v2_sprite_shadow_active;
+    uint32_t save_end = v2_sprite_loaded_end;
     uint16_t r = v2_load_sprites_1167a(test_shadow, di);
     v2_sprite_shadow_base = save_base;
     v2_sprite_shadow_active = save_act;
+    v2_sprite_loaded_end = save_end;
     return r;
 }
 uint16_t v2_fntest_call_sub_116ae(uint8_t* test_shadow, uint16_t di) {

@@ -55,6 +55,53 @@ uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds = nullptr);
 // MCB header DOS wrote before it (replayed into the shadow buffers, so the comparisons see no MCB diffs).
 void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr);
 
+// The game's memory as the 8086 addresses it. A far address is a segment and a 16-bit offset: the offset wraps at
+// 64K, and the byte it names lies wherever the original's memory has it — inside the allocation the segment belongs
+// to, or, past that allocation's end, in what DOS laid behind it: the 16-byte control block of the next allocation,
+// then that allocation's own bytes, and so on. v2 keeps every allocation in a buffer of its own (the shadows of this
+// file), so such an address is found by walking them in the order the original allocates them (memory.cpp has the
+// list). v2_resolve_segment + offset is the same byte as long as the offset stays inside the segment's allocation;
+// these are for the readers and writers whose offset may leave it — a stream that starts at [si-1] with si = 0
+// starts at offset FFFFh.
+//   v2_far_run    where the byte at seg:off is, and how many bytes from there (one or more) lie in the same buffer
+//                 before the offset wraps — the step of a byte cursor (V2FarCursor). write: the caller stores there.
+//                 An address outside everything v2 models gives a byte that reads 0 and keeps no store, and is
+//                 reported.
+//   v2_far_get    the byte at seg:off.
+//   v2_far_get16  the word at seg:off as the original's side reads it: the byte there and the next byte of memory —
+//                 at offset FFFFh that is the first byte past the 64K, not offset 0 (src/runtime/asm_16.h raddr_
+//                 gives one address, the word is read through it).
+//   v2_far_read   n bytes from seg:off, each at (uint16_t)(off + i): in place when they lie in one buffer and do
+//                 not wrap, else gathered into scratch (n bytes); returns where they are.
+uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write = false, uint8_t* shadow_ds = nullptr);
+uint8_t v2_far_get(uint16_t seg, uint16_t off, uint8_t* shadow_ds = nullptr);
+uint16_t v2_far_get16(uint16_t seg, uint16_t off, uint8_t* shadow_ds = nullptr);
+const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, uint8_t* shadow_ds = nullptr);
+// A byte cursor over that memory — the original's LODSB / STOSB with si / di: the byte at seg:off, then the offset
+// one further, wrapping at 64K. Reads and stores go to the buffers themselves, in the order they are made: a read
+// behind a store into the same bytes sees it, as the original's does.
+struct V2FarCursor {
+    uint16_t seg, off;
+    bool write;
+    uint8_t* shadow_ds;
+    uint8_t* at = nullptr;
+    uint32_t run = 0;
+    V2FarCursor(uint16_t seg_, uint16_t off_, bool write_, uint8_t* shadow_ds_ = nullptr)
+        : seg(seg_), off(off_), write(write_), shadow_ds(shadow_ds_) {}
+    uint8_t* step() {
+        if (!run) at = v2_far_run(seg, off, &run, write, shadow_ds);
+        run--; off++;
+        return at++;
+    }
+    uint8_t get() { return *step(); }
+    void put(uint8_t v) { *step() = v; }
+};
+// The sprite segment as loaded: the offset behind the last byte of the level's sprite banks (sub_1167A fills the
+// segment from 0). The original's segment is 700h paragraphs and its levels' banks fit; a console scene's banks may
+// run past that, and v2's buffer holds them — up to this offset a far address of the segment is the buffer's byte,
+// behind it (and behind the 7000h bytes) the original's neighbours. Travels with the state image.
+extern uint32_t v2_sprite_loaded_end;
+
 // Shadow tile map — copy of the tile map segment (ES = ds:0x2E63).
 // Copied from real tile map at frame start. v2 writes go here, not to real memory.
 // v2_draw_tiles reads from here when V2_RENDER_FROM_SHADOW is enabled.

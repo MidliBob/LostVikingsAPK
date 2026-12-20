@@ -32,6 +32,7 @@
 // (loading just the shadow under verify would split the twin worlds).
 // ============================================================================
 struct V2StateBlock { const char* tag; void* ptr; uint32_t len; bool optional; };   // optional: an older image may lack it
+enum { V2_STATE_BLOCKS_MAX = 24 };   // room for the list v2_state_blocks fills (20 blocks)
 // The sound driver's lock (v2_ail_interp.cpp, recursive): in the game build its
 // timer ticks run on the audio thread (v2_native_opl.cpp, 2026-10-07) and write
 // the DS state blocks, the driver memory, the cache and the register file —
@@ -48,6 +49,10 @@ static bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     b[k++] = { "CHNK", v2_vm_shadow_chunk,       V2_CHUNK_SHADOW_SIZE, false };
     b[k++] = { "FS  ", v2_vm_shadow_fs,          V2_FS_SHADOW_SIZE, false };
     b[k++] = { "SPRT", v2_sprite_shadow,         V2_SPRITE_SHADOW_SIZE, false };
+    // where the level's sprite banks end in that segment (engine/memory.h v2_far_get). Optional: an image written
+    // before the offset travelled with it loads with the whole 64K counted as loaded (v2_state_deserialize) — the
+    // segment then reads as it did when that image was written
+    b[k++] = { "SPRE", &v2_sprite_loaded_end,    (uint32_t)sizeof(v2_sprite_loaded_end), true };
     {
       b[k++] = { "VGA ", v2_vga,     65536u * 4, false };
       b[k++] = { "VCOV", v2_vga_cov, 65536u * 4, false }; }
@@ -85,7 +90,7 @@ void v2_state_serialize(std::vector<uint8_t>& out) {
     v2_ail_interp_lock();                  // the driver's blocks (DS, AILN, AILC, OPLR) stand still while they are copied
     v2_gs_deserialize(&st_gs, v2_vm_shadow_ds);
     v2_gs_serialize(&st_gs, ds_img);
-    V2StateBlock b[20]; int n = 0;
+    V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0;
     v2_state_blocks(b, &n, ds_img);
     std::vector<uint8_t> coop, pgls;
     v2_coop_state_write(coop);
@@ -113,12 +118,12 @@ void v2_state_serialize(std::vector<uint8_t>& out) {
 static int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, const char* what) {
     static V2GameState st_gs;
     static uint8_t ds_img[0x10000];
-    V2StateBlock b[20]; int n = 0;
+    V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0;
     v2_state_blocks(b, &n, ds_img);
     if (size < 8 || memcmp(img, "V2S1", 4) != 0) { fprintf(stderr, "V2-STATE: %s: bad header\n", what); return 1; }
     const uint32_t nn = rd32(img + 4);
     size_t off = 8;
-    bool seen[20] = {}; bool coop_seen = false, pgls_seen = false;
+    bool seen[V2_STATE_BLOCKS_MAX] = {}; bool coop_seen = false, pgls_seen = false;
     // the first pass only checks the image (nothing is written on a bad one), the
     // second copies the blocks — under the driver lock: its audio-thread ticks do
     // not run between the halves of a torn driver state
@@ -152,6 +157,8 @@ static int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_fr
             for (int j = 0; j < n; j++)
                 if (!seen[j] && !b[j].optional) { fprintf(stderr, "V2-STATE: %s: block %.4s missing\n", what, b[j].tag); return 1; }
     }
+    for (int j = 0; j < n; j++)   // an older image: no word of where its sprite banks end (see v2_state_blocks)
+        if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) v2_sprite_loaded_end = 0x10000;
     if (!coop_seen) g_coop_sync_level = 0xFFFF;   // a one-player image: the assignments are re-derived at the next read
     // DS image -> shadow through the typed model (the save direction already
     // proved identity; this direction re-proves DEserialization).
@@ -216,7 +223,7 @@ static V2GameState v2_rw_st;
 static std::vector<uint8_t>* v2_rw_pgls = nullptr;   // [v2_rw_cap]
 static bool v2_rw_alloc() {
     if (v2_rw_mem) return true;
-    V2StateBlock b[20]; int n = 0; v2_state_blocks(b, &n, v2_vm_shadow_ds);
+    V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0; v2_state_blocks(b, &n, v2_vm_shadow_ds);
     uint32_t total = 0; for (int i = 0; i < n; i++) total += b[i].len;
     v2_rw_stride = total;
     v2_rw_mem = (uint8_t*)malloc((size_t)total * v2_rw_cap);
@@ -233,7 +240,7 @@ static bool v2_rw_alloc() {
 void v2_rw_capture() {
     if (!v2_rw_alloc()) return;
     uint8_t* slot = v2_rw_mem + (size_t)v2_rw_head * v2_rw_stride;
-    V2StateBlock b[20]; int n = 0; v2_state_blocks(b, &n, slot);   // b[0] = the DS block at the slot start
+    V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0; v2_state_blocks(b, &n, slot);   // b[0] = the DS block at the slot start
     v2_ail_interp_lock();                         // the driver's blocks stand still while they are copied (its ticks run on the audio thread)
     v2_gs_deserialize(&v2_rw_st, v2_vm_shadow_ds);
     v2_gs_serialize(&v2_rw_st, slot);
@@ -248,7 +255,7 @@ bool v2_rw_restore(uint8_t* s) {
     if (!v2_rw_mem || v2_rw_count == 0) return false;
     v2_rw_head = (v2_rw_head - 1 + v2_rw_cap) % v2_rw_cap; v2_rw_count--;
     uint8_t* slot = v2_rw_mem + (size_t)v2_rw_head * v2_rw_stride;
-    V2StateBlock b[20]; int n = 0; v2_state_blocks(b, &n, slot);
+    V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0; v2_state_blocks(b, &n, slot);
     const uint8_t* src = slot + b[0].len;
     v2_ail_interp_lock();                         // no tick between the halves of the restored driver state
     for (int i = 1; i < n; i++) { memcpy(b[i].ptr, src, b[i].len); src += b[i].len; }

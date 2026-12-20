@@ -544,6 +544,28 @@ void v2_verify_render_buf(int frame) {
 #endif
 }
 
+void v2_verify_sprite_stream(int16_t slot, uint16_t seg, uint16_t start, uint32_t n, const uint8_t* mirror) {
+    if (!v2_vm_real_ds_ptr || !v2_m2c_base || !mirror) return;
+    v2_judge_add(V2_JS_SPRITE_STREAM);
+    const uint8_t* orig = v2_m2c_base + (uint32_t)seg * 16;
+    for (uint32_t i = 0; i < n; i++) {
+        const uint16_t at = (uint16_t)(start + i);
+        if (mirror[i] == orig[at]) continue;
+        static int reports = 0;
+        if (reports < 8) {
+            reports++;
+            fprintf(stderr, "V2-SPRITE-STREAM[f%d]: slot=%02X stream %04X:%04X, byte %u of %u (%04X:%04X): orig=%02X v2=%02X\n",
+                    v2_dbg_pre_vm_iter, slot, seg, start, i, n, seg, at, orig[at], mirror[i]);
+        }
+#ifdef HEADLESS
+        char buf[128];
+        snprintf(buf, sizeof(buf), "slot=%02X %04X:%04X byte %u of %u: orig=%02X v2=%02X", slot, seg, start, i, n, orig[at], mirror[i]);
+        headless_dump_divergence("sprite-stream", v2_dbg_pre_vm_iter, buf);
+#endif
+        return;
+    }
+}
+
 // Class-C palette probe (task #12): compare the orig-DAC shadow (drawPalette,
 // fed by the setPalette mirrors at every OUT 3C8/3C9 site incl. the negative-
 // range burst and the blank pass) against the v2 palette MODEL (full ds:0x8202

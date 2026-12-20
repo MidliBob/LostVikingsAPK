@@ -462,12 +462,14 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             self.w16(OBJ_CUR_SPRITE_IDX, spr_idx);
             subs.w16(OBJ_DIRTY_MODE, 0x202); // dirty
 
-            // Source setup
+            // Source setup: ds = [si+0B4Dh], si = [si+0A4Dh], then 3520 add si, [bx+si] with bx = frame*2 — the
+            // frame's word of the table at the stream's base, added to si in 16 bits. The bytes are read where the
+            // original's memory has them (engine/memory.h: the offsets wrap at 64K, an address past the segment's
+            // allocation is the next one's).
             uint16_t src_seg_val = ObjRef{vm, si_s}.u16(OBJ_SUB_SRC_SEG);
             uint16_t src_base = ObjRef{vm, si_s}.u16(OBJ_SUB_SRC_BASE);
-            uint8_t* src_seg_ptr = v2_resolve_segment(src_seg_val);
-            uint16_t lookup = *(uint16_t*)(src_seg_ptr + (uint16_t)(spr_idx * 2 + src_base));
-            uint8_t* src = src_seg_ptr + src_base + lookup;
+            uint16_t lookup = v2_far_get16(src_seg_val, (uint16_t)(spr_idx * 2 + src_base));
+            V2FarCursor src(src_seg_val, (uint16_t)(src_base + lookup), false);   // ds:si of the LODSBs
 
             // Destination setup in v2 shadow sprite buffer
             uint16_t dst_seg = subs.u16(OBJ_SPRITE_SEG);
@@ -478,7 +480,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             // dst_seg may be the sprite segment (0x2E73) OR another segment (gs_tiledata etc.)
             uint8_t* dst_base = v2_resolve_segment(dst_seg);
             if (!dst_base) return true;
-            uint8_t* dst = dst_base + dst_off;
+            V2FarCursor dst(dst_seg, dst_off, true);                              // es:di of the STOSBs (34FC mov di,[si+84Dh] / dec di)
             uint8_t flags = (0x70 & (uint8_t)subs.u16(OBJ_SPRITE_FLAGS)) | 0x80;
             // Trace: identify if this invocation hits offset 0x2000 in GS_tiledata
             { static int _trace = 0;
@@ -498,8 +500,8 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             //   Write first nibble | flags, save second
             // Mask bit=1 (consecutive): write saved second nibble | flags
             for (int strip = 0; strip < 128; strip++) {
-                uint8_t mask = *src++;
-                *dst++ = mask;
+                uint8_t mask = src.get();
+                dst.put(mask);
 
                 uint8_t ah_save = 0; // saved second nibble
                 bool have_second = false; // have pending second nibble
@@ -508,22 +510,22 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                     if (mask & (1 << bit)) {
                         if (!have_second) {
                             // Read new byte, split into two nibbles
-                            uint8_t data = *src++;
+                            uint8_t data = src.get();
                             // Original: SHL ax,4; SHR al,4; XCHG ah,al; OR ax,dx
                             // data=0xAB → ax=0x00AB → SHL4=0x0AB0 → SHR al,4=0x0A0B
                             // XCHG=0x0B0A → OR dx → ah=0x0B|flags, al=0x0A|flags
                             uint8_t lo = (data & 0x0F) | flags;
                             uint8_t hi = (data >> 4) | flags;
-                            *dst++ = hi;
+                            dst.put(hi);
                             ah_save = lo;
                             have_second = true;
                         } else {
                             // Use saved second nibble
-                            *dst++ = ah_save;
+                            dst.put(ah_save);
                             have_second = false;
                         }
                     } else {
-                        *dst++ = 0;
+                        dst.put(0);
                         // After a 0, the next 1 reads new byte (have_second stays as is)
                     }
                 }
