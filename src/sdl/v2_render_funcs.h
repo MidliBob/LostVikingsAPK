@@ -2,6 +2,7 @@
 // paint them from the engine's state, the display list and the page lists, the shadow VGA and its DAC.
 #pragma once
 #include <cstdint>
+#include <atomic>
 #include <mutex>
 #include <vector>
 #include <SDL2/SDL.h>
@@ -73,8 +74,8 @@ struct V2DisplayBadge { int x, y, owner; };
 extern V2DisplayBadge v2_display_badge[3];
 // The snapshot captured with v2_display_buf at v2_swap_render_buf time: the palette (the shadow DAC as SDL colours)
 // and the HUD band.
-extern SDL_Color v2_display_palette[256];
-extern bool v2_display_palette_valid;
+extern SDL_Color v2_display_palette[256];              // written and read under v2_display_mutex
+extern std::atomic<bool> v2_display_palette_valid;
 extern uint8_t v2_display_hud_buf[320*64];
 void v2_swap_render_buf();   // publish the finished frame: v2_render_buf → v2_display_buf with its palette and HUD, under v2_display_mutex
 extern bool v2_last_frame_tiles;   // the last v2_draw_tiles took the tile path (not a chunk screen)
@@ -400,5 +401,6 @@ extern int v2_vga_parity_hud;
 // of the orig OUT 3C8/3C9 sites (6-bit values; published <<2 by v2_swap_render_buf).
 extern uint8_t v2_dac_shadow[768];
 // The DAC published to the presenter: at the frame's swap and at every palette dispatch tick of
-// v2_render_callback — the DOS DAC changes mid-frame, and the presenter shows each phase.
+// v2_render_callback — the DOS DAC changes mid-frame, and the presenter shows each phase. Takes
+// v2_display_mutex: the presenter copies the palette under it (the swap publishes with the lock it holds).
 void v2_publish_dac_palette(void);

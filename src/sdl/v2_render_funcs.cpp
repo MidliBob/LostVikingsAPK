@@ -414,6 +414,7 @@ uint8_t v2_dac_shadow[768] = {};
 // memory next to the shadow VGA (same layout)
 static void v2_dbg_role_bases(const uint8_t* sh, uint16_t rb[3]);   // below v2_effective_camera
 
+static void v2_publish_dac_palette_locked(void);   // below: the DAC into the presenter's palette, v2_display_mutex held
 void v2_swap_render_buf() {
 #ifdef V2_RENDER_FROM_SHADOW
     if (!v2_vm_in_frame) return;
@@ -672,7 +673,7 @@ void v2_swap_render_buf() {
         // (Replaces the old "ds:0x8202 snapshot + color-3 mirror" model,
         // which missed 10ffc bursts sourced from 0x7F02 under shade —
         // V2-PAL-DIVERGE idx 0x71.)
-        v2_publish_dac_palette();
+        v2_publish_dac_palette_locked();    // v2_display_mutex is held here
     }
     // debug: V2_FLIP_DUMP=<dir>:<from>-<to> writes the frame published by EVERY flip whose
     // game frame lies in [from, to] as <dir>/flip_<n>_f<game frame>.ppm — the display
@@ -780,7 +781,9 @@ void v2_swap_render_buf() {
 // them to one snap per game frame → hard 35 Hz flicker. Per-tick publish
 // lets the 60 fps presenter show each phase, like the real screen (and
 // like the m2c orig window, whose setPalette writes land immediately).
-void v2_publish_dac_palette(void) {
+// The presenter copies v2_display_palette under v2_display_mutex (frame_callback.cpp), so the palette is
+// written under it too: the swap publishes with the lock it already holds, a dispatch tick takes it.
+static void v2_publish_dac_palette_locked(void) {
     v2_probe_ladder_publish();              // V2_LADDER_TRACE: each publish with the 0x77 window byte
     for (int i = 0; i < 256; i++) {
         v2_display_palette[i].r = v2_dac_shadow[i*3 + 0] << 2;
@@ -790,10 +793,14 @@ void v2_publish_dac_palette(void) {
     }
     v2_display_palette_valid = true;
 }
+void v2_publish_dac_palette(void) {
+    std::lock_guard<std::mutex> lock(v2_display_mutex);
+    v2_publish_dac_palette_locked();
+}
 
 // Snapshot buffers — captured atomically at v2_swap_render_buf time.
 SDL_Color v2_display_palette[256] = {};
-bool v2_display_palette_valid = false;
+std::atomic<bool> v2_display_palette_valid{false};
 uint8_t v2_display_hud_buf[320*64] = {};
 V2DisplayBadge v2_display_badge[3] = {};   // UX stage 8 step 2 (co-op): the player badge per viking portrait
 
