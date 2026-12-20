@@ -19,6 +19,7 @@
 #include "engine/objects.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
+#include "engine/words.h"
 #include "render.h"
 #include "v2_ail_interp.h"
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
@@ -103,7 +104,7 @@ void v2_vm_pass_14207(uint8_t* shadow) {
             v2_vm_di_track = 0;                                   // MOV di,0
             while (true) {
                 uint16_t di = v2_vm_di_track;
-                uint16_t pobj = *(uint16_t*)(shadow + (uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;
+                uint16_t pobj = ld16u(shadow + (uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;
                 v2_vm_execute_object(shadow, pobj);               // may skew di_track
                 v2_vm_di_track = (uint16_t)(v2_vm_di_track + 1);  // INC di
                 if (!((int16_t)v2_vm_di_track <
@@ -199,18 +200,18 @@ uint16_t v2_vm_tile_read_141ba(V2VM& vm, uint16_t si, uint16_t di) {
     // oracle reads its own DS image through raddr.
     if (v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr &&
         vm.ds_read(DS_SEG_TILEMAP) == v2_fntest_ds_seg_override) {
-        return *(uint16_t*)(v2_fntest_ds_seg_ptr + si2);
+        return ld16u(v2_fntest_ds_seg_ptr + si2);
     }
     // fn-test parity: like v2_resolve_segment, read the tilemap segment
     // [ds:0x2E63] linearly from m2c::m (the oracle's raddr does exactly
     // that; the shadow tilemap is not populated in the selftest process).
     if (v2_replay_verify_active && v2_m2c_base) {
-        return *(uint16_t*)(v2_m2c_base
+        return ld16u(v2_m2c_base
                             + ((uint32_t)vm.ds_read(DS_SEG_TILEMAP) << 4) + si2);
     }
     // Read from shadow tile map
     if (v2_tilemap_shadow_valid && si2 < V2_TILEMAP_SHADOW_SIZE - 1) {
-        return *(uint16_t*)(v2_vm_shadow_tilemap + si2);
+        return ld16u(v2_vm_shadow_tilemap + si2);
     }
     return 0;
 }
@@ -247,11 +248,11 @@ void v2_vm_tile_write_141e0(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
     // the scratch DS so it is compared byte-for-byte against the oracle's.
     if (v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr &&
         vm.ds_read(DS_SEG_TILEMAP) == v2_fntest_ds_seg_override) {
-        *(uint16_t*)(v2_fntest_ds_seg_ptr + si2) = ax;
+        st16(v2_fntest_ds_seg_ptr + si2, ax);
         return;
     }
     if (v2_tilemap_shadow_valid && si2 < V2_TILEMAP_SHADOW_SIZE - 1) {
-        *(uint16_t*)(v2_vm_shadow_tilemap + si2) = ax;
+        st16(v2_vm_shadow_tilemap + si2, ax);
     }
 }
 
@@ -291,18 +292,18 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
         uint16_t bx_tile = (ax & 0x3FF) << 3;
         bx_tile += vm.ds_read(DS_DECOMP_DI_END);
         // READ from tilemap (ES) at GS copy area
-        uint16_t w0 = *(uint16_t*)(v2_vm_shadow_tilemap + bx_tile);
-        uint16_t w1 = *(uint16_t*)(v2_vm_shadow_tilemap + bx_tile + 2);
-        uint16_t w2 = *(uint16_t*)(v2_vm_shadow_tilemap + bx_tile + 4);
-        uint16_t w3 = *(uint16_t*)(v2_vm_shadow_tilemap + bx_tile + 6);
+        uint16_t w0 = ld16u(v2_vm_shadow_tilemap + bx_tile);
+        uint16_t w1 = ld16u(v2_vm_shadow_tilemap + bx_tile + 2);
+        uint16_t w2 = ld16u(v2_vm_shadow_tilemap + bx_tile + 4);
+        uint16_t w3 = ld16u(v2_vm_shadow_tilemap + bx_tile + 6);
         // WRITE to FS (render tilemap) with dirty bit OR 1
         // Page 1: fs:[bp], fs:[bp+2]
-        *(uint16_t*)(v2_vm_shadow_fs + bp_val) = w0 | 1;
-        *(uint16_t*)(v2_vm_shadow_fs + (uint16_t)(bp_val + 2)) = w1 | 1;
+        st16(v2_vm_shadow_fs + bp_val, w0 | 1);
+        st16(v2_vm_shadow_fs + (uint16_t)(bp_val + 2), w1 | 1);
         // Page 2: fs:[bp + stride], fs:[bp + stride + 2]
         uint16_t bp2 = bp_val + vm.ds_read(DS_FS_PAGE_STRIDE);
-        *(uint16_t*)(v2_vm_shadow_fs + bp2) = w2 | 1;
-        *(uint16_t*)(v2_vm_shadow_fs + (uint16_t)(bp2 + 2)) = w3 | 1;
+        st16(v2_vm_shadow_fs + bp2, w2 | 1);
+        st16(v2_vm_shadow_fs + (uint16_t)(bp2 + 2), w3 | 1);
         vm.si_track = w3;   // orig: last MOV si, es:[bx+6] (task #15)
     }
 
@@ -379,7 +380,7 @@ bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx, int& max) {
 void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
     v2_trace_object_env_init();
 
-    uint16_t code_seg = *(uint16_t*)(shadow + obj_idx + OBJ_CODE_SEG);
+    uint16_t code_seg = ld16u(shadow + obj_idx + OBJ_CODE_SEG);
     if (!code_seg) return;
 
     // The object has code: its pass is entered (test mode compares the animation-update flag of both sides here).
@@ -387,9 +388,9 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
 
     // Exact replica of sub_1424c init logic:
     // 1. Check timer flag (0x1000) + timer countdown
-    uint16_t flags = *(uint16_t*)(shadow + obj_idx + OBJ_FLAGS);
+    uint16_t flags = ld16u(shadow + obj_idx + OBJ_FLAGS);
     if (flags & 0x1000) {
-        uint16_t timer = *(uint16_t*)(shadow + obj_idx + OBJ_TIMER);
+        uint16_t timer = ld16u(shadow + obj_idx + OBJ_TIMER);
         if (timer != 0) {
             // Original: DEC [si+0x1715] then FALL THROUGH to loc_14266 (continue VM processing).
             // Does NOT skip execution — timer is just decremented.
@@ -419,18 +420,18 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
     // loc_1427C: cmp ds:0x32F, 0; JZ → skip to loc_142a2
     bool anim_update = (flags & 0x200) || v2gs(shadow).transition() != 0;
     if (anim_update) {
-        uint16_t anim_idx = *(uint16_t*)(shadow + obj_idx + OBJ_ANIM_IDX);
+        uint16_t anim_idx = ld16u(shadow + obj_idx + OBJ_ANIM_IDX);
         if (anim_idx & 0x8000) return;
         uint16_t bx_anim = anim_idx * 0x15;
         uint16_t anim_seg = v2gs(shadow).seg_anim();
         es_seg = anim_seg;
         uint8_t* anim_es = v2_resolve_segment(anim_seg, shadow);
-        uint16_t new_pc = *(uint16_t*)(anim_es + bx_anim + 3);
+        uint16_t new_pc = ld16u(anim_es + bx_anim + 3);
         ObjMem{shadow, (uint16_t)(obj_idx)}.w16(OBJ_PC, new_pc);
     }
 
     // loc_142a2: bx = [si+0x132D]  — read PC from shadow (may have been updated above)
-    uint16_t init_pc = *(uint16_t*)(shadow + obj_idx + OBJ_PC);
+    uint16_t init_pc = ld16u(shadow + obj_idx + OBJ_PC);
 
     V2VM vm;
     vm.ds = shadow;      // Full 64KB shadow — all reads/writes go through shadow

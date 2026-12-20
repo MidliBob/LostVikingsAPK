@@ -20,6 +20,7 @@
 #include "engine/input.h"
 #include "engine/loop.h"
 #include "v2_render_funcs.h"
+#include "engine/words.h"
 
 const int SCREEN_SCALE = 4;
 const int SCREEN_WIDTH = 320;
@@ -74,12 +75,12 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
         int tdi = v2_objtrace_di;
         if (dsb && tdi != 0xFFFF) {
             {
-                int16_t oy = *(const int16_t*)(dsb + (uint16_t)(tdi + OBJ_SPRITE_Y));
+                int16_t oy = ld16s(dsb + (uint16_t)(tdi + OBJ_SPRITE_Y));
                 int sums[3] = {0, 0, 0};
                 static const uint16_t pgs[3] = {0, 0x34, 0x68};
                 for (int p = 0; p < 3; p++) {
                     for (int y = oy; y < oy + 32; y++) {
-                        uint16_t yh = *(const uint16_t*)(dsb + (uint16_t)(LUT_PAGE_ROW + pgs[p] + (uint16_t)((y >> 3) * 2)));
+                        uint16_t yh = ld16u(dsb + (uint16_t)(LUT_PAGE_ROW + pgs[p] + (uint16_t)((y >> 3) * 2)));
                         uint32_t rowaddr = (uint32_t)yh + (uint32_t)(y & 7) * 0x56u + 8u;
                         uint32_t base = rowaddr * 4u;
                         if (base + 320 > sizeof(myDrawInfo->drawBuffer)) continue;
@@ -106,11 +107,11 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
                         }
                     }
                 }
-                uint16_t ofl = *(const uint16_t*)(dsb + (uint16_t)(tdi + OBJ_SPRITE_FLAGS));
+                uint16_t ofl = ld16u(dsb + (uint16_t)(tdi + OBJ_SPRITE_FLAGS));
                 if (wp_armed == 0 && (ofl & 0x8000) && oy > 0) {
-                    int16_t ox = *(const int16_t*)(dsb + (uint16_t)(tdi + OBJ_SPRITE_X));
+                    int16_t ox = ld16s(dsb + (uint16_t)(tdi + OBJ_SPRITE_X));
                     int y = oy + 8, x = ox + 8;
-                    uint16_t yh = *(const uint16_t*)(dsb + (uint16_t)(LUT_PAGE_ROW + 0x34 + (uint16_t)((y >> 3) * 2)));
+                    uint16_t yh = ld16u(dsb + (uint16_t)(LUT_PAGE_ROW + 0x34 + (uint16_t)((y >> 3) * 2)));
                     uint32_t base = ((uint32_t)yh + (uint32_t)(y & 7) * 0x56u + 8u) * 4u + (uint32_t)x;
                     if (base < sizeof(myDrawInfo->drawBuffer)) {
                         // v2_a2_softwp_ptr: file-scope definition above
@@ -124,7 +125,7 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
                         // v2_a2_softwp_fs_ptr: file-scope definition above
                         uint16_t fsseg = v2gs(dsb).seg_fs();
                         uint16_t row = (uint16_t)(y >> 3);
-                        uint16_t rb = *(const uint16_t*)(dsb + (uint16_t)(row * 2 - 0x7098));
+                        uint16_t rb = ld16u(dsb + (uint16_t)(row * 2 - 0x7098));
                         uint16_t moff = (uint16_t)((rb + (uint16_t)(x >> 3)) * 2u);
                         // Direct override: env V2_A2_WP_MOFF=0xNNNN watches
                         // that exact map word instead of the derived cell.

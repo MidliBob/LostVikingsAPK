@@ -9,6 +9,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
+#include "engine/words.h"
 #include "headless/headless_dump.h"
 #include "render.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
@@ -45,8 +46,8 @@ void v2_phase_diverge_trap(uint8_t* shadow, const char* label,
     uint8_t* r = v2_vm_real_ds_ptr;
     for (size_t k = 0; k < n; k++) {
         if (found[k]) continue;
-        uint16_t rv = *(uint16_t*)(r + watch[k]);
-        uint16_t sv = *(uint16_t*)(shadow + watch[k]);
+        uint16_t rv = ld16u(r + watch[k]);
+        uint16_t sv = ld16u(shadow + watch[k]);
         if (rv != sv) {
             found[k] = true;
             fprintf(stderr, "V2-DIVERGE[%s]: addr=0x%04X real=%04X shadow=%04X\n",
@@ -340,7 +341,7 @@ void v2_record_orig_phase_snap(int phase_idx) {
         static uint8_t* prev_fsp = nullptr;
         static int fs_hits = 0;
         if (v2_a2_softwp_fs_ptr) {
-            uint16_t w = *(uint16_t*)v2_a2_softwp_fs_ptr;
+            uint16_t w = ld16u(v2_a2_softwp_fs_ptr);
             if (v2_a2_softwp_fs_ptr == prev_fsp && w != prev_fsw && fs_hits < 80) {
                 fs_hits++;
                 fprintf(stderr, "A2WP-FS[f%d]: %04X->%04X at snap=%d(%s)\n",
@@ -354,7 +355,7 @@ void v2_record_orig_phase_snap(int phase_idx) {
                 static int t_hits = 0;
                 static uint32_t t_prev = 0xFFFFFFFF;
                 uint8_t* _rds2 = v2_m2c_base ? v2_m2c_base + v2_fntest_game_ds_linear() : nullptr;
-                uint16_t gseg = _rds2 ? *(uint16_t*)(_rds2 + DS_SEG_TILEGFX) : 0;
+                uint16_t gseg = _rds2 ? ld16u(_rds2 + DS_SEG_TILEGFX) : 0;
                 if (gseg && v2_m2c_base) {
                     uint8_t* gb = v2_m2c_base + ((uint32_t)gseg << 4) + 0xC0 * 64;
                     uint32_t cs = 0;
@@ -375,8 +376,8 @@ void v2_record_orig_phase_snap(int phase_idx) {
                 static uint32_t s_prev = 0xFFFFFFFF;
                 uint8_t* _rds3 = v2_m2c_base ? v2_m2c_base + v2_fntest_game_ds_linear() : nullptr;
                 if (_rds3 && v2_objtrace_di != 0xFFFF) {
-                    uint16_t sseg = *(uint16_t*)(_rds3 + (uint16_t)(v2_objtrace_di + OBJ_SPRITE_SEG));
-                    uint16_t soff = *(uint16_t*)(_rds3 + (uint16_t)(v2_objtrace_di + OBJ_SPRITE_OFF));
+                    uint16_t sseg = ld16u(_rds3 + (uint16_t)(v2_objtrace_di + OBJ_SPRITE_SEG));
+                    uint16_t soff = ld16u(_rds3 + (uint16_t)(v2_objtrace_di + OBJ_SPRITE_OFF));
                     if (sseg) {
                         uint8_t* sp = v2_m2c_base + ((uint32_t)sseg << 4);
                         uint32_t cs2 = 0;
@@ -393,7 +394,7 @@ void v2_record_orig_phase_snap(int phase_idx) {
             // Real-vs-shadow FS drift detector for the same cell word.
             static int drift_hits = 0;
             if (drift_hits < 40) {
-                uint16_t sw = *(uint16_t*)(v2_vm_shadow_fs + v2_a2_softwp_fs_moff);
+                uint16_t sw = ld16u(v2_vm_shadow_fs + v2_a2_softwp_fs_moff);
                 if (sw != w) {
                     drift_hits++;
                     fprintf(stderr, "A2WP-FSDRIFT[f%d]: real=%04X shadow=%04X at snap=%d(%s)\n",
@@ -526,8 +527,8 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
     for (int wi = 0; wi < wn; wi++) {
         uint16_t addr = v2_psnap_watch[wi];
         if (skip_addr(addr)) continue;
-        uint16_t snap_v = *(uint16_t*)(snap + addr);
-        uint16_t shadow_v = *(uint16_t*)(shadow + addr);
+        uint16_t snap_v = ld16u(snap + addr);
+        uint16_t shadow_v = ld16u(shadow + addr);
         if (soft_skip_async(addr, snap_v, shadow_v)) continue;
         if (snap_v != shadow_v) any_diff_this_call = true;
         if (_found[prev_phase_idx][wi]) continue;

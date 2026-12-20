@@ -16,6 +16,7 @@
 #include "../engine/loop.h"
 #include "../engine/watch.h"
 #include "../engine/memory.h"
+#include "../engine/words.h"
 #ifndef V2_ONLY
 #include "../verify/render_compare.h"   // the dirty-lag counters of the pixel compare (test mode)
 #endif
@@ -157,8 +158,8 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
             fprintf(f, "source: %s\nframe: %d\ndetail: %s\n",
                     source, frame, detail ? detail : "");
             if (v2_vm_shadow_ds) {
-                fprintf(f, "level: 0x%04X\n", *(uint16_t*)(v2_vm_shadow_ds + 0x25AD));
-                fprintf(f, "obj_idx: 0x%04X\n", *(uint16_t*)(v2_vm_shadow_ds + 0x42));
+                fprintf(f, "level: 0x%04X\n", ld16u(v2_vm_shadow_ds + 0x25AD));
+                fprintf(f, "obj_idx: 0x%04X\n", ld16u(v2_vm_shadow_ds + 0x42));
             }
             fclose(f);
         }

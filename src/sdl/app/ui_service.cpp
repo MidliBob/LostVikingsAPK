@@ -24,6 +24,7 @@
 #include "v2_sc55.h"   // UX stage 11: the SC-55 option (v2_ui_service)
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_ui.h"
+#include "engine/words.h"
 
 namespace {
 // A value the service watches from one tick to the next: what it was at the last tick.
@@ -100,7 +101,7 @@ void v2_ui_service(uint8_t* s) {
         { static Watched<int> music_volume{-1};   // -1: the first tick's value is where the watch starts, no change
           on_change(music_volume, v2_options.music_volume.load(), [s](int mv, int before) {
               if (before < 0) return;
-              const uint16_t h = *(const uint16_t*)(s + 0x990C);
+              const uint16_t h = ld16u(s + 0x990C);
               if (h != 0xFFFF) v2_ail_seq_set_volume(s, h, (uint16_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
               if (v2_snes_sound_enabled()) {
                   v2_snes_snd_set_music_volume((uint8_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));

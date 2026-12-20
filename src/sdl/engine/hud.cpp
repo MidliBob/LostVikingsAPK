@@ -15,6 +15,7 @@
 #include "engine/text.h"
 #include "engine/video.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
+#include "engine/words.h"
 #include "render.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
@@ -36,8 +37,8 @@ static void v2_vga_healthbar_117d0(uint8_t* s, uint16_t ax, uint16_t bx, uint16_
     //   Each pass: 0x18 rows × 4×MOVSW (8 bytes), row stride 0x4E+8 = 0x56;
     //   SI runs CONTIGUOUSLY through all passes (24×8 bytes per pass).
     uint16_t bx2 = (uint16_t)((uint16_t)(bx + ax * 3) << 1);
-    uint16_t si = *(uint16_t*)(s + (uint16_t)(bx2 - 0x7AB6));
-    uint16_t dv = *(uint16_t*)(s + (uint16_t)((uint16_t)(di_idx << 1) - 0x7AA4));
+    uint16_t si = ld16u(s + (uint16_t)(bx2 - 0x7AB6));
+    uint16_t dv = ld16u(s + (uint16_t)((uint16_t)(di_idx << 1) - 0x7AA4));
     static const int pass_plane[4] = {1, 2, 3, 0};
     for (int pass = 0; pass < 4; pass++) {
         uint16_t dp = (uint16_t)(pass_plane[pass] == 0 ? dv + 1 : dv);
@@ -56,8 +57,8 @@ static void v2_vga_healthbar_117d0(uint8_t* s, uint16_t ax, uint16_t bx, uint16_
 // 0x7A84]; passes (plane 3 @di), (0 @di+1), (1 @di+1), (2 @di+1); 7 rows ×
 // 4×MOVSW (8 bytes), stride 0x4E+8 = 0x56; SI contiguous (7×8 per pass).
 static void v2_vga_portrait_11aa4(uint8_t* s, uint16_t si_in, uint16_t di_in) {
-    uint16_t si = (uint16_t)(*(uint16_t*)(s + (uint16_t)(si_in - 0x7A7E)) + 0x497D);
-    uint16_t dv = *(uint16_t*)(s + (uint16_t)(di_in - 0x7A84));
+    uint16_t si = (uint16_t)(ld16u(s + (uint16_t)(si_in - 0x7A7E)) + 0x497D);
+    uint16_t dv = ld16u(s + (uint16_t)(di_in - 0x7A84));
     static const int pp[4] = {3, 0, 1, 2};
     for (int pass = 0; pass < 4; pass++) {
         uint16_t dp = (uint16_t)(pass == 0 ? dv : dv + 1);
@@ -76,7 +77,7 @@ static void v2_vga_hud_item_1183d(uint8_t* s, uint16_t di_in, uint16_t ax_item) 
     v2_cc_v2_hit(2);   // M1 call-parity CC_1183D (#65)
     if (di_in == 0x18 && ax_item == 0) ax_item = 0x17;
     uint16_t si = (uint16_t)(0x507D + (ax_item << 8));
-    uint16_t dv = *(uint16_t*)(s + (uint16_t)(di_in - 0x7A9E));
+    uint16_t dv = ld16u(s + (uint16_t)(di_in - 0x7A9E));
     static const int pp[4] = {3, 0, 1, 2};
     for (int pass = 0; pass < 4; pass++) {
         uint16_t dp = (uint16_t)(pass == 0 ? dv : dv + 1);
@@ -96,7 +97,7 @@ static void v2_vga_selector_118ad(uint8_t* s, uint16_t di_in) {
         // generated from src inlines (56 entries, planes 3/0/1/2 groups of 14)
         #include "v2_selector_table.inc"
     };
-    uint16_t dv = *(uint16_t*)(s + (uint16_t)(di_in - 0x7A9E));
+    uint16_t dv = ld16u(s + (uint16_t)(di_in - 0x7A9E));
     for (const auto& e : T)
         for (int i = 0; i < e.w; i++)
             v2_vga_glyph_px((uint16_t)(dv + e.dofs + i), e.pl,
@@ -114,14 +115,14 @@ static void v2_vga_selector_118ad(uint8_t* s, uint16_t di_in) {
 // returned a negative si at once.
 static uint16_t v2_viking_death_scan_12e2d(uint8_t* s, uint16_t si) {
     if ((int16_t)si >= 6) return si;                                                   // 2E2D CMP si,6 / JGE
-    if ((int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si;      // 2E32 CMP [si+16ED],0 / JNS
+    if ((int16_t)ld16u(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si;      // 2E32 CMP [si+16ED],0 / JNS
     v2gs(s).scroll_delta_x(5);
     v2gs(s).scroll_delta_y(5);
     uint16_t start = v2gs(s).active_viking();
     si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E45 ADD si,2; CMP si,6; JL
-    if (si != start && (int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si;
+    if (si != start && (int16_t)ld16u(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si;
     si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E5D ADD si,2; CMP si,6; JL
-    if (si != start && (int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si;
+    if (si != start && (int16_t)ld16u(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si;
     return 0xFFFF;
 }
 
@@ -145,13 +146,13 @@ static void v2_viking_cycle_12e84(uint8_t* s) {
         do {
             si_v -= 2; if (si_v < 0) si_v = 4;               // SUB si,2; JNS; MOV si,4
             if ((uint16_t)si_v == v2gs(s).active_viking()) { si_v = -1; break; }
-        } while (*(uint16_t*)(s + (uint16_t)si_v + VIK_PORTRAIT) == 0);
+        } while (ld16u(s + (uint16_t)si_v + VIK_PORTRAIT) == 0);
     } else if (new_input & 0x10) {
         si_v = (int16_t)v2gs(s).active_viking();
         do {
             si_v += 2; if (si_v >= 6) si_v = 0;              // ADD si,2; CMP 6; JL; MOV si,0
             if ((uint16_t)si_v == v2gs(s).active_viking()) { si_v = -1; break; }
-        } while (*(uint16_t*)(s + (uint16_t)si_v + VIK_PORTRAIT) == 0);
+        } while (ld16u(s + (uint16_t)si_v + VIK_PORTRAIT) == 0);
     }
     if (si_v >= 0) {
         uint16_t di_v = ObjMem{s, (uint16_t)si_v}.sub_slot();
@@ -181,12 +182,12 @@ void v2_viking_proximity_11f47(uint8_t* s) {
     v2gs(s).hud_force_b(0xFF);                          // byte_2892B
     uint16_t di = v2gs(s).active_viking();
     for (uint16_t si = 0; si < 6; si += 2) {
-        if (*(uint16_t*)(s + si + OBJ_RES_HANDLE) == 0) continue;
-        int16_t ax_d = (int16_t)*(uint16_t*)(s + si + OBJ_WORLD_X)
-                     - (int16_t)*(uint16_t*)(s + di + OBJ_WORLD_X);
+        if (ld16u(s + si + OBJ_RES_HANDLE) == 0) continue;
+        int16_t ax_d = (int16_t)ld16u(s + si + OBJ_WORLD_X)
+                     - (int16_t)ld16u(s + di + OBJ_WORLD_X);
         if (ax_d < 0) ax_d = -ax_d;
-        int16_t dx_d = (int16_t)*(uint16_t*)(s + si + OBJ_WORLD_Y)
-                     - (int16_t)*(uint16_t*)(s + di + OBJ_WORLD_Y);
+        int16_t dx_d = (int16_t)ld16u(s + si + OBJ_WORLD_Y)
+                     - (int16_t)ld16u(s + di + OBJ_WORLD_Y);
         if (dx_d < 0) dx_d = -dx_d;
         uint16_t dist = (uint16_t)ax_d + (uint16_t)dx_d;
         if ((int16_t)dist < 0x40) { uint16_t _a = (uint16_t)((si >> 1) + 0x449); v2_gs_evac_mirror_b(s, _a, 0); s[_a] = 0; }
@@ -205,12 +206,12 @@ static void v2_hud_sel_sync_1205b(uint8_t* s) {
         uint16_t cur_off = 0x0414 + vk * 2;
         uint16_t prev_off = DS_HUD_SEL_PREV + vk * 2;
         uint16_t base = (uint16_t)(vk * 4);          // slot base +0/+4/+8
-        if (*(uint16_t*)(s + cur_off) != *(uint16_t*)(s + prev_off)) {
-            uint16_t old_di = (uint16_t)((*(uint16_t*)(s + prev_off) + base) * 2);
-            v2_draw_hud_item(v2_current_ds_val, old_di, *(uint16_t*)(s + old_di + (DS_HUD_ITEMS)));
-            v2_vga_hud_item_1183d(s, old_di, *(uint16_t*)(s + old_di + (DS_HUD_ITEMS)));
-            v2gs(s).hud_sel_prev_at((uint16_t)(vk * 2), *(uint16_t*)(s + cur_off));
-            uint16_t new_di = (uint16_t)((*(uint16_t*)(s + cur_off) + base) * 2);
+        if (ld16u(s + cur_off) != ld16u(s + prev_off)) {
+            uint16_t old_di = (uint16_t)((ld16u(s + prev_off) + base) * 2);
+            v2_draw_hud_item(v2_current_ds_val, old_di, ld16u(s + old_di + (DS_HUD_ITEMS)));
+            v2_vga_hud_item_1183d(s, old_di, ld16u(s + old_di + (DS_HUD_ITEMS)));
+            v2gs(s).hud_sel_prev_at((uint16_t)(vk * 2), ld16u(s + cur_off));
+            uint16_t new_di = (uint16_t)((ld16u(s + cur_off) + base) * 2);
             v2_draw_hud_selector(v2_current_ds_val, new_di);
             v2_vga_selector_118ad(s, new_di);
         }
@@ -275,8 +276,8 @@ static void v2_hud_item_sync_12199(uint8_t* s) {
                 v2gs(s).level());
             abort();
         }
-        uint16_t item = *(uint16_t*)(s + di2 + (DS_HUD_ITEMS));
-        if (item != *(uint16_t*)(s + di2 + (DS_HUD_ITEMS_PREV))) {
+        uint16_t item = ld16u(s + di2 + (DS_HUD_ITEMS));
+        if (item != ld16u(s + di2 + (DS_HUD_ITEMS_PREV))) {
             v2gs(s).hud_items_prev_at((uint16_t)(di2), item);
             v2_draw_hud_item(v2_current_ds_val, di2, item);
             v2_vga_hud_item_1183d(s, di2, item);
@@ -308,7 +309,7 @@ static void v2_hud_health_120ff(uint8_t* s) {
 // mirror and redraw all 12 slots (1183d).
 static void v2_hud_items_full_1201d(uint8_t* s) {
     for (uint16_t di = 0; di < 0x18; di += 2) {
-        uint16_t item = *(uint16_t*)(s + di + DS_HUD_ITEMS);
+        uint16_t item = ld16u(s + di + DS_HUD_ITEMS);
         v2gs(s).hud_items_prev_at((uint16_t)(di), item);
         v2_draw_hud_item(v2_current_ds_val, di, item);
         v2_vga_hud_item_1183d(s, di, item);
@@ -318,11 +319,11 @@ static void v2_hud_items_full_1201d(uint8_t* s) {
 // sub_1133a: init HUD from spawn table extension.
 // Reads viking type + item data for each viking from spawn table.
 uint16_t v2_hud_init_1133a(uint8_t* s, uint16_t di) {
-    uint16_t ax = *(uint16_t*)(s + (uint16_t)(di + DS_SPAWN_TABLE));   // 16-bit wrap
+    uint16_t ax = ld16u(s + (uint16_t)(di + DS_SPAWN_TABLE));   // 16-bit wrap
     v2gs(s).pal_anim_en_b((uint8_t)ax); // byte_2AA63
     di += 2;
     for (uint16_t si = 0; ; si++) {
-        ax = *(uint16_t*)(s + (uint16_t)(di + DS_SPAWN_TABLE)) & 0xFF;
+        ax = ld16u(s + (uint16_t)(di + DS_SPAWN_TABLE)) & 0xFF;
         if (ax == 0) { di++; break; }
         v2_objmem_w8(s, (uint16_t)(si + DS_PAL_ANIM_RELOAD), (uint8_t)ax);
         v2_objmem_w8(s, (uint16_t)(si + DS_PAL_ANIM_TIMER), (uint8_t)ax);
@@ -330,7 +331,7 @@ uint16_t v2_hud_init_1133a(uint8_t* s, uint16_t di) {
         v2_objmem_w8(s, (uint16_t)(si + DS_PAL_ANIM_END), s[(uint16_t)(di + (DS_SPAWN_TABLE + 2))]);
         di += 3;
         // Skip sub-entries until 0xFFFF
-        while (*(uint16_t*)(s + (uint16_t)(di + DS_SPAWN_TABLE)) != 0xFFFF) di += 2;
+        while (ld16u(s + (uint16_t)(di + DS_SPAWN_TABLE)) != 0xFFFF) di += 2;
         di += 2;
     }
     return di;
@@ -465,7 +466,7 @@ static void v2_portrait_sync_11b0b(uint8_t* s) {
     for (int vk = 0; vk < 3; vk++) {
         uint16_t snd  = v2gs(s).portrait_snd(vk); // word_28909/0B/0D
         uint16_t psnd = v2gs(s).portrait_snd_prev(vk); // word_2890F/11/13
-        uint16_t por  = *(uint16_t*)(s + VIK_PORTRAIT + vk * 2); // word_29A8D/8F/91
+        uint16_t por  = ld16u(s + VIK_PORTRAIT + vk * 2); // word_29A8D/8F/91
         uint16_t ppor = v2gs(s).portrait_prev(vk); // word_28903/05/07
         if (snd == psnd && por == ppor) continue;           // JNZ/JZ skip pair
         uint16_t portrait_si = por;                         // re-read [0x15AD+2k]
@@ -549,9 +550,9 @@ void v2_portrait_sync_11b0b_per_frame(uint8_t* s) {
     if (!(v2gs(s).level_flags_b() & 1) || v2gs(s).level() == 0x2C) return;
     // Viking 1
     if (v2gs(s).portrait_snd(0) != v2gs(s).portrait_snd_prev(0) ||
-        *(uint16_t*)(s + VIK_PORTRAIT) != v2gs(s).portrait_prev(0)) {
+        ld16u(s + VIK_PORTRAIT) != v2gs(s).portrait_prev(0)) {
         v2gs(s).portrait_snd_prev(0, v2gs(s).portrait_snd(0));
-        v2gs(s).portrait_prev(0, *(uint16_t*)(s + VIK_PORTRAIT));
+        v2gs(s).portrait_prev(0, ld16u(s + VIK_PORTRAIT));
     }
     // Viking 2
     if (v2gs(s).hud_scratch_42b() != v2gs(s).vk_state_1() ||
@@ -578,17 +579,17 @@ void v2_portrait_sync_11b0b_per_frame(uint8_t* s) {
 // itself: a caller with another si gets the original's answer, not a compare with its own si.
 uint16_t v2_viking_pick_next_12e2d(uint8_t* s, uint16_t si) {
     if ((int16_t)si >= 6) return si;                                 // 6065-6066 (JGE: signed)
-    if ((int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si; // 6067-6068
+    if ((int16_t)ld16u(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) return si; // 6067-6068
     uint16_t start = v2gs(s).active_viking();                        // ds:3C2 (6077, 6089)
     v2gs(s).scroll_delta_x(5);                         // 6069
     v2gs(s).scroll_delta_y(5);                         // 6070
     si += 2; if ((int16_t)si >= 6) si = 0;                           // 6071-6074 (JL: signed)
     if (si != start &&                                               // 6077-6078
-        (int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) // 6079-6080
+        (int16_t)ld16u(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) // 6079-6080
         return si;
     si += 2; if ((int16_t)si >= 6) si = 0;                           // 6083-6086 (JL: signed)
     if (si != start &&                                               // 6089-6090
-        (int16_t)*(uint16_t*)(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) // 6091-6092
+        (int16_t)ld16u(s + (uint16_t)(si + OBJ_ANIM_IDX)) >= 0) // 6091-6092
         return si;
     return 0xFFFF;                                                   // 6095
 }
@@ -604,20 +605,20 @@ uint16_t v2_viking_pick_next_12e2d(uint8_t* s, uint16_t si) {
 // none → [441]=0.
 static void v2_item_take_next_121f6(uint8_t* s, uint16_t di_in) {
     v2_cc_v2_hit(8);   // M1 call-parity CC_121F6 (#65)
-    uint16_t ax_r = *(uint16_t*)(s + di_in + (DS_HUD_SEL));
+    uint16_t ax_r = ld16u(s + di_in + (DS_HUD_SEL));
     uint16_t di_s = (uint16_t)((di_in << 1) + ax_r);
     v2gs(s).quit_active(di_s);
     uint16_t di_b = (uint16_t)((di_s << 1) & 0xFFF8);
     bool found = false; uint16_t found_di = 0;
     for (int cx = 0; cx < 4; cx++) {
-        if (*(uint16_t*)(s + di_b + (DS_HUD_ITEMS)) != 0) { found = true; found_di = di_b; break; }
+        if (ld16u(s + di_b + (DS_HUD_ITEMS)) != 0) { found = true; found_di = di_b; break; }
         di_b += 2;
     }
     if (!found) { v2gs(s).hud_blink_field(0); return; }
-    v2gs(s).hud_blink_field(*(uint16_t*)(s + found_di + (DS_HUD_ITEMS)));
+    v2gs(s).hud_blink_field(ld16u(s + found_di + (DS_HUD_ITEMS)));
     uint16_t saved = found_di;
     uint16_t di3 = v2gs(s).hud_draw_di();
-    uint16_t ax3 = *(uint16_t*)(s + di3 + (DS_HUD_SEL));
+    uint16_t ax3 = ld16u(s + di3 + (DS_HUD_SEL));
     di3 = (uint16_t)(((di3 << 1) + ax3) << 1);
     v2_draw_hud_item(v2_current_ds_val, di3, 0);
     v2_vga_hud_item_1183d(s, di3, 0);
@@ -651,10 +652,10 @@ static bool v2_item_place_11f93(uint8_t* s) {
         v2gs(s).hud_items_at((uint16_t)(di), ax);
         uint16_t si = v2gs(s).quit_active();
         si = (uint16_t)((si & 0xFFFC) >> 1);
-        uint16_t di2 = *(uint16_t*)(s + si + (DS_HUD_SEL));
+        uint16_t di2 = ld16u(s + si + (DS_HUD_SEL));
         uint16_t si2 = (uint16_t)(si << 1);
         di2 = (uint16_t)(di2 + si2); si2 >>= 1; di2 <<= 1;
-        if (*(uint16_t*)(s + di2 + (DS_HUD_ITEMS)) == 0) {
+        if (ld16u(s + di2 + (DS_HUD_ITEMS)) == 0) {
             v2_draw_hud_item(v2_current_ds_val, di2, 0);
             v2_vga_hud_item_1183d(s, di2, 0);
             uint16_t ax2 = v2gs(s).quit_active() & 3;
@@ -673,9 +674,9 @@ static void v2_item_pop_121b9(uint8_t* s) {
     v2_cc_v2_hit(7);   // M1 call-parity CC_121B9 (#65)
     uint16_t di = v2gs(s).active_viking();
     v2gs(s).hud_draw_di(di);
-    uint16_t ax = *(uint16_t*)(s + di + (DS_HUD_SEL));
+    uint16_t ax = ld16u(s + di + (DS_HUD_SEL));
     di = (uint16_t)(((di << 1) + ax) << 1);
-    uint16_t item = *(uint16_t*)(s + di + (DS_HUD_ITEMS));
+    uint16_t item = ld16u(s + di + (DS_HUD_ITEMS));
     if (item == 0) return;
     v2gs(s).hud_blink_field(item);
     v2gs(s).hud_items_at((uint16_t)(di), 0);
@@ -691,7 +692,7 @@ static bool v2_hud_cat_probe_12250(uint8_t* s, uint16_t di_cat, uint16_t& ax_out
     if (s[di_cat + 0x449] != 0) return false;
     uint16_t di_i = (uint16_t)(di_cat << 3);
     for (int cx = 0; cx < 4; cx++) {
-        if (*(uint16_t*)(s + di_i + (DS_HUD_ITEMS)) == 0) { ax_out = di_i; return true; }
+        if (ld16u(s + di_i + (DS_HUD_ITEMS)) == 0) { ax_out = di_i; return true; }
         di_i += 2;
     }
     return false;
@@ -706,10 +707,10 @@ static void v2_pause_switch_viking(uint8_t* shadow, uint16_t viking) {
     // changes ($F04A / $F08C: CMP $0475; BEQ skip) — the PC clicks (SFX 1) either way.
     const bool viking_changed = viking != v2gs(shadow).active_viking();
     v2gs(shadow).active_viking(viking);                    // 3842
-    uint16_t sel = *(uint16_t*)(shadow + viking + (DS_HUD_SEL));         // 3843
+    uint16_t sel = ld16u(shadow + viking + (DS_HUD_SEL));         // 3843
     uint16_t slot = (uint16_t)((viking << 1) + sel);                     // 3844-3845
     v2gs(shadow).quit_active(slot);                        // 3846
-    v2gs(shadow).hud_blink_field(*(uint16_t*)(shadow + (uint16_t)(slot << 1) + (DS_HUD_ITEMS)));   // 3847-3849
+    v2gs(shadow).hud_blink_field(ld16u(shadow + (uint16_t)(slot << 1) + (DS_HUD_ITEMS)));   // 3847-3849
     (void)v2_hud_selectors_120d1(shadow);                                     // 3850 call sub_120D1
     v2gs(shadow).quit_blink(0x11);                         // 3851
     v2_viking_proximity_11f47(shadow);                                   // 3852 call sub_11F47
@@ -801,7 +802,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
             for (int step = 0; step < 3; step++) {
                 viking -= 2;                                             // 3833 sub di, 2
                 if ((int16_t)viking < 0) viking = 4;                     // 3834-3835
-                if (*(uint16_t*)(shadow + viking + OBJ_RES_HANDLE) == 0) // 3838-3839
+                if (ld16u(shadow + viking + OBJ_RES_HANDLE) == 0) // 3838-3839
                     continue;
                 if (viking != v2gs(shadow).active_viking())   // 3840-3841
                     v2_pause_switch_viking(shadow, viking);              // 3842-3854
@@ -814,7 +815,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
             for (int step = 0; step < 3; step++) {
                 viking += 2;                                             // 3863 add di, 2
                 if (viking >= 6) viking = 0;                             // 3864-3866
-                if (*(uint16_t*)(shadow + viking + OBJ_RES_HANDLE) == 0) // 3869-3870
+                if (ld16u(shadow + viking + OBJ_RES_HANDLE) == 0) // 3869-3870
                     continue;
                 if (viking != v2gs(shadow).active_viking())   // 3871-3872
                     v2_pause_switch_viking(shadow, viking);              // 3873-3885
@@ -837,14 +838,14 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
         // (e.g. 3900-3906 for Left).
         auto arrow_commit = [&]() {
             uint16_t bx = v2gs(shadow).quit_active() << 1;
-            v2gs(shadow).hud_blink_field(*(uint16_t*)(shadow + bx + (DS_HUD_ITEMS)));
+            v2gs(shadow).hud_blink_field(ld16u(shadow + bx + (DS_HUD_ITEMS)));
             v2gs(shadow).quit_blink(0x11);
             if (v2gs(shadow).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(shadow, 1);
         };
         if (new_input & 0x200) {                                     // Left, 3889-3906
             erase_old_slot();                                        // 3891-3894
             uint16_t viking = v2gs(shadow).active_viking();
-            if (*(uint16_t*)(shadow + viking + (DS_HUD_SEL)) & 1) {  // 3896-3897
+            if (ld16u(shadow + viking + (DS_HUD_SEL)) & 1) {  // 3896-3897
                 v2gs(shadow).hud_sel_at((uint16_t)(viking), (uint16_t)(v2gs(shadow).hud_sel_at((uint16_t)(viking)) & 0xFFFE)); // 3898
                 v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() & 0xFFFE));     // 3899
                 arrow_commit();                                      // 3900-3906
@@ -853,7 +854,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
         if (new_input & 0x100) {                                     // Right, 3910-3927
             erase_old_slot();                                        // 3912-3915
             uint16_t viking = v2gs(shadow).active_viking();
-            if (!(*(uint16_t*)(shadow + viking + (DS_HUD_SEL)) & 1)) { // 3917-3918
+            if (!(ld16u(shadow + viking + (DS_HUD_SEL)) & 1)) { // 3917-3918
                 v2gs(shadow).hud_sel_at((uint16_t)(viking), (uint16_t)(v2gs(shadow).hud_sel_at((uint16_t)(viking)) | 1));   // 3919
                 v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() | 1));          // 3920
                 arrow_commit();                                      // 3921-3927
@@ -862,7 +863,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
         if (new_input & 0x800) {                                     // Up, 3931-3948
             erase_old_slot();                                        // 3933-3936
             uint16_t viking = v2gs(shadow).active_viking();
-            if (*(uint16_t*)(shadow + viking + (DS_HUD_SEL)) & 2) {  // 3938-3939
+            if (ld16u(shadow + viking + (DS_HUD_SEL)) & 2) {  // 3938-3939
                 v2gs(shadow).hud_sel_at((uint16_t)(viking), (uint16_t)(v2gs(shadow).hud_sel_at((uint16_t)(viking)) & 0xFFFD)); // 3940
                 v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() & 0xFFFD));     // 3941
                 arrow_commit();                                      // 3942-3948
@@ -871,7 +872,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
         if (new_input & 0x400) {                                     // Down, 3952-3969
             erase_old_slot();                                        // 3954-3957
             uint16_t viking = v2gs(shadow).active_viking();
-            if (!(*(uint16_t*)(shadow + viking + (DS_HUD_SEL)) & 2)) { // 3959-3960
+            if (!(ld16u(shadow + viking + (DS_HUD_SEL)) & 2)) { // 3959-3960
                 v2gs(shadow).hud_sel_at((uint16_t)(viking), (uint16_t)(v2gs(shadow).hud_sel_at((uint16_t)(viking)) | 2));   // 3961
                 v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() | 2));          // 3962
                 arrow_commit();                                      // 3963-3969

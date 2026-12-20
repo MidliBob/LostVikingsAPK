@@ -15,6 +15,7 @@
 #include "engine/fntest.h"
 #include "engine/memory.h"
 #include "engine/startup.h"
+#include "engine/words.h"
 #include "v2_assets.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -62,7 +63,7 @@ uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t decompre
                 if (dx >= decompressed_size) return finish();
             } else {
                 // Back-reference: 2 bytes → offset (12 bits) + length (4 bits) + 3
-                uint16_t ref = *(uint16_t*)(src + si);
+                uint16_t ref = ld16u(src + si);
                 si += 2;
                 uint16_t length = ((ref >> 12) & 0xF) + 3;
                 uint16_t offset = ref & 0xFFF;
@@ -242,8 +243,8 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
         if (ferror(v2_data_handle)) v2_fatal_10dba(dctx, 0x2CE7, v2_dos_err_read(err));
         return 0;
     }
-    uint32_t chunk_offset = *(uint32_t*)(header);
-    uint32_t next_offset = *(uint32_t*)(header + 4);
+    uint32_t chunk_offset = ld32u(header);
+    uint32_t next_offset = ld32u(header + 4);
     uint32_t compressed_size = next_offset - chunk_offset;
     // Write header to the DS context (orig sub_10982 writes ds:0x2BB4)
     memcpy(dctx + DS_CHUNK_HDR, header, 8);
@@ -361,7 +362,7 @@ static uint16_t v2_read_raw_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint
 
     uint8_t header[8];
     if (fread(header, 8, 1, v2_data_handle) != 1) return 0;
-    uint32_t chunk_offset = *(uint32_t*)(header);
+    uint32_t chunk_offset = ld32u(header);
     if (hdr8_out) memcpy(hdr8_out, header, 8);
 
     // Seek to chunk data

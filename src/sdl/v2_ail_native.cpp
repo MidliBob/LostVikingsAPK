@@ -23,6 +23,7 @@
 #include "v2_ail_native.h"
 #include "v2_ail_interp.h"
 #include "v2_gamestate.h"
+#include "engine/words.h"
 
 // ---------------------------------------------------------------------------
 // Native instance state
@@ -45,9 +46,9 @@ uint8_t* v2_ailnat_data() { return g_nat; }
 uint32_t v2_ailnat_size() { return g_nat_size; }
 
 static inline uint8_t  rd8n(uint16_t off) { return g_nat[off]; }
-static inline uint16_t rd16n(uint16_t off) { return (uint16_t)(g_nat[off] | (g_nat[(uint16_t)(off + 1)] << 8)); }
+static inline uint16_t rd16n(uint16_t off) { return ld16u_wrap(g_nat, off); }
 static inline void     wr8n(uint16_t off, uint8_t v) { g_nat[off] = v; }
-static inline void     wr16n(uint16_t off, uint16_t v) { g_nat[off] = (uint8_t)v; g_nat[(uint16_t)(off + 1)] = (uint8_t)(v >> 8); }
+static inline void     wr16n(uint16_t off, uint16_t v) { st16_wrap(g_nat, off, v); }
 
 // ---------------------------------------------------------------------------
 // 13DE: shared OPL OUT tail.

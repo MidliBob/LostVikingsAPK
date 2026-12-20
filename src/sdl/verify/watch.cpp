@@ -15,6 +15,7 @@
 #include "engine/memory.h"
 #include "engine/vm_core.h"  // v2_pre_vm_32F_snapshot
 #include "engine/vm_gen.h"   // v2_ds_hash (the generated declarations)
+#include "engine/words.h"
 #include "v2_ail.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -66,7 +67,7 @@ void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at) {
         uint8_t* r = v2_vm_real_ds_ptr;
         int dc = 0;
         for (uint16_t off = OBJ_SPRITE_Y; off < OBJ_SPRITE_OFF && dc < 10; off += 2) {
-            uint16_t rv = *(uint16_t*)(r + off), sv = *(uint16_t*)(shadow + off);
+            uint16_t rv = ld16u(r + off), sv = ld16u(shadow + off);
             if (rv != sv) {
                 if (dc == 0) fprintf(stderr, "V2-TRANSITION[%s] level=%04X diffs:\n", label, v2gs(shadow).level());
                 fprintf(stderr, "  0x%04X: orig=%04X v2=%04X\n", off, rv, sv);
@@ -80,7 +81,7 @@ void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at) {
             fprintf(stderr, "  Full DS diff (first 20 mismatches):\n");
             int fc = 0;
             for (uint32_t i = 0; i < 0x10000 && fc < 20; i += 2) {
-                uint16_t rv2 = *(uint16_t*)(r + i), sv2 = *(uint16_t*)(shadow + i);
+                uint16_t rv2 = ld16u(r + i), sv2 = ld16u(shadow + i);
                 if (rv2 != sv2) {
                     fprintf(stderr, "    DS[%04X]: orig=%04X v2=%04X\n", (uint16_t)i, rv2, sv2);
                     fc++;
@@ -93,7 +94,7 @@ void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at) {
     }
     if (at == V2_TRANSITION_AFTER_11080 && v2_vm_real_ds_ptr) {
         fprintf(stderr, "V2-TRANSITION: table_end after-11080: shadow=%04X orig=%04X\n",
-            v2gs(shadow).obj_count(), *(uint16_t*)(v2_vm_real_ds_ptr + DS_OBJ_COUNT));
+            v2gs(shadow).obj_count(), ld16u(v2_vm_real_ds_ptr + DS_OBJ_COUNT));
     }
 }
 
@@ -182,8 +183,8 @@ void v2_watch_pre_vm_end(void) {
         uint8_t* shad = v2_vm_shadow_ds;
         int ds_diffs = 0;
         for (uint32_t i = 0; i < 0x10000; i += 2) {
-            uint16_t rv = *(uint16_t*)(real + i);
-            uint16_t sv = *(uint16_t*)(shad + i);
+            uint16_t rv = ld16u(real + i);
+            uint16_t sv = ld16u(shad + i);
             if (rv != sv) {
                 if (v2_ds_hash_skip(i)) continue;
                 if (ds_diffs == 0) {
@@ -225,8 +226,8 @@ void v2_watch_pre_vm_end(void) {
             uint8_t* real_anim = v2_m2c_base + ((uint32_t)anim_seg << 4);
             int anim_diffs = 0;
             for (uint32_t j = 0; j < 0xC000 && anim_diffs < 5; j += 2) { // only bytecode range, 0xC000+ is VGA rendering data
-                uint16_t ra = *(uint16_t*)(real_anim + j);
-                uint16_t sa = *(uint16_t*)(v2_vm_shadow_animdata + j);
+                uint16_t ra = ld16u(real_anim + j);
+                uint16_t sa = ld16u(v2_vm_shadow_animdata + j);
                 if (ra != sa) {
                     if (anim_diffs == 0)
                         fprintf(stderr, "V2-ANIM-CMP[f%d]: seg=%04X DIFFS:\n", pre_vm_frame, anim_seg);
@@ -246,7 +247,7 @@ void v2_watch_vm_begin(void) {
     static int _vm_frame = 0; _vm_frame++;
     // Animdata compare at es:94D7 to find when it diverges
     if (v2_m2c_base && v2_vm_real_ds_ptr) {
-        uint16_t anim_seg = *(uint16_t*)(v2_vm_real_ds_ptr + DS_SEG_ANIM);
+        uint16_t anim_seg = ld16u(v2_vm_real_ds_ptr + DS_SEG_ANIM);
         if (anim_seg) {
             uint8_t* orig_anim = v2_m2c_base + (uint32_t)anim_seg * 16;
             uint8_t orig_byte = orig_anim[0x94D7];
@@ -294,7 +295,7 @@ void v2_watch_vm_end(void) {
           int dc = 0;
           for (uint32_t i = 0; i < 0x10000 && dc < 10; i += 2) {
               if (v2_ds_hash_skip(i)) continue;
-              uint16_t rv = *(uint16_t*)(r + i), sv = *(uint16_t*)(s + i);
+              uint16_t rv = ld16u(r + i), sv = ld16u(s + i);
               if (rv != sv) {
                   fprintf(stderr, "V2-AFTER-VM[f%d]: DIFF 0x%04X r=%04X s=%04X\n", _pvf, (uint16_t)i, rv, sv);
                   dc++;
@@ -362,8 +363,8 @@ void v2_watch_post_flip1_end(void) {
                 // Find first differing addresses (NO skip filter — show ALL diffs)
                 int dc = 0;
                 for (uint32_t i = 0; i < 0x10000 && dc < 10; i += 2) {
-                    uint16_t rv = *(uint16_t*)(v2_vm_real_ds_ptr + i);
-                    uint16_t sv = *(uint16_t*)(s + i);
+                    uint16_t rv = ld16u(v2_vm_real_ds_ptr + i);
+                    uint16_t sv = ld16u(s + i);
                     if (rv != sv) {
                         fprintf(stderr, "  0x%04X: orig=%04X v2=%04X%s\n", (uint16_t)i, rv, sv,
                             v2_ds_hash_skip(i) ? " [SEG]" : "");
@@ -404,8 +405,8 @@ void v2_watch_init_frame_post_vm(void) {
         {
             int pvm_diffs = 0;
             for (uint32_t i = 0; i < 0x10000 && pvm_diffs < 10; i += 2) {
-                uint16_t rv = *(uint16_t*)(v2_vm_real_ds_ptr + i);
-                uint16_t sv = *(uint16_t*)(v2_vm_shadow_ds + i);
+                uint16_t rv = ld16u(v2_vm_real_ds_ptr + i);
+                uint16_t sv = ld16u(v2_vm_shadow_ds + i);
                 if (rv != sv) {
                     if (v2_ds_hash_skip(i)) continue;
                     if (pvm_diffs == 0)
@@ -477,8 +478,8 @@ void v2_watch_level_load_scroll_ready(uint8_t* s, uint16_t new_level) {
         if (fs_size > 0x6000) fs_size = 0x6000;
         int d = 0;
         for (uint32_t i = 0; i < fs_size; i += 2) {
-            uint16_t rv = *(uint16_t*)(v2_orig_fs_after_173c7 + i);
-            uint16_t sv = *(uint16_t*)(v2_vm_shadow_fs + i);
+            uint16_t rv = ld16u(v2_orig_fs_after_173c7 + i);
+            uint16_t sv = ld16u(v2_vm_shadow_fs + i);
             if (rv != sv) { if(d<10) { if(d==0) fprintf(stderr,"V2-FS-SNAP-173c7:\n");
                 fprintf(stderr,"  FS[%04X]: snap=%04X v2=%04X\n",(uint16_t)i,rv,sv); } d++; }
         }
@@ -496,7 +497,7 @@ void v2_watch_level_load_first_frame(uint8_t* s) {
         int dc = 0;
         for (uint32_t i = 0; i < 0x10000 && dc < 20; i += 2) {
             if (v2_ds_hash_skip(i)) continue;  // centralized skip list
-            uint16_t rv = *(uint16_t*)(snap + i), sv = *(uint16_t*)(s + i);
+            uint16_t rv = ld16u(snap + i), sv = ld16u(s + i);
             if (rv != sv) {
                 if (dc == 0) fprintf(stderr, "V2-115d2-VERIFY: level=%04X DIFFS:\n",
                     v2gs(s).level());
@@ -516,7 +517,7 @@ void v2_verify_level_loaded_input(uint8_t* s) {
     // 0x03BA: symmetric check vs real_ds (orig leaves stale, v2 must match).
     if (v2_vm_real_ds_ptr) {
         uint16_t s_3BA = v2gs(s).input_prev();
-        uint16_t r_3BA = *(uint16_t*)(v2_vm_real_ds_ptr + 0x03BA);
+        uint16_t r_3BA = ld16u(v2_vm_real_ds_ptr + 0x03BA);
         if (s_3BA != r_3BA) {
             static bool _logged_3ba = false;
             if (!_logged_3ba) {
@@ -546,8 +547,8 @@ void v2_watch_vm_object_entry(uint8_t* shadow, uint16_t obj_idx) {
     // Debug: verify shadow vs real DS for animation update flag
     if (v2_vm_real_ds_ptr) {
         uint8_t* real = v2_vm_real_ds_ptr;
-        uint16_t shadow_flags = *(uint16_t*)(shadow + obj_idx + OBJ_FLAGS);
-        uint16_t real_flags = *(uint16_t*)(real + obj_idx + OBJ_FLAGS);
+        uint16_t shadow_flags = ld16u(shadow + obj_idx + OBJ_FLAGS);
+        uint16_t real_flags = ld16u(real + obj_idx + OBJ_FLAGS);
         uint16_t shadow_32F = v2gs(shadow).transition();
         uint16_t real_32F = v2gs(real).transition();
         bool shadow_update = (shadow_flags & 0x200) || (shadow_32F != 0);
@@ -629,7 +630,7 @@ V2WatchCollStep v2_watch_coll_step_begin(uint8_t* shadow) {
     V2WatchCollStep before;
     uint16_t* pre_w = before.pre;
     for (int wi = 0; wi < v2_coll_watch_count; wi++)
-        pre_w[wi] = *(uint16_t*)(shadow + v2_coll_watch_addrs[wi]);
+        pre_w[wi] = ld16u(shadow + v2_coll_watch_addrs[wi]);
     return before;
 }
 
@@ -643,7 +644,7 @@ void v2_watch_coll_step_end(const V2WatchCollStep& before, uint8_t* shadow, uint
     }
     const uint16_t* pre_w = before.pre;
     for (int wi = 0; wi < v2_coll_watch_count; wi++) {
-        uint16_t post_w = *(uint16_t*)(shadow + v2_coll_watch_addrs[wi]);
+        uint16_t post_w = ld16u(shadow + v2_coll_watch_addrs[wi]);
         if (post_w != pre_w[wi]) {
             v2_coll_ring_push(v2_orig_post_vm_frame, obj_si, v2_coll_watch_addrs[wi],
                               opcode, pc_before, pre_w[wi], post_w);

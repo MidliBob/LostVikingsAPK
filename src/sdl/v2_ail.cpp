@@ -63,6 +63,7 @@
 #include "v2_render_funcs.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
+#include "engine/words.h"
 
 // Forward declaration (defined below, with the sink): the test build's bridge publishes the sink's build parameters.
 void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg, uint16_t bank_seg, uint16_t ds_val);
@@ -249,11 +250,8 @@ static uint16_t sh_call(uint16_t fn_code, const uint16_t* args, int argc) {
     return ax;
 }
 
-static uint16_t rdw(const uint8_t* s, uint16_t off) {
-    return (uint16_t)(s[off] | (s[(uint16_t)(off + 1)] << 8));
-}
 static void wrw(uint8_t* s, uint16_t off, uint16_t v) {
-    s[off] = (uint8_t)v; s[(uint16_t)(off + 1)] = (uint8_t)(v >> 8);
+    st16_wrap(s, off, v);
     v2_gs_evac_mirror_w(s, off, v);  // stage-4 bridge: host-side AIL DS writes
 }
 
@@ -309,8 +307,8 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         fprintf(stderr, "V2-AIL: boot refused — ds_val=0\n");
         return 0;
     }
-    uint16_t snd_base = rdw(s, DS_992C_SND);
-    uint16_t bank_seg = rdw(s, DS_2E6F_BANK);
+    uint16_t snd_base = ld16u_wrap(s, DS_992C_SND);
+    uint16_t bank_seg = ld16u_wrap(s, DS_2E6F_BANK);
     uint32_t bank_off = (uint32_t)(uint16_t)(bank_seg - snd_base) << 4;
     if (bank_off >= snd_size) { fprintf(stderr, "V2-AIL: bank segment %04X outside the sound window\n", bank_seg); return 0; }
 
@@ -338,7 +336,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     v2_ail_interp_map_segment(CACHE_PARA, g_cache, sizeof(g_cache));
 #ifndef HEADLESS
     // UX stage 11: the MT-32 world — the paragraphs the game's pointers use (bank [2E6F], SFX set [2E6D], track [2E6B])
-    v2_mt32_publish(s, ds_val, snd, snd_base, snd_size, bank_seg, rdw(s, 0x2E6D), rdw(s, 0x2E6B));
+    v2_mt32_publish(s, ds_val, snd, snd_base, snd_size, bank_seg, ld16u_wrap(s, 0x2E6D), ld16u_wrap(s, 0x2E6B));
 #endif
     if (v2_ailnat_mode()) {
         // Native surface boots on the same world: same blob image, the same
@@ -375,8 +373,8 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     // fn65 detect(drv, [86BA], [86BC], [86BE], [86C0]) — orig pushes the 4
     // config words from the DATA.DAT tail config block (IO base, IRQ, DMA, ?).
     {
-        uint16_t a[5] = { drv, rdw(s, DS_86BA_IO), rdw(s, (uint16_t)(DS_86BA_IO + 2)),
-                          rdw(s, (uint16_t)(DS_86BA_IO + 4)), rdw(s, (uint16_t)(DS_86BA_IO + 6)) };
+        uint16_t a[5] = { drv, ld16u_wrap(s, DS_86BA_IO), ld16u_wrap(s, (uint16_t)(DS_86BA_IO + 2)),
+                          ld16u_wrap(s, (uint16_t)(DS_86BA_IO + 4)), ld16u_wrap(s, (uint16_t)(DS_86BA_IO + 6)) };
         uint16_t ax = sh_call(0x65, a, 5);
         if (ax != 1)
             fprintf(stderr, "V2-AIL: fn65 detect returned %04X (chip model rejected?)\n", ax);
@@ -385,7 +383,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     // LES bx,[98E8] in the orig — we read the descriptor through the
     // interpreter arena (desc off is [98E8], inside the blob).
     {
-        uint16_t doff = rdw(s, DS_98E8_DESC);
+        uint16_t doff = ld16u_wrap(s, DS_98E8_DESC);
         uint16_t a[5] = { drv,
                           v2_ail_interp_peek((uint16_t)(doff + 0x0C)),
                           v2_ail_interp_peek((uint16_t)(doff + 0x0E)),
@@ -441,7 +439,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     }
 #endif
     fprintf(stderr, "V2-AIL: boot OK — drv=0 desc=%04X:%04X tick=%.0f Hz cache=%04X\n",
-            rdw(s, (uint16_t)(DS_98E8_DESC + 2)), rdw(s, DS_98E8_DESC), g_tick_hz, cache_size);
+            ld16u_wrap(s, (uint16_t)(DS_98E8_DESC + 2)), ld16u_wrap(s, DS_98E8_DESC), g_tick_hz, cache_size);
     return 1;
 }
 
@@ -451,8 +449,8 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
 // (orig aborts through sub_10dba 0x2CE7 — a data-corruption fatal; log loud).
 // ---------------------------------------------------------------------------
 static int v2_ail_scan_bank_17512(uint8_t* s, const uint8_t* snd, uint32_t snd_size) {
-    uint16_t bank_seg = rdw(s, DS_2E6F_BANK);
-    uint16_t snd_base = rdw(s, DS_992C_SND);
+    uint16_t bank_seg = ld16u_wrap(s, DS_2E6F_BANK);
+    uint16_t snd_base = ld16u_wrap(s, DS_992C_SND);
     uint32_t base = (uint32_t)(uint16_t)(bank_seg - snd_base) << 4;
     uint8_t  al = v2gs(s).ail_req_bank_lob();   // bank   (orig: mov al,[993E])
     uint8_t  ah = v2gs(s).ail_req_patch_lob();  // patch  (orig: mov ah,[9940])
@@ -478,9 +476,9 @@ uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
                                      uint16_t ds_val, uint16_t bx_seg,
                                      uint16_t ax_seq, uint16_t si) {
     if (!g_booted) return 0xFFFF;
-    uint16_t drv = rdw(s, DS_98E6_DRV);
+    uint16_t drv = ld16u_wrap(s, DS_98E6_DRV);
     // fn97 register(drv, 0, xmid_seg, seq, state_off=[si-66E0], state_seg=ds, 0, 0)
-    uint16_t state_off = rdw(s, (uint16_t)(si - 0x66E0));
+    uint16_t state_off = ld16u_wrap(s, (uint16_t)(si - 0x66E0));
     uint16_t handle;
     {
         uint16_t a[8] = { drv, 0, bx_seg, ax_seq, state_off, ds_val, 0, 0 };
@@ -499,19 +497,19 @@ uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         uint16_t req = sh_call(0x9B, a, 2);
         wrw(s, DS_9946_REQ, req);                   // eip 0x76F0
         if (req == 0xFFFF) break;
-        if (rdw(s, DS_A378_BUSY) != 0) continue;    // eip 0x76F8 (async wait)
+        if (ld16u_wrap(s, DS_A378_BUSY) != 0) continue;    // eip 0x76F8 (async wait)
         wrw(s, DS_993E_BANK,  (uint16_t)(req >> 8));   // eip 0x7700-0x7703
         wrw(s, DS_9940_PATCH, (uint16_t)(req & 0xFF)); // eip 0x7708-0x770E
         if (!v2_ail_scan_bank_17512(s, snd, snd_size)) return 0xFFFF;
-        uint16_t c[5] = { drv, rdw(s, DS_993E_BANK), rdw(s, DS_9940_PATCH),
-                          rdw(s, DS_992E_TOFF), rdw(s, DS_9930_TSEG) };
+        uint16_t c[5] = { drv, ld16u_wrap(s, DS_993E_BANK), ld16u_wrap(s, DS_9940_PATCH),
+                          ld16u_wrap(s, DS_992E_TOFF), ld16u_wrap(s, DS_9930_TSEG) };
         sh_call(0x9C, c, 5);
         n_timbres++;
     }
     fprintf(stderr, "V2-AIL-TIMBRES: %d installed for seq=%u si=%u\n", n_timbres, ax_seq, si);
     // fnAA start(drv, handle) (loc_17735)
     {
-        uint16_t a[2] = { drv, rdw(s, (uint16_t)(si - 0x66F4)) };
+        uint16_t a[2] = { drv, ld16u_wrap(s, (uint16_t)(si - 0x66F4)) };
         sh_call(0xAA, a, 2);
     }
     return handle;
@@ -524,10 +522,10 @@ uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
 // ---------------------------------------------------------------------------
 void v2_ail_seq_stop_slot(uint8_t* s, uint16_t si) {
     if (!g_booted) return;
-    uint16_t handle = rdw(s, (uint16_t)(si - 0x66F4));
+    uint16_t handle = ld16u_wrap(s, (uint16_t)(si - 0x66F4));
     if (handle == 0xFFFF) return;
 
-    uint16_t drv = rdw(s, DS_98E6_DRV);
+    uint16_t drv = ld16u_wrap(s, DS_98E6_DRV);
     uint16_t a[2] = { drv, handle };
     sh_call(0xAB, a, 2);    // sub_1C79F stop_sequence
     sh_call(0x98, a, 2);    // sub_1C769 release_sequence
@@ -547,8 +545,8 @@ void v2_ail_music_fade(uint8_t* s) {
     // [302] and always issues fnB1 with [990C] as-is — a stopped-music
     // transition passes handle 0xFFFF and the driver no-ops it itself.
     // The old `handle==FFFF return` here broke per-frame call parity.
-    uint16_t handle = rdw(s, (uint16_t)(0 - 0x66F4));   // [990C] (si=0 family)
-    uint16_t a[4] = { rdw(s, DS_98E6_DRV), handle, 0, 0x3E8 };
+    uint16_t handle = ld16u_wrap(s, (uint16_t)(0 - 0x66F4));   // [990C] (si=0 family)
+    uint16_t a[4] = { ld16u_wrap(s, DS_98E6_DRV), handle, 0, 0x3E8 };
     sh_call(0xB1, a, 4);    // sub_1C7BD
 }
 
@@ -576,9 +574,9 @@ void v2_ail_music_fade(uint8_t* s) {
 static int vol_trace_on() { static const bool on = dbg::is_one("V2_VOL_TRACE"); return on; }
 void v2_ail_seq_set_volume(uint8_t* s, uint16_t handle, uint16_t pct) {
     if (!g_booted || handle == 0xFFFF) return;
-    uint16_t a[4] = { rdw(s, DS_98E6_DRV), handle, pct, 0 };
+    uint16_t a[4] = { ld16u_wrap(s, DS_98E6_DRV), handle, pct, 0 };
     sh_call(0xB1, a, 4);    // sub_1C7BD, instant (ms = 0)
-    if (vol_trace_on()) fprintf(stderr, "V2-VOL: fnB1 handle %04X -> %u%% (slot0 %04X)\n", handle, pct, rdw(s, 0x990C));
+    if (vol_trace_on()) fprintf(stderr, "V2-VOL: fnB1 handle %04X -> %u%% (slot0 %04X)\n", handle, pct, ld16u_wrap(s, 0x990C));
 }
 static uint16_t v2_ail_sfx_started(uint8_t* s, uint16_t h) {
 #ifdef V2_ONLY
@@ -592,11 +590,11 @@ static uint16_t v2_ail_sfx_started(uint8_t* s, uint16_t h) {
 uint16_t v2_ail_sfx_play(uint8_t* s, uint8_t* snd, uint32_t snd_size,
                                     uint16_t ds_val, uint16_t ax_seq) {
     if (!g_booted) return 0xFFFF;
-    if (rdw(s, 0x304) != 0) return 0xFFFF;          // eip 0x77BD SFX muted
-    uint16_t sfx_seg = rdw(s, 0x2E6D);              // SFX XMID catalog segment
-    uint16_t drv = rdw(s, DS_98E6_DRV);
+    if (ld16u_wrap(s, 0x304) != 0) return 0xFFFF;          // eip 0x77BD SFX muted
+    uint16_t sfx_seg = ld16u_wrap(s, 0x2E6D);              // SFX XMID catalog segment
+    uint16_t drv = ld16u_wrap(s, DS_98E6_DRV);
     for (int16_t si = 8; si > 0; si -= 2) {
-        uint16_t handle = rdw(s, (uint16_t)(si - 0x66F4));
+        uint16_t handle = ld16u_wrap(s, (uint16_t)(si - 0x66F4));
         if (handle == 0xFFFF) {
             wrw(s, (uint16_t)(si - 0x66EA), ax_seq);            // eip 0x77D2
             return v2_ail_sfx_started(s, v2_ail_seq_start(s, snd, snd_size, ds_val, sfx_seg, ax_seq, (uint16_t)si));
@@ -625,12 +623,12 @@ uint16_t v2_ail_sfx_play(uint8_t* s, uint8_t* snd, uint32_t snd_size,
 // ---------------------------------------------------------------------------
 void v2_ail_sfx_stop_seq(uint8_t* s, uint16_t ax_seq) {
     if (!g_booted) return;
-    uint16_t drv = rdw(s, DS_98E6_DRV);
+    uint16_t drv = ld16u_wrap(s, DS_98E6_DRV);
     for (int16_t si = 8; si > 0; si -= 2) {
-        if (rdw(s, (uint16_t)(si - 0x66EA)) != ax_seq) continue;
-        uint16_t a[2] = { drv, rdw(s, (uint16_t)(si - 0x66F4)) };
+        if (ld16u_wrap(s, (uint16_t)(si - 0x66EA)) != ax_seq) continue;
+        uint16_t a[2] = { drv, ld16u_wrap(s, (uint16_t)(si - 0x66F4)) };
         sh_call(0xAB, a, 2);                                // eip 0x7850 stop
-        a[1] = rdw(s, (uint16_t)(si - 0x66F4));             // re-read (0x7859)
+        a[1] = ld16u_wrap(s, (uint16_t)(si - 0x66F4));             // re-read (0x7859)
         sh_call(0x98, a, 2);                                // eip 0x7861 release
         wrw(s, (uint16_t)(si - 0x66F4), 0xFFFF);
         wrw(s, (uint16_t)(si - 0x66EA), 0xFFFF);
@@ -645,7 +643,7 @@ void v2_ail_sfx_stop_seq(uint8_t* s, uint16_t ax_seq) {
 // ---------------------------------------------------------------------------
 void v2_ail_music_mute_stop(uint8_t* s) {
     if (!g_booted) return;
-    uint16_t a[2] = { rdw(s, DS_98E6_DRV), rdw(s, (uint16_t)(0 - 0x66F4)) };
+    uint16_t a[2] = { ld16u_wrap(s, DS_98E6_DRV), ld16u_wrap(s, (uint16_t)(0 - 0x66F4)) };
     sh_call(0xAB, a, 2);
     sh_call(0x98, a, 2);
 }
@@ -681,10 +679,10 @@ static int v2_ail_orig_lazy_init() {
     // (_data.cpp), i.e. paragraph 0x19F0.
     if (!ds_val) ds_val = 0x19F0;
     uint8_t* rds = base + ((uint32_t)ds_val << 4);
-    uint16_t blob_seg = rdw(rds, DS_992C_SND);
+    uint16_t blob_seg = ld16u_wrap(rds, DS_992C_SND);
     if (!blob_seg) { fprintf(stderr, "V2-AIL-ORIG-FAIL: [992C]=0\n"); return 0; }
     uint8_t* blob = base + ((uint32_t)blob_seg << 4);
-    uint16_t bank_seg = rdw(rds, DS_2E6F_BANK);
+    uint16_t bank_seg = ld16u_wrap(rds, DS_2E6F_BANK);
     uint8_t* bank = base + ((uint32_t)bank_seg << 4);
     v2_ail_interp_use(1);
     // Full 64K copies into the code arenas — the exact chunk sizes are
@@ -716,7 +714,7 @@ static int v2_ail_orig_lazy_init() {
     // the sink lazily from these on its first pump.
     v2_ail_sink_publish(base, blob_seg, bank_seg, ds_val);
 #ifndef HEADLESS
-    v2_mt32_publish(rds, ds_val, base, 0, 0xA0000, bank_seg, rdw(rds, 0x2E6D), rdw(rds, 0x2E6B));   // UX stage 11: the MT-32 world
+    v2_mt32_publish(rds, ds_val, base, 0, 0xA0000, bank_seg, ld16u_wrap(rds, 0x2E6D), ld16u_wrap(rds, 0x2E6B));   // UX stage 11: the MT-32 world
 #endif
     return 1;
 }

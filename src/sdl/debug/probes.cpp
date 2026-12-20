@@ -17,6 +17,7 @@
 #include "engine/objects.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops_logic.h"
+#include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"
@@ -372,11 +373,11 @@ void v2_pl_trace_ds(const char* where, const uint8_t* s, int slot) {
     if (!v2_pl_trace_on(slot)) return;
     fprintf(stderr, "V2-PL f%d %s slot=%02X 114D=%02X 114E=%02X fl=%04X cur=(%d,%d) old=(%d,%d) off=%04X force=%02X pages=%02X/%02X/%02X\n",
             v2_dbg_pre_vm_iter, where, slot, s[slot + OBJ_DIRTY_MODE], s[slot + OBJ_DIRTY_CNT],
-            *(const uint16_t*)(s + slot + OBJ_SPRITE_FLAGS),
-            *(const int16_t*)(s + slot + OBJ_SPRITE_CUR_X), *(const int16_t*)(s + slot + OBJ_SPRITE_CUR_Y),
-            *(const int16_t*)(s + slot + OBJ_SPRITE_OLD_X), *(const int16_t*)(s + slot + OBJ_SPRITE_OLD_Y),
-            *(const uint16_t*)(s + slot + OBJ_SPRITE_OFF), s[0x9568],
-            *(const uint16_t*)(s + 0x92F7), *(const uint16_t*)(s + 0x92F9), *(const uint16_t*)(s + 0x92FB));
+            ld16u(s + slot + OBJ_SPRITE_FLAGS),
+            ld16s(s + slot + OBJ_SPRITE_CUR_X), ld16s(s + slot + OBJ_SPRITE_CUR_Y),
+            ld16s(s + slot + OBJ_SPRITE_OLD_X), ld16s(s + slot + OBJ_SPRITE_OLD_Y),
+            ld16u(s + slot + OBJ_SPRITE_OFF), s[0x9568],
+            ld16u(s + 0x92F7), ld16u(s + 0x92F9), ld16u(s + 0x92FB));
 }
 
 // Content diagnostics (the static judge is tools/assets/content_check.py, the dynamic one
@@ -468,8 +469,8 @@ void v2_content_sweep_tick(uint8_t* s) {
     if (idx < 0 || v2gs(s).transition() != 0) return;
     // the previous frame's object of this sweep, when its first tick left it alive
     if (mine_slot >= 0) {
-        if (*(uint16_t*)(s + (uint16_t)mine_slot + OBJ_CODE_SEG) != 0 &&
-            *(uint16_t*)(s + (uint16_t)mine_slot + OBJ_ANIM_SUB) == (uint16_t)mine_idx) {
+        if (ld16u(s + (uint16_t)mine_slot + OBJ_CODE_SEG) != 0 &&
+            ld16u(s + (uint16_t)mine_slot + OBJ_ANIM_SUB) == (uint16_t)mine_idx) {
             uint16_t save_32 = v2gs(s).mode_word(), save_34 = v2gs(s).scratch_34(), save_36 = v2gs(s).scratch_36(),
                      save_38 = v2gs(s).scratch_38(), save_3a = v2gs(s).scratch_3a(), save_42 = v2gs(s).cur_obj();
             V2VM vm{};
@@ -481,20 +482,20 @@ void v2_content_sweep_tick(uint8_t* s) {
         mine_slot = mine_idx = -1;
     }
     uint16_t off = (uint16_t)(idx * 0x0E);
-    uint16_t sx = *(uint16_t*)(s + (uint16_t)(DS_SPAWN_TABLE + off));
+    uint16_t sx = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off));
     if (sx == 0xFFFF) {
         fprintf(stderr, "V2-SWEEP: level=%u done entries=%d spawned=%d denied=%d failed=%d (f%d)\n",
                 (unsigned)v2gs(s).level(), idx, n_spawned, n_denied, n_failed, v2_dbg_pre_vm_iter);
         idx = -1;
         return;
     }
-    uint16_t sy = *(uint16_t*)(s + (uint16_t)(DS_SPAWN_TABLE + off + 2));
-    uint16_t hw = *(uint16_t*)(s + (uint16_t)(DS_SPAWN_TABLE + off + 4));
-    uint16_t hh = *(uint16_t*)(s + (uint16_t)(DS_SPAWN_TABLE + off + 6));
-    uint16_t cls = *(uint16_t*)(s + (uint16_t)(DS_SPAWN_TABLE + off + 8));
+    uint16_t sy = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off + 2));
+    uint16_t hw = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off + 4));
+    uint16_t hh = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off + 6));
+    uint16_t cls = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off + 8));
     bool pre_live = false;   // the level spawned this entry itself (sub_13ae0's own dedup would refuse it)
     for (uint16_t si = 0; (int16_t)si < (int16_t)v2gs(s).obj_count(); si += 2)
-        if (*(uint16_t*)(s + si + OBJ_CODE_SEG) != 0 && *(uint16_t*)(s + si + OBJ_ANIM_SUB) == (uint16_t)idx) { pre_live = true; break; }
+        if (ld16u(s + si + OBJ_CODE_SEG) != 0 && ld16u(s + si + OBJ_ANIM_SUB) == (uint16_t)idx) { pre_live = true; break; }
     bool denied = !pre_live && v2_spawn_gate_13d30(s, (uint16_t)idx);
     bool full = !pre_live && !denied && v2_spawn_slot_13d52(s) < 0;
     if (full && retry < SWEEP_RETRY) { retry++; return; }
@@ -509,7 +510,7 @@ void v2_content_sweep_tick(uint8_t* s) {
         v2gs(s).cur_obj(save_42); v2gs(s).scratch_3a(save_3a); v2gs(s).scratch_38(save_38);
         v2gs(s).scratch_36(save_36); v2gs(s).scratch_34(save_34); v2gs(s).mode_word(save_32);
         for (uint16_t si = 0; (int16_t)si < (int16_t)v2gs(s).obj_count(); si += 2)
-            if (*(uint16_t*)(s + si + OBJ_CODE_SEG) != 0 && *(uint16_t*)(s + si + OBJ_ANIM_SUB) == (uint16_t)idx) { slot = si; break; }
+            if (ld16u(s + si + OBJ_CODE_SEG) != 0 && ld16u(s + si + OBJ_ANIM_SUB) == (uint16_t)idx) { slot = si; break; }
     }
     if (pre_live || slot >= 0) n_spawned++;
     else if (denied) n_denied++;
@@ -609,7 +610,7 @@ void v2_watch_302(const char* tag) {
     static bool hw_armed = false;
     uint16_t r302 = 0xDEAD, s302 = v2gs(v2_vm_shadow_ds).music_mute();
     if (v2_vm_real_ds_ptr) {
-        r302 = *(uint16_t*)(v2_vm_real_ds_ptr + DS_MUSIC_MUTE);
+        r302 = ld16u(v2_vm_real_ds_ptr + DS_MUSIC_MUTE);
         // Arm HW watchpoint on real_ds[0x302] LOW BYTE IMMEDIATELY at first call.
         // Lowered from threshold 170 — divergence may happen any frame after
         // ALT+M XOR, captured by HW WP samples (IP + callchain).

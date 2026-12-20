@@ -10,6 +10,7 @@
 #include "engine/memory.h"
 #include "engine/vm_core.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
+#include "engine/words.h"
 #include "headless/headless_dump.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -54,10 +55,10 @@ void v2_verify_audio_slots_symmetry(uint8_t* real_ds, uint8_t* shadow_ds, int fr
     if (!real_ds || !shadow_ds) return;
     v2_judge_add(V2_JS_AUDIO_SLOTS);
     for (int i = 0; i < 4; i++) {
-        uint16_t r_h = *(uint16_t*)(real_ds   + v2_audio_slot_h_off[i]);
-        uint16_t s_h = *(uint16_t*)(shadow_ds + v2_audio_slot_h_off[i]);
-        uint16_t r_s = *(uint16_t*)(real_ds   + v2_audio_slot_s_off[i]);
-        uint16_t s_s = *(uint16_t*)(shadow_ds + v2_audio_slot_s_off[i]);
+        uint16_t r_h = ld16u(real_ds   + v2_audio_slot_h_off[i]);
+        uint16_t s_h = ld16u(shadow_ds + v2_audio_slot_h_off[i]);
+        uint16_t r_s = ld16u(real_ds   + v2_audio_slot_s_off[i]);
+        uint16_t s_s = ld16u(shadow_ds + v2_audio_slot_s_off[i]);
         if (r_h != s_h || r_s != s_s) {
             static bool _logged[4] = {false};
             if (!_logged[i]) {
@@ -93,7 +94,7 @@ static void v2_vm_verify_far_seams() {
     if (!v2_m2c_base) return;
     int diffs = 0;
     for (uint16_t word : seg_words) {
-        const uint16_t seg = *(uint16_t*)(v2_vm_real_ds_ptr + word);
+        const uint16_t seg = ld16u(v2_vm_real_ds_ptr + word);
         const uint16_t paragraphs = seg ? v2_get_alloc_size_para(seg) : 0;
         if (!paragraphs) continue;
         const bool has_next = v2_get_alloc_size_para((uint16_t)(seg + paragraphs + 1)) != 0;
@@ -151,24 +152,24 @@ void v2_vm_verify_after_init(uint16_t ds_val) {
         return false;
     };
     for (uint32_t i = 0; i < 0x10000; i += 2) {
-        if (*(uint16_t*)(real + i) != *(uint16_t*)(shadow + i)) {
+        if (ld16u(real + i) != ld16u(shadow + i)) {
             if (is_skipped(i)) { ds_expected++; continue; }
             // ---- Unexpected diffs ----
             if (ds_diffs < 30)
                 printf("  DS[0x%04X]: real=0x%04X shadow=0x%04X\n",
-                       (uint16_t)i, *(uint16_t*)(real+i), *(uint16_t*)(shadow+i));
+                       (uint16_t)i, ld16u(real+i), ld16u(shadow+i));
             ds_diffs++;
         }
     }
     printf("  DS: %d unexpected diffs, %d expected diffs\n", ds_diffs, ds_expected);
 
     auto cmp_seg = [&](const char* name, uint8_t* shadow_buf, uint32_t size, uint16_t ds_addr) {
-        uint16_t seg = *(uint16_t*)(real + ds_addr);
+        uint16_t seg = ld16u(real + ds_addr);
         if (!seg || !v2_m2c_base) { printf("  %s: segment=0 (skip)\n", name); return; }
         uint8_t* real_buf = v2_m2c_base + (uint32_t)seg * 16;
         int diffs = 0;
         for (uint32_t i = 0; i < size; i += 2) {
-            if (*(uint16_t*)(real_buf + i) != *(uint16_t*)(shadow_buf + i)) diffs++;
+            if (ld16u(real_buf + i) != ld16u(shadow_buf + i)) diffs++;
         }
         printf("  %s: %d diffs (seg=0x%04X)\n", name, diffs, seg);
     };
@@ -192,8 +193,8 @@ void v2_vm_verify_after_init(uint16_t ds_val) {
             int total = 0;
             int real_nonzero = 0, shadow_nonzero = 0;
             for (uint32_t i = 0; i < 0xC080; i += 2) {
-                uint16_t rv = *(uint16_t*)(rb+i);
-                uint16_t sv = *(uint16_t*)(v2_vm_shadow_fs+i);
+                uint16_t rv = ld16u(rb+i);
+                uint16_t sv = ld16u(v2_vm_shadow_fs+i);
                 if (rv != sv) {
                     total++;
                     if (i < first_diff) first_diff = i;
@@ -232,8 +233,8 @@ void v2_vm_verify_after_init(uint16_t ds_val) {
     {
         int ds_diffs = 0;
         for (uint32_t i = 0; i < 0x10000; i += 2) {
-            uint16_t rv = *(uint16_t*)(real + i);
-            uint16_t sv = *(uint16_t*)(shadow + i);
+            uint16_t rv = ld16u(real + i);
+            uint16_t sv = ld16u(shadow + i);
             if (rv != sv) {
                 if (v2_ds_hash_skip(i)) continue;  // centralized skip list
                 if (ds_diffs < 50) {
@@ -265,8 +266,8 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
     }
     v2_judge_add(V2_JS_GAMELOOP);
     for (uint32_t i = 0; i < 0x10000 && gl_err < 200; i += 2) {
-        uint16_t rv = *(uint16_t*)(real + i);
-        uint16_t sv = *(uint16_t*)(shadow + i);
+        uint16_t rv = ld16u(real + i);
+        uint16_t sv = ld16u(shadow + i);
         if (rv != sv) {
             if (v2_ds_hash_skip(i)) continue;  // centralized skip list
             printf("V2-GAMELOOP[%d]: DS DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n",
@@ -280,7 +281,7 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
                 for (int j = -4; j <= 4; j += 2) {
                     uint16_t a = (uint16_t)(i + j);
                     fprintf(stderr, "  DS[%04X]: real=%04X shadow=%04X\n", a,
-                        *(uint16_t*)(real + a), *(uint16_t*)(shadow + a));
+                        ld16u(real + a), ld16u(shadow + a));
                 }
 #ifdef HEADLESS
                 char buf[160];
@@ -317,7 +318,7 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
         };
         for (size_t si = 0; si < sizeof(segs)/sizeof(segs[0]); si++) {
             auto& s = segs[si];
-            uint16_t seg = *(uint16_t*)(real + s.ds_off);
+            uint16_t seg = ld16u(real + s.ds_off);
             if (!seg) continue;
             // The sound arena keeps the window the whole function had, its first 200 calls: the arena opens with the
             // driver's image, which the original's driver works in and the mirror's does not (its interpreter instance
@@ -375,13 +376,13 @@ void v2_vm_verify_subsprites(uint16_t ds_val) {
     };
     // Check slots 0..0x100 (all possible sub-sprites)
     for (uint16_t slot = 0; slot < 0x100 && ss_errs < 100; slot += 2) {
-        uint16_t r_flags = *(uint16_t*)(r + slot + OBJ_SPRITE_FLAGS);
-        uint16_t s_flags = *(uint16_t*)(s + slot + OBJ_SPRITE_FLAGS);
+        uint16_t r_flags = ld16u(r + slot + OBJ_SPRITE_FLAGS);
+        uint16_t s_flags = ld16u(s + slot + OBJ_SPRITE_FLAGS);
         // Only check active sub-sprites (either side has flags != 0)
         if (r_flags == 0 && s_flags == 0) continue;
         for (auto& f : fields) {
-            uint16_t rv = *(uint16_t*)(r + slot + f.off);
-            uint16_t sv = *(uint16_t*)(s + slot + f.off);
+            uint16_t rv = ld16u(r + slot + f.off);
+            uint16_t sv = ld16u(s + slot + f.off);
             if (rv != sv) {
                 fprintf(stderr, "V2-SS[f%d]: slot=%04X %s: real=%04X shadow=%04X\n",
                     ss_frame, slot, f.name, rv, sv);
@@ -397,7 +398,7 @@ void v2_vm_verify_fs(uint16_t ds_val) {
     static int fs_frame = 0;
     fs_frame++;
 
-    uint16_t fs_seg = *(uint16_t*)(v2_vm_real_ds_ptr + DS_SEG_FS);
+    uint16_t fs_seg = ld16u(v2_vm_real_ds_ptr + DS_SEG_FS);
     if (fs_seg == 0) return;
     v2_judge_add(V2_JS_FS);
     uint8_t* real_fs = v2_m2c_base + ((uint32_t)fs_seg << 4);
@@ -412,8 +413,8 @@ void v2_vm_verify_fs(uint16_t ds_val) {
     int diffs = 0;
     static int fs_errs = 0;
     for (uint32_t i = 0; i < used && fs_errs < 100; i += 2) {
-        uint16_t rv = *(uint16_t*)(real_fs + i);
-        uint16_t sv = *(uint16_t*)(shad_fs + i);
+        uint16_t rv = ld16u(real_fs + i);
+        uint16_t sv = ld16u(shad_fs + i);
         if (rv != sv) {
             if (diffs == 0)
                 fprintf(stderr, "V2-FS-VERIFY[f%d]: cols=%d rows=%d used=%d seg=%04X\n",
@@ -441,8 +442,8 @@ void v2_vm_verify_collision(uint8_t* shadow) {
     static int coll_err = 0;
     uint16_t table_end = v2gs(real).obj_count();
     for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && coll_err < 20; si += 2) {
-        uint16_t r_bits = *(uint16_t*)(real + si + OBJ_COLL_BITS);
-        uint16_t s_bits = *(uint16_t*)(shadow + si + OBJ_COLL_BITS);
+        uint16_t r_bits = ld16u(real + si + OBJ_COLL_BITS);
+        uint16_t s_bits = ld16u(shadow + si + OBJ_COLL_BITS);
         if (r_bits != s_bits) {
             fprintf(stderr, "V2-COLLISION[f%d]: obj=%d bits DIFF: real=0x%04X shadow=0x%04X\n", v2_dbg_pre_vm_iter, si, r_bits, s_bits);
 #ifdef HEADLESS
@@ -460,7 +461,7 @@ void v2_vm_verify_collision(uint8_t* shadow) {
 // #3: Tilemap verify — compare shadow tilemap with real FS segment
 void v2_vm_verify_tilemap(uint16_t ds_val) {
     if (!v2_vm_real_ds_ptr || !v2_m2c_base) return;
-    uint16_t tile_seg = *(uint16_t*)(v2_vm_real_ds_ptr + DS_SEG_TILEMAP);
+    uint16_t tile_seg = ld16u(v2_vm_real_ds_ptr + DS_SEG_TILEMAP);
     if (tile_seg == 0) return;
     v2_judge_add(V2_JS_TILEMAP);
     uint8_t* real_tm = v2_m2c_base + (uint32_t)tile_seg * 16;
@@ -471,8 +472,8 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
     if (cmp_size > V2_TILEMAP_SHADOW_SIZE) cmp_size = V2_TILEMAP_SHADOW_SIZE;
     static int tm_err = 0;
     for (uint32_t i = 0; i < cmp_size && tm_err < 20; i += 2) {
-        uint16_t rv = *(uint16_t*)(real_tm + i);
-        uint16_t sv = *(uint16_t*)(v2_vm_shadow_tilemap + i);
+        uint16_t rv = ld16u(real_tm + i);
+        uint16_t sv = ld16u(v2_vm_shadow_tilemap + i);
         if (rv != sv) {
             printf("V2-TILEMAP: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n", (uint16_t)i, rv, sv);
             tm_err++;
@@ -487,11 +488,11 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
     uint16_t vp_y = v2gs(shadow).viewport_y();
     uint16_t table_end = v2gs(shadow).obj_count();
     for (uint16_t di_off = 0; ; di_off += 0x0E) {
-        uint16_t sx = *(uint16_t*)(shadow + di_off + DS_SPAWN_TABLE);
+        uint16_t sx = ld16u(shadow + di_off + DS_SPAWN_TABLE);
         if (sx == 0xFFFF) break;
-        uint16_t sy = *(uint16_t*)(shadow + di_off + (DS_SPAWN_TABLE + 2));
-        uint16_t hw = *(uint16_t*)(shadow + di_off + (DS_SPAWN_TABLE + 4));
-        uint16_t hh = *(uint16_t*)(shadow + di_off + (DS_SPAWN_TABLE + 6));
+        uint16_t sy = ld16u(shadow + di_off + (DS_SPAWN_TABLE + 2));
+        uint16_t hw = ld16u(shadow + di_off + (DS_SPAWN_TABLE + 4));
+        uint16_t hh = ld16u(shadow + di_off + (DS_SPAWN_TABLE + 6));
         // Check if in viewport (rough)
         if ((int16_t)(sx + hw) < (int16_t)vp_x) continue;
         if ((int16_t)(sx - hw) > (int16_t)(vp_x + v2_view_w)) continue;   // 0x140 = W
@@ -501,8 +502,8 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
         uint16_t spawn_idx = di_off / 0x0E;
         bool found = false;
         for (uint16_t si = 0; (int16_t)si < (int16_t)table_end; si += 2) {
-            if (*(uint16_t*)(shadow + si + OBJ_CODE_SEG) == 0) continue;
-            if (*(uint16_t*)(shadow + si + OBJ_ANIM_SUB) == spawn_idx) { found = true; break; }
+            if (ld16u(shadow + si + OBJ_CODE_SEG) == 0) continue;
+            if (ld16u(shadow + si + OBJ_ANIM_SUB) == spawn_idx) { found = true; break; }
         }
         if (!found && spawn_err < 10) {
             printf("V2-SPAWN: obj spawn_idx=%d at (%d,%d) in viewport but NOT in object table\n",
@@ -523,9 +524,9 @@ static void v2_vm_verify_tilegfx(uint8_t* real_ds) {
     if (cmp_size > V2_TILEGFX_SHADOW_SIZE) cmp_size = V2_TILEGFX_SHADOW_SIZE;
     static int tg_err = 0;
     for (uint32_t i = 0; i < cmp_size && tg_err < 10; i += 2) {
-        if (*(uint16_t*)(real_tg + i) != *(uint16_t*)(v2_vm_shadow_tilegfx + i)) {
+        if (ld16u(real_tg + i) != ld16u(v2_vm_shadow_tilegfx + i)) {
             printf("V2-TILEGFX: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n",
-                   (uint16_t)i, *(uint16_t*)(real_tg + i), *(uint16_t*)(v2_vm_shadow_tilegfx + i));
+                   (uint16_t)i, ld16u(real_tg + i), ld16u(v2_vm_shadow_tilegfx + i));
             tg_err++;
         }
     }
@@ -536,13 +537,13 @@ static void v2_vm_verify_sprite_bases(uint8_t* shadow) {
     static int spr_err = 0;
     uint16_t table_end = v2gs(shadow).obj_count();
     for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && spr_err < 10; si += 2) {
-        if (*(uint16_t*)(shadow + si + OBJ_CODE_SEG) == 0) continue;
-        uint16_t sprite_base = *(uint16_t*)(shadow + si + OBJ_SPRITE_BASE);
+        if (ld16u(shadow + si + OBJ_CODE_SEG) == 0) continue;
+        uint16_t sprite_base = ld16u(shadow + si + OBJ_SPRITE_BASE);
         // sprite_base should be in the loaded resource table ds:0x12ED
         if (sprite_base == 0) continue; // 0 is valid (no sprite / 0xFFFF chunk)
         bool found = false;
         for (uint16_t rdi = 0; rdi < 0x40; rdi += 2) {
-            if (*(uint16_t*)(shadow + rdi + DS_SPRITE_RES_BASE) == sprite_base) { found = true; break; }
+            if (ld16u(shadow + rdi + DS_SPRITE_RES_BASE) == sprite_base) { found = true; break; }
         }
         if (!found && spr_err < 10) {
             printf("V2-SPRITE: obj=%d sprite_base=0x%04X not in resource table ds:DS_SPRITE_RES_BASE\n",
@@ -563,9 +564,9 @@ static void v2_vm_verify_animdata(uint8_t* real_ds) {
     if (cmp_size > V2_ANIMDATA_SHADOW_SIZE) cmp_size = V2_ANIMDATA_SHADOW_SIZE;
     static int ad_err = 0;
     for (uint32_t i = 0; i < cmp_size && ad_err < 10; i += 2) {
-        if (*(uint16_t*)(real_ad + i) != *(uint16_t*)(v2_vm_shadow_animdata + i)) {
+        if (ld16u(real_ad + i) != ld16u(v2_vm_shadow_animdata + i)) {
             printf("V2-ANIMDATA: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n",
-                   (uint16_t)i, *(uint16_t*)(real_ad + i), *(uint16_t*)(v2_vm_shadow_animdata + i));
+                   (uint16_t)i, ld16u(real_ad + i), ld16u(v2_vm_shadow_animdata + i));
             ad_err++;
         }
     }
@@ -582,9 +583,9 @@ static void v2_vm_verify_gs(uint8_t* real_ds) {
     if (cmp_size > V2_GS_SHADOW_SIZE) cmp_size = V2_GS_SHADOW_SIZE;
     static int gs_err = 0;
     for (uint32_t i = 0; i < cmp_size && gs_err < 10; i += 2) {
-        if (*(uint16_t*)(real_gs + i) != *(uint16_t*)(v2_vm_shadow_gs + i)) {
+        if (ld16u(real_gs + i) != ld16u(v2_vm_shadow_gs + i)) {
             printf("V2-GS: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n",
-                   (uint16_t)i, *(uint16_t*)(real_gs + i), *(uint16_t*)(v2_vm_shadow_gs + i));
+                   (uint16_t)i, ld16u(real_gs + i), ld16u(v2_vm_shadow_gs + i));
             gs_err++;
         }
     }
@@ -601,9 +602,9 @@ static void v2_vm_verify_chunk(uint8_t* real_ds) {
     if (cmp_size > V2_CHUNK_SHADOW_SIZE) cmp_size = V2_CHUNK_SHADOW_SIZE;
     static int ch_err = 0;
     for (uint32_t i = 0; i < cmp_size && ch_err < 10; i += 2) {
-        if (*(uint16_t*)(real_ch + i) != *(uint16_t*)(v2_vm_shadow_chunk + i)) {
+        if (ld16u(real_ch + i) != ld16u(v2_vm_shadow_chunk + i)) {
             printf("V2-CHUNK: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n",
-                   (uint16_t)i, *(uint16_t*)(real_ch + i), *(uint16_t*)(v2_vm_shadow_chunk + i));
+                   (uint16_t)i, ld16u(real_ch + i), ld16u(v2_vm_shadow_chunk + i));
             ch_err++;
         }
     }
@@ -666,8 +667,8 @@ void v2_frame_end_verify() {
     static int anim_stuck_frames[256] = {0};
     static bool anim_diverge_logged[256] = {0};
     for (int oi = 0; oi < 0xFE; oi += 2) {
-        uint16_t s_aid = *(uint16_t*)(s + oi + OBJ_ANIM_IDX);
-        uint16_t r_aid = *(uint16_t*)(r + oi + OBJ_ANIM_IDX);
+        uint16_t s_aid = ld16u(s + oi + OBJ_ANIM_IDX);
+        uint16_t r_aid = ld16u(r + oi + OBJ_ANIM_IDX);
         // Divergence: orig has different anim_id than v2 → likely the cutscene
         // controller in orig advanced anim but v2 didn't (or v.v.).
         if (s_aid != r_aid && !anim_diverge_logged[oi]) {
@@ -700,8 +701,8 @@ void v2_frame_end_verify() {
     int field_idx = 0;
     for (uint16_t off : per_obj_offsets) {
         for (int oi = 0; oi < 0xFE; oi += 2) {
-            uint16_t sv = *(uint16_t*)(s + oi + off);
-            uint16_t rv = *(uint16_t*)(r + oi + off);
+            uint16_t sv = ld16u(s + oi + off);
+            uint16_t rv = ld16u(r + oi + off);
             if (sv != rv && !per_obj_logged[field_idx][oi]) {
                 per_obj_logged[field_idx][oi] = true;
                 fprintf(stderr,
@@ -730,7 +731,7 @@ void v2_frame_end_verify() {
     static int stuck_141D[256] = {0};
     static bool stuck_141D_logged[256] = {0};
     for (int oi = 0; oi < 0xFE; oi += 2) {
-        uint16_t v = *(uint16_t*)(s + oi + OBJ_ANIM_TABLE);
+        uint16_t v = ld16u(s + oi + OBJ_ANIM_TABLE);
         if (v == prev_obj_141D[oi]) stuck_141D[oi]++;
         else stuck_141D[oi] = 0;
         prev_obj_141D[oi] = v;
@@ -769,7 +770,7 @@ uint32_t v2_obj_hash(uint8_t* ds, uint16_t obj_idx) {
         OBJ_SUB_END, OBJ_SUB_COUNT, OBJ_X_PREV, OBJ_Y_PREV, OBJ_COLL_BITS, OBJ_HALF_W, OBJ_HALF_H,
     };
     for (size_t k = 0; k < sizeof(offs) / sizeof(offs[0]); k++) {
-        h = h * 131 + *(uint16_t*)(ds + obj_idx + offs[k]);
+        h = h * 131 + ld16u(ds + obj_idx + offs[k]);
     }
     return h;
 }
@@ -778,7 +779,7 @@ uint32_t v2_obj_hash(uint8_t* ds, uint16_t obj_idx) {
 // Returns 0 if segment not registered via DosMemAlloc (no safe size known).
 uint32_t v2_es_hash(uint8_t* ds, uint16_t obj_idx) {
     if (!v2_m2c_base) return 0;
-    uint16_t es_seg = *(uint16_t*)(ds + obj_idx + OBJ_CODE_SEG);
+    uint16_t es_seg = ld16u(ds + obj_idx + OBJ_CODE_SEG);
     if (!es_seg) return 0;
     uint16_t size_para = v2_get_alloc_size_para(es_seg);
     if (size_para == 0) return 0;          // unknown size — skip (no bounds-safe access)

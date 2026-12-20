@@ -5,6 +5,7 @@
 #include "engine/camera.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
+#include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
@@ -366,7 +367,7 @@ void v2_vm_op_B1(V2VM& vm) {
 void v2_vm_op_B4(V2VM& vm) {
     uint8_t idx = vm.read_u8();
     uint16_t addr = vm.read_u16();
-    uint16_t mask = *(uint16_t*)(vm.shadow +(uint16_t)(idx - LUT_BIT_MASK));
+    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx - LUT_BIT_MASK));
     uint16_t result = (vm.ds_read(addr) & mask) ? 1 : 0;
     if (result == v2_vm_accumulator) { v2_vm_do_call_jump(vm); } else { vm.pc += 2; }
 }
@@ -383,7 +384,7 @@ void v2_vm_op_B7(V2VM& vm) {
 void v2_vm_op_B9(V2VM& vm) {
     uint8_t idx = vm.read_u8();
     uint16_t addr = vm.read_u16();
-    uint16_t mask = *(uint16_t*)(vm.shadow +(uint16_t)(idx - LUT_BIT_MASK));
+    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx - LUT_BIT_MASK));
     uint16_t result = (vm.ds_read(addr) & mask) ? 1 : 0;
     if (result != v2_vm_accumulator) { v2_vm_do_call_jump(vm); } else { vm.pc += 2; }
 }
@@ -558,7 +559,7 @@ void v2_vm_op_AF(V2VM& vm) {
     uint8_t idx = vm.read_u8();
     uint16_t addr = vm.read_u16();
     uint16_t val = vm.ds_read(addr);
-    uint16_t mask = *(uint16_t*)(vm.shadow +(uint16_t)(idx - LUT_BIT_MASK));
+    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx - LUT_BIT_MASK));
     uint16_t result = (val & mask) ? 1 : 0;
     // cmp result, acc: equal → skip 2, not equal → jump
     if (result == v2_vm_accumulator) {
@@ -623,10 +624,10 @@ void v2_vm_op_B8(V2VM& vm) {
     // sub_15403: 2 bytes
     uint8_t mask_idx = vm.read_u8();
     uint8_t field_idx = vm.read_u8();
-    uint16_t field_off = *(uint16_t*)(vm.shadow +(uint16_t)(field_idx - LUT_FIELD_OFF));
+    uint16_t field_off = ld16u(vm.shadow +(uint16_t)(field_idx - LUT_FIELD_OFF));
     field_off += vm.global_r(DS_CUR_OBJ);
     uint16_t val = vm.ds_read((uint16_t)(field_off + OBJ_FIELD_BASE));
-    uint16_t mask = *(uint16_t*)(vm.shadow +(uint16_t)(mask_idx - LUT_BIT_MASK));
+    uint16_t mask = ld16u(vm.shadow +(uint16_t)(mask_idx - LUT_BIT_MASK));
     uint16_t ax = (val & mask) ? 1 : 0;
     if (ax == v2_vm_accumulator) {
         vm.pc += 2; // skip

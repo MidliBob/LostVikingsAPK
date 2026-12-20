@@ -14,6 +14,7 @@
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"
+#include "engine/words.h"
 
 uint16_t v2_current_ds_val; // DS segment value for rendering calls
 
@@ -196,10 +197,10 @@ static_assert(0x8B8 * 16 <= V2_TILEGFX_SHADOW_SIZE && 0x200 * 16 <= V2_GS_SHADOW
 // a block's segment and size in bytes as the DS has them now; 0 bytes = not allocated
 uint32_t v2_dos_block(int b, const uint8_t* ds, uint16_t* seg) {
     const V2DosBlock& k = g_dos_blocks[b];
-    *seg = *(const uint16_t*)(ds + k.seg_at);
+    *seg = ld16u(ds + k.seg_at);
     if (*seg == 0) return 0;
     if (b != V2_DOS_CACHE) return (uint32_t)k.paragraphs * 16u;
-    const uint16_t size = *(const uint16_t*)(ds + DS_SOUND_FIELD_942);          // the driver's cache size (fn99)
+    const uint16_t size = ld16u(ds + DS_SOUND_FIELD_942);          // the driver's cache size (fn99)
     return size ? ((uint32_t)(size >> 4) + 1u) * 16u : 0;                       // sub_10D96: shr bx,4 / inc bx
 }
 // the control block of block b, an allocation of that many bytes: as the original's side writes it, or as a far
@@ -387,7 +388,7 @@ void v2_apply_mcb_snapshots(uint8_t* shadow_ds) {
         uint16_t mcb_seg = (uint16_t)(v2_mcb_snaps[i].alloc_seg - 1);
         uint32_t mcb_lin = (uint32_t)mcb_seg * 16;
         for (auto& s : segs) {
-            uint16_t seg_val = *(uint16_t*)(shadow_ds + s.ds_off);
+            uint16_t seg_val = ld16u(shadow_ds + s.ds_off);
             if (seg_val == 0) continue;
             uint16_t size_para = find_alloc_size(seg_val);
             if (size_para == 0) continue;  // unknown size — can't bound check safely

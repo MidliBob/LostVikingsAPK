@@ -51,6 +51,7 @@
 #include "v2_render_funcs.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
+#include "engine/words.h"
 #ifdef _WIN32
 // (VI.4) fn-test is a POSIX-only dev tool (the fork isolator refuses on Windows before any escape can fire), but
 // the file must COMPILE there: the signal-jump shim comes with v2_orig.h, mkdir takes one argument.
@@ -2048,13 +2049,13 @@ bool ft_synth_case_search(FtId id, uint16_t filter, uint16_t obj,
                 " | o6: fl=%04X X=[%04X..%04X] Y=[%04X..%04X] v=%04X cX=%04X"
                 " | o2: alive=%04X t=%04X X=[%04X..%04X] Y=[%04X..%04X]\n",
                 g_name[id], group, filter, obj, bg_seed,
-                *(uint16_t*)(g_synth_in + obj + OBJ_FLAGS),
-                *(uint16_t*)(g_synth_in + obj + OBJ_BBOX_X0), *(uint16_t*)(g_synth_in + obj + OBJ_BBOX_X1),
-                *(uint16_t*)(g_synth_in + obj + 0x14E5), *(uint16_t*)(g_synth_in + obj + OBJ_BBOX_Y1),
-                *(uint16_t*)(g_synth_in + obj + OBJ_VEL_Y), *(uint16_t*)(g_synth_in + obj + OBJ_WORLD_X),
-                *(uint16_t*)(g_synth_in + 2 + OBJ_CODE_SEG), *(uint16_t*)(g_synth_in + 2 + OBJ_TYPE_ID),
-                *(uint16_t*)(g_synth_in + 2 + OBJ_BBOX_X0), *(uint16_t*)(g_synth_in + 2 + OBJ_BBOX_X1),
-                *(uint16_t*)(g_synth_in + 2 + 0x14E5), *(uint16_t*)(g_synth_in + 2 + OBJ_BBOX_Y1));
+                ld16u(g_synth_in + obj + OBJ_FLAGS),
+                ld16u(g_synth_in + obj + OBJ_BBOX_X0), ld16u(g_synth_in + obj + OBJ_BBOX_X1),
+                ld16u(g_synth_in + obj + 0x14E5), ld16u(g_synth_in + obj + OBJ_BBOX_Y1),
+                ld16u(g_synth_in + obj + OBJ_VEL_Y), ld16u(g_synth_in + obj + OBJ_WORLD_X),
+                ld16u(g_synth_in + 2 + OBJ_CODE_SEG), ld16u(g_synth_in + 2 + OBJ_TYPE_ID),
+                ld16u(g_synth_in + 2 + OBJ_BBOX_X0), ld16u(g_synth_in + 2 + OBJ_BBOX_X1),
+                ld16u(g_synth_in + 2 + 0x14E5), ld16u(g_synth_in + 2 + OBJ_BBOX_Y1));
         st.fail++; return false;
     }
 
@@ -2296,11 +2297,11 @@ bool ft_synth_case_scan(FtId id, uint16_t filter, uint16_t obj,
                 " | self: vY=%04X vX=%04X Y=%04X Yp=%04X Ye=%04X X=%04X"
                 " | o2: alive=%04X t=%04X vY=%04X vX=%04X\n",
                 g_name[id], group, filter, obj, bg_seed,
-                *(uint16_t*)(g_synth_in + obj + OBJ_VEL_Y), *(uint16_t*)(g_synth_in + obj + OBJ_VEL_X),
-                *(uint16_t*)(g_synth_in + obj + OBJ_WORLD_Y), *(uint16_t*)(g_synth_in + obj + 0x13CD),
-                *(uint16_t*)(g_synth_in + obj + OBJ_BBOX_Y1), *(uint16_t*)(g_synth_in + obj + OBJ_WORLD_X),
-                *(uint16_t*)(g_synth_in + 2 + OBJ_CODE_SEG), *(uint16_t*)(g_synth_in + 2 + OBJ_TYPE_ID),
-                *(uint16_t*)(g_synth_in + 2 + OBJ_VEL_Y), *(uint16_t*)(g_synth_in + 2 + OBJ_VEL_X));
+                ld16u(g_synth_in + obj + OBJ_VEL_Y), ld16u(g_synth_in + obj + OBJ_VEL_X),
+                ld16u(g_synth_in + obj + OBJ_WORLD_Y), ld16u(g_synth_in + obj + 0x13CD),
+                ld16u(g_synth_in + obj + OBJ_BBOX_Y1), ld16u(g_synth_in + obj + OBJ_WORLD_X),
+                ld16u(g_synth_in + 2 + OBJ_CODE_SEG), ld16u(g_synth_in + 2 + OBJ_TYPE_ID),
+                ld16u(g_synth_in + 2 + OBJ_VEL_Y), ld16u(g_synth_in + 2 + OBJ_VEL_X));
         st.fail++; return false;
     }
 
@@ -2607,7 +2608,7 @@ bool ft_synth_case_chunk(uint16_t chunk_id, const char* group,
     // file; compare it too, bounded by the compressed size from the header).
     // chunk 0xFFFA is the documented no-op: neither side touches the ring —
     // the v2 wrapper's baseline zeroing is prep, not a write; skip the window.
-    uint32_t comp_sz = *(uint32_t*)(v2_hdr + 4) - *(uint32_t*)(v2_hdr + 0);
+    uint32_t comp_sz = ld32u(v2_hdr + 4) - ld32u(v2_hdr + 0);
     uint32_t stage_end = 0x1000 + ((comp_sz < 0xEFF0) ? (uint16_t)comp_sz : 0xEFF0);
     if (chunk_id == 0xFFFA) stage_end = 0;
     for (uint32_t a = 0; a < stage_end; a++) {
@@ -2634,10 +2635,10 @@ bool ft_synth_case_chunk(uint16_t chunk_id, const char* group,
         diffs++;
     }
     // cs-global word_10980 == decompressed size (v2 mirror lives at hdr[8..9])
-    if (orig_10980 != *(uint16_t*)(v2_hdr + 8)) {
+    if (orig_10980 != ld16u(v2_hdr + 8)) {
         if (diff_budget > 0) { diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: word_10980 orig=%04X v2=%04X | chunk=%04X\n",
-                    group, orig_10980, *(uint16_t*)(v2_hdr + 8), chunk_id); }
+                    group, orig_10980, ld16u(v2_hdr + 8), chunk_id); }
         diffs++;
     }
     if (diffs) { st.fail++; return false; }
@@ -2838,7 +2839,7 @@ bool ft_synth_case_rawchunk(uint16_t chunk_id, uint16_t disp_off, const char* gr
     // DS window + full image
     memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
     memcpy(g_scratch + DS_CHUNK_HDR, v2_hdr, 8);
-    *(uint16_t*)(g_scratch + 0x2BBC) = (uint16_t)v2_ps;
+    st16(g_scratch + 0x2BBC, (uint16_t)v2_ps);
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
         if (v2_fntest_ds_skip(a)) continue;
@@ -4418,11 +4419,11 @@ void ft_norm_11c52(uint8_t* img) {
     // [443] domain is 0..12, NOT 0..11: sub_12250's di==3 arm returns the
     // trash slot ax=0x18 and the caller stores [443]=0x18>>1=0x0C (12).
     // Category 12 is what drives the 1d3f/1d42 poll-loop wrap (#47).
-    ft_wr16(img, 0x0443, (uint16_t)(*(uint16_t*)(img + 0x0443) % 13));
-    ft_wr16(img, 0x0441, (uint16_t)(*(uint16_t*)(img + 0x0441) % 0x18));
-    ft_wr16(img, 0x0414, (uint16_t)(*(uint16_t*)(img + 0x0414) % 6));
-    ft_wr16(img, 0x0416, (uint16_t)(*(uint16_t*)(img + 0x0416) % 6));
-    ft_wr16(img, 0x0418, (uint16_t)(*(uint16_t*)(img + 0x0418) % 6));
+    ft_wr16(img, 0x0443, (uint16_t)(ld16u(img + 0x0443) % 13));
+    ft_wr16(img, 0x0441, (uint16_t)(ld16u(img + 0x0441) % 0x18));
+    ft_wr16(img, 0x0414, (uint16_t)(ld16u(img + 0x0414) % 6));
+    ft_wr16(img, 0x0416, (uint16_t)(ld16u(img + 0x0416) % 6));
+    ft_wr16(img, 0x0418, (uint16_t)(ld16u(img + 0x0418) % 6));
 }
 
 const FtLeafSpec FT_LEAVES[] = {
@@ -9739,7 +9740,7 @@ int ft_selftest_b3a(FtId id, uint32_t seed) {
             memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
             ft_wr16(g_synth_in, 0x3CC, p2 ? 1 : 0);
             ft_wr16(g_synth_in, 0x352, t);
-            *(uint32_t*)(g_synth_in + 0x8639) = sd;
+            st32(g_synth_in + 0x8639, sd);
             memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
             uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
             long esc0 = ft_ub_marks();
@@ -9759,7 +9760,7 @@ int ft_selftest_b3a(FtId id, uint32_t seed) {
             memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
             ft_wr16(g_synth_in, 0x3CC, rng.next() & 1);
             ft_wr16(g_synth_in, 0x352, rng.w());
-            *(uint32_t*)(g_synth_in + 0x8639) = (uint32_t)rng.next() << 16 | rng.w();
+            st32(g_synth_in + 0x8639, (uint32_t)rng.next() << 16 | rng.w());
             memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
             uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
             long esc0 = ft_ub_marks();
@@ -12622,7 +12623,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // base image. Exercise-only for the memmgr side; the DS-visible
         // effects ([86AC/AE] from the vector-get stub, the time pair) are
         // model-checked.
-        uint16_t seg2e5f = *(uint16_t*)(g_synth_base + 0x2E5F);
+        uint16_t seg2e5f = ld16u(g_synth_base + 0x2E5F);
         ::v2_fntest_es_override = seg2e5f;
         // With the MCB chain initialized the whole startup runs clean:
         // SETBLOCK resize (error CF ignored by the orig), vector get/set
@@ -12753,7 +12754,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // (0xFFFA+6 wraps) up to 0x3F82; match on es:[di+1]==[993E] and
         // es:[di]==[9940] -> [9930]=es, [992E]=word at es:[di+2].
         uint8_t* mb = (uint8_t*)v2_fntest_m2c_base();
-        uint16_t ail = *(uint16_t*)(g_synth_base + 0x2E6F);
+        uint16_t ail = ld16u(g_synth_base + 0x2E6F);
         uint8_t* z = mb + (uint32_t)ail * 16;
         static uint8_t sv[0x3F90];
         memcpy(sv, z, sizeof(sv));
@@ -12790,13 +12791,13 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // (word_16436/8 at linear 0x7E56/0x7E58) — seed them directly
         // (environment prep, the function only reads them).
         uint8_t* mb = (uint8_t*)v2_fntest_m2c_base();
-        uint16_t s0 = *(uint16_t*)(mb + 0x7E56), s1 = *(uint16_t*)(mb + 0x7E58);
-        *(uint16_t*)(mb + 0x7E56) = 0x1234;
-        *(uint16_t*)(mb + 0x7E58) = 0x0192;
+        uint16_t s0 = ld16u(mb + 0x7E56), s1 = ld16u(mb + 0x7E58);
+        st16(mb + 0x7E56, 0x1234);
+        st16(mb + 0x7E58, 0x0192);
         CASE(nullptr,0,r0,nullptr,0,"restore");
-        *(uint16_t*)(mb + 0x7E56) = 0; *(uint16_t*)(mb + 0x7E58) = 0;
+        st16(mb + 0x7E56, 0); st16(mb + 0x7E58, 0);
         CASE(nullptr,0,r0,nullptr,0,"null-skip");
-        *(uint16_t*)(mb + 0x7E56) = s0; *(uint16_t*)(mb + 0x7E58) = s1;
+        st16(mb + 0x7E56, s0); st16(mb + 0x7E58, s1);
         break;
     }
     case FT_SUB_1686F: {
@@ -13889,15 +13890,15 @@ static long ft_selftest_sub12352d(uint32_t seed)
                         uint16_t M, bool grid) -> void {
         cases++;
         memset(orig_img, 0, sizeof(orig_img));
-        *(uint16_t*)(orig_img + 0x3B6) = (uint16_t)(P ^ 0x1111); // stale cur
-        *(uint16_t*)(orig_img + 0x3B8) = (uint16_t)(P ^ 0x2222); // stale edge
-        *(uint16_t*)(orig_img + 0x3BA) = P;
-        *(uint16_t*)(orig_img + 0x86DA) = 0;      // joystick absent
-        *(uint16_t*)(orig_img + 0x86DC) = 0xBEEF; // must stay unread
-        *(uint16_t*)(orig_img + 0x86DE) = H;
-        *(uint16_t*)(orig_img + 0x3CC)  = M;
-        *(uint16_t*)(orig_img + 0x3B4)  = 0xCAFE; // canaries
-        *(uint16_t*)(orig_img + 0x3BC)  = 0xF00D;
+        st16(orig_img + 0x3B6, (uint16_t)(P ^ 0x1111)); // stale cur
+        st16(orig_img + 0x3B8, (uint16_t)(P ^ 0x2222)); // stale edge
+        st16(orig_img + 0x3BA, P);
+        st16(orig_img + 0x86DA, 0);      // joystick absent
+        st16(orig_img + 0x86DC, 0xBEEF); // must stay unread
+        st16(orig_img + 0x86DE, H);
+        st16(orig_img + 0x3CC, M);
+        st16(orig_img + 0x3B4, 0xCAFE); // canaries
+        st16(orig_img + 0x3BC, 0xF00D);
         memcpy(shad_img, orig_img, sizeof(orig_img));
 
         input_keys = K;
@@ -13917,14 +13918,14 @@ static long ft_selftest_sub12352d(uint32_t seed)
         if (post_last != E) { f++; if (fails < 20) fprintf(stderr,
             "FNSELFTEST[sub_12352d]: g_last=%04X != E=%04X\n", post_last, E); }
 
-        v2_input_snapshot = *(uint16_t*)(orig_img + 0x3B6);
+        v2_input_snapshot = ld16u(orig_img + 0x3B6);
         input_keys = K;
         v2_fntest_call_12352_iter(shad_img);
 
         static const uint16_t addrs[5] = {0x3B4, 0x3B6, 0x3B8, 0x3BA, 0x3BC};
         for (uint16_t a : addrs) {
-            uint16_t ov = *(uint16_t*)(orig_img + a);
-            uint16_t sv = *(uint16_t*)(shad_img + a);
+            uint16_t ov = ld16u(orig_img + a);
+            uint16_t sv = ld16u(shad_img + a);
             if (ov != sv) {
                 f++;
                 if (fails < 20)
@@ -14095,8 +14096,8 @@ static long ft_selftest_fade(FtId id, uint32_t seed)
         v2_fntest_call_fade(shad_img, fade_in);
         ft_fade_v2_stop.store(1, std::memory_order_relaxed);
         v2t.join();
-        *(uint16_t*)(shad_img + 0xA39C) = 0;   // helper timing residue
-        *(uint16_t*)(orig_img + 0xA39C) = 0;
+        st16(shad_img + 0xA39C, 0);   // helper timing residue
+        st16(orig_img + 0xA39C, 0);
 
         long f = 0, budget = 8;
         for (uint32_t a = 0; a < 0x10000; a++) {
@@ -14223,8 +14224,8 @@ static long ft_selftest_115d2(uint32_t seed)
         }
         memcpy(tz, saved_tz, 0x10000);
         memcpy(gz, saved_gz, sizeof(saved_gz));   // (#83) FT_GS_SEG zone restore
-        *(uint16_t*)(g_scratch + 0xA39C) = 0;
-        *(uint16_t*)(g_synth_orig + 0xA39C) = 0;
+        st16(g_scratch + 0xA39C, 0);
+        st16(g_synth_orig + 0xA39C, 0);
         {   // (#83) honest FS parity: oracle's captured post-run FS vs the
             // shadow FS after the mirrored run.
             long fsd = 0; uint32_t first = 0xFFFFFFFF;
@@ -14271,20 +14272,20 @@ static long ft_selftest_115d2(uint32_t seed)
             // (#83 diag) per-row anatomy: draw candidates in the SEED fs vs
             // the two worlds' post-run bit0 survivors — where did the
             // oracle's draws stop?
-            uint16_t row0 = *(uint16_t*)(g_synth_in + 0x2581);
-            uint16_t col0 = *(uint16_t*)(g_synth_in + 0x257F);
-            uint16_t lut0 = *(uint16_t*)(g_synth_in + (uint16_t)(row0 * 2 - 0x7098));
+            uint16_t row0 = ld16u(g_synth_in + 0x2581);
+            uint16_t col0 = ld16u(g_synth_in + 0x257F);
+            uint16_t lut0 = ld16u(g_synth_in + (uint16_t)(row0 * 2 - 0x7098));
             uint16_t di0  = (uint16_t)((uint16_t)(lut0 + col0) * 2);
-            uint16_t bp_s = (uint16_t)(*(uint16_t*)(g_synth_in + 0x25DC) * 4 - 0x56);
+            uint16_t bp_s = (uint16_t)(ld16u(g_synth_in + 0x25DC) * 4 - 0x56);
             long cand = 0, or_b0 = 0, v2_b0 = 0;
             char rowmap[0x19 + 1]; rowmap[0x19] = 0;
             uint16_t mo = di0;
             for (int r = 0; r < 0x19; r++) {
                 int rc = 0;
                 for (int c = 0; c < 0x2B; c++) {
-                    uint16_t tw = *(uint16_t*)(seed_fz + mo);
-                    uint16_t ow = *(uint16_t*)(orig_fs_post + mo);
-                    uint16_t sw = *(uint16_t*)(v2_vm_shadow_fs + mo);
+                    uint16_t tw = ld16u(seed_fz + mo);
+                    uint16_t ow = ld16u(orig_fs_post + mo);
+                    uint16_t sw = ld16u(v2_vm_shadow_fs + mo);
                     if ((tw & 1) && (tw & 8)) { cand++; rc++; }
                     if (ow & 1) or_b0++;
                     if (sw & 1) v2_b0++;
@@ -14370,9 +14371,9 @@ static long ft_selftest_10130(uint32_t seed)
     for (const C& c : cs) {
         cases++;
         memset(img, 0, sizeof(img));
-        *(uint16_t*)(img + 0xA39C) = c.a39c;
-        *(uint16_t*)(img + 0x92FF) = c.gate92ff;
-        *(uint16_t*)(img + 0x7EFE) = 0;          // palette dispatch = nullsub
+        st16(img + 0xA39C, c.a39c);
+        st16(img + 0x92FF, c.gate92ff);
+        st16(img + 0x7EFE, 0);          // palette dispatch = nullsub
         if (c.hook) {
             v2_fntest_child_pre_hook = []() {
                 uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
@@ -14417,20 +14418,20 @@ static const PwCase pw_cases[] = {
 static void pw_preset(uint8_t* img) {
     memcpy(img, g_synth_base, 0x10000);
     ft_fill_tail(img);
-    *(uint16_t*)(img + 0xA39C) = 0;
-    *(uint16_t*)(img + 0x92FF) = 1;
-    *(uint16_t*)(img + 0x7EFE) = 0;
-    *(uint16_t*)(img + 0x3CC)  = 0;      // not intro
-    *(uint16_t*)(img + 0x86DA) = 0;
-    *(uint16_t*)(img + 0x86DE) = 0;
-    *(uint16_t*)(img + 0x3B6)  = 0;
-    *(uint16_t*)(img + 0x3B8)  = 0;
-    *(uint16_t*)(img + 0x3BA)  = 0;
-    *(uint16_t*)(img + 0x28C)  = 0;
+    st16(img + 0xA39C, 0);
+    st16(img + 0x92FF, 1);
+    st16(img + 0x7EFE, 0);
+    st16(img + 0x3CC, 0);      // not intro
+    st16(img + 0x86DA, 0);
+    st16(img + 0x86DE, 0);
+    st16(img + 0x3B6, 0);
+    st16(img + 0x3B8, 0);
+    st16(img + 0x3BA, 0);
+    st16(img + 0x28C, 0);
     // quit-prompt state words the loop touches
-    *(uint16_t*)(img + 0x443)  = 0;      // word_28923 quit_active
-    *(uint16_t*)(img + 0x445)  = 0x11;   // word_28925 blink
-    *(uint16_t*)(img + 0x334)  = 0;      // word_28814 frame flags — a snapshot
+    st16(img + 0x443, 0);      // word_28923 quit_active
+    st16(img + 0x445, 0x11);   // word_28925 blink
+    st16(img + 0x334, 0);      // word_28814 frame flags — a snapshot
         // bit 1/2 would send sub_10138 into the LEVEL-RELOAD chain (hang)
 }
 
@@ -14504,8 +14505,8 @@ static long ft_selftest_pw(FtId id, uint32_t seed)
                 stop.store(1, std::memory_order_relaxed);
                 vt.join();
             }
-            *(uint16_t*)(orig_img + 0xA39C) = 0;   // helper-timing residue
-            *(uint16_t*)(shad_img + 0xA39C) = 0;
+            st16(orig_img + 0xA39C, 0);   // helper-timing residue
+            st16(shad_img + 0xA39C, 0);
             long budget = 8;
             for (uint32_t a = 0; a < 0x10000; a++) {
                 if (orig_img[a] == shad_img[a]) continue;
@@ -14557,18 +14558,18 @@ static long ft_selftest_1086f(uint32_t seed)
         cases++;
         pw_preset(orig_img);
         // object slot for the 0x881 sprite-flag AND at loop top
-        *(uint16_t*)(orig_img + 0x42)   = 6;
-        *(uint16_t*)(orig_img + 0x1A8B) = 6;     // [si+1A85] with si=6
+        st16(orig_img + 0x42, 6);
+        st16(orig_img + 0x1A8B, 6);     // [si+1A85] with si=6
         uint16_t wr = 0;
         for (int i = 0; i < c.n_cmds; i++) {
-            *(uint16_t*)(orig_img + 0x1DA7 + wr) = 8;              // cmd 8: glyph
-            *(uint16_t*)(orig_img + 0x1DA9 + wr) = (uint16_t)(0x41 + i); // char
-            *(uint16_t*)(orig_img + 0x1DAB + wr) = (uint16_t)(2 + i);    // x
-            *(uint16_t*)(orig_img + 0x1DAD + wr) = 3;                    // y
+            st16(orig_img + 0x1DA7 + wr, 8);              // cmd 8: glyph
+            st16(orig_img + 0x1DA9 + wr, (uint16_t)(0x41 + i)); // char
+            st16(orig_img + 0x1DAB + wr, (uint16_t)(2 + i));    // x
+            st16(orig_img + 0x1DAD + wr, 3);                    // y
             wr += 8;
         }
-        *(uint16_t*)(orig_img + DS_CMD_WRITE) = wr;
-        *(uint16_t*)(orig_img + DS_CMD_READ)  = 0;
+        st16(orig_img + DS_CMD_WRITE, wr);
+        st16(orig_img + DS_CMD_READ, 0);
         memcpy(shad_img, orig_img, sizeof(orig_img));
         memset(regs, 0, sizeof(regs));
         long esc0 = v2_fntest_start_escapes;
@@ -14588,8 +14589,8 @@ static long ft_selftest_1086f(uint32_t seed)
                 stop.store(1, std::memory_order_relaxed);
                 vt.join();
             }
-            *(uint16_t*)(orig_img + 0xA39C) = 0;
-            *(uint16_t*)(shad_img + 0xA39C) = 0;
+            st16(orig_img + 0xA39C, 0);
+            st16(shad_img + 0xA39C, 0);
             long budget = 8;
             for (uint32_t a = 0; a < 0x10000; a++) {
                 if (orig_img[a] == shad_img[a]) continue;
@@ -15160,13 +15161,13 @@ int v2_fntest_selftest_env(void) {
         long fails = 0;
         sdl_int9_note_keydown(0x28 /*SDL_SCANCODE_RETURN*/);
         sdl_spec_snapshot_take();          // frame-begin drain
-        uint16_t rc28c = *(uint16_t*)(real + 0x28C);
+        uint16_t rc28c = ld16u(real + 0x28C);
         if (rc28c != 0x81) { fails++; fprintf(stderr, "INPUT-DELIVERY: ENTER real[28C]=%04X != 0081\n", rc28c); }
         // 'B' (a consonant): the ORIGINAL LUT zeroes vowels (passwords
         // never use them), so a vowel would legitimately read 0 here.
         sdl_int9_note_keydown(0x05 /*SDL_SCANCODE_B*/);
         sdl_spec_snapshot_take();
-        rc28c = *(uint16_t*)(real + 0x28C);
+        rc28c = ld16u(real + 0x28C);
         if (rc28c == 0) { fails++; fprintf(stderr, "INPUT-DELIVERY: 'B' real[28C]=%04X (empty)\n", rc28c); }
         fprintf(stderr, "FNSELFTEST-SUMMARY[input_delivery]: grid %ld/2 — total cases=2 fail=%ld%s\n",
                 2 - fails, fails, fails ? "  <<< DIVERGENCE" : "");

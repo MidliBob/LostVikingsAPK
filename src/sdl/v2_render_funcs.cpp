@@ -26,6 +26,7 @@
 #include "compose.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
+#include "engine/words.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.
 // v2 decodes chunks itself via v2_draw_viewport_chunk (writes to v2_render_buf
@@ -337,7 +338,7 @@ int v2_vga_fetch_page(uint8_t* out, uint32_t count) {
         static int on = -1, px = 0, py = 0, pf = -1, pg = -1;   // <x>,<y>,<frame>[,<page hex>]: only the flips showing that page arm it
         if (on < 0) { const char* e = dbg::var("V2_VGA_PIXTRAP"); on = 0; if (e && sscanf(e, "%d,%d,%d,%x", &px, &py, &pf, &pg) >= 3) on = 1; }
         const uint8_t* sh = v2_vm_get_shadow_ds();
-        if (on == 1 && v2_dbg_pre_vm_iter == pf && (pg < 0 || (sh && *(const uint16_t*)(sh + 0x92F9) == (uint16_t)pg))) {
+        if (on == 1 && v2_dbg_pre_vm_iter == pf && (pg < 0 || (sh && ld16u(sh + 0x92F9) == (uint16_t)pg))) {
             const uint32_t lin = (v2_vga_crtc + (uint32_t)py * 0x56u) * 4u + v2_vga_pan + (uint32_t)px;
             g_vgaw_trap = (long)(lin >> 2);
             fprintf(stderr, "VGAW-PIXTRAP f%d pixel (%d,%d) -> vga addr=%04lX plane=%u (crtc=%04X pan=%u)\n",
@@ -549,7 +550,7 @@ void v2_swap_render_buf() {
                 if (cnt) { bad++; badpx += cnt;
                     if (v2_dbg_pre_vm_iter != lastf || bad < 200) { lastf = v2_dbg_pre_vm_iter;
                         fprintf(stderr, "V2-LINCMP f%d diff=%d bbox=%d..%d,%d..%d lvl=%04X flags=%02X pairs(page:lin)", v2_dbg_pre_vm_iter, cnt, x0, x1, y0, y1,
-                                sh ? *(const uint16_t*)(sh + DS_LEVEL) : 0, sh ? sh[DS_LEVEL_FLAGS] : 0);
+                                sh ? ld16u(sh + DS_LEVEL) : 0, sh ? sh[DS_LEVEL_FLAGS] : 0);
                         for (int k = 0; k < npairs; k++) fprintf(stderr, " %02X:%02X=%d", pairs[k].a, pairs[k].b, pairs[k].n);
                         if (other) fprintf(stderr, " +%d", other);
                         fprintf(stderr, "\n"); } }
@@ -584,14 +585,14 @@ void v2_swap_render_buf() {
                       if (!init) { init = 1; const char* e = dbg::var("V2_FLIP_CELLS"); if (e) sscanf(e, "%d,%d,%d,%d", &c0, &r0, &cw, &ch); }
                       if (c0 >= 0) { int p = 0;
                           for (int rr = 0; rr < ch && p < 600; rr++) {
-                              const uint16_t rowbase = *(const uint16_t*)(sh + (uint16_t)((r0 + rr) * 2 - LUT_ROW_BASE));
+                              const uint16_t rowbase = ld16u(sh + (uint16_t)((r0 + rr) * 2 - LUT_ROW_BASE));
                               for (int cc = 0; cc < cw && p < 600; cc++) {
                                   const uint32_t off = (uint32_t)(rowbase + c0 + cc) * 2u;
-                                  const uint16_t w = off + 1 < 0x10000u ? *(const uint16_t*)(v2_vm_shadow_fs + off) : 0xFFFF;
+                                  const uint16_t w = off + 1 < 0x10000u ? ld16u(v2_vm_shadow_fs + off) : 0xFFFF;
                                   p += snprintf(cells + p, sizeof(cells) - p, " %04X", w);
                               } } } }
                     fprintf(stderr, "V2-VGADUMP n=%d f%d draw=%04X shown=%04X bg=%04X crtc=%04X pan=%u base00=%04X base34=%04X base68=%04X cells%s\n", n, v2_dbg_pre_vm_iter,
-                            *(const uint16_t*)(sh + 0x92F7), *(const uint16_t*)(sh + 0x92F9), *(const uint16_t*)(sh + 0x92FB), v2_vga_crtc, v2_vga_pan, rb[0], rb[1], rb[2], cells);
+                            ld16u(sh + 0x92F7), ld16u(sh + 0x92F9), ld16u(sh + 0x92FB), v2_vga_crtc, v2_vga_pan, rb[0], rb[1], rb[2], cells);
                 }
                 n++;
             }
@@ -633,21 +634,21 @@ void v2_swap_render_buf() {
                       // hash = FNV-1a of the whole shadow DS at this flip (the two builds' timelines compared flip by flip)
                       uint32_t hsh = 2166136261u; for (uint32_t i = 0; i < 0x10000u; i++) { hsh ^= sh[i]; hsh *= 16777619u; }
                       fprintf(stderr, "V2-FLIPCAM n=%d f%d cam=(%d,%d) win=(%d,%d) mode=%04X force=%02X dshash=%08X\n", n, v2_dbg_pre_vm_iter,
-                              *(const int16_t*)(sh + 0x44), *(const int16_t*)(sh + 0x46),
-                              *(const int16_t*)(sh + 0x257F), *(const int16_t*)(sh + 0x2581),
-                              *(const uint16_t*)(sh + DS_GAME_MODE_AC), sh[0x9568], hsh);
+                              ld16s(sh + 0x44), ld16s(sh + 0x46),
+                              ld16s(sh + 0x257F), ld16s(sh + 0x2581),
+                              ld16u(sh + DS_GAME_MODE_AC), sh[0x9568], hsh);
                       // V2_FLIP_DSDUMP=<dir>: the whole shadow DS of this flip as <dir>/ds_<n>_f<frame>.bin
                       { static const char* dd = nullptr; static int ddi = -1; if (ddi < 0) { dd = dbg::var("V2_FLIP_DSDUMP"); ddi = (dd && *dd) ? 1 : 0; }
                         if (ddi == 1) { char p2[560]; snprintf(p2, sizeof p2, "%s/ds_%04d_f%d.bin", dd, n, v2_dbg_pre_vm_iter);
                                         FILE* fd = fopen(p2, "wb"); if (fd) { fwrite(sh, 1, 0x10000, fd); fclose(fd); } } }
                       for (int k = 0; k < nfo; k++) { const int o = fo[k]; if (o < 0) continue;
                           fprintf(stderr, "V2-FLIPOBJ n=%d f%d obj=%02X flags=%04X dirty=%02X erase=%02X xy=(%d,%d) cur=(%d,%d) old=(%d,%d) strips=%u spr=%04X:%04X\n", n, v2_dbg_pre_vm_iter, o,
-                                  *(const uint16_t*)(sh + o + OBJ_SPRITE_FLAGS), sh[o + OBJ_DIRTY_MODE], sh[o + 0x114E],
-                                  *(const int16_t*)(sh + o + OBJ_SPRITE_X), *(const int16_t*)(sh + o + OBJ_SPRITE_Y),
-                                  *(const int16_t*)(sh + o + 0xD4D), *(const int16_t*)(sh + o + 0xE4D),
-                                  *(const int16_t*)(sh + o + 0xF4D), *(const int16_t*)(sh + o + 0x104D),
-                                  *(const uint16_t*)(sh + o + OBJ_STRIP_COUNT),
-                                  *(const uint16_t*)(sh + o + OBJ_SPRITE_SEG), *(const uint16_t*)(sh + o + OBJ_SPRITE_OFF)); } } } }
+                                  ld16u(sh + o + OBJ_SPRITE_FLAGS), sh[o + OBJ_DIRTY_MODE], sh[o + 0x114E],
+                                  ld16s(sh + o + OBJ_SPRITE_X), ld16s(sh + o + OBJ_SPRITE_Y),
+                                  ld16s(sh + o + 0xD4D), ld16s(sh + o + 0xE4D),
+                                  ld16s(sh + o + 0xF4D), ld16s(sh + o + 0x104D),
+                                  ld16u(sh + o + OBJ_STRIP_COUNT),
+                                  ld16u(sh + o + OBJ_SPRITE_SEG), ld16u(sh + o + OBJ_SPRITE_OFF)); } } } }
             char path[560]; snprintf(path, sizeof path, "%s/flip_%04d_f%d.ppm", dir, n, v2_dbg_pre_vm_iter);
             FILE* f = fopen(path, "wb");
             if (f) {
@@ -800,8 +801,8 @@ void v2_camera_shake(const uint8_t* ds, int* dx, int* dy) {
     const int ye = (int)(int16_t)cam.y_eff, xe = (int)(int16_t)cam.x_eff;
     for (int r = 0; r < 3; r++) {
         const uint16_t role = (uint16_t)(r * 0x34);
-        rb[r] = (uint16_t)(*(const uint16_t*)(sh + (uint16_t)(0x89F8 + role + ((ye >> 3) * 2))) +
-                           *(const uint16_t*)(sh + (uint16_t)(0x8E58 + ((ye & 7) * 2))) + (xe >> 2) + 8);
+        rb[r] = (uint16_t)(ld16u(sh + (uint16_t)(0x89F8 + role + ((ye >> 3) * 2))) +
+                           ld16u(sh + (uint16_t)(0x8E58 + ((ye & 7) * 2))) + (xe >> 2) + 8);
     }
 }
 
@@ -993,7 +994,7 @@ void v2_draw_tiles(uint16_t ds_val) {
 
         // Row base from lookup table at ds-0x7098
         uint16_t lut_off = (uint16_t)(row_scrolled * 2u - LUT_ROW_BASE);
-        uint16_t row_base = *(uint16_t*)(ds_base + lut_off);
+        uint16_t row_base = ld16u(ds_base + lut_off);
 
         for (int col_vis = 0; col_vis < v2_fb_cols(); col_vis++) {
             const int cv = col_vis - lead8;   // the frame's tile column (negative in the left margin)
@@ -1001,7 +1002,7 @@ void v2_draw_tiles(uint16_t ds_val) {
 
             // Read tile map entry: word at fs:[(row_base + col_scrolled) * 2]
             uint16_t tile_map_off = (uint16_t)((row_base + col_scrolled) * 2u);
-            uint16_t tile_entry = *(uint16_t*)(fs_base + tile_map_off);
+            uint16_t tile_entry = ld16u(fs_base + tile_map_off);
             // debug: V2_MAP_ROWDUMP=<frame>[,<row_vis>] — one screen row's cells at that frame (every
             // row with -1): the visible column, the render-map cell index, the map word and the page's word
             {
@@ -1177,7 +1178,7 @@ void v2_draw_single_tile(uint16_t ds_val, uint16_t fs_offset, int abs_row, int a
     if (visible_col < 0 || visible_col >= v2_fb_cols()) return;
 
     if ((uint32_t)fs_offset + 1 >= 0x6000) return;
-    uint16_t tile_entry = *(uint16_t*)(fs_base + fs_offset);
+    uint16_t tile_entry = ld16u(fs_base + fs_offset);
     uint16_t tile_gfx_off = tile_entry & 0xFFC0;
     bool hflip = (tile_entry & 0x10) != 0;
     bool vflip = (tile_entry & 0x20) != 0;
@@ -1445,7 +1446,7 @@ static SpriteDraw v2_record_draw(const V2DrawCmd& c, int sx0, int sy0, const uin
 // world - camera. late = which layer draws it (the record's tag, the trace's label).
 static void v2_draw_sprite_obj(uint8_t* buf, uint8_t* ds_base, const V2StateViewC& st,
                                int viewport_x, int viewport_y, int obj, int late) {
-    uint16_t flags = *(uint16_t*)(ds_base + obj + OBJ_SPRITE_FLAGS);
+    uint16_t flags = ld16u(ds_base + obj + OBJ_SPRITE_FLAGS);
     int type = flags & 7;
     // debug: V2_SPR_TRACE=<from>-<to> — every sprite draw of the game-frame range with its
     // pass (early = the sub_1de05 point, late = the sub_1dd9c repaint), in draw order
@@ -1454,8 +1455,8 @@ static void v2_draw_sprite_obj(uint8_t* buf, uint8_t* ds_base, const V2StateView
       if (tr && !v2_tls_presenter && v2_dbg_pre_vm_iter >= f0 && v2_dbg_pre_vm_iter <= f1)
           fprintf(stderr, "V2-SPRDRAW f%d %s obj=%02X fl=%04X t=%d xy=(%d,%d) seg=%04X off=%04X\n", v2_dbg_pre_vm_iter,
                   late ? "late " : "early", obj, flags, type,
-                  *(int16_t*)(ds_base + obj + OBJ_SPRITE_X), *(int16_t*)(ds_base + obj + OBJ_SPRITE_Y),
-                  *(uint16_t*)(ds_base + obj + OBJ_SPRITE_SEG), *(uint16_t*)(ds_base + obj + OBJ_SPRITE_OFF)); }
+                  ld16s(ds_base + obj + OBJ_SPRITE_X), ld16s(ds_base + obj + OBJ_SPRITE_Y),
+                  ld16u(ds_base + obj + OBJ_SPRITE_SEG), ld16u(ds_base + obj + OBJ_SPRITE_OFF)); }
 
     {
         static int spr_printed = 0;
@@ -1464,10 +1465,10 @@ static void v2_draw_sprite_obj(uint8_t* buf, uint8_t* ds_base, const V2StateView
             spr_printed++;
             printf("V2-SPR[l%d]: obj=%02x fl=%04x t=%d xy=(%d,%d) seg=%04x off=%04x scr=(%d,%d)\n",
                    cur_lvl, obj, flags, type,
-                   *(int16_t*)(ds_base + obj + OBJ_SPRITE_X),
-                   *(int16_t*)(ds_base + obj + OBJ_SPRITE_Y),
-                   *(uint16_t*)(ds_base + obj + OBJ_SPRITE_SEG),
-                   *(uint16_t*)(ds_base + obj + OBJ_SPRITE_OFF),
+                   ld16s(ds_base + obj + OBJ_SPRITE_X),
+                   ld16s(ds_base + obj + OBJ_SPRITE_Y),
+                   ld16u(ds_base + obj + OBJ_SPRITE_SEG),
+                   ld16u(ds_base + obj + OBJ_SPRITE_OFF),
                    viewport_x, viewport_y);
         }
     }
@@ -1479,12 +1480,12 @@ static void v2_draw_sprite_obj(uint8_t* buf, uint8_t* ds_base, const V2StateView
     // Types 0,3,5,6,7 → cs:0x0000 (not used)
     if (type != 1 && type != 2 && type != 4) return;
 
-    int16_t world_x = *(int16_t*)(ds_base + obj + OBJ_SPRITE_X);
-    int16_t world_y = *(int16_t*)(ds_base + obj + OBJ_SPRITE_Y);
-    uint16_t sprite_off = *(uint16_t*)(ds_base + obj + OBJ_SPRITE_OFF);
-    uint16_t sprite_seg = *(uint16_t*)(ds_base + obj + OBJ_SPRITE_SEG);
+    int16_t world_x = ld16s(ds_base + obj + OBJ_SPRITE_X);
+    int16_t world_y = ld16s(ds_base + obj + OBJ_SPRITE_Y);
+    uint16_t sprite_off = ld16u(ds_base + obj + OBJ_SPRITE_OFF);
+    uint16_t sprite_seg = ld16u(ds_base + obj + OBJ_SPRITE_SEG);
     if (!sprite_seg) return;
-    uint16_t strips = *(uint16_t*)(ds_base + obj + OBJ_STRIP_COUNT);
+    uint16_t strips = ld16u(ds_base + obj + OBJ_STRIP_COUNT);
     if (type == 2 && (int)strips <= 0) return;
 
     // the display list: the game thread's layers record what they draw
@@ -1785,8 +1786,8 @@ void v2_crtc_for_camera(const uint8_t* s, uint32_t* crtc, uint8_t* pan) {
     if (y_off > y_lvl) y_off = (uint16_t)(y_disp - y_some);
     uint16_t x_off = (uint16_t)(x_disp + x_some);
     if (x_off > x_lvl) x_off = (uint16_t)(x_disp - x_some);
-    const uint16_t y_hi = *(const uint16_t*)(s + (uint16_t)(LUT_PAGE_ROW + page + ((y_off >> 3) * 2)));
-    const uint16_t y_lo = *(const uint16_t*)(s + (uint16_t)(LUT_SUBROW + (y_off & 7) * 2));
+    const uint16_t y_hi = ld16u(s + (uint16_t)(LUT_PAGE_ROW + page + ((y_off >> 3) * 2)));
+    const uint16_t y_lo = ld16u(s + (uint16_t)(LUT_SUBROW + (y_off & 7) * 2));
     *crtc = (uint16_t)(y_lo + y_hi + (x_off >> 2) + 8);
     *pan  = (uint8_t)(x_off & 3);
 }
@@ -1855,7 +1856,7 @@ void v2_page_cells_copy_span(uint16_t fs_off, int ncells, int map_col, int map_r
         if (wi >= 32768u) continue;
         g_cell_epoch[di][wi] = e;
         uint16_t tw = g_page_tile[si][wi];
-        if (tw == 0xFFFF && fs) tw = *(const uint16_t*)(fs + wi * 2);   // the source shows the map's word as it is now
+        if (tw == 0xFFFF && fs) tw = ld16u(fs + wi * 2);   // the source shows the map's word as it is now
         g_page_tile[di][wi] = tw;
         if (v2_pl_cell_on(wi)) fprintf(stderr, "V2-PLC f%d %s copy %02X<-%02X fs=%04X word=%04X (src raw %04X)\n", v2_dbg_pre_vm_iter, g_copy.tag, g_copy.dst, g_copy.src, (unsigned)(wi * 2), tw, g_page_tile[si][wi]);
     }
@@ -1983,7 +1984,7 @@ static void v2_page_list_bake(uint16_t page, const uint8_t* s) {
         for (int r = 0; r < nrows; r++) {
             const int row = cy0 + r;
             if (row < 0 || row >= clipy) { alive += ncols; continue; }   // off the map: the erase clips there, nothing restores such a cell
-            const uint16_t rowbase = *(const uint16_t*)(s + (uint16_t)(row * 2 - LUT_ROW_BASE));   // the row's first cell INDEX (words; the mirrors add the column, then shift left)
+            const uint16_t rowbase = ld16u(s + (uint16_t)(row * 2 - LUT_ROW_BASE));   // the row's first cell INDEX (words; the mirrors add the column, then shift left)
             for (int cc = 0; cc < ncols; cc++) {
                 const int col = cx0 + cc;
                 if (col < 0 || col >= clipx) { alive++; continue; }
@@ -2012,9 +2013,9 @@ static void v2_page_list_bake(uint16_t page, const uint8_t* s) {
         // own geometry, whatever the view), with the slot's current position in the DS
         { static int wd = -1, wd_f = 0; if (wd < 0) { const char* e = dbg::var("V2_PL_WINGDUMP"); wd = 0; if (e && *e) { wd = 1; wd_f = atoi(e); } }
           if (wd == 1 && v2_dbg_pre_vm_iter == wd_f && (cx0 + ncols > win_c0 + 0x2B || cy0 + nrows > win_r0 + 0x19)) {
-              const int sx = c.slot <= 0xFE ? (int)(int16_t)*(const uint16_t*)(s + (uint16_t)(c.slot + OBJ_SPRITE_X)) : -1;
-              const int sy = c.slot <= 0xFE ? (int)(int16_t)*(const uint16_t*)(s + (uint16_t)(c.slot + OBJ_SPRITE_Y)) : -1;
-              const int sfl = c.slot <= 0xFE ? (int)*(const uint16_t*)(s + (uint16_t)(c.slot + OBJ_SPRITE_FLAGS)) : -1;
+              const int sx = c.slot <= 0xFE ? (int)(int16_t)ld16u(s + (uint16_t)(c.slot + OBJ_SPRITE_X)) : -1;
+              const int sy = c.slot <= 0xFE ? (int)(int16_t)ld16u(s + (uint16_t)(c.slot + OBJ_SPRITE_Y)) : -1;
+              const int sfl = c.slot <= 0xFE ? (int)ld16u(s + (uint16_t)(c.slot + OBJ_SPRITE_FLAGS)) : -1;
               fprintf(stderr, "V2-PLW f%d page=%02X i=%d slot=%02X type=%d xy=(%d,%d) off=%04X strips=%d epoch=%u newest=%d alive=%d ds_xy=(%d,%d) ds_fl=%04X win=[%d..%d)x[%d..%d)\n",
                       v2_dbg_pre_vm_iter, page, i, c.slot, (int)c.type, c.x, c.y, c.off, (int)c.strips, c.epoch, newest, alive, sx, sy, sfl, win_c0, win_c1, win_r0, win_r1);
           } }
@@ -2024,7 +2025,7 @@ static void v2_page_list_bake(uint16_t page, const uint8_t* s) {
         // longer there, which the view shows — with the slot's DS fields; at most 200 lines
         { static int lines = 0; static const bool ws = dbg::is_one("V2_PL_WINGSTALE");
           if (ws && v2_view_w > 0x140 && wing_vis && c.slot <= 0xFE && lines < 200) {
-              const int sfl = (int)*(const uint16_t*)(s + (uint16_t)(c.slot + OBJ_SPRITE_FLAGS));
+              const int sfl = (int)ld16u(s + (uint16_t)(c.slot + OBJ_SPRITE_FLAGS));
               if (!(sfl & 0x8000) && s[c.slot + OBJ_DIRTY_CNT] == 0) {
                   lines++;
                   fprintf(stderr, "V2-PLWS f%d page=%02X slot=%02X type=%d xy=(%d,%d) off=%04X epoch=%u alive=%d wing_vis=%d cells=%dx%d ds_fl=%04X 114D=%02X newest=%d win=[%d..%d)x[%d..%d) view=[%d..%d)x[%d..%d) view_w=%d\n",
@@ -2186,9 +2187,9 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     if (v2_ple_trace_on()) {   // debug V2_PL_ERASE_TRACE: the flip in the writers' order — page, camera, window origin, level
         const uint8_t* s = v2_get_ds_base(ds_val);
         fprintf(stderr, "V2-PLE f%d 16775 flip page=%02X pages=%02X/%02X/%02X cam=(%d,%d) win=(%d,%d) lvl=%04X flags=%02X n=%d\n", v2_dbg_pre_vm_iter, page,
-                *(const uint16_t*)(s + 0x92F7), *(const uint16_t*)(s + 0x92F9), *(const uint16_t*)(s + 0x92FB),
-                *(const int16_t*)(s + 0x44), *(const int16_t*)(s + 0x46), *(const int16_t*)(s + 0x257F), *(const int16_t*)(s + 0x2581),
-                *(const uint16_t*)(s + DS_LEVEL), s[DS_LEVEL_FLAGS], g_page_list[v2_page_idx(page)].n);
+                ld16u(s + 0x92F7), ld16u(s + 0x92F9), ld16u(s + 0x92FB),
+                ld16s(s + 0x44), ld16s(s + 0x46), ld16s(s + 0x257F), ld16s(s + 0x2581),
+                ld16u(s + DS_LEVEL), s[DS_LEVEL_FLAGS], g_page_list[v2_page_idx(page)].n);
     }
     v2_tls_ui_cells_from_page = true;                     // the text cells are the page's glyph commands
 #ifndef V2_ONLY
@@ -2211,7 +2212,7 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     v2_page_list_bake(page, v2_get_ds_base(ds_val));   // the dead masks as of this flip; fully erased commands go
     if (g_pl_cell_trace == -3) {   // debug V2_PL_CELL_TRACE=<col>,<row>: resolve the cell through the map's row table
         const uint8_t* s = v2_get_ds_base(ds_val);
-        const uint16_t rowbase = *(const uint16_t*)(s + (uint16_t)(g_pl_cell_row * 2 - LUT_ROW_BASE));
+        const uint16_t rowbase = ld16u(s + (uint16_t)(g_pl_cell_row * 2 - LUT_ROW_BASE));
         g_pl_cell_trace = (uint16_t)((rowbase + g_pl_cell_col) << 1) >> 1;
         fprintf(stderr, "V2-PLC f%d cell (%d,%d) = render-map offset %04lX\n", v2_dbg_pre_vm_iter, g_pl_cell_col, g_pl_cell_row, g_pl_cell_trace * 2);
     }
@@ -2219,7 +2220,7 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
         const uint8_t* fsb = v2_tls_fs ? v2_tls_fs : nullptr;
         if (!fsb) fsb = v2_vm_shadow_fs;
         fprintf(stderr, "V2-PLC f%d compose page=%02X word=%04X map=%04X\n", v2_dbg_pre_vm_iter, page,
-                g_page_tile[v2_page_idx(page)][g_pl_cell_trace], *(const uint16_t*)(fsb + g_pl_cell_trace * 2));
+                g_page_tile[v2_page_idx(page)][g_pl_cell_trace], ld16u(fsb + g_pl_cell_trace * 2));
     }
     const V2DrawList& L = g_page_list[v2_page_idx(page)];
     if (g_pl_trace_slot >= 0) {
@@ -2270,19 +2271,19 @@ void v2_strip_record(const uint8_t* ds) {
     const int vx = (int)(int16_t)st.viewport_x(), vy = (int)(int16_t)st.viewport_y();
     const int W = v2_view_w, H = v2_view_h_cur, R = 64;
     for (int obj = 0xFE; obj >= 0; obj -= 2) {
-        const uint16_t flags = *(const uint16_t*)(ds + obj + OBJ_SPRITE_FLAGS);
+        const uint16_t flags = ld16u(ds + obj + OBJ_SPRITE_FLAGS);
         if (!(flags & 0x8000) || (flags & 0x6000)) continue;
         const int type = flags & 7;
         if (type != 1 && type != 2 && type != 4) continue;
-        const uint16_t seg = *(const uint16_t*)(ds + obj + OBJ_SPRITE_SEG);
+        const uint16_t seg = ld16u(ds + obj + OBJ_SPRITE_SEG);
         if (!seg) continue;
-        const uint16_t strips = *(const uint16_t*)(ds + obj + OBJ_STRIP_COUNT);
+        const uint16_t strips = ld16u(ds + obj + OBJ_STRIP_COUNT);
         if (type == 2 && (int)strips <= 0) continue;
         V2DrawCmd c;
         memset(&c, 0, sizeof c);
         c.slot = (uint16_t)obj; c.flags = flags;
-        c.x = *(const int16_t*)(ds + obj + OBJ_SPRITE_X); c.y = *(const int16_t*)(ds + obj + OBJ_SPRITE_Y);
-        c.seg = seg; c.off = *(const uint16_t*)(ds + obj + OBJ_SPRITE_OFF); c.strips = strips; c.type = (uint8_t)type;
+        c.x = ld16s(ds + obj + OBJ_SPRITE_X); c.y = ld16s(ds + obj + OBJ_SPRITE_Y);
+        c.seg = seg; c.off = ld16u(ds + obj + OBJ_SPRITE_OFF); c.strips = strips; c.type = (uint8_t)type;
         c.mand = 0xFF; c.clip_top = 0; c.clip_bot = 0; c.epoch = 0;
         memset(c.keep, 0xFF, sizeof c.keep);
         int ew = 0, eh = 0; v2_cmd_extent(c, ew, eh);
@@ -2350,7 +2351,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
     }
     for (int obj = 0xFE; obj >= 0; obj -= 2) {
         if (only_obj >= 0 && obj != only_obj) continue;
-        uint16_t flags = *(uint16_t*)(ds_base + obj + OBJ_SPRITE_FLAGS);
+        uint16_t flags = ld16u(ds_base + obj + OBJ_SPRITE_FLAGS);
 
         // Must be active (bit 15) with bits 13-14 clear
         if (!(flags & 0x8000) || (flags & 0x6000)) continue;
@@ -2361,9 +2362,9 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             if (_sts < 0) { const char* e = dbg::var("V2_SPRITE_TRACE");
                 _sts = (e && *e) ? 1 : 0; if (_sts) _st = fopen(e, "a"); }
             if (_sts && _st) {
-                uint16_t t_off = *(uint16_t*)(ds_base + obj + OBJ_SPRITE_OFF);
+                uint16_t t_off = ld16u(ds_base + obj + OBJ_SPRITE_OFF);
                 int t_type = flags & 7;
-                uint16_t t_strips = *(uint16_t*)(ds_base + obj + OBJ_STRIP_COUNT);
+                uint16_t t_strips = ld16u(ds_base + obj + OBJ_STRIP_COUNT);
                 fprintf(_st, "S %04X %d %u\n", t_off, t_type, t_strips);
             }
         }
@@ -2372,11 +2373,11 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
         // of the FULL sprite data as THIS side reads them (shadow) — same size
         // formula as the orig-side probe in sub_1dd9c.
         if (obj == v2_objtrace_di) {
-            uint16_t t_seg = *(uint16_t*)(ds_base + obj + OBJ_SPRITE_SEG);
-            uint16_t t_off = *(uint16_t*)(ds_base + obj + OBJ_SPRITE_OFF);
+            uint16_t t_seg = ld16u(ds_base + obj + OBJ_SPRITE_SEG);
+            uint16_t t_off = ld16u(ds_base + obj + OBJ_SPRITE_OFF);
             int t_type = flags & 7;
             int t_sz = (t_type == 1) ? 72 : (t_type == 4) ? 288
-                       : 4 * (int)*(uint16_t*)(ds_base + obj + OBJ_STRIP_COUNT) * 9;
+                       : 4 * (int)ld16u(ds_base + obj + OBJ_STRIP_COUNT) * 9;
             if (t_sz < 1) t_sz = 1;
             if (t_sz > 4096) t_sz = 4096;
             uint8_t* t_base = v2_resolve_segment(t_seg);
@@ -2385,8 +2386,8 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             for (int t_i = 0; t_i < t_sz; t_i++) t_h += t_base[(uint16_t)(t_off - 1 + t_i)];
             int t_slot = 9;   // 9 = display buffer
             v2_objtrace(late_gate ? "v:late" : "v:early",
-                        *(int16_t*)(ds_base + obj + OBJ_SPRITE_X),
-                        *(int16_t*)(ds_base + obj + OBJ_SPRITE_Y),
+                        ld16s(ds_base + obj + OBJ_SPRITE_X),
+                        ld16s(ds_base + obj + OBJ_SPRITE_Y),
                         t_slot * 256 + ds_base[obj + OBJ_DIRTY_MODE], t_h);
         }
 
@@ -2402,9 +2403,9 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                 // in the render map (FS) for bit0. Exact replica (seg003
                 // eips 0x5BF..0x647); the v2_late_sprites_1DD9C bounds mirror carries
                 // the same math for its DS effects.
-                int16_t cx = (int16_t)*(uint16_t*)(ds_base + obj + OBJ_SPRITE_X);
-                int16_t dxv = (int16_t)*(uint16_t*)(ds_base + obj + OBJ_SPRITE_Y);
-                int16_t si_h = (int16_t)((*(uint16_t*)(ds_base + obj + OBJ_STRIP_COUNT) >> 3) + 1);
+                int16_t cx = (int16_t)ld16u(ds_base + obj + OBJ_SPRITE_X);
+                int16_t dxv = (int16_t)ld16u(ds_base + obj + OBJ_SPRITE_Y);
+                int16_t si_h = (int16_t)((ld16u(ds_base + obj + OBJ_STRIP_COUNT) >> 3) + 1);
                 int16_t bp_w = si_h;
                 if (!(cx & 7)) bp_w--;
                 if (!(dxv & 7)) si_h--;
@@ -2426,7 +2427,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                         if (dxv >= vh) visible = false;
                         else {
                             uint16_t bx = (uint16_t)dxv << 1;
-                            si_off += (int16_t)*(uint16_t*)(ds_base + (uint16_t)(bx - LUT_ROW_BASE));
+                            si_off += (int16_t)ld16u(ds_base + (uint16_t)(bx - LUT_ROW_BASE));
                             int16_t ov = dxv + ax_h - vh; if (ov > 0) ax_h -= ov;
                         }
                     }
@@ -2451,7 +2452,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                     for (int16_t row = 0; row < ax_h && !hit; row++) {
                         for (int16_t col = 0; col < bp_w; col++) {
                             uint16_t off = (uint16_t)(si_w + col) * 2u;
-                            if (*(uint16_t*)(fs_base + off) & 1) { hit = true; break; }
+                            if (ld16u(fs_base + off) & 1) { hit = true; break; }
                         }
                         si_w = (uint16_t)(si_w + bp_w + stride);
                     }
@@ -2469,16 +2470,16 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                     uint16_t fs_seg2 = st.seg_fs();
                     uint8_t* fsb2 = v2_resolve_segment(fs_seg2);
                     if (!fsb2) fsb2 = v2_m2c_base + ((uint32_t)fs_seg2 << 4);
-                    int16_t oy2 = (int16_t)*(uint16_t*)(ds_base + obj + OBJ_SPRITE_Y);
-                    int16_t ox2 = (int16_t)*(uint16_t*)(ds_base + obj + OBJ_SPRITE_X);
+                    int16_t oy2 = (int16_t)ld16u(ds_base + obj + OBJ_SPRITE_Y);
+                    int16_t ox2 = (int16_t)ld16u(ds_base + obj + OBJ_SPRITE_X);
                     uint16_t row2 = (uint16_t)((oy2 + 8) >> 3);
-                    uint16_t rb2 = *(uint16_t*)(ds_base + (uint16_t)(row2 * 2 - LUT_ROW_BASE));
+                    uint16_t rb2 = ld16u(ds_base + (uint16_t)(row2 * 2 - LUT_ROW_BASE));
                     uint16_t moff2 = (uint16_t)((rb2 + (uint16_t)((ox2 + 8) >> 3)) * 2u);
-                    fs_word = *(uint16_t*)(fsb2 + moff2);
+                    fs_word = ld16u(fsb2 + moff2);
                 }
                 v2_objtrace("v:gate",
-                            *(int16_t*)(ds_base + obj + OBJ_SPRITE_X),
-                            *(int16_t*)(ds_base + obj + OBJ_SPRITE_Y),
+                            ld16s(ds_base + obj + OBJ_SPRITE_X),
+                            ld16s(ds_base + obj + OBJ_SPRITE_Y),
                             t_slot * 4096 + gate_code * 256 + ds_base[obj + OBJ_DIRTY_MODE],
                             fs_word);
             }
@@ -2599,13 +2600,13 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
         // large maps when scrolled past row 64.
 
         uint16_t lut_off = (uint16_t)(row_scrolled * 2u - LUT_ROW_BASE);
-        uint16_t row_base = *(uint16_t*)(ds_base + lut_off);
+        uint16_t row_base = ld16u(ds_base + lut_off);
 
         for (int col_vis = 0; col_vis < v2_fb_cols(); col_vis++) {
             const int cv = col_vis - lead8;
             uint16_t col_scrolled = (uint16_t)(cv + scroll_y + extra_tile_x);
             uint16_t tile_map_off = (uint16_t)((row_base + col_scrolled) * 2u);
-            uint16_t tile_entry = *(uint16_t*)(fs_base + tile_map_off);
+            uint16_t tile_entry = ld16u(fs_base + tile_map_off);
             // The page lists (v2_render_funcs.h): the composed page's own word for the cell
             {
                 const uint16_t* ovr = v2_tls_presenter ? v2_tls_tile_ovr : v2_tile_override;
@@ -2942,11 +2943,11 @@ void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait
 
     // Portrait graphics pointer: ds:[si-0x7A7E] + 0x497D
     // Cast to uint16_t for x86 16-bit address wrapping
-    uint16_t portrait_ptr = *(uint16_t*)(ds_base + (uint16_t)(portrait_si - 0x7A7E));
+    uint16_t portrait_ptr = ld16u(ds_base + (uint16_t)(portrait_si - 0x7A7E));
     uint8_t* portrait_data = ds_base + portrait_ptr + 0x497D;
 
     // HUD VGA offset: ds:[di-0x7A84]
-    uint16_t vga_off = *(uint16_t*)(ds_base + (uint16_t)(viking_di - 0x7A84));
+    uint16_t vga_off = ld16u(ds_base + (uint16_t)(viking_di - 0x7A84));
 
     int hud_x = (vga_off % 86) * 4 + 3;
     int hud_y = vga_off / 86;
@@ -2995,7 +2996,7 @@ void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
     uint8_t* item_data = ds_base + DS_HUD_ITEM_GFX + (item_id << 8);
 
     // VGA offset from lookup table (uint16_t cast for x86 16-bit wrapping)
-    uint16_t vga_off = *(uint16_t*)(ds_base + (uint16_t)(slot_di - 0x7A9E));
+    uint16_t vga_off = ld16u(ds_base + (uint16_t)(slot_di - 0x7A9E));
 
     int hud_x = (vga_off % 86) * 4 + 3;
     int hud_y = vga_off / 86;
@@ -3041,7 +3042,7 @@ void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di) {
     uint8_t* sel_data = ds_base + DS_HUD_SEL_GFX;
 
     // VGA offset from lookup table (di already shifted by caller, uint16_t for x86 wrapping)
-    uint16_t vga_base = *(uint16_t*)(ds_base + (uint16_t)(slot_di - 0x7A9E));
+    uint16_t vga_base = ld16u(ds_base + (uint16_t)(slot_di - 0x7A9E));
 
     // Scatter-write table: {si_offset, vga_offset_relative, plane, is_word}
     // Extracted from sub_118ad drawPixel calls
@@ -3111,11 +3112,11 @@ void v2_draw_hud_healthbar(uint16_t ds_val, uint16_t health_ax, uint16_t viking_
     // Data source: bx = viking + health*3, then lookup at ds:[bx*2 - 0x7AB6]
     // uint16_t casts for x86 16-bit address wrapping
     uint16_t idx = viking_bx + health_ax * 3;
-    uint16_t data_off = *(uint16_t*)(ds_base + (uint16_t)(idx * 2 - 0x7AB6));
+    uint16_t data_off = ld16u(ds_base + (uint16_t)(idx * 2 - 0x7AB6));
     uint8_t* bar_data = ds_base + data_off;
 
     // VGA position: ds:[di*2 - 0x7AA4]
-    uint16_t vga_off = *(uint16_t*)(ds_base + (uint16_t)(pos_di * 2 - 0x7AA4));
+    uint16_t vga_off = ld16u(ds_base + (uint16_t)(pos_di * 2 - 0x7AA4));
 
     int hud_x = (vga_off % 86) * 4 + 1;  // plane 1 first
     int hud_y = vga_off / 86;

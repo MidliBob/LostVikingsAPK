@@ -8,6 +8,7 @@
 #include "engine/loop.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
+#include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_fn_test.h"
 #include "v2_obj_view.h"
@@ -23,7 +24,7 @@ static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode);
 // must exit like the orig RETN-through), 2 = Y-site escape (stale si/di_track
 // delivered — the orig continues through the caller's writes, task #15).
 static int v2_vm_text_xy_125fa(V2VM& vm, uint16_t& si_out, uint16_t& di_out) {
-    uint16_t word2 = *(uint16_t*)(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
     bool ch_intr = false;
     uint16_t si_val = v2_vm_dispatch_30C98(vm, mode2, 0x25FF, &ch_intr);
@@ -62,7 +63,7 @@ void v2_vm_op_43(V2VM& vm) {
 // Then writes command buffer entry (type=8, X, Y, param) + advances buffer.
 void v2_vm_op_50(V2VM& vm) {
     // Mode byte 1: dual dispatch
-    uint16_t word1 = *(uint16_t*)(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
     uint16_t val1 = v2_vm_dispatch_30C98(vm, mode1, 0x26AE, &ch_intr);
@@ -72,7 +73,7 @@ void v2_vm_op_50(V2VM& vm) {
     if (ch_intr) return;   // clean (POP ax at 0x26B4 emptied the frame)
     vm.ds_write(DS_TEXT_COL, val2);  // word_2854C
     // Mode byte 2: single dispatch
-    uint16_t word2 = *(uint16_t*)(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
     uint16_t val3 = v2_vm_dispatch_30C98(vm, mode2, 0x26C2, &ch_intr);
     if (ch_intr) return;   // clean
@@ -145,7 +146,7 @@ void v2_vm_op_46(V2VM& vm) {
 // sub_12515 tail (the ds:0x2A write) skipped and AX = the POP'd site ip.
 static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode) {
     // ax = es:[bx]; INC bx
-    uint16_t word = *(uint16_t*)(vm.es + vm.pc);
+    uint16_t word = ld16u(vm.es + vm.pc);
     vm.pc += 1;
     out_mode = (uint8_t)(word & 0xFF);
     // word_28512 (DS:0x0032) = mode word
@@ -179,7 +180,7 @@ static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode) {
 // arbitrary code); they keep the soft guard and never reach the caller
 // comparison (the oracle escapes the isolator on those inputs too).
 static bool v2_vm_ch_escape_125a3(V2VM& vm, uint16_t& out_si, uint16_t& out_di) {
-    uint16_t word = *(uint16_t*)(vm.es + vm.pc);
+    uint16_t word = ld16u(vm.es + vm.pc);
     vm.pc += 1;
     uint8_t mode = (uint8_t)(word & 0xFF);
 
@@ -329,7 +330,7 @@ void v2_vm_op_44(V2VM& vm) {
     // are orig-UB (RETN onto the PUSHed data word at 0x25FE) — soft guard.
     uint16_t si_pos = 0, di_pos = 0;
     {
-        uint16_t word = *(uint16_t*)(vm.es + vm.pc);
+        uint16_t word = ld16u(vm.es + vm.pc);
         vm.pc += 1;
         uint8_t mode = (uint8_t)(word & 0xFF);
         uint16_t x_val = v2_vm_dispatch_30C98(vm, mode, 0x25FF, &ch_intr);

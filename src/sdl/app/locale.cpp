@@ -7,6 +7,7 @@
 #include "app/parallax.h"
 #include "engine/text.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
+#include "engine/words.h"
 #include "v2_orig.h"
 #include "v2_ui.h"
 
@@ -128,7 +129,7 @@ uint16_t v2_text_ptr_of(const uint8_t* seg001, uint16_t idx) {
                 if (v2_lang_xtra[2 * k] == idx) return (uint16_t)(0x8000 + v2_lang_xtra[2 * k + 1]);
         }
     }
-    return *(const uint16_t*)(seg001 + (uint16_t)(idx << 1));
+    return ld16u(seg001 + (uint16_t)(idx << 1));
 }
 // one byte of a text record by its (possibly virtual) seg001 pointer
 uint8_t v2_text_byte(const uint8_t* seg001, uint16_t ptr) {

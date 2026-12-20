@@ -16,6 +16,7 @@
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
 #include "verify/judge.h"
+#include "engine/words.h"
 
 // ============================================================================
 // Render buffer compare (A2): viewport region pixel-level orig vs v2 verify.
@@ -54,14 +55,14 @@ void v2_verify_render_buf(int frame) {
     static const bool pagelog = dbg::is_set("V2_PAGELOG");
     if (pagelog && v2_vm_get_shadow_ds() && v2_m2c_base) {
         uint8_t* rds4 = v2_m2c_base + v2_fntest_game_ds_linear();
-        uint16_t scx = *(uint16_t*)(rds4 + 0x2581);
+        uint16_t scx = ld16u(rds4 + 0x2581);
         static int _pn = 0;
         if (scx != 0 && _pn < 50) { _pn++;
-            uint16_t shown = *(uint16_t*)(rds4 + 0x92F9);
+            uint16_t shown = ld16u(rds4 + 0x92F9);
             // base for the SHOWN role via the page-VGA LUT (row 0): [shown - 0x7608]
-            [[maybe_unused]] uint16_t base_shown = *(uint16_t*)(rds4 + (uint16_t)(shown - 0x7608));
+            [[maybe_unused]] uint16_t base_shown = ld16u(rds4 + (uint16_t)(shown - 0x7608));
             uint8_t gdirty = rds4[0x956B];       // glyph dirty flag (1e0c7 entry gate)
-            uint16_t thr98dc = *(uint16_t*)(rds4 + 0x98DC);  // 1e0c7 throttle counter (caps flush at 4)
+            uint16_t thr98dc = ld16u(rds4 + 0x98DC);  // 1e0c7 throttle counter (caps flush at 4)
             uint8_t c25cf = rds4[0x25CF];
             uint8_t g_first = 0; uint16_t g_at = 0;
             for (uint16_t p = 0; p < 0x370; p++) if (rds4[0x956C + p]) { g_first = rds4[0x956C + p]; g_at = p; break; }
@@ -85,7 +86,7 @@ void v2_verify_render_buf(int frame) {
             uint8_t* _rds = v2_m2c_base + v2_fntest_game_ds_linear();
             uint16_t gr = v2gs(_rds).seg_tilegfx();
             uint8_t* shd2 = v2_vm_get_shadow_ds();
-            uint16_t gs = shd2 ? *(uint16_t*)(shd2 + DS_SEG_TILEGFX) : 0;
+            uint16_t gs = shd2 ? ld16u(shd2 + DS_SEG_TILEGFX) : 0;
             uint8_t* rb = gr ? v2_m2c_base + ((uint32_t)gr << 4) : nullptr;
             uint8_t* sb = gs ? v2_resolve_segment(gs, shd2) : nullptr;
             if (rb && sb) {
@@ -208,14 +209,14 @@ void v2_verify_render_buf(int frame) {
             // frame's myOffset + shown page, definitively (no page-pair ambiguity).
             if (v2_vm_get_shadow_ds() && v2_m2c_base) {
                 uint8_t* rds3 = v2_m2c_base + v2_fntest_game_ds_linear();
-                uint16_t scrx = *(uint16_t*)(rds3 + 0x2581);
-                uint16_t pg9  = *(uint16_t*)(rds3 + 0x92F9);
+                uint16_t scrx = ld16u(rds3 + 0x2581);
+                uint16_t pg9  = ld16u(rds3 + 0x92F9);
                 uint32_t moff = myDrawInfo->myOffset;
                 fprintf(stderr, "A2-GLYPHY: scr_x=%d 92F9=%04X myOffset=%04X\n", scrx, pg9, moff);
                 for (int r = 2; r <= 7; r++) {
                     uint16_t rs = (uint16_t)(r + scrx);
                     uint16_t d2 = (uint16_t)(rs*2 + pg9);
-                    uint16_t vr = *(uint16_t*)(rds3 + (uint16_t)(d2 - 0x7608));
+                    uint16_t vr = ld16u(rds3 + (uint16_t)(d2 - 0x7608));
                     fprintf(stderr, "  row%d rs=%d vga_row=%04X orig_screen_y=%d (v2 draws at %d)\n",
                             r, rs, vr, ((int)vr - (int)moff)/86, r*8);
                 }
@@ -236,14 +237,14 @@ void v2_verify_render_buf(int frame) {
                 uint8_t* shd2 = v2_vm_get_shadow_ds();
                 uint8_t* rds2 = v2_m2c_base ? v2_m2c_base + v2_fntest_game_ds_linear() : nullptr;
                 if (shd2 && rds2) {
-                    uint16_t fs_r = *(uint16_t*)(rds2 + DS_SEG_FS);
-                    uint16_t fs_s = *(uint16_t*)(shd2 + DS_SEG_FS);
+                    uint16_t fs_r = ld16u(rds2 + DS_SEG_FS);
+                    uint16_t fs_s = ld16u(shd2 + DS_SEG_FS);
                     uint8_t* fr = v2_m2c_base + ((uint32_t)fs_r << 4);
                     uint8_t* fh = v2_resolve_segment(fs_s, shd2);
                     fprintf(stderr, "V2-A2-FS: real_seg=%04X shadow_seg=%04X\n", fs_r, fs_s);
                     // tilegfx tile #0 (64B) both sides + chunk plane row-0 heads
-                    uint16_t tg_r = *(uint16_t*)(rds2 + DS_SEG_TILEGFX);
-                    uint16_t tg_s = *(uint16_t*)(shd2 + DS_SEG_TILEGFX);
+                    uint16_t tg_r = ld16u(rds2 + DS_SEG_TILEGFX);
+                    uint16_t tg_s = ld16u(shd2 + DS_SEG_TILEGFX);
                     uint8_t* tr = v2_m2c_base + ((uint32_t)tg_r << 4);
                     uint8_t* ts = v2_resolve_segment(tg_s, shd2);
                     fprintf(stderr, "V2-A2-TILE0: real_seg=%04X shadow_seg=%04X\n  real  :", tg_r, tg_s);
@@ -252,7 +253,7 @@ void v2_verify_render_buf(int frame) {
                     for (int i = 0; i < 32 && ts; i++) fprintf(stderr, "%02X", ts[i]);
                     fprintf(stderr, "\n");
                     uint8_t* shc2 = v2_vm_get_shadow_chunk();
-                    uint16_t psz = *(uint16_t*)(shd2 + DS_DECOMP_SIZE);
+                    uint16_t psz = ld16u(shd2 + DS_DECOMP_SIZE);
                     fprintf(stderr, "V2-A2-CHUNKROW0: plane_size=%04X planes:", psz);
                     for (int p = 0; p < 4 && shc2; p++) {
                         fprintf(stderr, " p%d=", p);
@@ -261,9 +262,9 @@ void v2_verify_render_buf(int frame) {
                     fprintf(stderr, "\n");
                     for (int r = 4; r <= 8 && fr && fh; r++) {
                         fprintf(stderr, "  row%d real:", r);
-                        for (int c = 8; c < 21; c++) fprintf(stderr, " %04X", *(uint16_t*)(fr + (r*43+c)*2));
+                        for (int c = 8; c < 21; c++) fprintf(stderr, " %04X", ld16u(fr + (r*43+c)*2));
                         fprintf(stderr, " | sh:");
-                        for (int c = 8; c < 21; c++) fprintf(stderr, " %04X", *(uint16_t*)(fh + (r*43+c)*2));
+                        for (int c = 8; c < 21; c++) fprintf(stderr, " %04X", ld16u(fh + (r*43+c)*2));
                         fprintf(stderr, "\n");
                     }
                 }
@@ -345,30 +346,30 @@ void v2_verify_render_buf(int frame) {
             fprintf(stderr, "V2-HARD-OBJ[f%d]: hard=%d first=(%d,%d) myOff=0x%X "
                     "sh vp=(%d,%d) sc=(%04X,%04X) | rl vp=(%d,%d) sc=(%04X,%04X)\n",
                     frame, hard_diff, first_hard_x, first_hard_y, myDrawInfo->myOffset,
-                    *(int16_t*)(sh + 0x44), *(int16_t*)(sh + 0x46),
+                    ld16s(sh + 0x44), ld16s(sh + 0x46),
                     v2gs(sh).scroll_col(), v2gs(sh).scroll_row(),
-                    rl ? *(int16_t*)(rl + 0x44) : -1, rl ? *(int16_t*)(rl + 0x46) : -1,
+                    rl ? ld16s(rl + 0x44) : -1, rl ? ld16s(rl + 0x46) : -1,
                     rl ? v2gs(rl).scroll_col() : 0xDEAD, rl ? v2gs(rl).scroll_row() : 0xDEAD);
             for (int obj = 0; obj <= 0xFE; obj += 2) {
-                uint16_t sf = *(uint16_t*)(sh + obj + OBJ_SPRITE_FLAGS);
-                uint16_t rf = rl ? *(uint16_t*)(rl + obj + OBJ_SPRITE_FLAGS) : 0;
+                uint16_t sf = ld16u(sh + obj + OBJ_SPRITE_FLAGS);
+                uint16_t rf = rl ? ld16u(rl + obj + OBJ_SPRITE_FLAGS) : 0;
                 if (!(sf & 0x8000) && !(rf & 0x8000)) continue;
                 fprintf(stderr, "  obj=%02X sh[fl=%04X xy=(%d,%d) spr=%04X:%04X sz=%04X rd=%04X pc=%04X]"
                         " rl[fl=%04X xy=(%d,%d) spr=%04X:%04X sz=%04X rd=%04X pc=%04X]%s\n",
                         obj, sf,
-                        *(int16_t*)(sh + obj + OBJ_SPRITE_X), *(int16_t*)(sh + obj + OBJ_SPRITE_Y),
-                        *(uint16_t*)(sh + obj + OBJ_SPRITE_SEG), *(uint16_t*)(sh + obj + OBJ_SPRITE_OFF),
-                        *(uint16_t*)(sh + obj + OBJ_STRIP_COUNT), *(uint16_t*)(sh + obj + OBJ_DIRTY_MODE),
-                        *(uint16_t*)(sh + obj + OBJ_ANIM_PC),
+                        ld16s(sh + obj + OBJ_SPRITE_X), ld16s(sh + obj + OBJ_SPRITE_Y),
+                        ld16u(sh + obj + OBJ_SPRITE_SEG), ld16u(sh + obj + OBJ_SPRITE_OFF),
+                        ld16u(sh + obj + OBJ_STRIP_COUNT), ld16u(sh + obj + OBJ_DIRTY_MODE),
+                        ld16u(sh + obj + OBJ_ANIM_PC),
                         rf,
-                        rl ? *(int16_t*)(rl + obj + OBJ_SPRITE_X) : 0, rl ? *(int16_t*)(rl + obj + OBJ_SPRITE_Y) : 0,
-                        rl ? *(uint16_t*)(rl + obj + OBJ_SPRITE_SEG) : 0, rl ? *(uint16_t*)(rl + obj + OBJ_SPRITE_OFF) : 0,
-                        rl ? *(uint16_t*)(rl + obj + OBJ_STRIP_COUNT) : 0, rl ? *(uint16_t*)(rl + obj + OBJ_DIRTY_MODE) : 0,
-                        rl ? *(uint16_t*)(rl + obj + OBJ_ANIM_PC) : 0,
+                        rl ? ld16s(rl + obj + OBJ_SPRITE_X) : 0, rl ? ld16s(rl + obj + OBJ_SPRITE_Y) : 0,
+                        rl ? ld16u(rl + obj + OBJ_SPRITE_SEG) : 0, rl ? ld16u(rl + obj + OBJ_SPRITE_OFF) : 0,
+                        rl ? ld16u(rl + obj + OBJ_STRIP_COUNT) : 0, rl ? ld16u(rl + obj + OBJ_DIRTY_MODE) : 0,
+                        rl ? ld16u(rl + obj + OBJ_ANIM_PC) : 0,
                         (rl && (sf != rf ||
-                                *(uint16_t*)(sh + obj + OBJ_SPRITE_X) != *(uint16_t*)(rl + obj + OBJ_SPRITE_X) ||
-                                *(uint16_t*)(sh + obj + OBJ_SPRITE_Y) != *(uint16_t*)(rl + obj + OBJ_SPRITE_Y) ||
-                                *(uint16_t*)(sh + obj + OBJ_SPRITE_OFF) != *(uint16_t*)(rl + obj + OBJ_SPRITE_OFF)))
+                                ld16u(sh + obj + OBJ_SPRITE_X) != ld16u(rl + obj + OBJ_SPRITE_X) ||
+                                ld16u(sh + obj + OBJ_SPRITE_Y) != ld16u(rl + obj + OBJ_SPRITE_Y) ||
+                                ld16u(sh + obj + OBJ_SPRITE_OFF) != ld16u(rl + obj + OBJ_SPRITE_OFF)))
                             ? "  <-- SH/RL DIFF" : "");
             }
         }
@@ -383,8 +384,8 @@ void v2_verify_render_buf(int frame) {
                 "vp=(%d,%d) shake=(%d,%d) sc=(%04X,%04X)\n",
                 frame, hard_diff, lag_diff, first_hard_x, first_hard_y, h_orig, h_v2, page_offset,
                 v2gs(shd).page_draw(), v2gs(shd).page_shown(), v2gs(shd).page_bg(),
-                *(int16_t*)(shd + 0x44), *(int16_t*)(shd + 0x46),
-                *(int16_t*)(shd + DS_SHAKE_X), *(int16_t*)(shd + DS_SHAKE_Y),
+                ld16s(shd + 0x44), ld16s(shd + 0x46),
+                ld16s(shd + DS_SHAKE_X), ld16s(shd + DS_SHAKE_Y),
                 v2gs(shd).scroll_col(), v2gs(shd).scroll_row());
         // Task #23: pixel dump of the traced object's 24x16 area, orig vs v2,
         // on divergent frames (event-based, first 3).
@@ -392,9 +393,9 @@ void v2_verify_render_buf(int frame) {
             static int _adump = 0;
             uint8_t* shd2 = v2_vm_get_shadow_ds();
             if (shd2 && _adump < 3) {
-                int16_t ox = *(int16_t*)(shd2 + (uint16_t)(v2_objtrace_di + OBJ_SPRITE_X));
-                int16_t oyw = *(int16_t*)(shd2 + (uint16_t)(v2_objtrace_di + OBJ_SPRITE_Y));
-                int16_t vx = *(int16_t*)(shd2 + 0x44), vy = *(int16_t*)(shd2 + 0x46);
+                int16_t ox = ld16s(shd2 + (uint16_t)(v2_objtrace_di + OBJ_SPRITE_X));
+                int16_t oyw = ld16s(shd2 + (uint16_t)(v2_objtrace_di + OBJ_SPRITE_Y));
+                int16_t vx = ld16s(shd2 + 0x44), vy = ld16s(shd2 + 0x46);
                 int sx = ox - vx, sy = oyw - vy;
                 if (first_hard_x >= sx - 8 && first_hard_x < sx + 40 &&
                     first_hard_y >= sy - 8 && first_hard_y < sy + 40) {
@@ -501,13 +502,13 @@ void v2_verify_render_buf(int frame) {
                 uint16_t gfxseg = v2gs(rds).seg_tilegfx();
                 int trow = (first_diff_y >> 3) + row_sc;
                 int tcol = (first_diff_x >> 3) + col_sc;
-                uint16_t row_base = *(uint16_t*)(rds + (uint16_t)(trow * 2 - LUT_ROW_BASE));
+                uint16_t row_base = ld16u(rds + (uint16_t)(trow * 2 - LUT_ROW_BASE));
                 uint16_t map_off = (uint16_t)((row_base + tcol) * 2u);
                 uint8_t* fs_real = v2_m2c_base + (uint32_t)fsseg * 16;
-                uint16_t mapw_real = *(uint16_t*)(fs_real + map_off);
+                uint16_t mapw_real = ld16u(fs_real + map_off);
                 uint8_t* sds = v2_vm_get_shadow_ds();
                 uint8_t* fs_shad = sds ? v2_resolve_segment(fsseg, sds) : nullptr;
-                uint16_t mapw_shad = fs_shad ? *(uint16_t*)(fs_shad + map_off) : 0xDEAD;
+                uint16_t mapw_shad = fs_shad ? ld16u(fs_shad + map_off) : 0xDEAD;
                 uint8_t* gfx_shad = sds ? v2_resolve_segment(gfxseg, sds) : nullptr;
                 fprintf(stderr, "V2-RENDER-DIFF-TILE: t=(%d,%d) rowsc=%04X colsc=%04X fs=%04X gfx=%04X "
                         "map_off=%04X mapw real=%04X shadow=%04X\n",

@@ -54,6 +54,7 @@
 #include "v2_stats.h"   // FRAME DELAY: the delay and the misses (STATS)
 #include "v2_timing.h"
 #include "v2_ui.h"
+#include "engine/words.h"
 
 bool v2_input_main_read = false;    // UX stage 8 tails: set around the frame's pre_vm input read (v2_coop.h)
 
@@ -560,7 +561,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
     // Level change detection: if level changed, run full v2 init.
     // Original: sub_10138 → sub_11080 when level transition happens.
     {
-        uint16_t cur_level = *(uint16_t*)(v2_vm_shadow_ds + 0x25C9);
+        uint16_t cur_level = ld16u(v2_vm_shadow_ds + 0x25C9);
         if (cur_level != v2_current_level) {
             printf("V2: level change %d → %d, running v2_load_level_11080\n",
                    v2_current_level, cur_level);
@@ -716,10 +717,10 @@ void v2_run_animation_vm(uint16_t ds_val) {
                         // Toggle set → stop sounds on channel si=2..8
                         for (uint16_t si_s = 2; (int16_t)si_s < 0x0A; si_s += 2) {
                             uint16_t h = (uint16_t)(si_s - 0x66F4);
-                            if (*(uint16_t*)(s + h) != 0xFFFF) {
+                            if (ld16u(s + h) != 0xFFFF) {
                                 // sub_1C79F + sub_1C769 — AIL stop/release, skipped
-                                *(uint16_t*)(s + h) = 0xFFFF;
-                                *(uint16_t*)(s + (uint16_t)(si_s - 0x66EA)) = 0xFFFF;
+                                st16(s + h, 0xFFFF);
+                                st16(s + (uint16_t)(si_s - 0x66EA), 0xFFFF);
                             }
                         }
                     }
@@ -735,9 +736,9 @@ void v2_run_animation_vm(uint16_t ds_val) {
                     } else if (!(v2gs(s).music_mute() & 0x8000)) {
                         // Stop channel 0 sounds (si=0 only)
                         uint16_t h = (uint16_t)(0 - 0x66F4);
-                        if (*(uint16_t*)(s + h) != 0xFFFF) {
-                            *(uint16_t*)(s + h) = 0xFFFF;
-                            *(uint16_t*)(s + (uint16_t)(0 - 0x66EA)) = 0xFFFF;
+                        if (ld16u(s + h) != 0xFFFF) {
+                            st16(s + h, 0xFFFF);
+                            st16(s + (uint16_t)(0 - 0x66EA), 0xFFFF);
                         }
                     }
                 }
@@ -933,7 +934,7 @@ void v2_phase_vm(uint16_t ds_val) {
         uint16_t prio_count = v2gs(v2_vm_shadow_ds).prio_count();
         if (prio_count != 0) {
             for (uint16_t di = 0; (int16_t)di < (int16_t)prio_count; di++) {
-                uint16_t prio_obj = *(uint16_t*)(v2_vm_shadow_ds + di + DS_PRIO_QUEUE) & 0xFF;
+                uint16_t prio_obj = ld16u(v2_vm_shadow_ds + di + DS_PRIO_QUEUE) & 0xFF;
                 v2_vm_execute_object(v2_vm_shadow_ds, prio_obj);
             }
             v2gs(v2_vm_shadow_ds).prio_count(0);
@@ -1063,11 +1064,11 @@ void v2_phase_post_flip1(uint16_t ds_val) {
         };
         uint16_t v;
         v = v2gs(s).scroll_amt_left();
-        if (v != 0) scroll_lr(-1, *(uint16_t*)(s + v * 2 + DS_SCROLL_STEP1_TBL));
-        else { v = v2gs(s).scroll_amt_right(); if (v != 0) scroll_lr(1, *(uint16_t*)(s + v * 2 + DS_SCROLL_STEP1_TBL)); }
+        if (v != 0) scroll_lr(-1, ld16u(s + v * 2 + DS_SCROLL_STEP1_TBL));
+        else { v = v2gs(s).scroll_amt_right(); if (v != 0) scroll_lr(1, ld16u(s + v * 2 + DS_SCROLL_STEP1_TBL)); }
         v = v2gs(s).scroll_amt_up();
-        if (v != 0) scroll_ud(-1, *(uint16_t*)(s + v * 2 + DS_SCROLL_STEP1_TBL));
-        else { v = v2gs(s).scroll_amt_down(); if (v != 0) scroll_ud(1, *(uint16_t*)(s + v * 2 + DS_SCROLL_STEP1_TBL)); }
+        if (v != 0) scroll_ud(-1, ld16u(s + v * 2 + DS_SCROLL_STEP1_TBL));
+        else { v = v2gs(s).scroll_amt_down(); if (v != 0) scroll_ud(1, ld16u(s + v * 2 + DS_SCROLL_STEP1_TBL)); }
     }
     // sub_12fcb: sub-sprite position update, delta type 1 — consolidated.
     v2_subsprite_walk_12fcb(s);
@@ -1507,7 +1508,7 @@ bool v2_run_viking_switch_loop(uint8_t* shadow) {
         // UX stage 8 step 2: the loop runs inside the talker's execution (its
         // getter would hand back the talker's player only) — the DS word OR
         // the edges of players 2..3: any player turns the page
-        edges_c0c0 = *(const uint16_t*)(shadow + DS_INPUT_EDGES);
+        edges_c0c0 = ld16u(shadow + DS_INPUT_EDGES);
         for (int k = 1; k < g_v2_coop_players; k++) edges_c0c0 |= g_coop.p[k].edges;
     }
     if (edges_c0c0 & 0xC0C0) {
@@ -1588,7 +1589,7 @@ void v2_transition_kick_102ad(uint8_t* s) {
         } else {
             uint16_t si = v2gs(s).hud_sel_si();
             si += 2;
-            uint16_t ax = *(uint16_t*)(s + si + DS_TRANSITION_LEVEL_TBL);
+            uint16_t ax = ld16u(s + si + DS_TRANSITION_LEVEL_TBL);
             if (ax == 0xFFFF) si = 0;
             v2gs(s).hud_sel_si(si);
             v2gs(s).level_load(0x27);
@@ -1598,8 +1599,8 @@ void v2_transition_kick_102ad(uint8_t* s) {
         v2gs(s).level_load(v2gs(s).level());
     } else {
         uint16_t bx = v2gs(s).obj_queue_head();
-        *(uint16_t*)(s + (uint16_t)(bx + DS_TRANSITION_CHUNK_BUF)) = 0x1000;
-        *(uint16_t*)(s + (uint16_t)(bx + 0x2195)) = 0xFFFF;
+        st16(s + (uint16_t)(bx + DS_TRANSITION_CHUNK_BUF), 0x1000);
+        st16(s + (uint16_t)(bx + 0x2195), 0xFFFF);
         v2gs(s).obj_queue_head_ref() += 2;
         v2gs(s).game_mode_ac(0x8002);
         v2gs(s).level_load(v2gs(s).level());
@@ -1629,7 +1630,7 @@ void v2_run_pause_entry(uint8_t* shadow) {
     // Viking sprite flags update: di = word_288A2, sprite_di = ds:[di+0x1A85].
     {
         uint16_t di = v2gs(shadow).active_viking();                  // word_288A2
-        uint16_t sprite_di = *(uint16_t*)(shadow + di + OBJ_SUB_SLOT);
+        uint16_t sprite_di = ld16u(shadow + di + OBJ_SUB_SLOT);
         ObjMem{shadow, (uint16_t)(sprite_di)}.w16(OBJ_SPRITE_FLAGS, (uint16_t)(ObjMem{shadow, (uint16_t)(sprite_di)}.u16(OBJ_SPRITE_FLAGS) & (0xDFFF)));          // clear bit 13
         ObjMem{shadow, (uint16_t)(sprite_di)}.w16(OBJ_DIRTY_MODE, 2);                // sprite mode = 2
     }
@@ -1654,12 +1655,12 @@ void v2_run_pause_entry(uint8_t* shadow) {
     //   word_28923 = si; si <<= 1; word_28921 = [si+0x3E4]
     {
         uint16_t di = v2gs(shadow).active_viking();
-        uint16_t si = *(uint16_t*)(shadow + di + (DS_HUD_SEL));
+        uint16_t si = ld16u(shadow + di + (DS_HUD_SEL));
         di <<= 1;
         si += di;
         v2gs(shadow).quit_active(si);                            // word_28923
         si <<= 1;
-        v2gs(shadow).hud_blink_field(*(uint16_t*)(shadow + si + (DS_HUD_ITEMS))); // word_28921
+        v2gs(shadow).hud_blink_field(ld16u(shadow + si + (DS_HUD_ITEMS))); // word_28921
     }
     // sub_11f47: viking proximity check (extracted).
     v2_viking_proximity_11f47(shadow);
@@ -1714,9 +1715,9 @@ bool v2_run_pause_loop_iter_exit(uint8_t* shadow) {
                 v2gs(shadow).input_accum(v2gs(shadow).input_accum() | v2gs(shadow).scratch_3d0());
             } else {
                 uint16_t bx = v2gs(shadow).obj_queue_head();
-                v2gs(shadow).input_accum(*(uint16_t*)(shadow + bx + DS_OBJ_QUEUE_HEAD));
-                v2gs(shadow).scratch_3d0(*(uint16_t*)(shadow + bx + DS_OBJ_QUEUE_HEAD));
-                uint16_t cnt = *(uint16_t*)(shadow + bx + DS_TRANSITION_CHUNK_BUF);
+                v2gs(shadow).input_accum(ld16u(shadow + bx + DS_OBJ_QUEUE_HEAD));
+                v2gs(shadow).scratch_3d0(ld16u(shadow + bx + DS_OBJ_QUEUE_HEAD));
+                uint16_t cnt = ld16u(shadow + bx + DS_TRANSITION_CHUNK_BUF);
                 v2gs(shadow).scratch_3ce(cnt - 1);
                 v2gs(shadow).obj_queue_head(bx + 4);
             }
@@ -2311,7 +2312,7 @@ static void v2_hang_detector_func() {
             uint16_t shadow_A39C = v2gs(v2_vm_shadow_ds).vsync_count();
             uint16_t shadow_218F = v2gs(v2_vm_shadow_ds).cmd_write();
             uint16_t shadow_2B64 = v2gs(v2_vm_shadow_ds).cmd_read();
-            uint16_t shadow_445  = *(uint16_t*)(v2_vm_shadow_ds + 0x445);
+            uint16_t shadow_445  = ld16u(v2_vm_shadow_ds + 0x445);
             fprintf(stderr,
                 "V2-HANG-DETECT[%lums elapsed]: phase=%s sig=%lld cmp=%lld sig_adv=%d cmp_adv=%d "
                 "shadow lvl=%04X mode=%02X DS_VSYNC_COUNT(vsync)=%04X DS_CMD_WRITE(cmd_buf_wr)=%04X "

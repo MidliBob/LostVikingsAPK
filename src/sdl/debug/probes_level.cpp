@@ -9,6 +9,7 @@
 #include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
+#include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 
@@ -57,7 +58,7 @@ void v2_probe_nextlvl_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t v
         // v2_dbg_pre_vm_iter: engine/loop.h
         fprintf(stderr, "V2-NEXTLVL: f%d obj=%02X pc=%04X val=%04X (level=%04X)\n",
                 v2_dbg_pre_vm_iter, obj, pc,
-                val, *(uint16_t*)(shadow + DS_LEVEL));
+                val, ld16u(shadow + DS_LEVEL));
     }
 }
 

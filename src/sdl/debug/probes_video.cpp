@@ -12,6 +12,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/vm_gen.h"   // V2VM
+#include "engine/words.h"
 #include "render.h"            // myDrawInfo
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -27,8 +28,8 @@ void v2_probe_tile_row_base(uint8_t* s, uint16_t bx_fs, uint16_t di_vga) {
         if ((_tcall % 25) == 1 && _t1 < 12) { _t1++;   // 1 line per 11439-mirror invocation (25 rows)
             fprintf(stderr, "16DC1-MIR bx=%04X di(930B)=%04X fs[bx]=%04X fs[bx+2]=%04X fsseg=%04X 2581=%u\n",
                 bx_fs, di_vga,
-                bx_fs < V2_FS_SHADOW_SIZE-1 ? *(uint16_t*)(v2_vm_shadow_fs + bx_fs) : 0xEEEE,
-                bx_fs < V2_FS_SHADOW_SIZE-3 ? *(uint16_t*)(v2_vm_shadow_fs + bx_fs + 2) : 0xEEEE,
+                bx_fs < V2_FS_SHADOW_SIZE-1 ? ld16u(v2_vm_shadow_fs + bx_fs) : 0xEEEE,
+                bx_fs < V2_FS_SHADOW_SIZE-3 ? ld16u(v2_vm_shadow_fs + bx_fs + 2) : 0xEEEE,
                 v2gs(s).seg_fs(), (unsigned)v2gs(s).scroll_row());
         }
     }
@@ -68,13 +69,13 @@ void v2_probe_render_count(void) {
     if (dbg_cnt <= 5 || (dbg_cnt % 120 == 0 && dbg_cnt <= 3600)) {
         int active = 0;
         for (int di = 0xFE; di >= 0; di -= 2) {
-            uint16_t f = *(uint16_t*)(v2_vm_shadow_ds + di + OBJ_SPRITE_FLAGS);
+            uint16_t f = ld16u(v2_vm_shadow_ds + di + OBJ_SPRITE_FLAGS);
             if (f & 0x8000) active++;
         }
         printf("V2-RENDER[%d]: lvl=%d spr=%d vp=(%d,%d) scr=(%d,%d)\n",
                dbg_cnt, v2_current_level, active,
-               *(int16_t*)(v2_vm_shadow_ds + DS_VIEWPORT_X),
-               *(int16_t*)(v2_vm_shadow_ds + DS_VIEWPORT_Y),
+               ld16s(v2_vm_shadow_ds + DS_VIEWPORT_X),
+               ld16s(v2_vm_shadow_ds + DS_VIEWPORT_Y),
                v2gs(v2_vm_shadow_ds).scroll_row(),
                v2gs(v2_vm_shadow_ds).scroll_col());
     }

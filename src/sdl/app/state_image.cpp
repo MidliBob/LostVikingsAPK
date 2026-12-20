@@ -20,6 +20,7 @@
 #include "v2_gamestate.h"
 #include "v2_native_opl.h"
 #include "v2_render_funcs.h"
+#include "engine/words.h"
 
 // ============================================================================
 // (direction V step 2) Teleport save/load — the full v2-world state snapshot.
@@ -85,7 +86,6 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
 // to a joining client and carries the host's LOAD to every peer; the files
 // of v2_state_save/load are the same bytes.
 void wr32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; i++) o.push_back((uint8_t)(v >> (8 * i))); }
-uint32_t rd32(const uint8_t* p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
 }  // namespace
 void v2_state_serialize(std::vector<uint8_t>& out) {
     static V2GameState st_gs;
@@ -125,7 +125,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0;
     v2_state_blocks(b, &n, ds_img);
     if (size < 8 || memcmp(img, "V2S1", 4) != 0) { v2_log(Log::State, "V2-STATE: %s: bad header\n", what); return 1; }
-    const uint32_t nn = rd32(img + 4);
+    const uint32_t nn = ld32u(img + 4);
     size_t off = 8;
     bool seen[V2_STATE_BLOCKS_MAX] = {}; bool coop_seen = false, pgls_seen = false;
     // the first pass only checks the image (nothing is written on a bad one), the
@@ -137,7 +137,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
         for (uint32_t i = 0; i < nn; i++) {
             if (off + 8 > size) { v2_log(Log::State, "V2-STATE: %s: truncated at block %u\n", what, i); if (pass) v2_ail_interp_unlock(); return 1; }
             const char* tag = (const char*)img + off;
-            const uint32_t len = rd32(img + off + 4);
+            const uint32_t len = ld32u(img + off + 4);
             off += 8;
             if (off + len > size) { v2_log(Log::State, "V2-STATE: %s: block %.4s runs past the end\n", what, tag); if (pass) v2_ail_interp_unlock(); return 1; }
             int j = 0;

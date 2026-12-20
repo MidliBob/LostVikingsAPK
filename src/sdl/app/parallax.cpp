@@ -7,6 +7,7 @@
 #include "debug/vars.h"
 #include "engine/resources.h"
 #include "engine/sound.h"
+#include "engine/words.h"
 #include "v2_assets.h"
 #include "v2_gamestate.h"
 #include "v2_ui.h"
@@ -41,8 +42,8 @@ void v2_parallax_load(uint8_t* s) {
     if (off) return;
     v2_options_ensure_loaded();
     if (!v2_options.parallax.load()) return;      // UX stage 3: the options menu switch
-    uint16_t mc = *(uint16_t*)(s + 0x25EC);           // head +0x39
-    uint16_t tc = *(uint16_t*)(s + 0x25EE);           // head +0x3B
+    uint16_t mc = ld16u(s + 0x25EC);           // head +0x39
+    uint16_t tc = ld16u(s + 0x25EE);           // head +0x3B
     if (mc == 0xFFFF || tc == 0xFFFF || mc == 0 || tc == 0) return;
     if (!v2_assets_on()) return;
     uint32_t ml = 0, tl = 0;
@@ -60,8 +61,8 @@ void v2_parallax_load(uint8_t* s) {
         return;
     }
     v2_parallax.w = w; v2_parallax.h = h; v2_parallax.ntiles = n;
-    v2_parallax.fx = *(uint16_t*)(s + 0x25F2);        // head +0x3F
-    v2_parallax.fy = *(uint16_t*)(s + 0x25F4);        // head +0x41
+    v2_parallax.fx = ld16u(s + 0x25F2);        // head +0x3F
+    v2_parallax.fy = ld16u(s + 0x25F4);        // head +0x41
     v2_parallax.acc_x = v2_parallax.acc_y = 0;
     // optional trailer after the cells: [off_x u16][off_y u16] phase offsets in px
     // (smd2pc.genesis_plane_b_pair — the Starship scene's starfield starts where the

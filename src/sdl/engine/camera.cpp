@@ -13,6 +13,7 @@
 #include "engine/objects.h"
 #include "engine/video.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
+#include "engine/words.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -161,13 +162,13 @@ void v2_scroll_init_173c7(uint8_t* s) {
         uint16_t col_counter = cols;
         while (col_counter > 0) {
             // Read tile index from tilemap, mask to 10 bits, multiply by 8
-            uint16_t si = *(uint16_t*)(es + bx) & 0x3FF;
+            uint16_t si = ld16u(es + bx) & 0x3FF;
             si <<= 3;  // 8 bytes per GS entry
             // Copy 4 words from GS to FS (2 rows × 2 words)
-            *(uint16_t*)(fs + di)     = *(uint16_t*)(gs + si);
-            *(uint16_t*)(fs + di + 2) = *(uint16_t*)(gs + si + 2);
-            *(uint16_t*)(fs + (uint16_t)(bp + di))     = *(uint16_t*)(gs + si + 4);
-            *(uint16_t*)(fs + (uint16_t)(bp + di + 2)) = *(uint16_t*)(gs + si + 6);
+            st16(fs + di, ld16u(gs + si));
+            st16(fs + di + 2, ld16u(gs + si + 2));
+            st16(fs + (uint16_t)(bp + di), ld16u(gs + si + 4));
+            st16(fs + (uint16_t)(bp + di + 2), ld16u(gs + si + 6));
             bx += 2;
             di += 4;
             col_counter--;
@@ -183,7 +184,7 @@ void v2_scroll_init_173c7(uint8_t* s) {
     uint16_t di_dest = v2gs(s).decomp_di_end();
     v2_probe_173c7_gscopy(di_dest);
     for (uint16_t i = 0; i < 0x78; i++) {
-        *(uint16_t*)(es + di_dest + i * 2) = *(uint16_t*)(gs + i * 2);
+        st16(es + di_dest + i * 2, ld16u(gs + i * 2));
     }
     // (HW watchpoint moved to seg000.cpp right after orig chunk decompress —
     //  catches writers that fire BEFORE v2_scroll_init_173c7.)
@@ -344,16 +345,16 @@ static void v2_scroll_down_174bf(uint8_t* s, int16_t si_speed) {
 // POST_FLIP1 zone, POST_FLIP2 zone); covered by FNSELFTEST.
 static void v2_scroll_apply(uint8_t* s, uint16_t table_off) {
     uint16_t v = v2gs(s).scroll_amt_left();
-    if (v != 0) v2_scroll_left_17496(s, *(int16_t*)(s + (uint16_t)(v * 2 + table_off)));
+    if (v != 0) v2_scroll_left_17496(s, ld16s(s + (uint16_t)(v * 2 + table_off)));
     else {
         v = v2gs(s).scroll_amt_right();
-        if (v != 0) v2_scroll_right_1746c(s, *(int16_t*)(s + (uint16_t)(v * 2 + table_off)));
+        if (v != 0) v2_scroll_right_1746c(s, ld16s(s + (uint16_t)(v * 2 + table_off)));
     }
     v = v2gs(s).scroll_amt_up();
-    if (v != 0) v2_scroll_up_174e9(s, *(int16_t*)(s + (uint16_t)(v * 2 + table_off)));
+    if (v != 0) v2_scroll_up_174e9(s, ld16s(s + (uint16_t)(v * 2 + table_off)));
     else {
         v = v2gs(s).scroll_amt_down();
-        if (v != 0) v2_scroll_down_174bf(s, *(int16_t*)(s + (uint16_t)(v * 2 + table_off)));
+        if (v != 0) v2_scroll_down_174bf(s, ld16s(s + (uint16_t)(v * 2 + table_off)));
     }
 }
 void v2_scroll_step1_10704(uint8_t* s) { v2_scroll_apply(s, DS_SCROLL_STEP1_TBL); }
@@ -385,14 +386,14 @@ void v2_camera_follow_1064b(uint8_t* s) {
             uint16_t amt = (uint16_t)(sum - obj);          // wrapped SUB value
             if ((int16_t)amt >= (int16_t)0x10) amt = 0x10; // CMP si,10h; JL
             v2gs(s).scroll_amt_left(amt);
-            v2_scroll_left_17496(s, *(int16_t*)(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));
+            v2_scroll_left_17496(s, ld16s(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));
         } else {                                           // loc_10698
             uint16_t diff = (uint16_t)(obj - v2gs(s).viewport_x());
             if ((int16_t)diff > (int16_t)(v2_view_w / 2 + 0x10)) {           // SUB si,0B0h; JLE — the right edge W/2 + 0x10 = 0xB0
                 uint16_t amt = (uint16_t)(diff - (v2_view_w / 2 + 0x10));
                 if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
                 v2gs(s).scroll_amt_right(amt);
-                v2_scroll_right_1746c(s, *(int16_t*)(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));
+                v2_scroll_right_1746c(s, ld16s(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));
             }
         }
     }
@@ -404,14 +405,14 @@ void v2_camera_follow_1064b(uint8_t* s) {
             uint16_t amt = (uint16_t)(sum - obj);
             if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
             v2gs(s).scroll_amt_up(amt);
-            v2_scroll_up_174e9(s, *(int16_t*)(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));
+            v2_scroll_up_174e9(s, ld16s(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));
         } else {
             uint16_t diff = (uint16_t)(obj - v2gs(s).viewport_y());
             if ((int16_t)diff > (int16_t)0x60) {
                 uint16_t amt = (uint16_t)(diff - 0x60);
                 if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
                 v2gs(s).scroll_amt_down(amt);
-                v2_scroll_down_174bf(s, *(int16_t*)(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));
+                v2_scroll_down_174bf(s, ld16s(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));
             }
         }
     }

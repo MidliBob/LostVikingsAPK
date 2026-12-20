@@ -11,6 +11,7 @@
 #include "engine/memory.h"
 #include "engine/resources.h"
 #include "engine/watch.h"
+#include "engine/words.h"
 #include "render.h"
 #include "v2_ail.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
@@ -275,11 +276,11 @@ static void v2_seq_stop_all_17912_v2(uint8_t* s) {
     if (v2gs(s).music_mute() != 0 && v2gs(s).sfx_mute() != 0) return;
     uint16_t si = (v2gs(s).snd_flag_b() == 1) ? 2 : 0;
 #ifndef HEADLESS
-    v2_mt32_note_stop_all(si, *(uint16_t*)(s + 0x990C));   // UX stage 11: the MT-32 world's slot 0 (the preload handle the FM world never had)
+    v2_mt32_note_stop_all(si, ld16u(s + 0x990C));   // UX stage 11: the MT-32 world's slot 0 (the preload handle the FM world never had)
 #endif
     while ((int16_t)si < 0x0A) {
         uint16_t handle_off = (uint16_t)(si - 0x66F4); // wraps to 0x990C+
-        uint16_t handle = *(uint16_t*)(s + handle_off);
+        uint16_t handle = ld16u(s + handle_off);
         if (handle != 0xFFFF) {
             // #61 native AIL: every slot is driver-owned — stop through the
             // orig fnAB/fn98 chain (which also clears the DS slot words).
@@ -292,8 +293,8 @@ static void v2_seq_stop_all_17912_v2(uint8_t* s) {
             // not-booted path (unit world / pre-boot): DS bookkeeping only —
             // mirrors the orig loop whose fnAB/fn98 CALLFs are deaf there.
             if (si == 0 && (int)handle == v2_id_music) v2_id_music = 0;
-            *(uint16_t*)(s + handle_off) = 0xFFFF;
-            *(uint16_t*)(s + (uint16_t)(si - 0x66EA)) = 0xFFFF;
+            st16(s + handle_off, 0xFFFF);
+            st16(s + (uint16_t)(si - 0x66EA), 0xFFFF);
         }
         si += 2;
     }
@@ -325,15 +326,15 @@ void v2_audio_tick_108c8(uint8_t* s) {
             // the exact v2_ail_seq_stop_slot body in native mode.
             for (uint16_t si = 2; si < 0x0A; si += 2) {
                 uint16_t h_off = (uint16_t)(si - 0x66F4);
-                uint16_t handle = *(uint16_t*)(s + h_off);
+                uint16_t handle = ld16u(s + h_off);
                 if (handle != 0xFFFF) {
                     if (v2_ail_native_on() && v2_ail_booted()) {
                         v2_ail_seq_stop_slot(s, si);
                         continue;
                     }
                     ;  // #79: pool stop gone — native chain owns stops
-                    *(uint16_t*)(s + h_off) = 0xFFFF;                    // clear handle
-                    *(uint16_t*)(s + (uint16_t)(si - 0x66EA)) = 0xFFFF; // clear sequence
+                    st16(s + h_off, 0xFFFF);                    // clear handle
+                    st16(s + (uint16_t)(si - 0x66EA), 0xFFFF); // clear sequence
                 }
             }
         }
@@ -447,7 +448,7 @@ static void v2_music_load_1775d_helper(uint8_t* s) {
     if (new_track == 0xFFFF) return;
     v2gs(s).music_track(new_track);
     uint16_t chunk_table_idx = new_track * 2;
-    uint16_t chunk_rel = *(uint16_t*)(s + (uint16_t)(chunk_table_idx - 0x5C7C));
+    uint16_t chunk_rel = ld16u(s + (uint16_t)(chunk_table_idx - 0x5C7C));
     uint16_t chunk_id = chunk_rel + v2gs(s).music_card();
     uint16_t snd_base = v2gs(s).seg_sound_base();
     uint16_t es_seg   = v2gs(s).seg_sound();
@@ -497,7 +498,7 @@ static void v2_music_fade_178f1_helper(const uint8_t* s) {
 //   case 3 → sub_1775d (load only)
 //   case 4 → NOP
 void v2_music_dispatch(uint8_t* s, uint16_t type_byte_offset) {
-    uint16_t snd_type = *(uint16_t*)(s + type_byte_offset) & 0xFF;
+    uint16_t snd_type = ld16u(s + type_byte_offset) & 0xFF;
     fprintf(stderr, "V2-MUSIC-DISPATCH: off=%04X snd_type=%u 25B7=%02X 25B8=%02X 25B9=%02X 25AF=%04X 302=%04X\n",
         type_byte_offset, snd_type, v2gs(s).snd_type_b(), v2gs(s).snd_track_b(), v2gs(s).snd_flag_b(),
         v2gs(s).music_track(), v2gs(s).music_mute());

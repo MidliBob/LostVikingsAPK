@@ -13,6 +13,7 @@
 #include "engine/vm_collision.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops_logic.h"
+#include "engine/words.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
@@ -24,18 +25,18 @@
 // di = byte offset into the spawn table, si = spawn index.
 // STC (true) on the 0xFFFF terminator; CLC otherwise (non-permanent = no-op).
 static bool v2_spawn_permanent_entry_13bbd(uint8_t* s, uint16_t si, uint16_t di) {
-    uint16_t spawn_x = *(uint16_t*)(s + (uint16_t)(di + DS_SPAWN_TABLE));   // 0x3bbd ax=[di+25F6]
+    uint16_t spawn_x = ld16u(s + (uint16_t)(di + DS_SPAWN_TABLE));   // 0x3bbd ax=[di+25F6]
     if (spawn_x == 0xFFFF) return true;                                    // 0x3bc4 -> loc_13c0a STC
-    if (!(*(uint16_t*)(s + (uint16_t)(di + (DS_SPAWN_TABLE + 10))) & 0x800)) // 0x3bc6 TEST [di+2600],800h
+    if (!(ld16u(s + (uint16_t)(di + (DS_SPAWN_TABLE + 10))) & 0x800)) // 0x3bc6 TEST [di+2600],800h
         return false;                                                      // loc_13c08 CLC
     v2gs(s).mode_word(si);                                   // 0x3bd0 ds:32 = si
-    v2gs(s).text_col(*(uint16_t*)(s + (uint16_t)(di + DS_SPAWN_TABLE)));         // 0x3bd4
-    v2gs(s).text_row(*(uint16_t*)(s + (uint16_t)(di + (DS_SPAWN_TABLE + 2))));   // 0x3bdb
-    v2gs(s).spawn_tbl_lo(*(uint16_t*)(s + (uint16_t)(di + (DS_SPAWN_TABLE + 4)))); // 0x3be2
-    v2gs(s).spawn_tbl_hi(*(uint16_t*)(s + (uint16_t)(di + (DS_SPAWN_TABLE + 6)))); // 0x3be9
-    v2gs(s).spawn_pool_sel(*(uint16_t*)(s + (uint16_t)(di + (DS_SPAWN_TABLE + 12)))); // 0x3bf0
-    uint16_t code_seg_idx = *(uint16_t*)(s + (uint16_t)(di + (DS_SPAWN_TABLE + 8)));  // 0x3bf7 ax=[di+25FE]
-    uint16_t anim_idx = *(uint16_t*)(s + (uint16_t)(di + (DS_SPAWN_TABLE + 10)));     // 0x3bfb si=[di+2600]
+    v2gs(s).text_col(ld16u(s + (uint16_t)(di + DS_SPAWN_TABLE)));         // 0x3bd4
+    v2gs(s).text_row(ld16u(s + (uint16_t)(di + (DS_SPAWN_TABLE + 2))));   // 0x3bdb
+    v2gs(s).spawn_tbl_lo(ld16u(s + (uint16_t)(di + (DS_SPAWN_TABLE + 4)))); // 0x3be2
+    v2gs(s).spawn_tbl_hi(ld16u(s + (uint16_t)(di + (DS_SPAWN_TABLE + 6)))); // 0x3be9
+    v2gs(s).spawn_pool_sel(ld16u(s + (uint16_t)(di + (DS_SPAWN_TABLE + 12)))); // 0x3bf0
+    uint16_t code_seg_idx = ld16u(s + (uint16_t)(di + (DS_SPAWN_TABLE + 8)));  // 0x3bf7 ax=[di+25FE]
+    uint16_t anim_idx = ld16u(s + (uint16_t)(di + (DS_SPAWN_TABLE + 10)));     // 0x3bfb si=[di+2600]
     // 0x3bff: di = ds:32 (the saved spawn index) -> call sub_13809
     v2_spawn_object_13809(s, code_seg_idx, v2gs(s).mode_word(), anim_idx);
     return false;                                                          // loc_13c08 CLC
@@ -83,12 +84,12 @@ void v2_despawn_bounds_13c0c(uint8_t* s) {
     // SIGNED COMPARE of the wrapped sum against the bound read from memory.
     uint16_t te = v2gs(s).obj_count();
     for (uint16_t si = 6; (int16_t)si < (int16_t)te; si += 2) {
-        if (*(uint16_t*)(s + si + OBJ_CODE_SEG) == 0) continue;           // dead slot
-        if (*(uint16_t*)(s + si + OBJ_FLAGS) & 0x800) continue;        // permanent object
-        uint16_t x  = *(uint16_t*)(s + si + OBJ_WORLD_X);
-        uint16_t hw = *(uint16_t*)(s + si + OBJ_HALF_W);
-        uint16_t y  = *(uint16_t*)(s + si + OBJ_WORLD_Y);
-        uint16_t hh = *(uint16_t*)(s + si + OBJ_HALF_H);
+        if (ld16u(s + si + OBJ_CODE_SEG) == 0) continue;           // dead slot
+        if (ld16u(s + si + OBJ_FLAGS) & 0x800) continue;        // permanent object
+        uint16_t x  = ld16u(s + si + OBJ_WORLD_X);
+        uint16_t hw = ld16u(s + si + OBJ_HALF_W);
+        uint16_t y  = ld16u(s + si + OBJ_WORLD_Y);
+        uint16_t hh = ld16u(s + si + OBJ_HALF_H);
         bool outside = false;
         if      ((int16_t)(uint16_t)(x + hw) <  (int16_t)v2gs(s).scratch_34()) outside = true;
         else if ((int16_t)(uint16_t)(x - hw) >= (int16_t)v2gs(s).scratch_36()) outside = true;
@@ -104,16 +105,16 @@ void v2_despawn_bounds_13c0c(uint8_t* s) {
 // si_idx = spawn index, di_off = byte offset of the entry. STC (true) on the
 // 0xFFFF terminator; CLC otherwise (out-of-band / duplicate = no-op).
 bool v2_spawn_visible_entry_13ae0(uint8_t* s, uint16_t si_idx, uint16_t di_off) {
-    uint16_t sx = *(uint16_t*)(s + (uint16_t)(di_off + DS_SPAWN_TABLE));   // 0x3ae0 ax=[di+25F6]
+    uint16_t sx = ld16u(s + (uint16_t)(di_off + DS_SPAWN_TABLE));   // 0x3ae0 ax=[di+25F6]
     if (sx == 0xFFFF) return true;                                         // 0x3ae7 -> loc_13ba3 STC
-    uint16_t hw = *(uint16_t*)(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 4)));
+    uint16_t hw = ld16u(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 4)));
     // orig: ADD ax,hw (wraps); SUB ax,[34]; JGE — a SIGNED OPERAND compare
     // of the wrapped sum vs the bound (class #16: not the sign of the
     // truncated full difference).
     if ((int16_t)(uint16_t)(sx + hw) <  (int16_t)v2gs(s).scratch_34()) return false; // 0x3af4
     if ((int16_t)(uint16_t)(sx - hw) >= (int16_t)v2gs(s).scratch_36()) return false; // 0x3b05
-    uint16_t sy = *(uint16_t*)(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 2)));
-    uint16_t hh = *(uint16_t*)(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 6)));
+    uint16_t sy = ld16u(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 2)));
+    uint16_t hh = ld16u(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 6)));
     if ((int16_t)(uint16_t)(sy + hh) <  (int16_t)v2gs(s).scratch_38()) return false; // 0x3b16
     if ((int16_t)(uint16_t)(sy - hh) >= (int16_t)v2gs(s).scratch_3a()) return false; // 0x3b27
     // 0x3b2a: ds:32 = spawn index — written BEFORE the dedup scan.
@@ -135,13 +136,13 @@ bool v2_spawn_visible_entry_13ae0(uint8_t* s, uint16_t si_idx, uint16_t di_off) 
     uint16_t save_36 = v2gs(s).scratch_36();
     uint16_t save_38 = v2gs(s).scratch_38();
     uint16_t save_3A = v2gs(s).scratch_3a();
-    v2gs(s).text_col(*(uint16_t*)(s + (uint16_t)(di_off + DS_SPAWN_TABLE)));        // 0x3b5d
-    v2gs(s).text_row(*(uint16_t*)(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 2))));  // 0x3b64
-    v2gs(s).spawn_tbl_lo(*(uint16_t*)(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 4)))); // 0x3b6b
-    v2gs(s).spawn_tbl_hi(*(uint16_t*)(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 6)))); // 0x3b72
-    v2gs(s).spawn_pool_sel(*(uint16_t*)(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 12)))); // 0x3b79
-    uint16_t code_seg_idx = *(uint16_t*)(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 8)));  // 0x3b80
-    uint16_t anim_idx = *(uint16_t*)(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 10)));     // 0x3b84
+    v2gs(s).text_col(ld16u(s + (uint16_t)(di_off + DS_SPAWN_TABLE)));        // 0x3b5d
+    v2gs(s).text_row(ld16u(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 2))));  // 0x3b64
+    v2gs(s).spawn_tbl_lo(ld16u(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 4)))); // 0x3b6b
+    v2gs(s).spawn_tbl_hi(ld16u(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 6)))); // 0x3b72
+    v2gs(s).spawn_pool_sel(ld16u(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 12)))); // 0x3b79
+    uint16_t code_seg_idx = ld16u(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 8)));  // 0x3b80
+    uint16_t anim_idx = ld16u(s + (uint16_t)(di_off + (DS_SPAWN_TABLE + 10)));     // 0x3b84
     // 0x3b88: di = ds:32 -> call sub_13809
     v2_spawn_object_13809(s, code_seg_idx, v2gs(s).mode_word(), anim_idx);
     v2gs(s).scratch_3a(save_3A);       // 0x3b8f POP-restore
@@ -181,21 +182,21 @@ void v2_spawn_visible_13a0e(uint8_t* s) {
 void v2_spawn_vikings_11569(uint8_t* s, uint16_t di_table) {
     v2_cc_v2_hit(CC_11569);   // M1 wave-2 (#65)
     // First viking (code_seg = 1)
-    v2gs(s).text_col(*(uint16_t*)(s + di_table));
-    v2gs(s).text_row(*(uint16_t*)(s + di_table + 2));
-    uint16_t si_anim = *(uint16_t*)(s + di_table + 4) | v2gs(s).spawn_anim();
+    v2gs(s).text_col(ld16u(s + di_table));
+    v2gs(s).text_row(ld16u(s + di_table + 2));
+    uint16_t si_anim = ld16u(s + di_table + 4) | v2gs(s).spawn_anim();
     v2gs(s).cur_obj(0xFFFF);
     v2_spawn_object_13809(s, 1, 0xFFFF, si_anim);
     // Second viking (code_seg = 0)
-    v2gs(s).text_col(*(uint16_t*)(s + di_table + 6));
-    v2gs(s).text_row(*(uint16_t*)(s + di_table + 8));
-    si_anim = *(uint16_t*)(s + di_table + 0xA) | v2gs(s).spawn_anim();
+    v2gs(s).text_col(ld16u(s + di_table + 6));
+    v2gs(s).text_row(ld16u(s + di_table + 8));
+    si_anim = ld16u(s + di_table + 0xA) | v2gs(s).spawn_anim();
     v2gs(s).cur_obj(0xFFFF);
     v2_spawn_object_13809(s, 0, 0xFFFF, si_anim);
     // Third viking (code_seg = 2) — tail call (jmp sub_13809)
-    v2gs(s).text_col(*(uint16_t*)(s + di_table + 0xC));
-    v2gs(s).text_row(*(uint16_t*)(s + di_table + 0xE));
-    si_anim = *(uint16_t*)(s + di_table + 0x10) | v2gs(s).spawn_anim();
+    v2gs(s).text_col(ld16u(s + di_table + 0xC));
+    v2gs(s).text_row(ld16u(s + di_table + 0xE));
+    si_anim = ld16u(s + di_table + 0x10) | v2gs(s).spawn_anim();
     v2gs(s).cur_obj(0xFFFF);
     v2_spawn_object_13809(s, 2, 0xFFFF, si_anim);
 }
@@ -203,7 +204,7 @@ void v2_spawn_vikings_11569(uint8_t* s, uint16_t di_table) {
 // sub_11383: find end of spawn table. Returns di = end index + 2.
 uint16_t v2_spawn_table_end_11383(uint8_t* s) {
     uint16_t di = 0;
-    while (*(uint16_t*)(s + (uint16_t)(di + DS_SPAWN_TABLE)) != 0xFFFF) di += 0x0E;   // 16-bit wrap
+    while (ld16u(s + (uint16_t)(di + DS_SPAWN_TABLE)) != 0xFFFF) di += 0x0E;   // 16-bit wrap
     return di + 2;
 }
 
@@ -313,7 +314,7 @@ bool v2_spawn_gate_13d30(uint8_t* s, uint16_t di_spawn) {
 // Returns si with CLC, or -1 for the STC full-table exit.
 int32_t v2_spawn_slot_13d52(uint8_t* s) {
     for (uint16_t s2 = 0; s2 < 0x28; s2 += 2)
-        if (*(uint16_t*)(s + s2 + OBJ_CODE_SEG) == 0) return (int32_t)s2;
+        if (ld16u(s + s2 + OBJ_CODE_SEG) == 0) return (int32_t)s2;
     return -1;
 }
 
@@ -330,8 +331,8 @@ static bool v2_sprite_res_lookup_12f82(uint8_t* s, uint16_t chunk_id, uint16_t* 
         return false;                                                  // CLC
     }
     for (uint16_t di = 0; (int16_t)di < 0x40; di += 2) {               // 0x2f98 CMP di,40h / JL
-        if (*(uint16_t*)(s + (uint16_t)(di + DS_SPRITE_RES_ID)) == chunk_id) {  // 0x2f8f
-            *base_out = *(uint16_t*)(s + (uint16_t)(di + DS_SPRITE_RES_BASE));  // loc_12f9f
+        if (ld16u(s + (uint16_t)(di + DS_SPRITE_RES_ID)) == chunk_id) {  // 0x2f8f
+            *base_out = ld16u(s + (uint16_t)(di + DS_SPRITE_RES_BASE));  // loc_12f9f
             return false;                                              // CLC
         }
     }
@@ -355,11 +356,11 @@ static bool v2_obj_template_init_13e52(uint8_t* s, uint16_t si, uint16_t bx) {
     obj.w16(OBJ_SPAWN_POOL, v2gs(s).spawn_pool_sel());      // 0x3e6b [si+169D] = ds:374
     v2gs(s).spawn_pool_sel(0);                           // 0x3e72 ds:374 = 0
     uint16_t sprite_base = 0;
-    if (v2_sprite_res_lookup_12f82(s, *(uint16_t*)(aes + bx), &sprite_base)) {
+    if (v2_sprite_res_lookup_12f82(s, ld16u(aes + bx), &sprite_base)) {
         // the level loads no such sprite bank: the object never spawns (sub_13809 frees the slot
         // on this CF) — reported for the content checks; ds:34/36 still hold the class and the
         // spawn index sub_13809 staged (v2_content_miss_report, debug/probes.cpp)
-        v2_content_miss_report("V2-SPAWN-FAIL", s, v2gs(s).scratch_34(), *(uint16_t*)(aes + bx), v2gs(s).scratch_36());
+        v2_content_miss_report("V2-SPAWN-FAIL", s, v2gs(s).scratch_34(), ld16u(aes + bx), v2gs(s).scratch_36());
         return true;                                                   // 0x3e7e JC -> RETN (CF=1)
     }
     obj.w16(OBJ_SPRITE_BASE, sprite_base);                             // loc_13e81 [si+1855] = ax
@@ -368,16 +369,16 @@ static bool v2_obj_template_init_13e52(uint8_t* s, uint16_t si, uint16_t bx) {
     uint8_t ss_byte = aes[(uint16_t)(bx + 2)];
     if (ss_byte & 0x80) v2gs(s).spawn_pool_sel((uint16_t)(v2gs(s).spawn_pool_sel() + 2)); // 0x3e8e ds:374 += 2
     obj.w16(OBJ_SUB_COUNT, (uint16_t)(ss_byte & 0x7F));                // loc_13e93 [si+1AD5]
-    obj.w16(OBJ_PC, (uint16_t)(*(uint16_t*)(aes + (uint16_t)(bx + 3)) + 3)); // 0x3e9a [si+132D]
+    obj.w16(OBJ_PC, (uint16_t)(ld16u(aes + (uint16_t)(bx + 3)) + 3)); // 0x3e9a [si+132D]
     obj.w16(OBJ_CODE_SEG, v2gs(s).seg_anim());              // 0x3ea5 [si+1355] = ds:2E67
-    obj.w16(OBJ_RES_HANDLE, *(uint16_t*)(aes + (uint16_t)(bx + 7)));   // 0x3eac [si+15AD]
+    obj.w16(OBJ_RES_HANDLE, ld16u(aes + (uint16_t)(bx + 7)));   // 0x3eac [si+15AD]
     obj.w16(OBJ_WIDTH,  (uint16_t)aes[(uint16_t)(bx + 9)]);            // 0x3eb4 ah=0; al=es:[bx+9]
     obj.w16(OBJ_HEIGHT, (uint16_t)aes[(uint16_t)(bx + 0xA)]);          // 0x3ebe (ah still 0)
-    obj.w16(OBJ_RES_COST,   *(uint16_t*)(aes + (uint16_t)(bx + 0xB))); // 0x3ec6 [si+15D5]
-    obj.w16(OBJ_STATE_IDX,  *(uint16_t*)(aes + (uint16_t)(bx + 0xD))); // 0x3ece [si+15FD]
-    obj.w16(OBJ_CLASS_BITS, *(uint16_t*)(aes + (uint16_t)(bx + 0xF))); // 0x3ed6 [si+1625]
-    obj.w16(OBJ_VEL_X_MAX,  *(uint16_t*)(aes + (uint16_t)(bx + 0x11)));// 0x3ede [si+178D]
-    obj.w16(OBJ_VEL_Y_MAX,  *(uint16_t*)(aes + (uint16_t)(bx + 0x13)));// 0x3ee6 [si+17B5]
+    obj.w16(OBJ_RES_COST,   ld16u(aes + (uint16_t)(bx + 0xB))); // 0x3ec6 [si+15D5]
+    obj.w16(OBJ_STATE_IDX,  ld16u(aes + (uint16_t)(bx + 0xD))); // 0x3ece [si+15FD]
+    obj.w16(OBJ_CLASS_BITS, ld16u(aes + (uint16_t)(bx + 0xF))); // 0x3ed6 [si+1625]
+    obj.w16(OBJ_VEL_X_MAX,  ld16u(aes + (uint16_t)(bx + 0x11)));// 0x3ede [si+178D]
+    obj.w16(OBJ_VEL_Y_MAX,  ld16u(aes + (uint16_t)(bx + 0x13)));// 0x3ee6 [si+17B5]
     uint16_t pos_x = v2gs(s).text_col();                    // 0x3eee ax = ds:6C
     obj.w16(OBJ_WORLD_X, pos_x);                                       //        [si+173D] = ax
     obj.w16(OBJ_X_PREV,  pos_x);                                       //        [si+13A5] = ax
@@ -610,17 +611,17 @@ void v2_clear_velocities_15517(uint8_t* ds) {
 void v2_apply_velocity_1386b(uint8_t* shadow) {
         uint16_t table_end = v2gs(shadow).obj_count();
         for (uint16_t di = 0; di == 0 || (int16_t)di < (int16_t)table_end; di += 2) {   // orig do-while (ADD di,2; CMP di,[372]; JL)
-            if (*(uint16_t*)(shadow + di + OBJ_CODE_SEG) == 0) continue;
+            if (ld16u(shadow + di + OBJ_CODE_SEG) == 0) continue;
             // Backup current X/Y
-            ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_X_PREV, *(uint16_t*)(shadow + di + OBJ_WORLD_X));
-            ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_Y_PREV, *(uint16_t*)(shadow + di + OBJ_WORLD_Y));
+            ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_X_PREV, ld16u(shadow + di + OBJ_WORLD_X));
+            ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_Y_PREV, ld16u(shadow + di + OBJ_WORLD_Y));
             // If collision state == 0xFFFF → apply velocity
-            if (*(uint16_t*)(shadow + di + OBJ_ANIM_TABLE) != 0xFFFF) continue;
+            if (ld16u(shadow + di + OBJ_ANIM_TABLE) != 0xFFFF) continue;
 
             // X velocity: clamp to max, apply fractional accumulator, add to position
             {
-                int16_t vel = (int16_t)*(uint16_t*)(shadow + di + OBJ_VEL_X);
-                int16_t max_vel = (int16_t)*(uint16_t*)(shadow + di + OBJ_VEL_X_MAX);
+                int16_t vel = (int16_t)ld16u(shadow + di + OBJ_VEL_X);
+                int16_t max_vel = (int16_t)ld16u(shadow + di + OBJ_VEL_X_MAX);
                 if (vel >= 0) {
                     if (vel >= max_vel) vel = max_vel;
                 } else {
@@ -645,8 +646,8 @@ void v2_apply_velocity_1386b(uint8_t* shadow) {
 
             // Y velocity: same pattern
             {
-                int16_t vel = (int16_t)*(uint16_t*)(shadow + di + OBJ_VEL_Y);
-                int16_t max_vel = (int16_t)*(uint16_t*)(shadow + di + OBJ_VEL_Y_MAX);
+                int16_t vel = (int16_t)ld16u(shadow + di + OBJ_VEL_Y);
+                int16_t max_vel = (int16_t)ld16u(shadow + di + OBJ_VEL_Y_MAX);
                 if (vel >= 0) {
                     if (vel >= max_vel) vel = max_vel;
                 } else {
@@ -680,8 +681,8 @@ static uint16_t v2_tile_type_at_14199(uint8_t* shadow, uint16_t x, uint16_t y) {
     if (sx >= v2gs(shadow).map_bp()) return 1;      // 0x400 >> 10
     if (sy >= v2gs(shadow).map_height()) return 0;
     uint16_t s2 = (uint16_t)(sx << 1);
-    s2 += *(uint16_t*)(shadow + (uint16_t)((uint16_t)(sy << 1) - LUT_ROW_BASE));
-    uint16_t tv = *(uint16_t*)(v2_vm_shadow_tilemap + s2);
+    s2 += ld16u(shadow + (uint16_t)((uint16_t)(sy << 1) - LUT_ROW_BASE));
+    uint16_t tv = ld16u(v2_vm_shadow_tilemap + s2);
     return (tv & 0xFC00) >> 10;
 }
 
@@ -690,14 +691,14 @@ void v2_ground_snap_1625d(uint8_t* shadow) {
         uint16_t table_end = v2gs(shadow).obj_count();
         for (uint16_t di = 0; di == 0 || (int16_t)di < (int16_t)table_end; di += 2) {   // orig do-while (ADD di,2; CMP di,[372]; JL)
             v2gs(shadow).cur_obj(di);
-            if (*(uint16_t*)(shadow + di + OBJ_CODE_SEG) == 0) continue;       // loc_16260
-            if (!(*(uint16_t*)(shadow + di + OBJ_FLAGS) & 0x2000)) continue; // loc_1626e
+            if (ld16u(shadow + di + OBJ_CODE_SEG) == 0) continue;       // loc_16260
+            if (!(ld16u(shadow + di + OBJ_FLAGS) & 0x2000)) continue; // loc_1626e
             ObjMem{shadow, (uint16_t)(di)}.w16(OBJ_FLAGS, (uint16_t)(ObjMem{shadow, (uint16_t)(di)}.u16(OBJ_FLAGS) & (0xDFFF)));                // loc_16279: clear 0x2000
-            if ((int16_t)*(uint16_t*)(shadow + di + OBJ_ANIM_DY) < 0) continue; // JNS check
+            if ((int16_t)ld16u(shadow + di + OBJ_ANIM_DY) < 0) continue; // JNS check
 
             // loc_16289: tile type at (obj_X, obj_Y_end)
-            uint16_t obj_x = *(uint16_t*)(shadow + di + OBJ_WORLD_X);
-            uint16_t obj_y_end = *(uint16_t*)(shadow + di + OBJ_BBOX_Y1);
+            uint16_t obj_x = ld16u(shadow + di + OBJ_WORLD_X);
+            uint16_t obj_y_end = ld16u(shadow + di + OBJ_BBOX_Y1);
             uint16_t tile_type = v2_tile_type_at_14199(shadow, obj_x, obj_y_end);
 
             int16_t y_adjust;
@@ -767,16 +768,16 @@ void v2_ground_snap_1625d(uint8_t* shadow) {
 void v2_collision_resolve_13916(uint8_t* shadow) {
         uint16_t table_end = v2gs(shadow).obj_count();
         for (uint16_t si = 0; si == 0 || (int16_t)si < (int16_t)table_end; si += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
-            if (*(uint16_t*)(shadow + si + OBJ_CODE_SEG) == 0) continue;
-            uint16_t coll_state = *(uint16_t*)(shadow + si + OBJ_ANIM_TABLE);
+            if (ld16u(shadow + si + OBJ_CODE_SEG) == 0) continue;
+            uint16_t coll_state = ld16u(shadow + si + OBJ_ANIM_TABLE);
             if (coll_state == 0xFFFF) continue; // no collision
             if ((int16_t)coll_state >= 0x100) {
                 // Simple case: apply stored velocity to position
-                int16_t vx = (int16_t)*(uint16_t*)(shadow + si + OBJ_VEL_X);
+                int16_t vx = (int16_t)ld16u(shadow + si + OBJ_VEL_X);
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_WORLD_X, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_WORLD_X) + ((uint16_t)vx)));
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_BBOX_X0, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_BBOX_X0) + ((uint16_t)vx)));
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_BBOX_X1, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_BBOX_X1) + ((uint16_t)vx)));
-                int16_t vy = (int16_t)*(uint16_t*)(shadow + si + OBJ_VEL_Y);
+                int16_t vy = (int16_t)ld16u(shadow + si + OBJ_VEL_Y);
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_WORLD_Y, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_WORLD_Y) + ((uint16_t)vy)));
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_BBOX_Y0, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_BBOX_Y0) + ((uint16_t)vy)));
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_BBOX_Y1, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_BBOX_Y1) + ((uint16_t)vy)));
@@ -788,8 +789,8 @@ void v2_collision_resolve_13916(uint8_t* shadow) {
                 v2gs(shadow).text_row(di_coll);
                 v2gs(shadow).text_col(si);
                 // Check flip flags XOR between objects
-                uint16_t flags_xor = *(uint16_t*)(shadow + di_coll + OBJ_FLAGS) ^
-                                     *(uint16_t*)(shadow + si + OBJ_FLAGS);
+                uint16_t flags_xor = ld16u(shadow + di_coll + OBJ_FLAGS) ^
+                                     ld16u(shadow + si + OBJ_FLAGS);
                 // Flag 0x40 differs → CALL sub_136a0; 0x80 → CALL sub_13757.
                 // Divergence #32: the old inlines duplicated the flip bodies
                 // with PRE-TEST sub-sprite loops — orig calls the do-while
@@ -797,16 +798,16 @@ void v2_collision_resolve_13916(uint8_t* shadow) {
                 v2_flip_pair_for_resolve(shadow, si, flags_xor);
 
                 // Position delta: bx = partner.X - self.X, cx = partner.Y - self.Y
-                int16_t bx_delta = (int16_t)*(uint16_t*)(shadow + di_coll + OBJ_WORLD_X) -
-                                   (int16_t)*(uint16_t*)(shadow + si + OBJ_WORLD_X);
-                int16_t cx_delta = (int16_t)*(uint16_t*)(shadow + di_coll + OBJ_WORLD_Y) -
-                                   (int16_t)*(uint16_t*)(shadow + si + OBJ_WORLD_Y);
+                int16_t bx_delta = (int16_t)ld16u(shadow + di_coll + OBJ_WORLD_X) -
+                                   (int16_t)ld16u(shadow + si + OBJ_WORLD_X);
+                int16_t cx_delta = (int16_t)ld16u(shadow + di_coll + OBJ_WORLD_Y) -
+                                   (int16_t)ld16u(shadow + si + OBJ_WORLD_Y);
 
                 // X: if flag 0x40 set → bx -= velocity, else bx += velocity
-                if (*(uint16_t*)(shadow + si + OBJ_FLAGS) & 0x40) {
-                    bx_delta -= (int16_t)*(uint16_t*)(shadow + si + OBJ_VEL_X);
+                if (ld16u(shadow + si + OBJ_FLAGS) & 0x40) {
+                    bx_delta -= (int16_t)ld16u(shadow + si + OBJ_VEL_X);
                 } else {
-                    bx_delta += (int16_t)*(uint16_t*)(shadow + si + OBJ_VEL_X);
+                    bx_delta += (int16_t)ld16u(shadow + si + OBJ_VEL_X);
                 }
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_VEL_X, (uint16_t)bx_delta);
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_WORLD_X, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_WORLD_X) + ((uint16_t)bx_delta)));
@@ -814,10 +815,10 @@ void v2_collision_resolve_13916(uint8_t* shadow) {
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_BBOX_X1, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_BBOX_X1) + ((uint16_t)bx_delta)));
 
                 // Y: if flag 0x80 set → cx -= velocity, else cx += velocity
-                if (*(uint16_t*)(shadow + si + OBJ_FLAGS) & 0x80) {
-                    cx_delta -= (int16_t)*(uint16_t*)(shadow + si + OBJ_VEL_Y);
+                if (ld16u(shadow + si + OBJ_FLAGS) & 0x80) {
+                    cx_delta -= (int16_t)ld16u(shadow + si + OBJ_VEL_Y);
                 } else {
-                    cx_delta += (int16_t)*(uint16_t*)(shadow + si + OBJ_VEL_Y);
+                    cx_delta += (int16_t)ld16u(shadow + si + OBJ_VEL_Y);
                 }
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_VEL_Y, (uint16_t)cx_delta);
                 ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_WORLD_Y, (uint16_t)(ObjMem{shadow, (uint16_t)(si)}.u16(OBJ_WORLD_Y) + ((uint16_t)cx_delta)));
@@ -846,8 +847,8 @@ void v2_anim_queue_1406d(uint8_t* shadow) {
     do {
         uint16_t bx = (uint16_t)cx * 2;                        // loc_1407b MOV/SHL
         do {   // single-pass block: break == orig JMP loc_14191
-            uint16_t pos_x = *(uint16_t*)(shadow + (uint16_t)(bx - 0x78C8));  // 0x4083
-            uint16_t pos_y = *(uint16_t*)(shadow + (uint16_t)(bx - 0x78C6));  // 0x408a
+            uint16_t pos_x = ld16u(shadow + (uint16_t)(bx - 0x78C8));  // 0x4083
+            uint16_t pos_y = ld16u(shadow + (uint16_t)(bx - 0x78C6));  // 0x408a
             v2gs(shadow).text_col(pos_x);                       // 0x4087
             v2gs(shadow).text_row(pos_y);                       // 0x408e
             // Viewport X bounds (0x4097-0x40A1): (pos_x - vp_x + 0x10) JA 0x160 → skip.
@@ -868,24 +869,24 @@ void v2_anim_queue_1406d(uint8_t* shadow) {
             // shadow-VGA: exact orig 2×2 quadrant renders, TWO passes
             // (page 92F9 then 92FB) — seg000 eips 0x40E5..0x418E.
             {
-                uint16_t bp_fs = *(uint16_t*)(shadow + (uint16_t)(bx - 0x78CA)); // 0x407f
+                uint16_t bp_fs = ld16u(shadow + (uint16_t)(bx - 0x78CA)); // 0x407f
                 uint16_t stride = v2gs(shadow).fs_page_stride();
                 uint16_t col6C = v2gs(shadow).text_col();
                 uint16_t row6E = v2gs(shadow).text_row();
                 static const uint16_t pg_roles[2] = { DS_PAGE_SHOWN, DS_PAGE_BG };
                 for (int pass = 0; pass < 2; pass++) {
-                    uint16_t dip = (uint16_t)(row6E + *(uint16_t*)(shadow + pg_roles[pass]));
-                    dip = *(uint16_t*)(shadow + (uint16_t)(dip - 0x7608));
+                    uint16_t dip = (uint16_t)(row6E + ld16u(shadow + pg_roles[pass]));
+                    dip = ld16u(shadow + (uint16_t)(dip - 0x7608));
                     dip = (uint16_t)(dip + col6C);
                     uint16_t bp2 = (uint16_t)(bp_fs - stride);
                     auto rd_fs = [&](uint16_t off) -> uint16_t {
                         uint16_t mo = (uint16_t)(bp2 + off);
                         return (mo < V2_FS_SHADOW_SIZE - 1)
-                             ? *(uint16_t*)(v2_vm_shadow_fs + mo) : 0;
+                             ? ld16u(v2_vm_shadow_fs + mo) : 0;
                     };
                     // The page lists (v2_render_funcs.h): each quadrant painted is a cell of this
                     // page that is a tile again (the page role value of this pass).
-                    const uint16_t pl_page = *(uint16_t*)(shadow + pg_roles[pass]);
+                    const uint16_t pl_page = ld16u(shadow + pg_roles[pass]);
                     // (the page lists: the quadrant's cell shows this word now, its sprite pixels are gone)
                     auto pl_quad = [&](uint16_t fs_cell) { v2_page_tile_set(pl_page, fs_cell, rd_fs((uint16_t)(fs_cell - bp2))); v2_page_list_erase_cells(pl_page, fs_cell, 1, "1406d"); };
                     if (!(clip & 8)) { v2_vga_tile_1689E(shadow, rd_fs(0), dip); pl_quad((uint16_t)(bp2 + 0)); }

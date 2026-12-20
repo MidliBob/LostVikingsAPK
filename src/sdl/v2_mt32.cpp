@@ -24,6 +24,7 @@
 #include "v2_ail.h"
 #include "engine/resources.h"
 #include "debug/vars.h"
+#include "engine/words.h"
 
 
 namespace {
@@ -103,7 +104,6 @@ uint64_t g_calls = 0, g_skipped = 0;
 bool trace_on() { static const bool on = dbg::has_value("V2_MT32_TRACE"); return on; }
 char g_status[160] = "MT-32: off";
 
-uint16_t rdw(const uint8_t* m, uint16_t off) { return (uint16_t)(m[off] | (m[(uint16_t)(off + 1)] << 8)); }
 
 // ---------------------------------------------------------------------------
 // the MPU-401 (UART mode) the driver talks to — from the driver's own code:
@@ -278,7 +278,7 @@ uint16_t icall(uint16_t code, const uint16_t* args, int argc) {
 bool scan_bank(uint8_t bank, uint8_t patch, uint16_t* off) {
     for (int32_t di = 0; di <= 0x3F82; di += 6) {
         if ((uint32_t)di + 4 > g_bank_len) break;
-        if (g_bank[di + 1] == bank && g_bank[di] == patch) { *off = rdw(g_bank, (uint16_t)(di + 2)); return true; }
+        if (g_bank[di + 1] == bank && g_bank[di] == patch) { *off = ld16u_wrap(g_bank, (uint16_t)(di + 2)); return true; }
     }
     return false;
 }
@@ -288,7 +288,7 @@ bool scan_bank(uint8_t bank, uint8_t patch, uint16_t* off) {
 // from the bank (sub_17512 + fn9C), then fnAA start (sub_1C799)
 void preload() {
     memcpy(g_track, g_pre, g_pre_len);
-    const uint16_t state_off = rdw(g_ds, 0x9920);          // [si-0x66E0], si = 0: the music state block
+    const uint16_t state_off = ld16u_wrap(g_ds, 0x9920);          // [si-0x66E0], si = 0: the music state block
     uint16_t a[8] = { g_drv, 0, P_TRACK, 0, state_off, g_pub.ds_para, 0, 0 };
     const uint16_t h = icall(0x97, a, 8);
     int installed = 0, missing = 0;
@@ -313,10 +313,10 @@ void preload() {
     // is nothing but these ticks; no other sequence exists yet). Same driver state as after the
     // 8.4 s; the module receives the 64 program changes in one go (no notes among them).
     int ff = 0;
-    { uint16_t t[1] = { 0 }; while (ff < 1400 && rdw(g_ds, (uint16_t)(state_off + 0x1A)) == 1) { v2_ail_mt32i_call(g_off[0x67], t, 1); ff++; } }
+    { uint16_t t[1] = { 0 }; while (ff < 1400 && ld16u_wrap(g_ds, (uint16_t)(state_off + 0x1A)) == 1) { v2_ail_mt32i_call(g_off[0x67], t, 1); ff++; } }
     g_preloaded = true;
     v2_log(Log::Mt32, "V2-MT32: 0x215 preload — handle %04X, %d timbres installed%s, sequence run through in %d ticks (state %u) (%llu MIDI bytes, %llu sysex so far)\n",
-            h, installed, missing ? ", MISSING" : "", ff, rdw(g_ds, (uint16_t)(state_off + 0x1A)), (unsigned long long)g_bytes_out, (unsigned long long)g_sysex_out);
+            h, installed, missing ? ", MISSING" : "", ff, ld16u_wrap(g_ds, (uint16_t)(state_off + 0x1A)), (unsigned long long)g_bytes_out, (unsigned long long)g_sysex_out);
 }
 
 bool is_handle_fn(uint16_t code) {
@@ -382,7 +382,7 @@ void run_call(const Ent& e) {
         if (a[2] == g_pub.sfx_para) a[2] = P_SFX; else if (a[2] == g_pub.track_para) a[2] = P_TRACK;   // the XMIDI data: the MT-32 set
         const uint16_t mt = icall(0x97, a, argc);
         if (e.ret < 256) g_hmap[e.ret] = (mt == 0xFFFF) ? -1 : (int16_t)mt;
-        if (a[4] == rdw(g_ds, 0x9920)) { g_slot0 = (mt == 0xFFFF) ? -1 : (int16_t)mt; g_fm_slot0 = e.ret; }   // the music slot (si = 0): the game overwrites [990C] in both worlds
+        if (a[4] == ld16u_wrap(g_ds, 0x9920)) { g_slot0 = (mt == 0xFFFF) ? -1 : (int16_t)mt; g_fm_slot0 = e.ret; }   // the music slot (si = 0): the game overwrites [990C] in both worlds
         if (trace_on() || mt == 0xFFFF) v2_log(Log::Mt32, "V2-MT32: fn97 seq=%u xmid=%04X -> handle %04X (FM %04X)\n", a[3], a[2], mt, e.ret);
         return;
     }
@@ -663,11 +663,11 @@ bool v2_mt32_mix(int16_t* out, uint32_t frames, uint32_t rate) {
         if (acc >= rate) {
             acc -= rate; sec++;
             double e = 0; for (uint32_t i = 0; i < frames * 2; i++) e += (double)out[i] * out[i];
-            const uint16_t st = rdw(g_ds, 0x9920);   // the music state block: tempo inc/target, interval countdown, status
+            const uint16_t st = ld16u_wrap(g_ds, 0x9920);   // the music state block: tempo inc/target, interval countdown, status
             v2_log(Log::Mt32, "V2-MT32 sec %llu: notes %llu, sysex %llu, bytes %llu, play failures %llu, active %d, rms %.0f, tick %llu (ring calls %llu, fn67 via ring %llu); music state +32=%u +34=%u +1E=%u +1A=%u\n",
                     (unsigned long long)sec, (unsigned long long)g_notes_sent, (unsigned long long)g_sysex_out, (unsigned long long)g_bytes_out,
                     (unsigned long long)g_play_fail, g_synth->isActive() ? 1 : 0, sqrt(e / (frames * 2)), (unsigned long long)g_ticks,
-                    (unsigned long long)g_ring_calls, (unsigned long long)g_ring_fn67, rdw(g_ds, (uint16_t)(st + 0x32)), rdw(g_ds, (uint16_t)(st + 0x34)), rdw(g_ds, (uint16_t)(st + 0x1E)), rdw(g_ds, (uint16_t)(st + 0x1A)));
+                    (unsigned long long)g_ring_calls, (unsigned long long)g_ring_fn67, ld16u_wrap(g_ds, (uint16_t)(st + 0x32)), ld16u_wrap(g_ds, (uint16_t)(st + 0x34)), ld16u_wrap(g_ds, (uint16_t)(st + 0x1E)), ld16u_wrap(g_ds, (uint16_t)(st + 0x1A)));
         }
     }
     return true;

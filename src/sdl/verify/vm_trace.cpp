@@ -16,6 +16,7 @@
 #include "engine/sound.h"
 #include "engine/vm_core.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
+#include "engine/words.h"
 #include "headless/headless_dump.h"
 #include "render.h"
 #include "v2_ds_layout.h"
@@ -103,30 +104,30 @@ void v2_vm_verify_init(uint16_t obj_idx, uint16_t orig_es, uint16_t orig_pc, uin
     // Use REAL DS (not shadow!) — shadow was modified by v2 VM execution.
     // Real DS still has the original values since v2 only writes to shadow.
     if (!v2_vm_real_ds_ptr) return;
-    uint16_t code_seg = *(uint16_t*)(v2_vm_real_ds_ptr + obj_idx + OBJ_CODE_SEG);
+    uint16_t code_seg = ld16u(v2_vm_real_ds_ptr + obj_idx + OBJ_CODE_SEG);
     if (code_seg == 0) return;
 
-    uint16_t flags = *(uint16_t*)(v2_vm_real_ds_ptr + obj_idx + OBJ_FLAGS);
+    uint16_t flags = ld16u(v2_vm_real_ds_ptr + obj_idx + OBJ_FLAGS);
     uint16_t v2_es = code_seg;
     uint16_t v2_pc;
 
-    if ((flags & 0x200) || *(uint16_t*)(v2_vm_real_ds_ptr + DS_TRANSITION) != 0) {
-        uint16_t anim_idx = *(uint16_t*)(v2_vm_real_ds_ptr + obj_idx + OBJ_ANIM_IDX);
+    if ((flags & 0x200) || ld16u(v2_vm_real_ds_ptr + DS_TRANSITION) != 0) {
+        uint16_t anim_idx = ld16u(v2_vm_real_ds_ptr + obj_idx + OBJ_ANIM_IDX);
         if (anim_idx & 0x8000) return;
-        v2_es = *(uint16_t*)(v2_vm_real_ds_ptr + DS_SEG_ANIM);
+        v2_es = ld16u(v2_vm_real_ds_ptr + DS_SEG_ANIM);
         uint16_t bx_anim = anim_idx * 0x15;
         uint8_t* anim_ptr = v2_m2c_base + ((uint32_t)v2_es << 4);
-        v2_pc = *(uint16_t*)(anim_ptr + bx_anim + 3);
+        v2_pc = ld16u(anim_ptr + bx_anim + 3);
     } else {
-        v2_pc = *(uint16_t*)(v2_vm_real_ds_ptr + obj_idx + OBJ_PC);
+        v2_pc = ld16u(v2_vm_real_ds_ptr + obj_idx + OBJ_PC);
     }
 
     static int init_mismatch = 0;
     v2_judge_add(V2_JS_INIT);
     if (orig_pc != v2_pc && init_mismatch < 10) {
         // Check if shadow differs from current real DS
-        uint16_t real_pc = *(uint16_t*)(v2_vm_real_ds_ptr + obj_idx + OBJ_PC);
-        uint16_t shadow_pc = *(uint16_t*)(v2_vm_shadow_ds + obj_idx + OBJ_PC);
+        uint16_t real_pc = ld16u(v2_vm_real_ds_ptr + obj_idx + OBJ_PC);
+        uint16_t shadow_pc = ld16u(v2_vm_shadow_ds + obj_idx + OBJ_PC);
         fprintf(stderr, "V2-INIT: obj=%d PC: orig=0x%04X v2=0x%04X shadow_raw=0x%04X real_now=0x%04X flags=0x%04X\n",
                obj_idx, orig_pc, v2_pc, shadow_pc, real_pc, flags);
         init_mismatch++;
@@ -315,10 +316,10 @@ void v2_vm_trace_record_v2_ext(uint16_t obj, uint16_t step, uint8_t opcode,
         e.obj = obj; e.step = step; e.opcode = opcode;
         e.pc_before = pc_before; e.pc_after = pc_after;
         e.acc_before = acc_before; e.acc_after = acc_after;
-        e.es_seg = *(uint16_t*)(hash_src + obj + OBJ_CODE_SEG);
-        e.flags = *(uint16_t*)(hash_src + obj + OBJ_FLAGS);
-        e.x = *(uint16_t*)(hash_src + obj + OBJ_WORLD_X);
-        e.y = *(uint16_t*)(hash_src + obj + OBJ_WORLD_Y);
+        e.es_seg = ld16u(hash_src + obj + OBJ_CODE_SEG);
+        e.flags = ld16u(hash_src + obj + OBJ_FLAGS);
+        e.x = ld16u(hash_src + obj + OBJ_WORLD_X);
+        e.y = ld16u(hash_src + obj + OBJ_WORLD_Y);
         e.ds_42 = v2gs(hash_src).cur_obj();
         e.ds_8A = v2gs(hash_src).accumulator();
         e.ds_6C = v2gs(hash_src).text_col();
@@ -367,10 +368,10 @@ void v2_vm_replay_verify(uint8_t* ds_before, uint8_t* ds_after,
         e.obj = obj_idx; e.step = (uint16_t)step; e.opcode = opcode;
         e.pc_before = pc_before; e.pc_after = orig_pc_after;
         e.acc_before = acc_before; e.acc_after = orig_acc_after;
-        e.es_seg = *(uint16_t*)(hash_src + obj_idx + OBJ_CODE_SEG);
-        e.flags = *(uint16_t*)(hash_src + obj_idx + OBJ_FLAGS);
-        e.x = *(uint16_t*)(hash_src + obj_idx + OBJ_WORLD_X);
-        e.y = *(uint16_t*)(hash_src + obj_idx + OBJ_WORLD_Y);
+        e.es_seg = ld16u(hash_src + obj_idx + OBJ_CODE_SEG);
+        e.flags = ld16u(hash_src + obj_idx + OBJ_FLAGS);
+        e.x = ld16u(hash_src + obj_idx + OBJ_WORLD_X);
+        e.y = ld16u(hash_src + obj_idx + OBJ_WORLD_Y);
         e.ds_42 = v2gs(hash_src).cur_obj();
         e.ds_8A = v2gs(hash_src).accumulator();
         e.ds_6C = v2gs(hash_src).text_col();
@@ -618,7 +619,7 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
     // Run v2's anim cmd handler
     [[maybe_unused]] uint16_t anim_bx = bx_before;
     // Handler lookup from REAL DS (table at 0x86E6 is outside 0x1C00 snapshot range)
-    uint16_t handler = *(uint16_t*)(v2_vm_real_ds_ptr + 0x86E6 + cmd * 2);
+    uint16_t handler = ld16u(v2_vm_real_ds_ptr + 0x86E6 + cmd * 2);
 
     // Execute the handler via the same switch as v2_vm_run_anim_frame
     // For simplicity: call v2_vm_run_anim_frame with a single-cmd sequence
@@ -665,8 +666,8 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
 
     // Check DS writes (full 64KB range to catch all sub-sprite fields)
     for (uint32_t i = 0; i < 0x10000 && anim_diff_count < 10; i += 2) {
-        uint16_t orig_val = *(uint16_t*)(ds_after + i);
-        uint16_t v2_val = *(uint16_t*)(anim_replay_shadow + i);
+        uint16_t orig_val = ld16u(ds_after + i);
+        uint16_t v2_val = ld16u(anim_replay_shadow + i);
         if (orig_val != v2_val) {
             printf("V2-ANIM: obj=%d cmd=%d (0x%04X) DS[0x%04X]: orig=0x%04X v2=0x%04X\n",
                    obj_idx, cmd, handler, i, orig_val, v2_val);

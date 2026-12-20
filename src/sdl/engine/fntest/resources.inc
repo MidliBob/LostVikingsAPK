@@ -17,7 +17,7 @@ uint32_t v2_fntest_call_raw_chunk(uint16_t chunk_id, uint8_t* dest,
                                              uint8_t* hdr10_out) {
     memset(hdr10_out, 0, 10);
     uint16_t ps = v2_read_raw_chunk(chunk_id, dest, 0x40000, hdr10_out);
-    *(uint16_t*)(hdr10_out + 8) = ps;
+    st16(hdr10_out + 8, ps);
     return ps;
 }
 uint32_t v2_fntest_call_read_chunk(uint16_t chunk_id, uint8_t* dest,

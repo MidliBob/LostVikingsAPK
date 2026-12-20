@@ -26,6 +26,7 @@
 #include "v2_main.h"
 #include "v2_midi.h"   // UX stage 11: the MIDI lane's dump at exit
 #include "v2_render_funcs.h"
+#include "engine/words.h"
 
 // sub_1237f (seg000): Busy-wait delay loop. No DS writes.
 // Verified with seg000 lines 4636-4642. Called from sub_17561 after INT 21h PRINT STRING.
@@ -287,7 +288,7 @@ static void v2_open_data_dat_12989(uint8_t* s) {
 
         // 29A9 INT 21h/42 al=0 cx:dx = [2BB6]:[2BB4] (the seek, from the start); 29B7 JC loc_12A84
         // 29BB INT 21h/3F cx=20h dx=86B0 (the game header → ds:0x86B0..0x86CF); 29C6 JC loc_12A84
-        uint32_t header_offset = *(uint32_t*)(s + DS_CHUNK_HDR);
+        uint32_t header_offset = ld32u(s + DS_CHUNK_HDR);
         if (fseek(v2_data_handle, (long)header_offset, SEEK_SET)) { v2_fatal_10dba(s, 0x2CE7, v2_dos_err_seek(errno)); return; }
         got = fread(s + 0x86B0, 1, 0x20, v2_data_handle);
         v2_gs_evac_mirror_span(s, 0x86B0, 0x20);  // stage-4 bridge: mute_src/sound_card/music_card/magic
@@ -336,7 +337,7 @@ static void v2_open_data_dat_12989(uint8_t* s) {
         uint16_t have[6];
         bool differs = false;
         for (int i = 0; i < 6; i++) {
-            have[i] = *(const uint16_t*)(s + DS_SOUND_CARD + 2 * i);
+            have[i] = ld16u(s + DS_SOUND_CARD + 2 * i);
             if (have[i] != sbpro[i]) differs = true;
         }
         if (differs) {
@@ -344,7 +345,7 @@ static void v2_open_data_dat_12989(uint8_t* s) {
                    "IO %03Xh IRQ %u DMA %u DRQ %04X; the port runs the Sound Blaster Pro FM configuration "
                    "(sound 5, music 2, 220h, IRQ 7, DMA 1) - the file is left as it is\n",
                    have[0], have[1], have[2], have[3], have[4], have[5]);
-            for (int i = 0; i < 6; i++) *(uint16_t*)(s + DS_SOUND_CARD + 2 * i) = sbpro[i];
+            for (int i = 0; i < 6; i++) st16(s + DS_SOUND_CARD + 2 * i, sbpro[i]);
             v2_gs_evac_mirror_span(s, DS_SOUND_CARD, 12);
         }
     }
@@ -356,7 +357,7 @@ static void v2_open_data_dat_12989(uint8_t* s) {
     // Original: gs=F000, sum 0x7FF8 words, XOR with INT 21h/36h + INT 21h/30h.
     // Copy protection check. Copy from real DS if available, else 0.
     if (v2_vm_real_ds_ptr) {
-        v2gs(s).bios_checksum(*(uint16_t*)(v2_vm_real_ds_ptr + 0x86D0));
+        v2gs(s).bios_checksum(ld16u(v2_vm_real_ds_ptr + 0x86D0));
     } else {
         v2gs(s).bios_checksum(0);
     }

@@ -9,6 +9,7 @@
 #include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
+#include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"   // v2_m2c_base
@@ -88,7 +89,7 @@ void v2_probe_lzss_chunk_end(uint16_t chunk_id, const uint8_t* dest) {
         v2_probe_lzss_on = false;
         // Compare decompressed output with orig segment IMMEDIATELY
         if (v2_m2c_base && v2_vm_real_ds_ptr) {
-            uint16_t gs_seg = *(uint16_t*)(v2_vm_real_ds_ptr + 0x2E5D);
+            uint16_t gs_seg = ld16u(v2_vm_real_ds_ptr + 0x2E5D);
             if (gs_seg) {
                 uint8_t* orig_gs = v2_m2c_base + (uint32_t)gs_seg * 16;
                 fprintf(stderr, "V2-LZSS-IMMED: orig_gs[0..7]: %02X %02X %02X %02X %02X %02X %02X %02X\n",

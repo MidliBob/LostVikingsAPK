@@ -21,6 +21,7 @@
 #include "v2_obj_view.h"
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
+#include "engine/words.h"
 
 // sub_1241e: write single glyph to glyph buffer.
 // Original: PUSH si; PUSH di; SHL di,1; ADD si,[di-6CBA]; MOV [si-6A94],al; POP di; POP si; INC si; RETN
@@ -28,7 +29,7 @@
 // Writes: ds:[(uint16_t)(si + ds:[di*2 + 0x9346] + 0x956C)] = al, then si++
 void v2_glyph_put_1241e(uint8_t* s, uint8_t ch, uint16_t& si_col, uint16_t di_row) {
     uint16_t di2 = di_row << 1;                                      // SHL di, 1
-    uint16_t row_off = *(uint16_t*)(s + (uint16_t)(di2 - LUT_FIELD_OFF));   // [di-6CBAh]
+    uint16_t row_off = ld16u(s + (uint16_t)(di2 - LUT_FIELD_OFF));   // [di-6CBAh]
     uint16_t addr = (uint16_t)(si_col + row_off - 0x6A94);           // ADD si,[...]; [si-6A94h]
     v2_gs_evac_mirror_b(s, addr, ch);
     s[addr] = ch;                                                     // MOV [si-6A94h], al
@@ -252,11 +253,11 @@ void v2_cmd_loop_1086f(uint8_t* s) {
 
     // Per-iter prelude: clear blink on viking sprite (orig eip 0x879..0x887)
     uint16_t si_v = v2gs(s).active_viking();
-    uint16_t di_v = *(uint16_t*)(s + si_v + OBJ_SUB_SLOT);
+    uint16_t di_v = ld16u(s + si_v + OBJ_SUB_SLOT);
     ObjMem{s, (uint16_t)(di_v)}.w16(OBJ_SPRITE_FLAGS, (uint16_t)(ObjMem{s, (uint16_t)(di_v)}.u16(OBJ_SPRITE_FLAGS) & (0xDFFF)));
     v2_objmem_w8(s, (uint16_t)((di_v) + OBJ_DIRTY_MODE), (uint8_t)(2));
 
-    uint16_t cmd_type = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_BUF));
+    uint16_t cmd_type = ld16u(s + (uint16_t)(bx_read + DS_CMD_BUF));
     v2_probe_cmd_loop(s, bx_read, bx_write, cmd_type);   // #88: the queue pointers of both sides at every command
 
     // Dispatch one cmd (handlers verified line-by-line vs orig off_2b086 table)
@@ -264,9 +265,9 @@ void v2_cmd_loop_1086f(uint8_t* s) {
         v2_cmd_text_12709(s, bx_read);          // sub_12709 (extracted)
         bx_read += 0x0A;
     } else if (cmd_type == 0x0A) {
-        uint16_t di_pos = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_DI));
-        uint16_t si_pos = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
-        uint16_t bx_text = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_PARAM));
+        uint16_t di_pos = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_DI));
+        uint16_t si_pos = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
+        uint16_t bx_text = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_PARAM));
         v2gs(s).scratch_34(2);
         v2_text_render_124c5(s, si_pos, di_pos, bx_text);
         v2gs(s).glyph_dirty_b(1);
@@ -277,7 +278,7 @@ void v2_cmd_loop_1086f(uint8_t* s) {
         // transition path) — #39 root cause: this copy updated ds:0x7F0B/C/D but
         // NOT the shadow DAC, so the intro's color-3 pulse froze in v2's DAC
         // model while orig's setPalette mirror kept pulsing.
-        uint16_t cx = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
+        uint16_t cx = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
         cx <<= 1;
         uint8_t r = (uint8_t)(cx & 0x3E); v2gs(s).pal_src_bset(DS_DAC_R - DS_PAL_SRC, r);
         cx >>= 5;
@@ -287,9 +288,9 @@ void v2_cmd_loop_1086f(uint8_t* s) {
         v2_dac_shadow[9] = r; v2_dac_shadow[10] = g; v2_dac_shadow[11] = b; // shadow DAC (task #22)
         bx_read += 4;
     } else if (cmd_type == 8) {
-        uint8_t ch = (uint8_t)*(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
-        uint16_t si_pos = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_DI));
-        uint16_t di_pos = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_PARAM));
+        uint8_t ch = (uint8_t)ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
+        uint16_t si_pos = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_DI));
+        uint16_t di_pos = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_PARAM));
         // UX6 phase 2 tail: a glyph typed at fixed cells (the world scripts'
         // op 50: the password letters at row 12 under the PASSWORD title of
         // the 10x4 box at (15,10)) moves to the first row under a live 16-px
@@ -473,10 +474,10 @@ void v2_cmd_loop_1086f(uint8_t* s) {
 // (dims) + 12549 (align) + 12388 (frame at si/di) + loc_124c5 (text at
 // si+1/di+1) + [31A4B]=1.
 void v2_cmd_text_12709(uint8_t* s, uint16_t bx_read) {
-    uint16_t ax_align = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_PARAM));
-    uint16_t di_pos = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_DI));
-    uint16_t si_pos = *(uint16_t*)(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
-    uint16_t bx_text = *(uint16_t*)(s + (uint16_t)(bx_read + 0x1DAF));
+    uint16_t ax_align = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_PARAM));
+    uint16_t di_pos = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_DI));
+    uint16_t si_pos = ld16u(s + (uint16_t)(bx_read + DS_CMD_ENTRY_SI));
+    uint16_t bx_text = ld16u(s + (uint16_t)(bx_read + 0x1DAF));
     v2_text_dims_12529(s, bx_text);
     v2_text_align_12549(s, ax_align);
     uint16_t save_si = si_pos, save_di = di_pos;

@@ -106,7 +106,7 @@ int v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, uint16_t di)
     vm.shadow = test_shadow;
     vm.obj = di;
     // sub_15df2 entry: probe X = [di+0x155D] + 1
-    uint16_t x = (uint16_t)(*(uint16_t*)(test_shadow + (uint16_t)(di + OBJ_BBOX_X1)) + 1);
+    uint16_t x = (uint16_t)(ld16u(test_shadow + (uint16_t)(di + OBJ_BBOX_X1)) + 1);
     return v2_vm_obj_scan_x_15dfd(vm, filter, di, x) ? 1 : 0;
 }
 // Units 79-80: sub_15fb1 / sub_15fbe — Y-axis object search (shared core
@@ -351,9 +351,9 @@ int v2_fntest_call_search(uint8_t* test_shadow, int which,
     case 6: vm.carry = v2_vm_obj_at_pos_160cf(vm, filter); break;    // unit 82
     case 7: v2_vm_probe_at_pos_1589b(vm, filter); break;             // unit 84
     case 8:  vm.carry = v2_vm_tile_scan_x_159f6(vm, filter, obj,     // unit 85: sub_159c6
-                 (uint16_t)(*(uint16_t*)(test_shadow + (uint16_t)(obj + OBJ_BBOX_X0)) - 1)); break;
+                 (uint16_t)(ld16u(test_shadow + (uint16_t)(obj + OBJ_BBOX_X0)) - 1)); break;
     case 9:  vm.carry = v2_vm_tile_scan_x_159f6(vm, filter, obj,     // unit 86: sub_159d3
-                 *(uint16_t*)(test_shadow + (uint16_t)(obj + OBJ_BBOX_X0))); break;
+                 ld16u(test_shadow + (uint16_t)(obj + OBJ_BBOX_X0))); break;
     case 10: vm.carry = v2_vm_tile_search_right_159df(vm, filter, obj); break; // unit 87
     case 11: vm.carry = v2_vm_tile_search_up_15a57(vm, filter, obj); break;    // unit 88
     case 12: vm.carry = v2_vm_tile_probe_15ac4(vm, filter, obj); break;        // unit 89

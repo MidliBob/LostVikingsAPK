@@ -8,6 +8,7 @@
 #include "debug/vars.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
+#include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
@@ -65,8 +66,8 @@ void v2_probe_vik_slots(uint8_t* shadow) {
             fprintf(stderr, "VIKDBG f%d SLOTS lvl=%d 25BA=%02X 3C2=%04X vp=(%d,%d) |",
                     v2_dbg_pre_vm_iter, v2gs(shadow).level(), shadow[0x25BA],
                     v2gs(shadow).active_viking(),
-                    (int16_t)*(uint16_t*)(shadow + DS_VIEWPORT_X),
-                    (int16_t)*(uint16_t*)(shadow + DS_VIEWPORT_X + 2));
+                    (int16_t)ld16u(shadow + DS_VIEWPORT_X),
+                    (int16_t)ld16u(shadow + DS_VIEWPORT_X + 2));
             for (uint16_t sl = 0; sl <= (vd >= 3 ? 0xFE : 10); sl += 2) {   // V2_VIK_DBG=3: every slot
                 ObjMem o{shadow, sl};
                 if (vd >= 3 && o.u16(OBJ_CODE_SEG) == 0 && o.u16(OBJ_FLAGS) == 0) continue;

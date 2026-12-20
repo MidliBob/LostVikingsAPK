@@ -19,6 +19,7 @@
 #include "app/state_image.h"
 #include "engine/memory.h"
 #include "debug/vars.h"
+#include "engine/words.h"
 
 // Forward declaration (defined below, with v2_gs_evac_check): the frame checks of the evacuated members so far.
 extern long v2_gs_evac_check_calls;
@@ -319,13 +320,13 @@ const uint8_t* v2_gs_evac_canonical = nullptr;
 
 void v2_gs_evac_refresh(const uint8_t* ds) {
 #define V2_GS_EV1(name, off) \
-    g_gs_evac.name = *(const uint16_t*)(ds + (off));
+    g_gs_evac.name = ld16u(ds + (off));
 #define V2_GS_EVN(name, off, n) \
     for (uint32_t i = 0; i < (n); i++) \
-        g_gs_evac.name[i] = *(const uint16_t*)(ds + (off) + 2u * i);
+        g_gs_evac.name[i] = ld16u(ds + (off) + 2u * i);
 #define V2_GS_EVR(name, off, n, rec, fld) \
     for (uint32_t i = 0; i < (n); i++) \
-        g_gs_evac.rec[i].fld = *(const uint16_t*)(ds + (off) + 2u * i);
+        g_gs_evac.rec[i].fld = ld16u(ds + (off) + 2u * i);
     V2_GS_FIELDS_EVAC(V2_GS_EV1, V2_GS_EVN, V2_GS_EVR)
     V2_GS_FIELDS_EVAC_BRIDGE(V2_GS_EV1, V2_GS_EVN, V2_GS_EVR)
 #undef V2_GS_EV1
@@ -392,15 +393,15 @@ int v2_gs_evac_check(const uint8_t* ds) {
                          #name, (unsigned)(off), (idx_expr), _img, V2_GS_TID()); \
              diffs++; } } while (0)
 #define V2_GS_EV1(name, off) \
-    V2_GS_EV_CHK(name, (off), g_gs_evac.name, *(const uint16_t*)(ds + (off)));
+    V2_GS_EV_CHK(name, (off), g_gs_evac.name, ld16u(ds + (off)));
 #define V2_GS_EVN(name, off, n) \
     for (uint32_t i = 0; i < (n); i++) \
         V2_GS_EV_CHK(name, (off) + 2u * i, g_gs_evac.name[i], \
-                     *(const uint16_t*)(ds + (off) + 2u * i));
+                     ld16u(ds + (off) + 2u * i));
 #define V2_GS_EVR(name, off, n, rec, fld) \
     for (uint32_t i = 0; i < (n); i++) \
         V2_GS_EV_CHK(name, (off) + 2u * i, g_gs_evac.rec[i].fld, \
-                     *(const uint16_t*)(ds + (off) + 2u * i));
+                     ld16u(ds + (off) + 2u * i));
     V2_GS_FIELDS_EVAC(V2_GS_EV1, V2_GS_EVN, V2_GS_EVR)
     V2_GS_FIELDS_EVAC_BRIDGE(V2_GS_EV1, V2_GS_EVN, V2_GS_EVR)
 #undef V2_GS_EV1
@@ -414,7 +415,7 @@ int v2_gs_evac_check(const uint8_t* ds) {
 #define V2_GS_EVBR(name, off, n, rec, fld) \
     for (uint32_t i = 0; i < (n); i++) \
         V2_GS_EV_CHK(name, (off) + 2u * i, g_gs_evac.rec[i].fld, \
-                     *(const uint16_t*)(ds + (off) + 2u * i));
+                     ld16u(ds + (off) + 2u * i));
     V2_GS_FIELDS_EVACB(V2_GS_EVB1, V2_GS_EVBN)
 #undef V2_GS_EVB1
 #undef V2_GS_EVBN

@@ -24,6 +24,7 @@
 
 #pragma once
 #include <cstdint>
+#include "engine/words.h"
 #include "v2_coop.h"        // g_v2_coop_players, v2_coop_view: the hook of the accessors below
 #include "v2_ds_layout.h"
 
@@ -980,14 +981,14 @@ struct V2StateView {
     explicit V2StateView(uint8_t* ds_) : ds(ds_) {}
 
 #define V2_GS_A1(name, off) \
-    uint16_t name() const              { uint16_t _v = *(const uint16_t*)(ds + (off)); \
+    uint16_t name() const              { uint16_t _v = ld16u(ds + (off)); \
                                          if (V2_COOP_VIRT(off) && g_v2_coop_players > 1) _v = v2_coop_view((off), _v, ds); \
                                          return _v; } \
-    void     name(uint16_t v)          { *(uint16_t*)(ds + (off)) = v; } \
+    void     name(uint16_t v)          { st16(ds + (off), v); } \
     uint16_t& name##_ref()             { return *(uint16_t*)(ds + (off)); }
 #define V2_GS_AN(name, off, n) \
-    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return *(const uint16_t*)(ds + (off) + 2u * i); } \
-    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) *(uint16_t*)(ds + (off) + 2u * i) = v; }
+    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return ld16u(ds + (off) + 2u * i); } \
+    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) st16(ds + (off) + 2u * i, v); }
 #define V2_GS_AR(name, off, n, rec, fld) V2_GS_AN(name, off, n)
     V2_GS_FIELDS_W_NOEVAC(V2_GS_A1, V2_GS_AN, V2_GS_AR)
     // Stage 4 II.c: evacuated fields — typed member carrier + write-through.
@@ -998,19 +999,19 @@ struct V2StateView {
 // per-frame check still guards the mirror.
 #define V2_GS_AE1(name, off) \
     uint16_t name() const              { uint16_t _v; if (v2_gs_evac_on(ds)) { \
-        uint16_t _img = *(const uint16_t*)(ds + (off)); \
+        uint16_t _img = ld16u(ds + (off)); \
         if (g_gs_evac.name != _img) v2_gs_evac_read_desync(#name, (off), g_gs_evac.name, _img); \
-        _v = g_gs_evac.name; } else _v = *(const uint16_t*)(ds + (off)); \
+        _v = g_gs_evac.name; } else _v = ld16u(ds + (off)); \
         /* co-op: input_keys / input_edges / active_viking are evacuated fields — the hook lives here too */ \
         if (V2_COOP_VIRT(off) && g_v2_coop_players > 1) _v = v2_coop_view((off), _v, ds); \
         return _v; } \
-    void     name(uint16_t v)          { if (v2_gs_evac_on(ds)) g_gs_evac.name = v; *(uint16_t*)(ds + (off)) = v; }
+    void     name(uint16_t v)          { if (v2_gs_evac_on(ds)) g_gs_evac.name = v; st16(ds + (off), v); }
 #define V2_GS_AEN(name, off, n) \
-    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) return g_gs_evac.name[i]; return *(const uint16_t*)(ds + (off) + 2u * i); } \
-    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; *(uint16_t*)(ds + (off) + 2u * i) = v; }
+    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) return g_gs_evac.name[i]; return ld16u(ds + (off) + 2u * i); } \
+    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; st16(ds + (off) + 2u * i, v); }
 #define V2_GS_AER(name, off, n, rec, fld) \
-    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) return g_gs_evac.rec[i].fld; return *(const uint16_t*)(ds + (off) + 2u * i); } \
-    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) g_gs_evac.rec[i].fld = v; *(uint16_t*)(ds + (off) + 2u * i) = v; }
+    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) return g_gs_evac.rec[i].fld; return ld16u(ds + (off) + 2u * i); } \
+    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) g_gs_evac.rec[i].fld = v; st16(ds + (off) + 2u * i, v); }
     V2_GS_FIELDS_EVAC(V2_GS_AE1, V2_GS_AEN, V2_GS_AER)
 #undef V2_GS_AE1
 #undef V2_GS_AEN
@@ -1019,11 +1020,11 @@ struct V2StateView {
     // expansion is now empty and kept only as the landing pad for the next
     // freshly evacuated group.
 #define V2_GS_AE1(name, off) \
-    uint16_t name() const              { return *(const uint16_t*)(ds + (off)); } \
-    void     name(uint16_t v)          { if (v2_gs_evac_on(ds)) g_gs_evac.name = v; *(uint16_t*)(ds + (off)) = v; }
+    uint16_t name() const              { return ld16u(ds + (off)); } \
+    void     name(uint16_t v)          { if (v2_gs_evac_on(ds)) g_gs_evac.name = v; st16(ds + (off), v); }
 #define V2_GS_AEN(name, off, n) \
-    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return *(const uint16_t*)(ds + (off) + 2u * i); } \
-    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; *(uint16_t*)(ds + (off) + 2u * i) = v; }
+    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return ld16u(ds + (off) + 2u * i); } \
+    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; st16(ds + (off) + 2u * i, v); }
 #define V2_GS_AER(name, off, n, rec, fld) V2_GS_AEN(name, off, n)
     V2_GS_FIELDS_EVAC_BRIDGE(V2_GS_AE1, V2_GS_AEN, V2_GS_AER)
 #undef V2_GS_AE1
@@ -1066,8 +1067,8 @@ struct V2StateView {
         if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; \
         ds[(off) + i] = v; }
 #define V2_GS_ABER(name, off, n, rec, fld) \
-    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) return g_gs_evac.rec[i].fld; return *(const uint16_t*)(ds + (off) + 2u * i); } \
-    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) g_gs_evac.rec[i].fld = v; *(uint16_t*)(ds + (off) + 2u * i) = v; }
+    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) return g_gs_evac.rec[i].fld; return ld16u(ds + (off) + 2u * i); } \
+    void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) if (v2_gs_evac_on(ds)) g_gs_evac.rec[i].fld = v; st16(ds + (off) + 2u * i, v); }
     V2_GS_FIELDS_EVACB(V2_GS_ABE1, V2_GS_ABEN)
 #undef V2_GS_ABE1
 #undef V2_GS_ABEN
@@ -1078,10 +1079,10 @@ struct V2StateView {
     // reported (dedup) — the wrap map that gates the carrier's layout
     // freedom (partner=0xFFFF-class reads are LEGAL flat behavior).
 #define V2_GS_ATW_IMPL(name, off, len) \
-    uint16_t name##_at(uint16_t o) const { V2_GS_BCHK(off, len, o) return *(const uint16_t*)(ds + (uint16_t)((off) + o)); } \
+    uint16_t name##_at(uint16_t o) const { V2_GS_BCHK(off, len, o) return ld16u(ds + (uint16_t)((off) + o)); } \
     void     name##_at(uint16_t o, uint16_t v) { V2_GS_BCHK(off, len, o) \
         v2_gs_evac_mirror_w(ds, (uint16_t)((off) + o), v); /* stage-4: computed writes mirror too */ \
-        *(uint16_t*)(ds + (uint16_t)((off) + o)) = v; }
+        st16(ds + (uint16_t)((off) + o), v); }
 #define V2_GS_ATW1(name, off)    V2_GS_ATW_IMPL(name, off, 2u)
 #define V2_GS_ATWN(name, off, n) V2_GS_ATW_IMPL(name, off, 2u*(n))
 #define V2_GS_ATWR(name, off, n, rec, fld) V2_GS_ATWN(name, off, n)
@@ -1103,8 +1104,8 @@ struct V2StateView {
 #undef V2_GS_ABN
 #undef V2_GS_ABR
 #define V2_GS_A1(name, off) \
-    uint16_t name() const              { return *(const uint16_t*)(ds + (off)); } \
-    void     name(uint16_t v)          { v2_gs_evac_mirror_w(ds, (off), v); *(uint16_t*)(ds + (off)) = v; } \
+    uint16_t name() const              { return ld16u(ds + (off)); } \
+    void     name(uint16_t v)          { v2_gs_evac_mirror_w(ds, (off), v); st16(ds + (off), v); } \
     uint16_t& name##_ref()             { return *(uint16_t*)(ds + (off)); }
     V2_GS_ALIASES(V2_GS_A1)
 #undef V2_GS_A1
@@ -1132,19 +1133,19 @@ struct V2StateViewC {
     const uint8_t* ds;
     explicit V2StateViewC(const uint8_t* ds_) : ds(ds_) {}
 #define V2_GS_A1(name, off) \
-    uint16_t name() const              { uint16_t _v = *(const uint16_t*)(ds + (off)); \
+    uint16_t name() const              { uint16_t _v = ld16u(ds + (off)); \
                                          if (V2_COOP_VIRT(off) && g_v2_coop_players > 1) _v = v2_coop_view((off), _v, ds); \
                                          return _v; }
 #define V2_GS_AN(name, off, n) \
-    uint16_t name(uint32_t i) const    { return *(const uint16_t*)(ds + (off) + 2u * i); }
+    uint16_t name(uint32_t i) const    { return ld16u(ds + (off) + 2u * i); }
 #define V2_GS_AR(name, off, n, rec, fld) V2_GS_AN(name, off, n)
     V2_GS_FIELDS_W_NOEVAC(V2_GS_A1, V2_GS_AN, V2_GS_AR)
 #define V2_GS_AE1(name, off) \
-    uint16_t name() const              { uint16_t _v = *(const uint16_t*)(ds + (off)); \
+    uint16_t name() const              { uint16_t _v = ld16u(ds + (off)); \
                                          if (V2_COOP_VIRT(off) && g_v2_coop_players > 1) _v = v2_coop_view((off), _v, ds); \
                                          return _v; }
 #define V2_GS_AEN(name, off, n) \
-    uint16_t name(uint32_t i) const    { return *(const uint16_t*)(ds + (off) + 2u * i); }
+    uint16_t name(uint32_t i) const    { return ld16u(ds + (off) + 2u * i); }
 #define V2_GS_AER(name, off, n, rec, fld) V2_GS_AEN(name, off, n)
     V2_GS_FIELDS_EVAC(V2_GS_AE1, V2_GS_AEN, V2_GS_AER)
     V2_GS_FIELDS_EVAC_BRIDGE(V2_GS_AE1, V2_GS_AEN, V2_GS_AER)
@@ -1163,7 +1164,7 @@ struct V2StateViewC {
     V2_GS_FIELDS_GAPFILL(V2_GS_AB1, V2_GS_ABN)
     // Stage 4 II.a (const view): read-only _at counterpart.
 #define V2_GS_ATW1(name, off) \
-    uint16_t name##_at(uint16_t o) const { return *(const uint16_t*)(ds + (uint16_t)((off) + o)); }
+    uint16_t name##_at(uint16_t o) const { return ld16u(ds + (uint16_t)((off) + o)); }
 #define V2_GS_ATWN(name, off, n) V2_GS_ATW1(name, off)
 #define V2_GS_ATWR(name, off, n, rec, fld) V2_GS_ATWN(name, off, n)
     V2_GS_FIELDS_W(V2_GS_ATW1, V2_GS_ATWN, V2_GS_ATWR)
@@ -1177,7 +1178,7 @@ struct V2StateViewC {
 #undef V2_GS_ABN
 #undef V2_GS_ABR
 #define V2_GS_A1(name, off) \
-    uint16_t name() const              { return *(const uint16_t*)(ds + (off)); }
+    uint16_t name() const              { return ld16u(ds + (off)); }
     V2_GS_ALIASES(V2_GS_A1)
 #undef V2_GS_A1
 };

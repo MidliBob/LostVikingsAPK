@@ -12,6 +12,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/vm_gen.h"   // V2VM
+#include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
@@ -91,13 +92,13 @@ void v2_probe_tile_search_match(V2VM& vm, uint16_t si, uint16_t y_start, uint8_t
     static bool loc15a70_dbg = false;
     if (!loc15a70_dbg && v2_vm_real_ds_ptr) {
         loc15a70_dbg = true;
-        uint16_t real_tile_seg = *(uint16_t*)(v2_vm_real_ds_ptr + DS_SEG_TILEMAP);
+        uint16_t real_tile_seg = ld16u(v2_vm_real_ds_ptr + DS_SEG_TILEMAP);
         uint16_t di2 = di_div16 << 1, si2 = si_div16 << 1;
-        uint16_t row_off_s = *(uint16_t*)(vm.shadow + (uint16_t)(di2 - LUT_ROW_BASE));
-        uint16_t shadow_tile = *(uint16_t*)(v2_vm_shadow_tilemap + si2 + row_off_s);
-        uint16_t row_off_r = *(uint16_t*)(v2_vm_real_ds_ptr + (uint16_t)(di2 - LUT_ROW_BASE));
+        uint16_t row_off_s = ld16u(vm.shadow + (uint16_t)(di2 - LUT_ROW_BASE));
+        uint16_t shadow_tile = ld16u(v2_vm_shadow_tilemap + si2 + row_off_s);
+        uint16_t row_off_r = ld16u(v2_vm_real_ds_ptr + (uint16_t)(di2 - LUT_ROW_BASE));
         uint8_t* real_tm = v2_m2c_base + (uint32_t)real_tile_seg * 16;
-        uint16_t real_tile = *(uint16_t*)(real_tm + si2 + row_off_r);
+        uint16_t real_tile = ld16u(real_tm + si2 + row_off_r);
         printf("V2-DBG-15A70: MATCH! si=%d di=%d al=%d fval=%d shadow_tile=0x%04X real_tile=0x%04X filter=%d obj=%d\n",
                si, y_start, al, fval, shadow_tile, real_tile, filter_si, vm.obj);
     }
@@ -145,7 +146,7 @@ void v2_probe_coll_step_end(uint16_t y_pre, uint8_t* shadow, uint16_t obj_si, ui
 void v2_probe_obj_trace(V2VM& vm, uint8_t opcode, uint16_t pc_before, uint16_t acc_before) {
     fprintf(stderr, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X→%04X acc=%04X→%04X es=%04X\n",
         vm.obj, opcode, pc_before, vm.pc, acc_before, (uint16_t)v2_vm_accumulator,
-        *(uint16_t*)(vm.shadow + vm.obj + OBJ_CODE_SEG));
+        ld16u(vm.shadow + vm.obj + OBJ_CODE_SEG));
 }
 
 // The anim frame runner at its entry (the object's anim pc is read): object 0 entering a frame whose first byte is

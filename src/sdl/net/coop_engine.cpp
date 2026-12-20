@@ -11,6 +11,7 @@
 #include "engine/level.h"
 #include "engine/loop.h"
 #include "engine/objects.h"
+#include "engine/words.h"
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -28,7 +29,7 @@ namespace {
 // input from a viking's op 41), where the getters would hand it that
 // player's view. The image is the write-through twin of the evacuated
 // members (V2_GS_AE1 checks them equal on every read).
-inline uint16_t coop_ds_u16(const uint8_t* s, uint16_t off) { return *(const uint16_t*)(s + off); }
+inline uint16_t coop_ds_u16(const uint8_t* s, uint16_t off) { return ld16u(s + off); }
 
 // The view of ds:3B6 / 3B8 / 3C2 the VM sees while it executes an object: the
 // words of the player whose active viking that object is. Player 1's viking
@@ -43,8 +44,8 @@ bool v2_coop_in_window(const uint8_t* s, uint16_t obj, uint16_t cx, uint16_t cy)
     uint16_t ayr = (uint16_t)(cy - 0x10);
     if (ayr & 0x8000) ayr = 0;
     uint16_t b38 = ayr, b3a = (uint16_t)(ayr + 0xD0);
-    uint16_t x  = *(const uint16_t*)(s + obj + OBJ_WORLD_X), hw = *(const uint16_t*)(s + obj + OBJ_HALF_W);
-    uint16_t y  = *(const uint16_t*)(s + obj + OBJ_WORLD_Y), hh = *(const uint16_t*)(s + obj + OBJ_HALF_H);
+    uint16_t x  = ld16u(s + obj + OBJ_WORLD_X), hw = ld16u(s + obj + OBJ_HALF_W);
+    uint16_t y  = ld16u(s + obj + OBJ_WORLD_Y), hh = ld16u(s + obj + OBJ_HALF_H);
     if ((int16_t)(uint16_t)(x + hw) <  (int16_t)b34) return false;
     if ((int16_t)(uint16_t)(x - hw) >= (int16_t)b36) return false;
     if ((int16_t)(uint16_t)(y + hh) <  (int16_t)b38) return false;
@@ -118,7 +119,7 @@ uint16_t v2_coop_view(uint16_t off, uint16_t real, const uint8_t* s) {
 
 namespace {
 bool v2_coop_alive(const uint8_t* s, uint16_t vk) {
-    return vk < 6 && (int16_t)*(const uint16_t*)(s + vk + OBJ_ANIM_IDX) >= 0;
+    return vk < 6 && (int16_t)ld16u(s + vk + OBJ_ANIM_IDX) >= 0;
 }
 // no other player holds viking vk (`me` = the asking player)
 bool v2_coop_free(uint16_t vk, int me) {
@@ -144,11 +145,11 @@ bool v2_coop_playing(const uint8_t* s) {
 // switching vikings pans like the DOS camera does. A player without a viking
 // has no camera (cam_valid = false: the presenter shows the DS camera).
 void v2_coop_cam_init(uint8_t* s, V2CoopPlayer& p) {
-    int16_t ax = (int16_t)(*(const uint16_t*)(s + p.active + OBJ_WORLD_X) - (uint16_t)(v2_view_w / 2));   // sub_113d8 X
+    int16_t ax = (int16_t)(ld16u(s + p.active + OBJ_WORLD_X) - (uint16_t)(v2_view_w / 2));   // sub_113d8 X
     if (ax < 0) ax = 0;
     if (ax > (int16_t)v2gs(s).scroll_limit_x()) ax = (int16_t)v2gs(s).scroll_limit_x();
     p.cam_x = (uint16_t)ax;
-    ax = (int16_t)(*(const uint16_t*)(s + p.active + OBJ_WORLD_Y) - (uint16_t)(v2_view_h_cur / 2));         // sub_113d8 Y
+    ax = (int16_t)(ld16u(s + p.active + OBJ_WORLD_Y) - (uint16_t)(v2_view_h_cur / 2));         // sub_113d8 Y
     if (ax < 0) ax = 0;
     if (ax > (int16_t)v2gs(s).scroll_limit_y()) ax = (int16_t)v2gs(s).scroll_limit_y();
     p.cam_y = (uint16_t)ax;
@@ -158,8 +159,8 @@ void v2_coop_cam_init(uint8_t* s, V2CoopPlayer& p) {
     p.cam_scanned = false;
 }
 void v2_coop_cam_follow(uint8_t* s, V2CoopPlayer& p) {
-    const uint16_t vx = *(const uint16_t*)(s + p.active + OBJ_WORLD_X);
-    const uint16_t vy = *(const uint16_t*)(s + p.active + OBJ_WORLD_Y);
+    const uint16_t vx = ld16u(s + p.active + OBJ_WORLD_X);
+    const uint16_t vy = ld16u(s + p.active + OBJ_WORLD_Y);
     // X (sub_1064b eips 0x66F-0x6B8 with this camera for word_28524)
     if (v2gs(s).scroll_lock_x()) p.cam_x = coop_ds_u16(s, DS_VIEWPORT_X);
     else {
@@ -167,7 +168,7 @@ void v2_coop_cam_follow(uint8_t* s, V2CoopPlayer& p) {
         if ((int16_t)sum > (int16_t)vx) {
             uint16_t amt = (uint16_t)(sum - vx);
             if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
-            int16_t ax = (int16_t)(p.cam_x - *(const int16_t*)(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));   // sub_17496
+            int16_t ax = (int16_t)(p.cam_x - ld16s(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));   // sub_17496
             if (ax < 0) ax = 0;
             p.cam_x = (uint16_t)ax;
         } else {
@@ -175,7 +176,7 @@ void v2_coop_cam_follow(uint8_t* s, V2CoopPlayer& p) {
             if ((int16_t)diff > (int16_t)(v2_view_w / 2 + 0x10)) {
                 uint16_t amt = (uint16_t)(diff - (v2_view_w / 2 + 0x10));
                 if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
-                int16_t ax = (int16_t)(p.cam_x + *(const int16_t*)(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));   // sub_1746c
+                int16_t ax = (int16_t)(p.cam_x + ld16s(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));   // sub_1746c
                 uint16_t limit = v2gs(s).scroll_limit_x();
                 if ((uint16_t)ax >= limit) ax = (int16_t)limit;
                 p.cam_x = (uint16_t)ax;
@@ -189,7 +190,7 @@ void v2_coop_cam_follow(uint8_t* s, V2CoopPlayer& p) {
         if ((int16_t)sum > (int16_t)vy) {
             uint16_t amt = (uint16_t)(sum - vy);
             if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
-            int16_t ax = (int16_t)(p.cam_y - *(const int16_t*)(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));   // sub_174e9
+            int16_t ax = (int16_t)(p.cam_y - ld16s(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));   // sub_174e9
             if (ax < 0) ax = 0;
             p.cam_y = (uint16_t)ax;
         } else {
@@ -197,7 +198,7 @@ void v2_coop_cam_follow(uint8_t* s, V2CoopPlayer& p) {
             if ((int16_t)diff > (int16_t)0x60) {
                 uint16_t amt = (uint16_t)(diff - 0x60);
                 if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
-                int16_t ax = (int16_t)(p.cam_y + *(const int16_t*)(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));   // sub_174bf
+                int16_t ax = (int16_t)(p.cam_y + ld16s(s + (uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));   // sub_174bf
                 uint16_t limit = v2gs(s).scroll_limit_y();
                 if ((uint16_t)ax >= limit) ax = (int16_t)limit;
                 p.cam_y = (uint16_t)ax;
@@ -328,7 +329,7 @@ void v2_coop_read_inputs(uint8_t* s) {
                 const V2CoopPlayer& p = g_coop.p[k];
                 uint16_t keys = (k == 0) ? coop_ds_u16(s, DS_INPUT_KEYS) : p.keys, edges = (k == 0) ? coop_ds_u16(s, DS_INPUT_EDGES) : p.edges;
                 v2_log(Log::Coop, " | P%d act=%04X keys=%04X edges=%04X x=%04X", k + 1, p.active, keys, edges,
-                        p.active < 6 ? *(const uint16_t*)(s + p.active + OBJ_WORLD_X) : 0xFFFF);
+                        p.active < 6 ? ld16u(s + p.active + OBJ_WORLD_X) : 0xFFFF);
                 last[k] = p; last[k].keys = keys; last[k].edges = edges;
             }
             v2_log(Log::Coop, "\n");
@@ -354,7 +355,7 @@ void v2_coop_cycle(uint8_t* s) {
         for (int step = 0; step < 3; step++) {
             if (prev) { si -= 2; if (si < 0) si = 4; } else { si += 2; if (si >= 6) si = 0; }
             if ((uint16_t)si == cur) break;
-            if (*(uint16_t*)(s + (uint16_t)si + VIK_PORTRAIT) != 0 && v2_coop_free((uint16_t)si, k)) { found = si; break; }
+            if (ld16u(s + (uint16_t)si + VIK_PORTRAIT) != 0 && v2_coop_free((uint16_t)si, k)) { found = si; break; }
         }
         if (found < 0) continue;
         if (k == 0) {
@@ -393,7 +394,7 @@ void v2_viking_select(uint8_t* s) {
         const uint16_t cur = (k == 0) ? coop_ds_u16(s, DS_ACTIVE_VIKING) : g_coop.p[k].active;
         if (target == cur) continue;
         if (k == 0 && g_v2_coop_players > 1 && !v2_coop_free(cur, 0)) continue;   // a spectator
-        if (*(const uint16_t*)(s + target + VIK_PORTRAIT) == 0) continue;          // not in this level / dead
+        if (ld16u(s + target + VIK_PORTRAIT) == 0) continue;          // not in this level / dead
         if (!v2_coop_free(target, k)) continue;                                     // held by another player
         if (k == 0) {
             const uint16_t di_v = ObjMem{s, target}.sub_slot();
@@ -435,7 +436,6 @@ namespace {
 // The frame counter is restored only by the lockstep (every client applies
 // the image with the same counting); the debug LOAD slot keeps its own.
 void coop_put16(std::vector<uint8_t>& o, uint16_t v) { o.push_back((uint8_t)v); o.push_back((uint8_t)(v >> 8)); }
-uint16_t coop_get16(const uint8_t* p) { return (uint16_t)(p[0] | (p[1] << 8)); }
 const size_t V2_COOP_PLAYER_V1 = 8 * 2 + 2, V2_COOP_PLAYER_V2 = V2_COOP_PLAYER_V1 + 2 * 2;
 }  // namespace
 void v2_coop_state_write(std::vector<uint8_t>& o) {
@@ -456,25 +456,25 @@ void v2_coop_state_write(std::vector<uint8_t>& o) {
     }
 }
 bool v2_coop_state_read(const uint8_t* p, size_t n, bool restore_frame) {
-    const uint16_t ver = (n >= 2) ? coop_get16(p) : 0;
+    const uint16_t ver = (n >= 2) ? ld16u(p) : 0;
     if (ver != 1 && ver != 2) return false;
     const size_t per = (ver == 1) ? V2_COOP_PLAYER_V1 : V2_COOP_PLAYER_V2;
     if (n < 2 * 8 + V2_COOP_MAX * per) return false;
-    int players = coop_get16(p + 2);
+    int players = ld16u(p + 2);
     if (players < 1 || players > V2_COOP_MAX) return false;
     g_v2_coop_players = players;
-    g_coop_sync_level = coop_get16(p + 4);
-    if (restore_frame) v2_dbg_pre_vm_iter = (int)((uint32_t)coop_get16(p + 6) | ((uint32_t)coop_get16(p + 8) << 16));
-    v2_view_w = coop_get16(p + 10);
-    v2_view_h_cur = coop_get16(p + 12);
-    v2_console_variant = coop_get16(p + 14) != 0;
+    g_coop_sync_level = ld16u(p + 4);
+    if (restore_frame) v2_dbg_pre_vm_iter = (int)((uint32_t)ld16u(p + 6) | ((uint32_t)ld16u(p + 8) << 16));
+    v2_view_w = ld16u(p + 10);
+    v2_view_h_cur = ld16u(p + 12);
+    v2_console_variant = ld16u(p + 14) != 0;
     const uint8_t* q = p + 16;
     for (int k = 0; k < V2_COOP_MAX; k++) {
         V2CoopPlayer& pl = g_coop.p[k];
-        pl.keys = coop_get16(q); pl.edges = coop_get16(q + 2); pl.prev = coop_get16(q + 4); pl.active = coop_get16(q + 6);
-        pl.cam_x = coop_get16(q + 8); pl.cam_y = coop_get16(q + 10); pl.cam_col2 = coop_get16(q + 12); pl.cam_row2 = coop_get16(q + 14);
+        pl.keys = ld16u(q); pl.edges = ld16u(q + 2); pl.prev = ld16u(q + 4); pl.active = ld16u(q + 6);
+        pl.cam_x = ld16u(q + 8); pl.cam_y = ld16u(q + 10); pl.cam_col2 = ld16u(q + 12); pl.cam_row2 = ld16u(q + 14);
         pl.cam_valid = q[16] != 0; pl.cam_scanned = q[17] != 0;
-        if (ver >= 2) { pl.blink_prev = coop_get16(q + 18); pl.blink_cnt = coop_get16(q + 20); }
+        if (ver >= 2) { pl.blink_prev = ld16u(q + 18); pl.blink_cnt = ld16u(q + 20); }
         else          { pl.blink_prev = 0xFFFF; pl.blink_cnt = 0; }
         q += per;
     }

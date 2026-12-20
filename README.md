@@ -217,9 +217,10 @@ and the debug traces are not on channels yet.
 The port's pure parts have unit tests of their own (`tests/unit/`, `make
 unit-tests`): the command line's table, the LZSS decompressor, the options
 file's lines, the keymap file, the lockstep's batch line, the choice of the
-log's channels — one binary,
-`vikings_unit`, linked from the game build's objects with the tests' `main`
-in place of the game's; nothing of the game starts and no game data is read.
+log's channels, the helpers that read and write a word of the 8086's memory —
+one binary, `vikings_unit`, linked from the game build's objects with the
+tests' `main` in place of the game's; nothing of the game starts and no game
+data is read.
 
 Example: full static, optimised, Windows release:
 
@@ -710,6 +711,8 @@ src/
                           of the level load and of the script VM, named after the place that reports
   sdl/engine/ds_hash.cpp  the hash of a DS image and the set of bytes it passes over (the co-op frame
                           check, the DS hash diagnostic; test mode's compares share the set)
+  sdl/engine/words.h      a word of the 8086's memory, read and written one way: ld16u, ld16s, st16 and
+                          the rest are a memcpy the compiler makes one move, the signedness in the name
   sdl/verify/             test mode's verification layer, compiled into TEST=1 builds only: DS /
                           segment compares, phase snapshots, VM traces, the SFX audit, the judge's
                           counters; watch.cpp listens to the engine's points there

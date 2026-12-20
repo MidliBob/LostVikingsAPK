@@ -38,6 +38,7 @@
 #include "v2_render_funcs.h"
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_ui.h"
+#include "engine/words.h"
 
 // UX stage 9: the console-finale variant head is loaded (v2_load_template);
 // op 13/D9 then keeps palette row 192 for the crowd like the SNES does
@@ -170,7 +171,7 @@ static uint16_t v2_load_sprites_1167a(uint8_t* s, uint16_t di) {
     uint16_t bx = 0; // offset within sprite segment
     v2_sprite_loaded_end = 0;   // this level's banks: where they end in the segment (engine/memory.h)
     while (true) {
-        uint16_t chunk_id = *(uint16_t*)(s + di + DS_SPAWN_TABLE);
+        uint16_t chunk_id = ld16u(s + di + DS_SPAWN_TABLE);
         if (chunk_id == 0xFFFF) { di += 2; break; }
         // Store chunk_id in resource table
         v2gs(s).sprite_res_id_at((uint16_t)(si), chunk_id);
@@ -199,7 +200,7 @@ static uint16_t v2_load_anims_116ae(uint8_t* s, uint16_t di) {
     // Chunk buffer base segment for linear offset calculation
     uint16_t chunk_base_seg = v2gs(s).seg_chunk();
     while (true) {
-        uint16_t chunk_id = *(uint16_t*)(s + di + DS_SPAWN_TABLE);
+        uint16_t chunk_id = ld16u(s + di + DS_SPAWN_TABLE);
         if (chunk_id == 0xFFFF) break;
         v2gs(s).anim_chunk_ids_at((uint16_t)(si), chunk_id);
         // les di, dword_2B359: load es:di from animation buffer pointer
@@ -231,8 +232,8 @@ static uint16_t v2_load_anims_116ae(uint8_t* s, uint16_t di) {
 // Does NOT use di passthrough — reads from word_2AAAB (ds:0x25CB).
 static void v2_collision_lut_init_11397(uint8_t* s) {
     uint16_t di_val = v2gs(s).level_load_aux(); // word_2AAAB
-    v2gs(s).pan_x(*(uint16_t*)(s + (uint16_t)(di_val - 0x7AC2)) & 0xFF); // word_28886
-    v2gs(s).pan_y(*(uint16_t*)(s + (uint16_t)(di_val - 0x7ABC)) & 0xFF); // word_28888
+    v2gs(s).pan_x(ld16u(s + (uint16_t)(di_val - 0x7AC2)) & 0xFF); // word_28886
+    v2gs(s).pan_y(ld16u(s + (uint16_t)(di_val - 0x7ABC)) & 0xFF); // word_28888
 }
 
 // sub_11446 (seg000 2713-2830): spawn the level's starting objects by game
@@ -315,9 +316,9 @@ static void v2_game_mode_init_11446(uint8_t* s) {
 static uint16_t v2_load_viking_cfg_112ae(uint8_t* s, uint16_t di_start) {
     uint16_t di = di_start;
     while (true) {
-        uint16_t chunk_id = *(uint16_t*)(s + (uint16_t)(di + DS_SPAWN_TABLE));   // 16-bit wrap
+        uint16_t chunk_id = ld16u(s + (uint16_t)(di + DS_SPAWN_TABLE));   // 16-bit wrap
         if (chunk_id == 0xFFFF) break;
-        uint16_t type_val = *(uint16_t*)(s + (uint16_t)(di + 2) + DS_SPAWN_TABLE) & 0xFF;
+        uint16_t type_val = ld16u(s + (uint16_t)(di + 2) + DS_SPAWN_TABLE) & 0xFF;
         uint16_t dest_off = type_val * 3 + DS_PAL_SRC;
         { uint32_t _lsz = v2_read_chunk(chunk_id, s + dest_off, 0x10000 - dest_off, s);  // ds_ctx: header 2BB4/2BBC (class #22)
           v2_gs_evac_mirror_span(s, dest_off, _lsz); }
@@ -328,14 +329,14 @@ static uint16_t v2_load_viking_cfg_112ae(uint8_t* s, uint16_t di_start) {
     uint32_t mask = 0xFF000000;
     for (int i = 0; i < 15; i++) {
         uint16_t addr = 0x7F32 + i * 0x30;
-        *(uint32_t*)(s + addr) &= mask;
+        st32(s + addr, ld32u(s + addr) & mask);
         v2_gs_evac_mirror_span(s, addr, 4);  // stage-4 bridge
     }
     // Copy word_303EB → word_2AA88, byte_303ED → byte_2AA8A
     // intentional RAW word read: the orig grabs the DAC R+G byte pair as
     // one word ([7F0B] word view); the fields are byte-typed (dac_r/dac_g),
     // so a view call would hide the pairing. (phase-9 reviewed, kept raw)
-    v2gs(s).dac_r_save_w(*(uint16_t*)(s + DS_DAC_R));
+    v2gs(s).dac_r_save_w(ld16u(s + DS_DAC_R));
     v2gs(s).dac_b_save_b(v2gs(s).pal_src_bytes()[DS_DAC_B - DS_PAL_SRC]);
     // jmp sub_10e99: palette color correction (copies 7F02 → 8202 with shading)
     v2_pal_correct_10e99(s);
@@ -439,8 +440,8 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
     } else {
         // Transition tables (3052-3055): also retargets the level.
         uint16_t si = v2gs(s).hud_sel_si();             // word_288B4
-        v2gs(s).level_load(*(uint16_t*)(s + (uint16_t)(si + DS_TRANSITION_LEVEL_TBL)));  // 16-bit wrap
-        chunk = *(uint16_t*)(s + (uint16_t)(si + DS_TRANSITION_CHUNK_TBL));                            // 16-bit wrap
+        v2gs(s).level_load(ld16u(s + (uint16_t)(si + DS_TRANSITION_LEVEL_TBL)));  // 16-bit wrap
+        chunk = ld16u(s + (uint16_t)(si + DS_TRANSITION_CHUNK_TBL));                            // 16-bit wrap
     }
     // loc_11774 (3070-3072): load the transition chunk at ds:2193.
     v2gs(s).obj_queue_head(2);                       // word_2A671
@@ -765,8 +766,8 @@ static void v2_load_template(uint8_t* shadow) {
     uint16_t level = v2gs(shadow).level_load(); // word_2AAA9
     v2_current_level = level;
     uint16_t di_idx = level * 2;
-    uint16_t level_chunk = *(uint16_t*)(shadow + (uint16_t)(di_idx - 0x6BF4));
-    uint16_t template_chunk = *(uint16_t*)(shadow + (uint16_t)(di_idx - 0x6B94));
+    uint16_t level_chunk = ld16u(shadow + (uint16_t)(di_idx - 0x6BF4));
+    uint16_t template_chunk = ld16u(shadow + (uint16_t)(di_idx - 0x6B94));
     // #104: LVX slots live past the 48-entry tables — their chunk ids come
     // from the trailer instead of the (out-of-range) table read above.
     if (const V2LvxEntry* lx = v2_lvx_find(level)) {
@@ -957,8 +958,8 @@ bool v2_load_exe_ds() {
     // enable, both DEC tick-for-tick atomically.
     if (v2_vm_real_ds_ptr) {
         std::lock_guard<std::mutex> _lk(v2_ds_modify_mutex);
-        uint16_t r_a39c = *(uint16_t*)(v2_vm_real_ds_ptr + DS_VSYNC_COUNT);
-        uint16_t r_7efe = *(uint16_t*)(v2_vm_real_ds_ptr + DS_PAL_REQ);
+        uint16_t r_a39c = ld16u(v2_vm_real_ds_ptr + DS_VSYNC_COUNT);
+        uint16_t r_7efe = ld16u(v2_vm_real_ds_ptr + DS_PAL_REQ);
         v2gs(v2_vm_shadow_ds).vsync_count(r_a39c);
         v2gs(v2_vm_shadow_ds).pal_req(r_7efe);
         v2_render_cb_enabled.store(true, std::memory_order_release);
@@ -969,7 +970,7 @@ bool v2_load_exe_ds() {
         fprintf(stderr, "V2-INIT-SYNC: SKIPPED — real_ds_ptr is null\n");
     }
     printf("V2: loaded ds_static.bin (%zu bytes), ds[0x945A]=%04X\n",
-           read, *(uint16_t*)(v2_vm_shadow_ds + 0x945A));
+           read, ld16u(v2_vm_shadow_ds + 0x945A));
     return true;
 }
 

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdio>
 #include "debug/probes.h"
+#include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "verify/judge.h"
@@ -15,12 +16,12 @@ void v2_vm_verify_object_consistency(uint8_t* shadow) {
     static int obj_err = 0;
     uint16_t table_end = v2gs(shadow).obj_count();
     for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && obj_err < 20; si += 2) {
-        if (*(uint16_t*)(shadow + si + OBJ_CODE_SEG) == 0) continue;
+        if (ld16u(shadow + si + OBJ_CODE_SEG) == 0) continue;
         // Bounds check: X_start <= X_end, Y_start <= Y_end
-        int16_t x_start = (int16_t)*(uint16_t*)(shadow + si + OBJ_BBOX_X0);
-        int16_t x_end = (int16_t)*(uint16_t*)(shadow + si + OBJ_BBOX_X1);
-        int16_t y_start = (int16_t)*(uint16_t*)(shadow + si + OBJ_BBOX_Y0);
-        int16_t y_end = (int16_t)*(uint16_t*)(shadow + si + OBJ_BBOX_Y1);
+        int16_t x_start = (int16_t)ld16u(shadow + si + OBJ_BBOX_X0);
+        int16_t x_end = (int16_t)ld16u(shadow + si + OBJ_BBOX_X1);
+        int16_t y_start = (int16_t)ld16u(shadow + si + OBJ_BBOX_Y0);
+        int16_t y_end = (int16_t)ld16u(shadow + si + OBJ_BBOX_Y1);
         if (x_start > x_end && obj_err < 20) {
             printf("V2-OBJ: obj=%d X bounds inverted: start=%d end=%d\n", si, x_start, x_end);
             obj_err++;
@@ -30,10 +31,10 @@ void v2_vm_verify_object_consistency(uint8_t* shadow) {
             obj_err++;
         }
         // Sub-sprite range check
-        uint16_t ss_count = *(uint16_t*)(shadow + si + OBJ_SUB_COUNT);
+        uint16_t ss_count = ld16u(shadow + si + OBJ_SUB_COUNT);
         if (ss_count > 0) {
-            uint16_t ss_start = *(uint16_t*)(shadow + si + OBJ_SUB_SLOT);
-            uint16_t ss_end = *(uint16_t*)(shadow + si + OBJ_SUB_END);
+            uint16_t ss_start = ld16u(shadow + si + OBJ_SUB_SLOT);
+            uint16_t ss_end = ld16u(shadow + si + OBJ_SUB_END);
             if (ss_start >= 0x100 || ss_end > 0x100 || ss_start >= ss_end) {
                 if (obj_err < 20) {
                     printf("V2-OBJ: obj=%d sub-sprite range invalid: start=0x%X end=0x%X count=%d\n",
@@ -67,19 +68,19 @@ void v2_vm_verify_object_refs(uint8_t* shadow) {
     static int ref_err = 0;
     uint16_t table_end = v2gs(shadow).obj_count();
     for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && ref_err < 10; si += 2) {
-        if (*(uint16_t*)(shadow + si + OBJ_CODE_SEG) == 0) continue;
+        if (ld16u(shadow + si + OBJ_CODE_SEG) == 0) continue;
         // Check linked object (0x1995)
-        uint16_t linked = *(uint16_t*)(shadow + si + OBJ_PARTNER);
+        uint16_t linked = ld16u(shadow + si + OBJ_PARTNER);
         if (linked != 0 && linked < table_end) {
-            if (*(uint16_t*)(shadow + linked + OBJ_CODE_SEG) == 0 && ref_err < 10) {
+            if (ld16u(shadow + linked + OBJ_CODE_SEG) == 0 && ref_err < 10) {
                 printf("V2-REF: obj=%d linked=0x%04X points to dead object\n", si, linked);
                 ref_err++;
             }
         }
         // Check parent (0x1805)
-        uint16_t parent = *(uint16_t*)(shadow + si + OBJ_PARENT);
+        uint16_t parent = ld16u(shadow + si + OBJ_PARENT);
         if (parent != 0xFFFF && parent < table_end && parent != si) {
-            if (*(uint16_t*)(shadow + parent + OBJ_CODE_SEG) == 0 && ref_err < 10) {
+            if (ld16u(shadow + parent + OBJ_CODE_SEG) == 0 && ref_err < 10) {
                 printf("V2-REF: obj=%d parent=0x%04X points to dead object\n", si, parent);
                 ref_err++;
             }

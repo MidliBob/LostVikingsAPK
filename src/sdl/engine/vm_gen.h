@@ -26,6 +26,7 @@
 #include "engine/memory.h"    // V2_VM_SHADOW_SIZE
 #include "engine/watch.h"     // the instruction's two watch points of the macros below
 #include "debug/probes.h"     // v2_probe_obj_trace of G_POST
+#include "engine/words.h"
 
 // (the text accessors v2_text_ptr_of / v2_text_byte the inlined op 41/44 call
 // are declared with the other helpers in v2_vm_gen_decls.gen.inc, generated
@@ -42,17 +43,17 @@ struct V2AccProxy {
     operator uint16_t() const {
         const uint8_t* b = v2_vm_acc_base;
         if (v2_gs_evac_on(b)) {
-            uint16_t img = *(const uint16_t*)(b + DS_ACCUMULATOR);
+            uint16_t img = ld16u(b + DS_ACCUMULATOR);
             if (g_gs_evac.accumulator != img)
                 v2_gs_evac_read_desync("accumulator", DS_ACCUMULATOR, g_gs_evac.accumulator, img);
             return g_gs_evac.accumulator;
         }
-        return *(const uint16_t*)(b + DS_ACCUMULATOR);
+        return ld16u(b + DS_ACCUMULATOR);
     }
     V2AccProxy& operator=(uint16_t v) {
         uint8_t* b = v2_vm_acc_base;
         if (v2_gs_evac_on(b)) g_gs_evac.accumulator = v;
-        *(uint16_t*)(b + DS_ACCUMULATOR) = v;
+        st16(b + DS_ACCUMULATOR, v);
         return *this;
     }
     V2AccProxy& operator&=(uint16_t v)  { return *this = (uint16_t)((uint16_t)*this & v); }
@@ -115,17 +116,17 @@ struct V2VM {
 
     // Bytecode read helpers
     uint8_t  read_u8()  { uint8_t  v = es[pc]; pc += 1; return v; }
-    uint16_t read_u16() { uint16_t v = *(uint16_t*)(es + pc); pc += 2; return v; }
+    uint16_t read_u16() { uint16_t v = ld16u(es + pc); pc += 2; return v; }
 
     // DS read: use shadow if within range, otherwise real DS
     uint16_t ds_read(uint16_t addr) {
         if (addr < V2_VM_SHADOW_SIZE - 1) {
-            uint16_t v = *(uint16_t*)(shadow + addr);
+            uint16_t v = ld16u(shadow + addr);
             // co-op (v2_coop.h): the executing object's view of the input / active-viking words
             if (g_v2_coop_players > 1 && V2_COOP_VIRT(addr)) v = v2_coop_view(addr, v, shadow);
             return v;
         }
-        return *(uint16_t*)(ds + addr);
+        return ld16u(ds + addr);
     }
 
     // DS write: write to shadow if within range (never write to real DS)
@@ -137,7 +138,7 @@ struct V2VM {
             // stage-4 II.c: the operand write path mirrors evacuated fields
             // (interpreter bodies/helpers reach them with computed addresses).
             v2_gs_evac_mirror_w(shadow, addr, val);
-            *(uint16_t*)(shadow + addr) = val;
+            st16(shadow + addr, val);
         }
     }
 

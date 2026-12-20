@@ -6,6 +6,7 @@
 #include "v2_ui.h"
 #include "third_party/snes_spc/Snes_Spc.h"
 #include "debug/vars.h"
+#include "engine/words.h"
 #include <atomic>
 #include <thread>
 #include <vector>
@@ -113,10 +114,8 @@ struct Engine {
 namespace {
 Engine* E = nullptr;
 
-inline uint16_t r16(const uint8_t* p) { return (uint16_t)(p[0] | (p[1] << 8)); }
-inline void w16(uint8_t* p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
-inline uint16_t tr16(int t, int off) { return r16(&E->trk[t][off]); }
-inline void trw16(int t, int off, uint16_t v) { w16(&E->trk[t][off], v); }
+inline uint16_t tr16(int t, int off) { return ld16u(&E->trk[t][off]); }
+inline void trw16(int t, int off, uint16_t v) { st16(&E->trk[t][off], v); }
 inline uint8_t rd8(uint32_t off) { return off < g_data.size() ? g_data[off] : 0; }   // $8CD8 on the store
 
 // --------------------------------------------------------- SPC access --
@@ -125,7 +124,7 @@ inline uint8_t rd8(uint32_t off) { return off < g_data.size() ? g_data[off] : 0;
 // sample (32 clocks) per step — the console's tight CPU loops poll about
 // that often.
 bool audio_live() {                            // any sequence playing
-    for (int t = 0; t < 4; t++) if (!(r16(E->trk[t]) & 0x8000)) return true;
+    for (int t = 0; t < 4; t++) if (!(ld16u(E->trk[t]) & 0x8000)) return true;
     return false;
 }
 inline uint32_t out_avail() { return g_out_wr.load(std::memory_order_acquire) - g_out_rd.load(std::memory_order_acquire); }
@@ -397,10 +396,10 @@ void tick() {
     if (!flush) flush = tick_fades();
     for (int t = 0; t < 4 && !flush; t++) {
         uint8_t* T = E->trk[t];
-        if (r16(T) & 0x8000) continue;
-        if (r16(T + 0x0A)) { w16(T + 0x0A, (uint16_t)(r16(T + 0x0A) - 1)); continue; }
+        if (ld16u(T) & 0x8000) continue;
+        if (ld16u(T + 0x0A)) { st16(T + 0x0A, (uint16_t)(ld16u(T + 0x0A) - 1)); continue; }
         for (;;) {                                    // $808D: events of this track until a delay
-            uint32_t pos = r16(T + 0x06) | ((uint32_t)r16(T + 0x08) << 16);
+            uint32_t pos = ld16u(T + 0x06) | ((uint32_t)ld16u(T + 0x08) << 16);
             uint8_t b;
             do { b = rd8(pos++); } while (b >= 0x80);  // $80C3: skip the delta bytes (>= 0x80), consume the last
             uint8_t cmd = rd8(pos++);
@@ -414,17 +413,17 @@ void tick() {
                 if (alloc_noteoff(dur, voice)) { pkt_push(0x01); pkt_push(note); pkt_push(instr); pkt_push(vel); pkt_push(voice); }
             } else if (cmd < 0xC0) {                  // A0..BF: p, v
                 uint8_t p = rd8(pos++), v = rd8(pos++);
-                w16(T + 0x06, (uint16_t)pos); w16(T + 0x08, (uint16_t)(pos >> 16));
+                st16(T + 0x06, (uint16_t)pos); st16(T + 0x08, (uint16_t)(pos >> 16));
                 if (p == 0x74) { }
                 else if (p == 0x75) { goto_entry(t, v & 0x7F); continue; }
                 else if (p == 0x76) {
-                    uint16_t cnt = r16(T + 0x0E);
+                    uint16_t cnt = ld16u(T + 0x0E);
                     if (cnt == 0xFFFF) { }
-                    else if ((cnt & 0xFF) == v || v == 0x7F) { w16(T + 0x0E, 0xFFFF); goto_entry(t, v & 0x7F); continue; }
+                    else if ((cnt & 0xFF) == v || v == 0x7F) { st16(T + 0x0E, 0xFFFF); goto_entry(t, v & 0x7F); continue; }
                 }
-                else if (p == 0x77) w16(T + 0x18, v & 0x7F);
-                else if (p == 0x78) { w16(T + 0x1A, r16(T + 0x06)); w16(T + 0x1C, r16(T + 0x08)); goto_entry(t, v & 0x7F); continue; }
-                else if (p == 0x79) { w16(T + 0x06, r16(T + 0x1A)); w16(T + 0x08, r16(T + 0x1C)); pos = r16(T + 0x06) | ((uint32_t)r16(T + 0x08) << 16); }
+                else if (p == 0x77) st16(T + 0x18, v & 0x7F);
+                else if (p == 0x78) { st16(T + 0x1A, ld16u(T + 0x06)); st16(T + 0x1C, ld16u(T + 0x08)); goto_entry(t, v & 0x7F); continue; }
+                else if (p == 0x79) { st16(T + 0x06, ld16u(T + 0x1A)); st16(T + 0x08, ld16u(T + 0x1C)); pos = ld16u(T + 0x06) | ((uint32_t)ld16u(T + 0x08) << 16); }
                 else { pkt_push(p < 0x0C ? 0x08 : 0x07); pkt_push(voice); pkt_push(p); pkt_push(v); pkt_push(v); }
             } else if (cmd < 0xD0) {                  // C0..CF: channel instrument
                 T[0x1E + (cmd & 0x0F)] = rd8(pos++);
@@ -432,18 +431,18 @@ void tick() {
                 uint8_t v = rd8(pos++);
                 pkt_push(0x08); pkt_push(voice); pkt_push(0xE0); pkt_push(v); pkt_push(v);
             } else {                                  // F0+: end of track
-                release_track_voices(t); w16(T + 0x00, 0xFFFF); end_track = true;
+                release_track_voices(t); st16(T + 0x00, 0xFFFF); end_track = true;
             }
             if (end_track) break;
             // $82E6: peek the next delta (not consumed), spend it against the remainder
             uint8_t b1 = rd8(pos), b2 = rd8(pos + 1);
             uint16_t delta = val891C(b1, b2);
-            uint16_t rem = r16(T + 0x0C);
+            uint16_t rem = ld16u(T + 0x0C);
             int32_t d = (int32_t)(int16_t)delta - (int32_t)(int16_t)rem;
-            if (d < 0) { w16(T + 0x0C, (uint16_t)(rem - delta)); delta = 0; }
-            else { delta = (uint16_t)d; w16(T + 0x0C, 0); }
-            w16(T + 0x0A, delta);
-            w16(T + 0x06, (uint16_t)pos); w16(T + 0x08, (uint16_t)(pos >> 16));
+            if (d < 0) { st16(T + 0x0C, (uint16_t)(rem - delta)); delta = 0; }
+            else { delta = (uint16_t)d; st16(T + 0x0C, 0); }
+            st16(T + 0x0A, delta);
+            st16(T + 0x06, (uint16_t)pos); st16(T + 0x08, (uint16_t)(pos >> 16));
             if (--E->budget == 0) { flush = true; break; }
             if (delta) break;                         // $8340: a delay set — next track
         }

@@ -9,6 +9,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/watch.h"
+#include "engine/words.h"
 #include "render.h"
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
@@ -136,13 +137,13 @@ uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t 
 void v2_mirror_int9_char(uint8_t dos_scan) {
     uint16_t off = (uint16_t)((uint16_t)(dos_scan * 2) - 0x7198);
     {
-        uint16_t val = *(uint16_t*)(v2_vm_shadow_ds + off);
+        uint16_t val = ld16u(v2_vm_shadow_ds + off);
         v2gs(v2_vm_shadow_ds).last_char(val);
     }
 #ifndef V2_ONLY
     if (v2_m2c_base && v2_current_ds_val) {
         uint8_t* rds = v2_m2c_base + ((uint32_t)v2_current_ds_val << 4);
-        v2gs(rds).last_char(*(uint16_t*)(rds + off));
+        v2gs(rds).last_char(ld16u(rds + off));
     }
 #endif
 }
@@ -268,9 +269,9 @@ void v2_demo_input_12d72(uint8_t* s) {
         } else {
             // loc_12dfa: pop (keys,count) pair from the ds:0x2191 queue
             uint16_t bx = v2gs(s).obj_queue_head();
-            v2gs(s).input_accum(*(uint16_t*)(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
-            v2gs(s).scratch_3d0(*(uint16_t*)(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
-            uint16_t cnt = *(uint16_t*)(s + (uint16_t)(bx + DS_TRANSITION_CHUNK_BUF));
+            v2gs(s).input_accum(ld16u(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
+            v2gs(s).scratch_3d0(ld16u(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
+            uint16_t cnt = ld16u(s + (uint16_t)(bx + DS_TRANSITION_CHUNK_BUF));
             v2gs(s).scratch_3ce(cnt - 1);
             v2gs(s).obj_queue_head(bx + 4);
         }
@@ -290,9 +291,9 @@ void v2_demo_input_12d72(uint8_t* s) {
                 // MEMORY word, not bx, so both stores land on bx+0x2191 and
                 // the counter overwrites the keys word (original artifact).
                 uint16_t bx = v2gs(s).obj_queue_head();
-                *(uint16_t*)(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD)) = prev;
+                st16(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD), prev);
                 v2gs(s).obj_queue_head_ref() += 2;
-                *(uint16_t*)(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD)) = v2gs(s).scratch_3ce();
+                st16(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD), v2gs(s).scratch_3ce());
                 v2gs(s).obj_queue_head_ref() += 2;
                 v2gs(s).scratch_3d0(cur);
                 v2gs(s).scratch_3ce(1);

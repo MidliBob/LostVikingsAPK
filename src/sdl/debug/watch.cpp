@@ -12,6 +12,7 @@
 #ifndef V2_ONLY
 #include "verify/psnap.h"       // the final reports of test mode
 #include "verify/sfx_audit.h"
+#include "engine/words.h"
 #endif
 
 namespace {
@@ -79,7 +80,7 @@ void v2_watch_level_loaded(uint8_t* s) {
             {0x03B8, "edge_input"},
         };
         for (auto& c : cleared) {
-            uint16_t v = *(uint16_t*)(s + c.off);
+            uint16_t v = ld16u(s + c.off);
             if (v != 0) {
                 static bool _logged[3] = {0};
                 int idx = (&c - cleared);

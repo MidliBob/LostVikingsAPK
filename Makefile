@@ -634,10 +634,10 @@ $(EXE_NAME): $(ALL_OBJS)
 	$(CXX) $(DBG) $(SAN_FLAGS) $(PLATFORM_LDFLAGS) $(COV_LDFLAGS) -o $@ $^ $(SDL) $(PLATFORM_LIBS)
 
 # The unit tests of the port's pure parts (tests/unit/): the command line's table, the LZSS decompressor, the
-# options file's lines, the keymap file, the lockstep's batch line. One binary: the game's own objects and the
-# tests, with the tests' main — the game's entry file stays in the link (the other files use what it defines),
-# compiled once more with its main under another name. The game's configuration only; `make unit-tests` takes
-# the variables of the build, whose objects it reuses.
+# options file's lines, the keymap file, the lockstep's batch line, the log's channels, the word helpers. One
+# binary: the game's own objects and the tests, with the tests' main — the game's entry file stays in the link
+# (the other files use what it defines), compiled once more with its main under another name. The game's
+# configuration only; `make unit-tests` takes the variables of the build, whose objects it reuses.
 ifndef TEST
 UNIT_EXE  := vikings_unit
 UNIT_SRCS := $(wildcard tests/unit/*.cpp)
