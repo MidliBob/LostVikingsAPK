@@ -184,10 +184,10 @@ void v2_viking_proximity_11f47(uint8_t* s) {
     for (uint16_t si = 0; si < 6; si += 2) {
         if (ld16u(s + si + OBJ_RES_HANDLE) == 0) continue;
         int16_t ax_d = (int16_t)ld16u(s + si + OBJ_WORLD_X)
-                     - (int16_t)ld16u(s + di + OBJ_WORLD_X);
+                     - (int16_t)ld16u_wrap(s, (uint16_t)(di + OBJ_WORLD_X));   // sub ax, [di+173Dh]: the 64K wrap of the address
         if (ax_d < 0) ax_d = -ax_d;
         int16_t dx_d = (int16_t)ld16u(s + si + OBJ_WORLD_Y)
-                     - (int16_t)ld16u(s + di + OBJ_WORLD_Y);
+                     - (int16_t)ld16u_wrap(s, (uint16_t)(di + OBJ_WORLD_Y));   // sub dx, [di+1765h]
         if (dx_d < 0) dx_d = -dx_d;
         uint16_t dist = (uint16_t)ax_d + (uint16_t)dx_d;
         if ((int16_t)dist < 0x40) { uint16_t _a = (uint16_t)((si >> 1) + 0x449); v2_gs_evac_mirror_b(s, _a, 0); s[_a] = 0; }
@@ -688,14 +688,14 @@ static void v2_item_pop_121b9(uint8_t* s) {
 }
 
 static bool v2_hud_cat_probe_12250(uint8_t* s, uint16_t di_cat, uint16_t& ax_out) {
-    if (di_cat == 3) { ax_out = 0x18; return true; }
-    if (s[di_cat + 0x449] != 0) return false;
-    uint16_t di_i = (uint16_t)(di_cat << 3);
-    for (int cx = 0; cx < 4; cx++) {
-        if (ld16u(s + di_i + (DS_HUD_ITEMS)) == 0) { ax_out = di_i; return true; }
-        di_i += 2;
+    if (di_cat == 3) { ax_out = 0x18; return true; }                  // 4397-4398, 4425-4427
+    if (s[(uint16_t)(di_cat + 0x449)] != 0) return false;             // 4399-4400 test word ptr [di+449h], 0FFh / jnz → STC
+    uint16_t di_i = (uint16_t)(di_cat << 3);                          // 4402
+    for (int cx = 0; cx < 4; cx++) {                                  // 4403 mov cx, 4 … 4409 loop
+        if (v2gs(s).hud_items_at(di_i) == 0) { ax_out = di_i; return true; }   // 4406-4407 test [di+3E4h], 0FFFFh / jz → ax = di, CLC
+        di_i = (uint16_t)(di_i + 2);                                  // 4408
     }
-    return false;
+    return false;                                                     // 4413 STC
 }
 
 // Switch-viking tail shared by the prev/next branches of pause mode 1
@@ -707,10 +707,10 @@ static void v2_pause_switch_viking(uint8_t* shadow, uint16_t viking) {
     // changes ($F04A / $F08C: CMP $0475; BEQ skip) — the PC clicks (SFX 1) either way.
     const bool viking_changed = viking != v2gs(shadow).active_viking();
     v2gs(shadow).active_viking(viking);                    // 3842
-    uint16_t sel = ld16u(shadow + viking + (DS_HUD_SEL));         // 3843
+    uint16_t sel = v2gs(shadow).hud_sel_at(viking);                      // 3843 mov ax, [di+414h]
     uint16_t slot = (uint16_t)((viking << 1) + sel);                     // 3844-3845
     v2gs(shadow).quit_active(slot);                        // 3846
-    v2gs(shadow).hud_blink_field(ld16u(shadow + (uint16_t)(slot << 1) + (DS_HUD_ITEMS)));   // 3847-3849
+    v2gs(shadow).hud_blink_field(v2gs(shadow).hud_items_at((uint16_t)(slot << 1)));   // 3847-3849 shl di, 1 / mov ax, [di+3E4h]
     (void)v2_hud_selectors_120d1(shadow);                                     // 3850 call sub_120D1
     v2gs(shadow).quit_blink(0x11);                         // 3851
     v2_viking_proximity_11f47(shadow);                                   // 3852 call sub_11F47
@@ -745,15 +745,17 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
             // Left: find prev category via sub_12250 (seg000 3732-3761)
             // Orig: MOV di, word_28923; SHL di, 1; MOV ax, 0; CALL sub_1183d (clear current)
             v2_draw_hud_item(v2_current_ds_val, v2gs(shadow).quit_active() << 1, 0);
-            v2_vga_hud_item_1183d(v2_vm_shadow_ds, v2gs(shadow).quit_active() << 1, 0);
+            v2_vga_hud_item_1183d(shadow, v2gs(shadow).quit_active() << 1, 0);
             v2gs(shadow).quit_blink(0x11);
             uint16_t di_cat = v2gs(shadow).quit_active() >> 2;
-            for (int safe = 0; safe < 8; safe++) {
-                di_cat = (uint16_t)(di_cat - 1);
-                if ((int16_t)di_cat < 0) di_cat = 3;
+            // loc_11CFC / loc_11CF7: the walk has no bound — it ends at the first category
+            // sub_12250 accepts (di == 3, the trash slot, is always one).
+            for (;;) {
+                di_cat = (uint16_t)(di_cat - 1);                         // 3750 dec di
+                if ((int16_t)di_cat < 0) di_cat = 3;                     // 3751-3752 jns / mov di, 3
                 uint16_t ax_r = 0;
-                if (v2_hud_cat_probe_12250(shadow, di_cat, ax_r)) {
-                    v2gs(shadow).quit_active(ax_r >> 1); break;
+                if (v2_hud_cat_probe_12250(shadow, di_cat, ax_r)) {      // 3746-3747 call sub_12250 / jnb
+                    v2gs(shadow).quit_active(ax_r >> 1); break;          // 3757-3758
                 }
             }
             // Orig eip 0x1d09: MOV ax, 1; CALL sub_177bb (play SFX 1 — selector move)
@@ -762,15 +764,17 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
             // Right: find next category via sub_12250 (seg000 3765-3795)
             // Orig: MOV di, word_28923; SHL di, 1; MOV ax, 0; CALL sub_1183d (clear current)
             v2_draw_hud_item(v2_current_ds_val, v2gs(shadow).quit_active() << 1, 0);
-            v2_vga_hud_item_1183d(v2_vm_shadow_ds, v2gs(shadow).quit_active() << 1, 0);
+            v2_vga_hud_item_1183d(shadow, v2gs(shadow).quit_active() << 1, 0);
             v2gs(shadow).quit_blink(0x11);
             uint16_t di_cat = v2gs(shadow).quit_active() >> 2;
-            for (int safe = 0; safe < 8; safe++) {
-                di_cat++;
-                if ((int16_t)di_cat >= 4) di_cat = 0;
+            // loc_11D39 / loc_11D34: no bound here either — the walk ends at the first
+            // category sub_12250 accepts.
+            for (;;) {
+                di_cat = (uint16_t)(di_cat + 1);                         // 3783 inc di
+                if ((int16_t)di_cat >= 4) di_cat = 0;                    // 3784-3786 cmp di, 4 / jl / mov di, 0
                 uint16_t ax_r = 0;
-                if (v2_hud_cat_probe_12250(shadow, di_cat, ax_r)) {
-                    v2gs(shadow).quit_active(ax_r >> 1); break;
+                if (v2_hud_cat_probe_12250(shadow, di_cat, ax_r)) {      // 3779-3780 call sub_12250 / jnb
+                    v2gs(shadow).quit_active(ax_r >> 1); break;          // 3791-3792
                 }
             }
             // Orig eip 0x1d49: MOV ax, 1; CALL sub_177bb (play SFX 1 — selector move)
@@ -792,35 +796,36 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
         if (new_input == 0) return false;                  // 3822-3824 → CLC
         // Prev viking (orig 3828-3854): walk backwards 4→2→0 with wrap and
         // stop at the FIRST living slot ([di+15ADh]!=0); if that is the
-        // active viking itself (full circle) — no switch. Orig loops
-        // unbounded (safe: pause requires a living active viking); v2
-        // bounds the walk to one full circle of 3 slots.
+        // active viking itself (full circle) — no switch. The walk has no
+        // bound (loc_11D8A turns until a slot answers): with no living slot
+        // it never ends, in the original and here alike (the pause menu
+        // opens on a living active viking).
         // №49-fix: the switch tail now mirrors orig exactly — sub_120D1
         // (selector renders, was missing) and NO extra sub_1183d call.
         if (new_input & 0x20) {
             uint16_t viking = v2gs(shadow).active_viking();   // 3830
-            for (int step = 0; step < 3; step++) {
-                viking -= 2;                                             // 3833 sub di, 2
-                if ((int16_t)viking < 0) viking = 4;                     // 3834-3835
-                if (ld16u(shadow + viking + OBJ_RES_HANDLE) == 0) // 3838-3839
-                    continue;
-                if (viking != v2gs(shadow).active_viking())   // 3840-3841
-                    v2_pause_switch_viking(shadow, viking);              // 3842-3854
-                break;
+            for (;;) {
+                viking = (uint16_t)(viking - 2);                         // 3833 sub di, 2
+                if ((int16_t)viking < 0) viking = 4;                     // 3834-3835 jns / mov di, 4
+                if (ld16u_wrap(shadow, (uint16_t)(viking + OBJ_RES_HANDLE)) != 0) // 3838-3839 test [di+15ADh], 0FFFFh / jz loc_11D8A
+                    break;
             }
+            if (viking != v2gs(shadow).active_viking())       // 3840-3841
+                v2_pause_switch_viking(shadow, viking);                  // 3842-3854
         }
-        // Next viking (orig 3858-3885): same walk forwards 0→2→4 with wrap.
+        // Next viking (orig 3858-3885): same walk forwards 0→2→4 with wrap;
+        // the wrap test is SIGNED (cmp di, 6 / jl) — a slot word of 0x8000 and
+        // above stays as it is and its [di+15ADh] is read with the 64K wrap.
         if (new_input & 0x10) {
             uint16_t viking = v2gs(shadow).active_viking();   // 3860
-            for (int step = 0; step < 3; step++) {
-                viking += 2;                                             // 3863 add di, 2
-                if (viking >= 6) viking = 0;                             // 3864-3866
-                if (ld16u(shadow + viking + OBJ_RES_HANDLE) == 0) // 3869-3870
-                    continue;
-                if (viking != v2gs(shadow).active_viking())   // 3871-3872
-                    v2_pause_switch_viking(shadow, viking);              // 3873-3885
-                break;
+            for (;;) {
+                viking = (uint16_t)(viking + 2);                         // 3863 add di, 2
+                if ((int16_t)viking >= 6) viking = 0;                    // 3864-3866 cmp di, 6 / jl / mov di, 0
+                if (ld16u_wrap(shadow, (uint16_t)(viking + OBJ_RES_HANDLE)) != 0) // 3869-3870 test [di+15ADh], 0FFFFh / jz loc_11DD7
+                    break;
             }
+            if (viking != v2gs(shadow).active_viking())       // 3871-3872
+                v2_pause_switch_viking(shadow, viking);                  // 3873-3885
         }
         // Mode 1 arrow handlers (Left/Right/Up/Down), orig 3889-3969: each
         // pressed arrow FIRST erases the current slot unconditionally
@@ -831,21 +836,21 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
             uint16_t old_di = v2gs(shadow).quit_active() << 1;
             uint16_t old_ax = v2gs(shadow).hud_blink_field();
             v2_draw_hud_item(v2_current_ds_val, old_di, old_ax);
-            v2_vga_hud_item_1183d(v2_vm_shadow_ds, old_di, old_ax);
+            v2_vga_hud_item_1183d(shadow, old_di, old_ax);
         };
         // Retarget the blink item to the (possibly moved) cursor slot and
         // restart the blink timer — shared tail of all four arrows
         // (e.g. 3900-3906 for Left).
         auto arrow_commit = [&]() {
             uint16_t bx = v2gs(shadow).quit_active() << 1;
-            v2gs(shadow).hud_blink_field(ld16u(shadow + bx + (DS_HUD_ITEMS)));
+            v2gs(shadow).hud_blink_field(v2gs(shadow).hud_items_at(bx));   // mov ax, [bx+3E4h]
             v2gs(shadow).quit_blink(0x11);
             if (v2gs(shadow).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(shadow, 1);
         };
         if (new_input & 0x200) {                                     // Left, 3889-3906
             erase_old_slot();                                        // 3891-3894
             uint16_t viking = v2gs(shadow).active_viking();
-            if (ld16u(shadow + viking + (DS_HUD_SEL)) & 1) {  // 3896-3897
+            if (v2gs(shadow).hud_sel_at(viking) & 1) {               // 3896-3897 test word ptr [di+414h], 1
                 v2gs(shadow).hud_sel_at((uint16_t)(viking), (uint16_t)(v2gs(shadow).hud_sel_at((uint16_t)(viking)) & 0xFFFE)); // 3898
                 v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() & 0xFFFE));     // 3899
                 arrow_commit();                                      // 3900-3906
@@ -854,7 +859,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
         if (new_input & 0x100) {                                     // Right, 3910-3927
             erase_old_slot();                                        // 3912-3915
             uint16_t viking = v2gs(shadow).active_viking();
-            if (!(ld16u(shadow + viking + (DS_HUD_SEL)) & 1)) { // 3917-3918
+            if (!(v2gs(shadow).hud_sel_at(viking) & 1)) {            // 3917-3918
                 v2gs(shadow).hud_sel_at((uint16_t)(viking), (uint16_t)(v2gs(shadow).hud_sel_at((uint16_t)(viking)) | 1));   // 3919
                 v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() | 1));          // 3920
                 arrow_commit();                                      // 3921-3927
@@ -863,7 +868,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
         if (new_input & 0x800) {                                     // Up, 3931-3948
             erase_old_slot();                                        // 3933-3936
             uint16_t viking = v2gs(shadow).active_viking();
-            if (ld16u(shadow + viking + (DS_HUD_SEL)) & 2) {  // 3938-3939
+            if (v2gs(shadow).hud_sel_at(viking) & 2) {               // 3938-3939 test word ptr [di+414h], 2
                 v2gs(shadow).hud_sel_at((uint16_t)(viking), (uint16_t)(v2gs(shadow).hud_sel_at((uint16_t)(viking)) & 0xFFFD)); // 3940
                 v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() & 0xFFFD));     // 3941
                 arrow_commit();                                      // 3942-3948
@@ -872,7 +877,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
         if (new_input & 0x400) {                                     // Down, 3952-3969
             erase_old_slot();                                        // 3954-3957
             uint16_t viking = v2gs(shadow).active_viking();
-            if (!(ld16u(shadow + viking + (DS_HUD_SEL)) & 2)) { // 3959-3960
+            if (!(v2gs(shadow).hud_sel_at(viking) & 2)) {            // 3959-3960
                 v2gs(shadow).hud_sel_at((uint16_t)(viking), (uint16_t)(v2gs(shadow).hud_sel_at((uint16_t)(viking)) | 2));   // 3961
                 v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() | 2));          // 3962
                 arrow_commit();                                      // 3963-3969
@@ -914,7 +919,7 @@ void v2_selector_blink_11c52(uint8_t* s) {
             uint16_t di = v2gs(s).quit_active() << 1;
             uint16_t ax = (cnt & 0x10) ? v2gs(s).hud_blink_field() : 0;
             v2_draw_hud_item(v2_current_ds_val, di, ax);  // sub_1183d mirror
-            v2_vga_hud_item_1183d(v2_vm_shadow_ds, di, ax);
+            v2_vga_hud_item_1183d(s, di, ax);
             // Orig 3675/3684: CALL sub_120D1 after sub_1183d in BOTH blink
             // branches (SET/CLEAR) — the 16x16 item draw overdraws the
             // selector frames, 120D1 repaints all three (deduped: was the
@@ -930,11 +935,11 @@ void v2_selector_blink_11c52(uint8_t* s) {
             if (cnt & 0x10) {
                 // loc_11cb1: HUD selector render via sub_118ad
                 v2_draw_hud_selector(v2_current_ds_val, di);
-                v2_vga_selector_118ad(v2_vm_shadow_ds, di);
+                v2_vga_selector_118ad(s, di);
             } else {
                 // loc_11ca3: HUD item render via sub_1183d (ax=word_28921)
                 v2_draw_hud_item(v2_current_ds_val, di, v2gs(s).hud_blink_field());
-                v2_vga_hud_item_1183d(v2_vm_shadow_ds, di, v2gs(s).hud_blink_field());
+                v2_vga_hud_item_1183d(s, di, v2gs(s).hud_blink_field());
             }
         }
     }

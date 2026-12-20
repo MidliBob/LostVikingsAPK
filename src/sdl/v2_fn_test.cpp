@@ -11647,6 +11647,42 @@ int ft_selftest_sub_11cbb() {
             FtRegs in{};
             ft_synth_case_regs(FT_SUB_11CBB, in, 0, -1, "exit", grid, diff_budget);
         }
+        // The shape of the two viking walks (loc_11D8A, loc_11DD7: no bound, the forward
+        // wrap test signed). "walk-4": the anchor word is 10, above the three slots, and the
+        // words of 8, 6 and 4 are dead — the fourth step answers at slot 2 and the switch
+        // tail runs on it. "walk-signed": the anchor is 0xFFFC, the first step gives 0xFFFE
+        // — below 6 as a signed word, so it stays, and its [di+15ADh] is the word at 15ABh
+        // (the 64K wrap); that word lives, and the tail runs on 0xFFFE with every address
+        // of it wrapped (the selector word at 412h, the positions at 173Bh and 1763h).
+        for (int shape = 0; shape < 2; shape++) {
+            memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
+            ft_wr16(g_synth_in, 0x447, 1);
+            ft_wr16(g_synth_in, 0x3B8, shape == 0 ? 0x0020 : 0x0010);
+            ft_wr16(g_synth_in, 0x304, 1);
+            ft_wr16(g_synth_in, 0x3C2, shape == 0 ? 10 : 0xFFFC);
+            ft_wr16(g_synth_in, 0x15AD, 1);
+            ft_wr16(g_synth_in, 0x15AF, 1);
+            ft_wr16(g_synth_in, 0x15B1, shape == 0 ? 0 : 1);
+            if (shape == 0) {
+                ft_wr16(g_synth_in, 0x15B3, 0);    // [6+15ADh]
+                ft_wr16(g_synth_in, 0x15B5, 0);    // [8+15ADh]
+            } else {
+                ft_wr16(g_synth_in, 0x15AB, 1);    // [0FFFEh+15ADh]
+            }
+            ft_wr16(g_synth_in, 0x443, 0);
+            for (uint32_t a = 0x3E4; a < 0x404; a += 2) ft_wr16(g_synth_in, a, 0);
+            ft_wr16(g_synth_in, 0x3E4, 5);
+            ft_wr16(g_synth_in, 0x449, 1);
+            ft_wr16(g_synth_in, 0x44B, 0);
+            ft_norm_11c52(g_synth_in);
+            ft_fill_tail(g_synth_in);
+            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            v2_fntest_call_sub_11cbb(g_scratch);
+            FtRegs in{};
+            ft_synth_case_regs(FT_SUB_11CBB, in, 0, -1,
+                               shape == 0 ? "walk-4" : "walk-signed",
+                               grid, diff_budget);
+        }
         // (branch) HUD 0x2000 exchange with the hand-slot counter FULL:
         // [443]=0x0C makes 11F93's 1F99 slot test hit 0x18, and a held item
         // whose type byte [item-0x7A6E] is zero takes the 1FAF STC exit ->
