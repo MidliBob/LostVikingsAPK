@@ -250,6 +250,39 @@ enum : uint16_t {
     init_OK          = 0x2A3B,   // dw 0
 };
 
+// S_status: the phase of a slot (YAMAHA.INC).
+enum : uint8_t {
+    FREE         = 0x00,   // S_status[] phase equates
+    KEYON        = 0x01,
+    KEYOFF       = 0x02,
+};
+
+// S_type: the kind of the slot's timbre (YAMAHA.INC).
+enum : uint8_t {
+    BNK_INST     = 0x00,   // S_type[] equates
+    TV_INST      = 0x01,
+    TV_EFFECT    = 0x02,
+    OPL3_INST    = 0x03,
+};
+
+// S_update: the register groups update_voice has to write (YAMAHA.INC).
+enum : uint8_t {
+    U_ALL_REGS   = 0xF9,   // Bit mask equates for S_update
+    U_AVEKM      = 0x80,
+    U_KSLTL      = 0x40,
+    U_ADSR       = 0x20,
+    U_WS         = 0x10,
+    U_FBC        = 0x08,
+    U_FREQ       = 0x01,
+};
+
+// state_table.status (AIL.INC).
+enum : uint16_t {
+    SEQ_STOPPED  = 0x0000,
+    SEQ_PLAYING  = 0x0001,
+    SEQ_DONE     = 0x0002,
+};
+
 }  // namespace ail
 
 #endif // V2_AIL_DRIVER_H
