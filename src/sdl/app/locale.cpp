@@ -1,4 +1,5 @@
 // locale.cpp — the language banks: the strings and glyph pages of the selected language, the CJK text items.
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <cstdio>
@@ -40,7 +41,10 @@ struct V2LangBank {
 };
 namespace {
 V2Locale v2_locales[16];
-int v2_locale_n = 0;                  // slot 0 = the original English (no bank)
+// slot 0 = the original English (no bank). The scan — the game thread's, once — writes the table and then the
+// count; the options menu reads both on the presenter's thread (v2_locale_count, v2_locale_code_at): it sees no
+// language until the count is out, and by then the rows it names are written for good.
+std::atomic<int> v2_locale_n{0};
 V2LangRef g_lang;                     // the active bank (the game thread's); empty: the original English
 }  // namespace
 thread_local const V2LangRef* v2_tls_lang = nullptr;   // app/locale.h: a presenter's pass reads the flip's bank
@@ -70,19 +74,20 @@ const uint8_t* v2_lang_wide_glyph(uint32_t cp, uint8_t* w) {
 }
 
 void v2_locale_scan() {
-    v2_locale_n = 1;
+    int n = 1;
     memcpy(v2_locales[0].code, "en", 3); v2_locales[0].cid = 0;
     static uint8_t tmp[0x10000];
-    for (uint16_t cid = V2_LANG_CID0; cid < V2_LANG_CID0 + 15 && v2_locale_n < 16; cid++) {
+    for (uint16_t cid = V2_LANG_CID0; cid < V2_LANG_CID0 + 15 && n < 16; cid++) {
         uint32_t len = 0;
         if (!v2_parallax_read_private(cid, tmp, sizeof tmp, &len)) break;   // banks are consecutive
         if (len < 0x14 || memcmp(tmp, "LVLB", 4) != 0) break;
-        memcpy(v2_locales[v2_locale_n].code, tmp + 4, 8); v2_locales[v2_locale_n].code[7] = 0;
-        v2_locales[v2_locale_n].cid = cid;
-        v2_locale_n++;
+        memcpy(v2_locales[n].code, tmp + 4, 8); v2_locales[n].code[7] = 0;
+        v2_locales[n].cid = cid;
+        n++;
     }
-    v2_log(Log::Content, "V2-LOCALE: %d language bank(s):", v2_locale_n - 1);
-    for (int i = 1; i < v2_locale_n; i++) v2_log(Log::Content, " %s(%04X)", v2_locales[i].code, v2_locales[i].cid);
+    v2_locale_n = n;                     // the table is written: the count goes out last
+    v2_log(Log::Content, "V2-LOCALE: %d language bank(s):", n - 1);
+    for (int i = 1; i < n; i++) v2_log(Log::Content, " %s(%04X)", v2_locales[i].code, v2_locales[i].cid);
     v2_log(Log::Content, "\n");
 }
 int v2_locale_count() { return v2_locale_n; }
