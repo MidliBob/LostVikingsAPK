@@ -190,8 +190,8 @@ struct V2DrawCmd {
     uint8_t  clip_top;  // strips (type 2: rows, type 4: 2-row units) the handler skipped at the top
     uint8_t  clip_bot;  // ... and at the bottom — the sprite's window clip at draw time
     uint32_t epoch;     // page lists: the draw's place in the page's erase order (v2_page_list_draw)
-    uint32_t data_off;  // page lists: the record's strip data in the list's arena (data_len 0 = read the live bank)
-    uint16_t data_len;
+    uint32_t data_off;  // page lists: the record's strip data in the list's arena — its own or shared with the records that
+    uint16_t data_len;  // painted the same bytes; data_len 0 = none (a kind without bytes; else the record paints nothing)
     uint64_t keep[4];   // page lists: the cells this record may show at all — all of them for a draw,
                         // the copied span's live cells for a span copy (v2_page_cells_copy); same
                         // layout as dead
@@ -213,9 +213,10 @@ struct V2DrawCmd {
 // The pixels of a command are the sprite bytes AS THEY WERE at draw time: the page keeps
 // what was painted, the sprite banks may be reloaded underneath (a level or scene change
 // re-fills the segments while the old pages are still shown — the vikings would change
-// pose, or turn to garbage). Every record carries a copy of its strip data in the list's
-// arena (type 1: 72 bytes, type 4: 288, type 2: 36 x strips, a glyph 72); the raster reads
-// the copy. Lists are copied with v2_drawlist_copy (records + the used arena only).
+// pose, or turn to garbage). Every record names its strip data in the list's arena (type 1:
+// 72 bytes, type 4: 288, type 2: 36 x strips, a glyph 72) — each image stands there once, the
+// records that painted the same bytes share it; the raster reads that and never the bank.
+// Lists are copied with v2_drawlist_copy (records + the used arena only).
 #define V2_DRAWLIST_ARENA (768 * 1024)
 struct V2DrawList { int n; uint32_t arena_used; V2DrawCmd cmd[V2_DRAWLIST_MAX]; uint8_t arena[V2_DRAWLIST_ARENA]; };
 void v2_drawlist_copy(V2DrawList& dst, const V2DrawList& src);
@@ -376,7 +377,7 @@ bool v2_pl_trace_on(int slot);
 // A sprite partly inside the window is thus the record inside and the same bytes outside — one
 // picture. The flat path (SUBPIXEL off; the camera is the engine's there) ignores the strip.
 #define V2_STRIP_MAX 64
-#define V2_STRIP_ARENA (64 * 1152)   // 64 records x a type-2 sprite of 32 strips (36 bytes each)
+#define V2_STRIP_ARENA (64 * 4608)   // 64 records x a type-2 sprite of 128 strips (36 bytes each); a sprite it has no room for is not recorded
 struct V2StripList { int n; uint32_t used; V2DrawCmd cmd[V2_STRIP_MAX]; uint8_t arena[V2_STRIP_ARENA]; };
 extern V2StripList v2_frame_strip;                   // the game thread's, filled at the flip (v2_compose_page)
 void v2_strip_record(const uint8_t* ds);      // fill it from the DS: the active sprites within 64 px of the window
