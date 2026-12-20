@@ -728,8 +728,8 @@ void v2_run_animation_vm(uint16_t ds_val) {
                             uint16_t h = (uint16_t)(si_s - 0x66F4);
                             if (ld16u(s + h) != 0xFFFF) {
                                 // sub_1C79F + sub_1C769 — AIL stop/release, skipped
-                                st16(s + h, 0xFFFF);
-                                st16(s + (uint16_t)(si_s - 0x66EA), 0xFFFF);
+                                v2gs(s).seq_handle_slots_at(si_s, 0xFFFF);   // [si-66F4h]: the member with the image
+                                v2gs(s).seq_seq_slots_at(si_s, 0xFFFF);      // [si-66EAh]
                             }
                         }
                     }
@@ -746,8 +746,8 @@ void v2_run_animation_vm(uint16_t ds_val) {
                         // Stop channel 0 sounds (si=0 only)
                         uint16_t h = (uint16_t)(0 - 0x66F4);
                         if (ld16u(s + h) != 0xFFFF) {
-                            st16(s + h, 0xFFFF);
-                            st16(s + (uint16_t)(0 - 0x66EA), 0xFFFF);
+                            v2gs(s).seq_handle_slots_at(0, 0xFFFF);   // [990Ch]: the member with the image
+                            v2gs(s).seq_seq_slots_at(0, 0xFFFF);      // [9916h]
                         }
                     }
                 }
@@ -1608,8 +1608,8 @@ void v2_transition_kick_102ad(uint8_t* s) {
         v2gs(s).level_load(v2gs(s).level());
     } else {
         uint16_t bx = v2gs(s).obj_queue_head();
-        st16(s + (uint16_t)(bx + DS_TRANSITION_CHUNK_BUF), 0x1000);
-        st16(s + (uint16_t)(bx + 0x2195), 0xFFFF);
+        v2gs(s).transition_buf_at(bx, 0x1000);                    // [bx+2193h]: the member with the image
+        v2gs(s).transition_buf_at((uint16_t)(bx + 2), 0xFFFF);    // [bx+2195h]
         v2gs(s).obj_queue_head((uint16_t)(v2gs(s).obj_queue_head() + 2));   // add word_2A671, 2
         v2gs(s).game_mode_ac(GAME_MODE_REPLAY);
         v2gs(s).level_load(v2gs(s).level());

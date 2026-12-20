@@ -294,8 +294,8 @@ static void v2_seq_stop_all_17912_v2(uint8_t* s) {
             // not-booted path (unit world / pre-boot): DS bookkeeping only —
             // mirrors the orig loop whose fnAB/fn98 CALLFs are deaf there.
             if (si == 0 && (int)handle == v2_id_music) v2_id_music = 0;
-            st16(s + handle_off, 0xFFFF);
-            st16(s + (uint16_t)(si - 0x66EA), 0xFFFF);
+            v2gs(s).seq_handle_slots_at(si, 0xFFFF);   // [si-66F4h] = FFFFh: the word at 990Ch + si, the member with the image
+            v2gs(s).seq_seq_slots_at(si, 0xFFFF);      // [si-66EAh] = FFFFh: 9916h + si
         }
         si += 2;
     }
@@ -334,8 +334,8 @@ void v2_audio_tick_108c8(uint8_t* s) {
                         continue;
                     }
                     ;  // pool stop gone — native chain owns stops
-                    st16(s + h_off, 0xFFFF);                    // clear handle
-                    st16(s + (uint16_t)(si - 0x66EA), 0xFFFF); // clear sequence
+                    v2gs(s).seq_handle_slots_at(si, 0xFFFF);    // clear handle: [si-66F4h], the member with the image
+                    v2gs(s).seq_seq_slots_at(si, 0xFFFF);       // clear sequence: [si-66EAh]
                 }
             }
         }

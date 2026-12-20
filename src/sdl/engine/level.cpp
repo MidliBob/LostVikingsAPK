@@ -62,6 +62,10 @@ void v2_load_chunk_10cd8(uint8_t* shadow, uint16_t ax, uint16_t di) {
     // but this battle glue never wrote it).
     uint16_t plane_size = v2_read_raw_chunk(ax, v2_vm_shadow_chunk, V2_CHUNK_SHADOW_SIZE,
                                             shadow + DS_CHUNK_HDR);
+    // The read put the table entry straight into the image: its members follow at once. (They waited for the next
+    // LZSS read's refresh of the same eight bytes — the level loads of the replays have one before the frame's
+    // check; a unit of this function alone has none.)
+    v2_gs_evac_mirror_span(shadow, DS_CHUNK_HDR, 8);
     if (plane_size == 0) return;    // orig error paths → sub_10dba DOS-abort (class E)
     v2gs(shadow).decomp_size(plane_size); // ds:0x2BBC = plane_size (mirror orig)
     v2_probe_chunk_blit(shadow, ax, di, plane_size, chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
