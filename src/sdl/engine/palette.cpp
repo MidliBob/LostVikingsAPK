@@ -138,10 +138,13 @@ static void v2_pal_rotate_fwd_10255(uint8_t* s, uint16_t si, uint16_t dx) {
     v2gs(s).byte_save_2_b(s[(uint16_t)(di + 2)]);                         // byte_309E6            = [di+2]
     uint16_t cx = (uint16_t)((uint16_t)((uint16_t)endi * 3 + dx) - di); // cx = end*3+dx - di
     uint16_t src = (uint16_t)(di + 3);                         // si = di+3
-    while (cx--) { s[di] = s[src]; di++; src++; }              // REP MOVSB (DF=0)
-    s[di] = v2gs(s).byte_save_0_b();                                         // [di]   = word_309E4 lo
-    s[(uint16_t)(di + 1)] = v2gs(s).byte_save_1_b();                         // [di+1] = word_309E4 hi
-    s[(uint16_t)(di + 2)] = v2gs(s).byte_save_2_b();                         // [di+2] = byte_309E6
+    // Every byte the move and the three stores put into the DS goes to the member that owns it at once
+    // (v2_objmem_w8): a wrapped count walks the move over other fields — the saved entry at 8504h..8506h among
+    // them, which the stores below read back.
+    while (cx--) { v2_objmem_w8(s, di, s[src]); di++; src++; }  // REP MOVSB (DF=0)
+    v2_objmem_w8(s, di, v2gs(s).byte_save_0_b());                            // [di]   = word_309E4 lo
+    v2_objmem_w8(s, (uint16_t)(di + 1), v2gs(s).byte_save_1_b());            // [di+1] = word_309E4 hi
+    v2_objmem_w8(s, (uint16_t)(di + 2), v2gs(s).byte_save_2_b());            // [di+2] = byte_309E6
 }
 
 // sub_1020f (seg000 eip 0x020F-0x0254): the inverse rotate — entry at
@@ -159,10 +162,11 @@ static void v2_pal_rotate_back_1020f(uint8_t* s, uint16_t si, uint16_t dx) {
     uint16_t cx = (uint16_t)((uint16_t)((uint16_t)cur - (uint16_t)endi) * 3); // cx=(cur-end)*3
     uint16_t sp = (uint16_t)(di0 - 1);                         // si = di-1
     uint16_t dp = (uint16_t)(di0 + 2);                         // di = di+2
-    while (cx--) { s[dp] = s[sp]; dp--; sp--; }                // STD; REP MOVSB; CLD
-    s[(uint16_t)(dp - 2)] = v2gs(s).byte_save_0_b();                         // [di-2] = word_309E4 (WORD, LE)
-    s[(uint16_t)(dp - 1)] = v2gs(s).byte_save_1_b();
-    s[dp] = v2gs(s).byte_save_2_b();                                         // [di] = byte_309E6
+    // The stores go to the members at once, as in v2_pal_rotate_fwd_10255.
+    while (cx--) { v2_objmem_w8(s, dp, s[sp]); dp--; sp--; }   // STD; REP MOVSB; CLD
+    v2_objmem_w8(s, (uint16_t)(dp - 2), v2gs(s).byte_save_0_b());            // [di-2] = word_309E4 (WORD, LE)
+    v2_objmem_w8(s, (uint16_t)(dp - 1), v2gs(s).byte_save_1_b());
+    v2_objmem_w8(s, dp, v2gs(s).byte_save_2_b());                            // [di] = byte_309E6
 }
 
 // sub_101be (seg000): Palette cycling for UI elements.
@@ -214,10 +218,7 @@ void v2_pal_ui_cycle_101be(uint8_t* s) {
             v2_pal_rotate_back_1020f(s, (uint16_t)si, DS_PAL_OUT);
             v2_pal_rotate_back_1020f(s, (uint16_t)si, DS_PAL_SRC);
         }
-        // stage-4 bridge: the rotates shuffle both palettes through raw
-        // pointers — refresh the members from the image after each slot.
-        v2_gs_evac_mirror_span(s, DS_PAL_OUT, 768);
-        v2_gs_evac_mirror_span(s, DS_PAL_SRC, 768);
+        // (The rotates store every byte into the member that owns it: nothing is refreshed after them.)
     }
     v2gs(s).pal_req(2);                                  // word_303DE = 2
 }
