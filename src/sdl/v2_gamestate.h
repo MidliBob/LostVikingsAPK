@@ -939,6 +939,7 @@ extern const uint8_t* v2_gs_evac_canonical;   // the live shadow DS (or null)
 void v2_gs_evac_set_canonical(const uint8_t* ds);   // also refreshes members
 void v2_gs_evac_refresh(const uint8_t* ds);   // members <- image bytes
 int  v2_gs_evac_check(const uint8_t* ds);     // 0 ok; diffs logged + FATAL
+int  v2_gs_evac_diff(const uint8_t* ds, int limit);   // the comparison alone: the count of differing words and bytes, `limit` of them logged
 void v2_gs_evac_read_desync(const char* fld, uint32_t off, uint16_t mem, uint16_t img);
 static inline bool v2_gs_evac_on(const uint8_t* ds) {
     return ds == v2_gs_evac_canonical && ds != nullptr;

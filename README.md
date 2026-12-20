@@ -625,7 +625,10 @@ GOLDEN=update ./tests/scenarios.sh            # (re)take tests/golden_states/ fr
 oracle that outlives the verify scaffolding. The unit set isolates
 ~500 original functions one at a time (fork-per-case oracle) and diffs
 the v2 twin byte-for-byte; both suites run green in minutes thanks to
-the fast-vsync default.
+the fast-vsync default. The twin's world is bound to the typed state
+carrier, as the game's DS is: a store that goes behind the carrier's
+accessors fails the unit (`FNSELFTEST-CARRIER` names the case, the
+run's `FNSELFTEST-SUMMARY[carrier]` line counts them).
 
 Without `DATA.DAT` in cwd the smoke run still verifies that the binary
 boots, SDL dummy drivers work, the replay parser handles `empty.inp`, no

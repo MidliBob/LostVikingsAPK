@@ -43,6 +43,7 @@
 #include "v2_fn_test.h"
 #include "render.h"
 #include "v2_ail.h"
+#include "v2_gamestate.h"   // the typed carrier: a replica's world is bound to it (ft_scratch_load)
 #include "v2_orig.h"
 #include "engine/fntest.h"
 #include "engine/input.h"
@@ -616,6 +617,51 @@ uint8_t g_synth_base[0x10010];   // pristine game DS image (static EXE data) + t
 uint8_t g_synth_in[0x10010];     // constructed case input
 uint8_t g_synth_orig[0x10010];   // isolated-orig output (the oracle)
 
+// The replica's world of a case goes through the typed carrier, as the live DS does in the game: the carrier is
+// bound to the case's image (ft_world_bind) and its members are set from it, the replica reads and writes them
+// through the accessors (the image is written through), and when the case is settled (ft_carrier_settle) the
+// members stand beside the image the replica left. A difference is a store behind the accessors, in a replica:
+// V2-GS-EVAC-DIFF names the fields, FNSELFTEST-CARRIER the case, and the carrier's summary line of the run counts
+// the case as failed. A case in g_scratch is settled when the next one is loaded and at the run's end; a unit
+// that keeps an image of its own binds it before the replica and settles it right after. Only the self-test
+// process binds its world: in a live run the carrier is the game's (v2_fntest_post copies as before).
+long g_ft_carrier_cases = 0, g_ft_carrier_fail = 0;
+uint8_t* g_ft_carrier_world = nullptr;   // the image the carrier is bound to and not settled yet
+// A unit may keep a segment of its own inside the DS image (v2_fntest_ds_seg_ptr: the tile map sub_141e0's unit
+// stores into, the sprite bank anim command 14h decompresses into). What a replica stores into that segment is no
+// store into the DS — in the game the segment is a buffer of its own — and the members under the span follow the
+// image when the case is settled. ft_world_segment(addr, len) names the span while the unit keeps the segment there.
+uint32_t g_ft_seg_addr = 0, g_ft_seg_len = 0;
+void ft_world_segment(uint32_t addr, uint32_t len) { g_ft_seg_addr = addr; g_ft_seg_len = len; }
+void ft_carrier_settle(void) {
+    uint8_t* const w = g_ft_carrier_world;
+    if (!w) return;
+    g_ft_carrier_world = nullptr;
+    g_ft_carrier_cases++;
+    if (g_ft_seg_len) v2_gs_evac_mirror_span(w, g_ft_seg_addr, g_ft_seg_len);
+    const int d = v2_gs_evac_diff(w, g_ft_carrier_fail < 6 ? 4 : 0);
+    if (d) {
+        if (g_ft_carrier_fail < 6)
+            fprintf(stderr, "FNSELFTEST-CARRIER: world %ld of the run — %d word(s) or byte(s) stored behind the accessors\n", g_ft_carrier_cases, d);
+        g_ft_carrier_fail++;
+    }
+}
+void ft_world_bind(uint8_t* w) {
+    ft_carrier_settle();
+    if (v2_fntest_running) { v2_gs_evac_set_canonical(w); g_ft_carrier_world = w; }
+}
+void ft_scratch_load(const uint8_t* in) {
+    ft_carrier_settle();
+    memcpy(g_scratch, in, sizeof(g_scratch));
+    ft_world_bind(g_scratch);
+}
+// The harness itself has written into the bound world before its replica ran — a header planted, an expected
+// value: the members follow the image.
+void ft_scratch_poked(void) { if (g_ft_carrier_world) v2_gs_evac_refresh(g_ft_carrier_world); }
+// The harness's stand-in for the retrace interrupt, and its cleanup after the replica: the vsync word of a
+// replica's world, stored as the replica's own stores are — the member with the image.
+void ft_world_vsync(uint8_t* w, uint16_t v) { v2gs(w).vsync_count(v); }
+
 void ft_fill_tail(uint8_t* buf) {
     memcpy(buf + 0x10000,
            (uint8_t*)v2_fntest_m2c_base() + v2_fntest_game_ds_linear() + 0x10000, 0x10);
@@ -825,7 +871,7 @@ bool ft_synth_case_15972(uint16_t ax, uint16_t di,
     uint16_t regs[8] = { ax, 0, 0, 0, 0, di, 0, 0 };
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_15972), g_synth_orig, regs);
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     v2_fntest_call_sub_15972(g_scratch, ax, di);
 
     long diffs = 0;
@@ -941,7 +987,7 @@ bool ft_synth_case_161a1(uint16_t di, uint16_t si, const Ft161a1Fields& f,
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_161A1), g_synth_orig, regs);
     int cf_orig = (int)regs[7];
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     int cf_v2 = v2_fntest_call_sub_161a1(g_scratch, di, si);
 
     long diffs = 0;
@@ -1074,7 +1120,7 @@ bool ft_synth_case_snap(const FtSnapLayout& L, uint16_t ax, uint16_t di, uint16_
     uint16_t regs[8] = { ax, 0, 0, 0, si, di, 0, 0 };
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(L.id), g_synth_orig, regs);
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     L.v2call(g_scratch, ax, si, di);
 
     long diffs = 0;
@@ -1171,7 +1217,7 @@ bool ft_synth_case_13d68(uint16_t mode, uint16_t si, uint16_t count,
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_13D68), g_synth_orig, regs);
     int cf_orig = (int)regs[7];
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     int cf_v2 = v2_fntest_call_sub_13d68(g_scratch, si);
 
     long diffs = (cf_orig != cf_v2) ? 1 : 0;
@@ -1270,7 +1316,7 @@ bool ft_synth_case_1345init(FtId id, uint16_t si, uint16_t start, uint16_t end,
     uint16_t regs[8] = { 0, 0, 0, 0, si, 0, 0, 0 };
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     if (id == FT_SUB_13DD6) v2_fntest_call_sub_13dd6(g_scratch, si);
     else                    v2_fntest_call_sub_13e15(g_scratch, si);
 
@@ -1364,7 +1410,7 @@ bool ft_synth_case_13c0c(uint16_t vpx, uint16_t vpy,
     uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_13C0C), g_synth_orig, regs);
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     v2_fntest_call_sub_13c0c(g_scratch);
 
     long diffs = 0;
@@ -1457,7 +1503,7 @@ bool ft_cam_run(FtId id, uint16_t si_reg, const char* group,
     uint16_t regs[8] = { 0, 0, 0, 0, si_reg, 0, 0, 0 };
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     switch (id) {
     case FT_SUB_1064B: v2_fntest_call_sub_1064b(g_scratch); break;
     case FT_SUB_10704: v2_fntest_call_sub_10704(g_scratch); break;
@@ -1655,7 +1701,7 @@ bool ft_synth_case_101be(uint16_t mask, const uint8_t* en8, const uint8_t* tm8,
     uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_101BE), g_synth_orig, regs);
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     v2_fntest_call_sub_101be(g_scratch);
 
     long diffs = 0;
@@ -1755,7 +1801,7 @@ bool ft_synth_case_palrot(FtId id, uint16_t si, uint16_t dx,
         return true;
     }
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     if (id == FT_SUB_10255) v2_fntest_call_sub_10255(g_scratch, si, dx);
     else                    v2_fntest_call_sub_1020f(g_scratch, si, dx);
 
@@ -1882,7 +1928,7 @@ bool ft_synth_case_deltafam(FtId id, uint16_t obj_top, const FtDeltaObj* objs, i
         return true;
     }
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     if (id == FT_SUB_12FC6)      v2_fntest_call_sub_12fc6(g_scratch);
     else if (id == FT_SUB_12FCB) v2_fntest_call_sub_12fcb(g_scratch);
     else                         v2_fntest_call_sub_12fd0(g_scratch);
@@ -2031,7 +2077,7 @@ bool ft_synth_case_search(FtId id, uint16_t filter, uint16_t obj,
     }
     int cf_orig = regs[7] & 1;
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     // v2 under its own watchdog: a mirror that spins forever (clamp jumped
     // over at an int16 boundary etc.) must surface as a FAIL, not a hang.
     int cf_v2 = -1; int v2_hung = 0;
@@ -2281,7 +2327,7 @@ bool ft_synth_case_scan(FtId id, uint16_t filter, uint16_t obj,
     int cf_orig = regs[7] & 1;
     int32_t eff_orig = cf_orig ? (int32_t)regs[0] : -1;   // AX only meaningful on STC
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     int32_t eff_v2 = -1; int v2_hung = 0;
     v2_fntest_arm_signals();
     if (sigsetjmp(*v2_fntest_jb(), 1) == 0) {
@@ -2624,8 +2670,9 @@ bool ft_synth_case_chunk(uint16_t chunk_id, const char* group,
         if (diffs > 80) break;
     }
     // DS: plant the v2 header mirror, then full-image diff
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     memcpy(g_scratch + DS_CHUNK_HDR, v2_hdr, 10);
+    ft_scratch_poked();
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
         if (v2_fntest_ds_skip(a)) continue;
@@ -2837,9 +2884,10 @@ bool ft_synth_case_rawchunk(uint16_t chunk_id, uint16_t disp_off, const char* gr
         if (diffs > 80) break;
     }
     // DS window + full image
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     memcpy(g_scratch + DS_CHUNK_HDR, v2_hdr, 8);
     st16(g_scratch + 0x2BBC, (uint16_t)v2_ps);
+    ft_scratch_poked();
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
         if (v2_fntest_ds_skip(a)) continue;
@@ -2993,7 +3041,7 @@ bool ft_synth_case_anim(FtId id, uint16_t obj, const uint8_t* script, int slen,
         return true;
     }
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     v2_fntest_call_anim(g_scratch, obj, id == FT_SUB_13031 ? 1 : 0);
     if (v2_fntest_vm_soft == 3) {
         // Model boundary (like the vmop ch6/7 guard): a cmd byte > 0x1A means
@@ -3317,6 +3365,7 @@ int ft_selftest_anim_cmd(const char* uname, uint8_t cmd, uint32_t seed) {
         v2_fntest_ds_seg_override = dsseg;
         v2_fntest_ds_seg_ptr = g_scratch;
         const uint16_t TBL = 0xC100, DST = 0xC800;
+        ft_world_segment(DST, 128 * 9);           // the destination bank inside the image: 128 strips of a mask and 8 bytes
         // Frame table: [TBL]=frame0 off, [TBL+2]=frame1 off... rel offsets from TBL.
         // Frame 1 data at TBL+8: masks 0x00 (128 rows of "1 mask byte, 8 zeros").
         FtWr w[220]; int nw = 0;
@@ -3396,6 +3445,8 @@ int ft_selftest_anim_cmd(const char* uname, uint8_t cmd, uint32_t seed) {
             for (int i = 0; i < 0x10; i += 2) WW((uint16_t)(FRM + i), 0xABF0);
             A(c1, 3, 0, 0, 0x48, 0x4C, ww, n2);
         }
+        ft_carrier_settle();                      // the last case, while its segment is still named
+        ft_world_segment(0, 0);
         v2_fntest_ds_seg_override = 0;
         v2_fntest_ds_seg_ptr = nullptr;
         break;
@@ -3501,6 +3552,10 @@ int ft_selftest_b1b(FtId id, uint32_t seed) {
                 (id == FT_SUB_1547E) ? 0 : (id == FT_SUB_15485) ? 1 :
                 (id == FT_SUB_1549A) ? 2 : 3;
     FtRng rng(seed);
+    // sub_141e0 stores a tile word into the map's segment, which this unit keeps in the DS image ([2E63] = the DS):
+    // with coordinates outside the map the word lands anywhere in it. The whole image is that segment — the store
+    // is the function's only one, and the carrier's comparison has nothing to say about this unit.
+    if (id == FT_SUB_141E0) ft_world_segment(0, 0x10000);
 
     // one case: build DS (+zone for getters), run oracle, run v2, compare
     auto CASE = [&](uint16_t si, uint16_t di, uint16_t ax_in,
@@ -3540,7 +3595,7 @@ int ft_selftest_b1b(FtId id, uint32_t seed) {
             return;
         }
 
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t v2_ax = 0, v2_pc = 0;
         if (is_tile) {
             v2_fntest_ds_seg_override = dsseg;
@@ -3583,7 +3638,7 @@ int ft_selftest_b1b(FtId id, uint32_t seed) {
         if (id == FT_SUB_14199) {
             st.cases++;
             memcpy(v2_fntest_tilemap_ptr(), g_synth_in, 0x10000);
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             uint16_t ax2 = v2_fntest_call_sub_14199_raw(g_scratch, si, di);
             long d2 = 0;
             if (regs[0] != ax2) {
@@ -3648,6 +3703,8 @@ int ft_selftest_b1b(FtId id, uint32_t seed) {
             CASE(0, 0, 0, st2, 2, (uint16_t)((rng.next() & 1) ? 6 : 0), "fuzz", fuzz);
         }
     }
+    ft_carrier_settle();                          // the last case, while sub_141e0's segment is still named
+    ft_world_segment(0, 0);
 
     fprintf(stderr,
         "FNSELFTEST-SUMMARY[%s]: grid %ld/%ld, fuzz %ld/%ld — total cases=%ld fail=%ld%s\n",
@@ -3752,7 +3809,7 @@ bool ft_synth_case_vmop(uint8_t op, const uint8_t* args, int n_args,
 
     // --- v2 (same zone, restored to the input first) ---
     memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     v2_fntest_call_vm_exec(g_scratch, si);
     if (v2_fntest_vm_soft == 3) {
         // ch6/7 register-history guard: the orig continues through a stale-DI
@@ -4184,7 +4241,7 @@ bool ft_synth_case_pal(FtId id, uint8_t chan_mask, const FtPalCh* ch /*8 or null
     uint8_t dac_orig[768];
     v2_fetch_orig_dac(dac_orig);
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     uint8_t dac_v2[768]; int v2_hung = 0;
     v2_fntest_reset_v2_dac();
     v2_fntest_arm_signals();
@@ -4346,7 +4403,7 @@ bool ft_synth_case_clear(const FtClearSpec& cs, const char* group,
     uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(cs.id), g_synth_orig, regs);
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     cs.call(g_scratch);
 
     long diffs = 0;
@@ -4591,7 +4648,7 @@ int ft_selftest_sub_11383() {
                 }
             ft_wr16(g_synth_in, (uint16_t)(k * 0x0E + 0x25F6), 0xFFFF);
             ft_fill_tail(g_synth_in);
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             uint16_t di_v2 = v2_fntest_call_sub_11383(g_scratch);
             FtRegs in{}; ft_synth_case_regs(FT_SUB_11383, in, di_v2, 5,
                                             "grid", grid, diff_budget);
@@ -4633,7 +4690,7 @@ int ft_selftest_sub_1133a() {
                 }
                 g_synth_in[p] = 0;   // list terminator (byte 0)
                 ft_fill_tail(g_synth_in);
-                memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+                ft_scratch_load(g_synth_in);
                 uint16_t di_v2 = v2_fntest_call_sub_1133a(g_scratch, di0);
                 FtRegs in{}; in.di = di0;
                 ft_synth_case_regs(FT_SUB_1133A, in, di_v2, 5,
@@ -4657,7 +4714,7 @@ int ft_selftest_sub_1241e() {
             for (uint16_t di : DIS) {
                 memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
                 ft_fill_tail(g_synth_in);
-                memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+                ft_scratch_load(g_synth_in);
                 uint16_t si_v2 = v2_fntest_call_sub_1241e(g_scratch, al, si, di);
                 FtRegs in{}; in.ax = al; in.si = si; in.di = di;
                 ft_synth_case_regs(FT_SUB_1241E, in, si_v2, 4,
@@ -4667,7 +4724,7 @@ int ft_selftest_sub_1241e() {
     for (int i = 0; i < 4000; i++) {
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t al = (uint16_t)(rng.w() & 0xFF), si = rng.w(),
                  di = (uint16_t)(rng.next() % 0x18);
         uint16_t si_v2 = v2_fntest_call_sub_1241e(g_scratch, al, si, di);
@@ -4692,7 +4749,7 @@ int ft_selftest_textcfg(FtId id, uint32_t seed) {
     for (uint16_t v : VS) {
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         FtRegs in{};
         uint16_t ret = 0; int rr = -1;
         if (id == FT_SUB_12515) { v2_fntest_call_sub_12515(g_scratch, v); in.ax = v; }
@@ -4703,7 +4760,7 @@ int ft_selftest_textcfg(FtId id, uint32_t seed) {
     for (int i = 0; i < 2000; i++) {
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t v = (uint16_t)(rng.w() & 0x7FFF);
         FtRegs in{};
         uint16_t ret = 0; int rr = -1;
@@ -4727,7 +4784,7 @@ int ft_selftest_sub_1450b() {
     for (uint16_t a : VALS) for (uint16_t si : VALS) for (uint16_t di : VALS) {
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_1450b(g_scratch, a, si, di);
         FtRegs in{}; in.ax = a; in.si = si; in.di = di;
         ft_synth_case_regs(FT_SUB_1450B, in, 0, -1, "grid", grid, diff_budget);
@@ -4739,7 +4796,7 @@ int ft_selftest_sub_1450b() {
             g_synth_in[a2] = (uint8_t)w; g_synth_in[a2 + 1] = (uint8_t)(w >> 8);
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t a = rng.w(), si2 = rng.w(), di2 = rng.w();
         v2_fntest_call_sub_1450b(g_scratch, a, si2, di2);
         FtRegs in{}; in.ax = a; in.si = si2; in.di = di2;
@@ -4779,7 +4836,7 @@ int ft_selftest_bbox2(FtId id, uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(si + OBJ_BBOX_X0), py[2]);
         ft_wr16(g_synth_in, (uint16_t)(si + OBJ_BBOX_X1), py[3]);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = (id == FT_SUB_15D3C)
                  ? v2_fntest_call_sub_15d3c(g_scratch, si, di)
                  : v2_fntest_call_sub_15d42(g_scratch, si, di);
@@ -4797,7 +4854,7 @@ int ft_selftest_bbox2(FtId id, uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(s2 + BASES[b]), rng.w());
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = (id == FT_SUB_15D3C)
                  ? v2_fntest_call_sub_15d3c(g_scratch, s2, d2)
                  : v2_fntest_call_sub_15d42(g_scratch, s2, d2);
@@ -4858,7 +4915,7 @@ int ft_selftest_bbox_vel(FtId id, uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(si + OBJ_BBOX_Y1), py[4]);
         ft_wr16(g_synth_in, (uint16_t)(si + OBJ_VEL_Y),   py[5]);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = (id == FT_SUB_15CEF)
                  ? v2_fntest_call_sub_15cef(g_scratch, si, di)
                  : v2_fntest_call_sub_15cf5(g_scratch, si, di);
@@ -4895,7 +4952,7 @@ int ft_selftest_bbox_vel(FtId id, uint32_t seed) {
                 ft_wr16(g_synth_in, (uint16_t)(si + OBJ_BBOX_Y1), 0x0110);
             }
             ft_fill_tail(g_synth_in);
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             int cf = (id == FT_SUB_15CEF)
                      ? v2_fntest_call_sub_15cef(g_scratch, si, di)
                      : v2_fntest_call_sub_15cf5(g_scratch, si, di);
@@ -4916,7 +4973,7 @@ int ft_selftest_bbox_vel(FtId id, uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(s2 + BASES[b]), rng.w());
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = (id == FT_SUB_15CEF)
                  ? v2_fntest_call_sub_15cef(g_scratch, s2, d2)
                  : v2_fntest_call_sub_15cf5(g_scratch, s2, d2);
@@ -4973,7 +5030,7 @@ int ft_selftest_objscan_x(FtId id, uint32_t seed) {
     const uint16_t di = 8, FLT = 0x7000;   // chain bytes at ds:0x4CC
     auto run1 = [&](const char* group, FtSynthStats& st) {
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = (id == FT_SUB_15DE5)
                  ? v2_fntest_call_sub_15de5(g_scratch, FLT, di)
                  : v2_fntest_call_sub_15df2(g_scratch, FLT, di);
@@ -5081,7 +5138,7 @@ int ft_selftest_objscan_y(FtId id, uint32_t seed) {
     const uint16_t di = 8, FLT = 0x7000;
     auto run1 = [&](const char* group, FtSynthStats& st) {
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = (id == FT_SUB_15FB1)
                  ? v2_fntest_call_sub_15fb1(g_scratch, FLT, di)
                  : v2_fntest_call_sub_15fbe(g_scratch, FLT, di);
@@ -5217,7 +5274,7 @@ int ft_selftest_probe_1603e(uint32_t seed) {
     };
     auto run1 = [&](const char* group, FtSynthStats& st) {
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = v2_fntest_call_sub_1603e(g_scratch, FLT, di);
         FtRegs in{}; in.si = FLT; in.di = di;
         ft_synth_case_regs(FT_SUB_1603E, in, (uint16_t)cf, 7, group, st, diff_budget);
@@ -5321,7 +5378,7 @@ int ft_selftest_atpos(FtId id, uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = v2_fntest_call_search(g_scratch, which, FLT, 8);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);   // zone read-only for this family
         FtRegs in{}; in.si = FLT;
@@ -5436,7 +5493,7 @@ int ft_selftest_tilewalk(FtId id, uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = v2_fntest_call_search(g_scratch, which, FLT, di);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         FtRegs in{}; in.si = FLT; in.di = di;
@@ -5515,7 +5572,7 @@ int ft_selftest_sub_158f5(uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int32_t packed = v2_fntest_call_sub_158f5(g_scratch, FLT, di);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         int cf_v2 = (int)(packed & 1);
@@ -5589,7 +5646,7 @@ int ft_selftest_sub_1592d(uint32_t seed) {
     };
     auto run1 = [&](uint16_t ax, const char* group, FtSynthStats& st) {
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_1592d(g_scratch, ax, di);
         FtRegs in{}; in.ax = ax; in.di = di;
         ft_synth_case_regs(FT_SUB_1592D, in, 0, -1, group, st, diff_budget);
@@ -5628,7 +5685,7 @@ int ft_selftest_sub_15505(uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(si + OBJ_RES_HANDLE), a);
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_RES_COST),   b);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_15505(g_scratch, si, di);
         FtRegs in{}; in.si = si; in.di = di;
         ft_synth_case_regs(FT_SUB_15505, in, 0, -1, group, st, diff_budget);
@@ -5663,7 +5720,7 @@ int ft_selftest_sub_15517(uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(s + OBJ_VEL_Y), 0xCCCC);
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_15517(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_15517, in, 0, -1, group, st, diff_budget);
@@ -5708,7 +5765,7 @@ int ft_selftest_coll_pass(FtId id, uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         if (id == FT_SUB_1555C) v2_fntest_call_sub_1555c(g_scratch, si);
         else                    v2_fntest_call_sub_15569(g_scratch, si);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
@@ -5766,7 +5823,7 @@ int ft_selftest_coll_sweep(FtId id, uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         if (id == FT_SUB_15530) v2_fntest_call_sub_15530(g_scratch);
         else                    v2_fntest_call_sub_15546(g_scratch);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
@@ -5839,7 +5896,7 @@ int ft_selftest_coll_check(FtId id, uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int32_t packed = d6 ? v2_fntest_call_sub_155d6(g_scratch, PC0)
                             : v2_fntest_call_sub_156c0(g_scratch, PC0);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
@@ -5980,7 +6037,7 @@ int ft_selftest_coll_dir(FtId id, uint32_t seed) {
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         // tilemap zone lives at +0x400 inside the same segment
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int32_t packed = down ? v2_fntest_call_sub_1584e(g_scratch, PC0)
                               : v2_fntest_call_sub_157eb(g_scratch, PC0);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
@@ -6098,7 +6155,7 @@ int ft_selftest_colltab(FtId id, uint32_t seed) {
         uint16_t addr = (uint16_t)((uint16_t)(di << 4) + e38 + 0x1B25);
         ft_wr16(g_synth_in, addr, 0xCAFE);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t ax_v2 = 0;
         if (wr) v2_fntest_call_sub_16235(g_scratch, si, di);
         else    ax_v2 = v2_fntest_call_sub_16243(g_scratch, di);
@@ -6130,7 +6187,7 @@ int ft_selftest_sub_16390(uint32_t seed) {
         uint16_t sidx = (uint16_t)((((ax & 0xF) << 4) + (si & 0xF)) - 0x7684);
         g_synth_in[sidx] = lutv;
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int16_t ax_v2 = v2_fntest_call_sub_16390(g_scratch, ax, si, di);
         FtRegs in{}; in.ax = ax; in.si = si; in.di = di;
         ft_synth_case_regs(FT_SUB_16390, in, (uint16_t)ax_v2, 0, group, st, diff_budget);
@@ -6187,7 +6244,7 @@ int ft_selftest_sub_163ac(uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int cf = v2_fntest_call_sub_163ac(g_scratch);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         FtRegs in{};
@@ -6247,7 +6304,7 @@ int ft_selftest_bittest(FtId id, uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int32_t packed = v2_fntest_call_bittest(g_scratch, PC0, which);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         uint16_t ax_v2 = (uint16_t)(packed & 1);
@@ -6331,7 +6388,7 @@ int ft_selftest_chan(FtId id, uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t ax_v2 = 0, pc_v2 = PC0;
         if (is_set) {
             int32_t r = v2_fntest_call_setter(g_scratch, PC0, value, ax_mode);
@@ -6446,7 +6503,7 @@ int ft_selftest_sub_15788(uint32_t seed) {
         ft_fill_tail(g_synth_in);
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int32_t packed = v2_fntest_call_sub_15788(g_scratch, PC0);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         int cf_v2 = (int)(packed & 1);
@@ -6551,7 +6608,7 @@ int ft_selftest_flip(FtId id, uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(d + OBJ_DIRTY_MODE), 0xCCCC);
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         if (h) v2_fntest_call_sub_136a0(g_scratch, si);
         else   v2_fntest_call_sub_13757(g_scratch, si);
         FtRegs in{}; in.si = si;
@@ -6603,7 +6660,7 @@ int ft_selftest_sub_1386b(uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_BBOX_Y1), 0x0210);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_CODE_SEG), 0);   // dead slot
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_1386b(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_1386B, in, 0, -1, group, st, diff_budget);
@@ -6684,7 +6741,7 @@ int ft_selftest_sub_1625d(uint32_t seed) {
         uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         memcpy(v2_fntest_tilemap_ptr(), g_vm_es_in, 0x400);   // v2 side buffer
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_1625d(g_scratch);
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         FtRegs in{};
@@ -6764,7 +6821,7 @@ int ft_selftest_sub_13916(uint32_t seed) {
     };
     auto run1 = [&](const char* group, FtSynthStats& st) {
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_13916(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_13916, in, 0, -1, group, st, diff_budget);
@@ -6822,7 +6879,7 @@ int ft_selftest_sub_12fe5(uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(d + OBJ_DIRTY_MODE), 0xCCCC);
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_12fe5(g_scratch, di, bx);
         FtRegs in{}; in.bx = bx; in.di = di;
         ft_synth_case_regs(FT_SUB_12FE5, in, 0, -1, group, st, diff_budget);
@@ -6886,7 +6943,7 @@ int ft_selftest_sub_13c93(uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(anim_sub == 0xFFFF ? DS_SPAWN_TABLE
                              : (uint16_t)(anim_sub * 0x0E + DS_SPAWN_TABLE)), 0xFFFF);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_13c93(g_scratch, di);
         FtRegs in{}; in.di = di;
         ft_synth_case_regs(FT_SUB_13C93, in, 0, -1, group, st, diff_budget);
@@ -6930,7 +6987,7 @@ int ft_selftest_spawn_gate(FtId id, uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(s2 + OBJ_CODE_SEG),
                     (uint16_t)((occ_mask >> (s2 / 2)) & 1));
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t v2ret; int ret_reg;
         if (gate) { v2ret = (uint16_t)v2_fntest_call_sub_13d30(g_scratch, di); ret_reg = 7; }
         else {
@@ -6989,7 +7046,7 @@ int ft_selftest_sub_12f82(uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(i * 2 + DS_SPRITE_RES_BASE), bases[i]);
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int32_t packed = v2_fntest_call_sub_12f82(g_scratch, chunk);
         uint16_t v2ret; int ret_reg;
         if (packed & 1) { v2ret = 1; ret_reg = 7; }
@@ -7124,7 +7181,7 @@ int ft_selftest_sub_13e52(uint32_t seed) {
     auto run1 = [&](uint16_t si, uint16_t code_idx, const FtTmplCtx& c,
                     const char* group, FtSynthStats& st) {
         ft_tmpl_build(c, T, tlen, ids, bases);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t bx = (uint16_t)(code_idx * 0x15);
         uint16_t cf_v2 = (uint16_t)v2_fntest_call_sub_13e52(g_scratch, si, bx);
         FtRegs in{}; in.si = si; in.bx = bx;
@@ -7184,7 +7241,7 @@ int ft_selftest_sub_13809(uint32_t seed) {
     auto run1 = [&](uint16_t code_ax, uint16_t anim_si, uint16_t spawn_di,
                     const FtTmplCtx& c, const char* group, FtSynthStats& st) {
         ft_tmpl_build(c, T, tlen, ids, bases);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         int32_t slot = v2_fntest_call_sub_13809(g_scratch, code_ax, anim_si, spawn_di);
         uint16_t v2ret; int ret_reg;
         // orig: CLC -> DI = new slot; STC -> DI = 0 (loc_13866).
@@ -7225,7 +7282,7 @@ int ft_selftest_sub_13809(uint32_t seed) {
         long esc0 = ft_ub_marks();
         v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_13809), g_synth_orig, regs);
         (void)esc0; }
-      memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+      ft_scratch_load(g_synth_in);
       (void)v2_fntest_call_sub_13809(g_scratch, 2, 0x8001, 0xFFFF);
       stx.pass++;   // exercise-only: the JC edge is the target
     }
@@ -7288,7 +7345,7 @@ int ft_selftest_sub_13bbd(uint32_t seed) {
         ft_tmpl_build(c, T, tlen, ids, bases);
         for (int k = 0; k < 7; k++)
             ft_wr16(g_synth_in, (uint16_t)(di + k * 2 + 0x25F6), rec[k]);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t cf_v2 = (uint16_t)v2_fntest_call_sub_13bbd(g_scratch, si, di);
         FtRegs in{}; in.si = si; in.di = di;
         ft_synth_case_regs(FT_SUB_13BBD, in, cf_v2, 7, group, st, diff_budget);
@@ -7398,7 +7455,7 @@ int ft_selftest_sub_13fc2(uint32_t seed) {
                     group, ax, si, di);
             return;
         }
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint32_t packed = v2_fntest_call_sub_13fc2(g_scratch, ax, si, di);
         uint16_t si_v2 = (uint16_t)packed, di_v2 = (uint16_t)(packed >> 16);
 
@@ -7459,7 +7516,7 @@ int ft_selftest_sub_139ef(uint32_t seed) {
         ft_wr16(g_synth_in, 0x0044, vx);
         ft_wr16(g_synth_in, 0x0046, vy);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_139ef(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_139EF, in, 0, -1, group, st, diff_budget);
@@ -7532,7 +7589,7 @@ int ft_selftest_sub_1689e(uint32_t seed) {
             return;
         }
         memset(vga, 0xCC, 65536 * 4);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_1689e(g_scratch, tile_word, di);
         memcpy(tz, saved_tz, 0x10000);
 
@@ -7627,7 +7684,7 @@ int ft_selftest_tile_loop(FtId id, uint32_t seed) {
             return;
         }
         memset(vga, 0xCC, 65536 * 4);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         if (row) v2_fntest_call_sub_16dc1(g_scratch, bx);
         else     v2_fntest_call_sub_16dd9(g_scratch, bx);
         memcpy(tz, saved_tz, 0x10000);
@@ -7723,7 +7780,7 @@ int ft_selftest_sub_1712b(uint32_t seed) {
             fprintf(stderr, "FNSELFTEST-UB[sub_1712b %s]: escaped\n", group);
             return;
         }
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_1712b(g_scratch);
 
         long diffs = 0;
@@ -7797,7 +7854,7 @@ int ft_selftest_sub_171dc(uint32_t seed) {
         bool esc = ft_ub_marks() != esc0;
         memcpy(a000, saved_a000, 0x10000);
         if (esc) { st.cases--; fprintf(stderr, "FNSELFTEST-UB[sub_171dc %s]\n", group); return; }
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_171dc(g_scratch);
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
@@ -7886,7 +7943,7 @@ int ft_selftest_sub_16ded(uint32_t seed) {
             return;
         }
         memset(vga, 0xCC, 65536 * 4);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_16ded(g_scratch);
         memcpy(tz, saved_tz, 0x10000);
 
@@ -7978,7 +8035,7 @@ int ft_selftest_scroll_band(FtId id, uint32_t seed) {
             return;
         }
         memset(vga, 0xCC, 65536 * 4);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         if (id == FT_SUB_16E75)      v2_fntest_call_sub_16e75(g_scratch);
         else if (id == FT_SUB_16F5F) v2_fntest_call_sub_16f5f(g_scratch);
         else if (id == FT_SUB_17049) v2_fntest_call_sub_17049(g_scratch);
@@ -8058,7 +8115,7 @@ int ft_selftest_sub_13ae0(uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(dup_slot + OBJ_CODE_SEG), 0x1111);
             ft_wr16(g_synth_in, (uint16_t)(dup_slot + OBJ_ANIM_SUB), dup_subidx);
         }
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t cf_v2 = (uint16_t)v2_fntest_call_sub_13ae0(g_scratch, si_idx, di_off);
         FtRegs in{}; in.si = si_idx; in.di = di_off;
         ft_synth_case_regs(FT_SUB_13AE0, in, cf_v2, 7, group, st, diff_budget);
@@ -8118,7 +8175,7 @@ int ft_selftest_pc_bump(FtId id, uint32_t seed) {
     auto run1 = [&](uint16_t bx, const char* group, FtSynthStats& st) {
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t v2_bx = (uint16_t)(bx + n);   // v2 model: vm.pc += N
         FtRegs in{}; in.bx = bx;
         ft_synth_case_regs(id, in, v2_bx, 1, group, st, diff_budget);
@@ -8174,7 +8231,7 @@ int ft_selftest_sub_165aa(uint32_t seed) {
                     group, shown, bg);
             return;
         }
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_165aa(g_scratch);
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
@@ -8228,7 +8285,7 @@ int ft_selftest_dirty_mark(FtId id, uint32_t seed) {
             g_synth_in[(uint16_t)(i * 2 + 0x114D)] = 0;
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         if (left) v2_fntest_call_sub_166e8(g_scratch);
         else      v2_fntest_call_sub_16710(g_scratch);
         FtRegs in{};
@@ -8309,7 +8366,7 @@ int ft_selftest_sub_16661(uint32_t seed) {
             return;
         }
         memset(vga, 0xCC, 65536 * 4);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_16661(g_scratch);
         memcpy(tz, saved_tz, 0x10000);
         long diffs = 0;
@@ -8381,7 +8438,7 @@ int ft_selftest_sub_1673c(uint32_t seed) {
         ft_wr16(g_synth_in, 0x2581, sc_row);
         ft_wr16(g_synth_in, 0x92F5, trk_y2);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_1673c(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_1673C, in, 0, -1, group, st, diff_budget);
@@ -8464,7 +8521,7 @@ int ft_selftest_sub_1406d(uint32_t seed) {
             return;
         }
         memset(vga, 0xCC, 65536 * 4);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_1406d(g_scratch);
         memcpy(tz, saved_tz, 0x10000);
         long diffs = 0;
@@ -8544,7 +8601,7 @@ int ft_selftest_sub_13084(uint32_t seed) {
         for (int i = 0; i < 8; i++)
             g_synth_in[(uint16_t)(FT_ANIM_PC + slen + i)] = 0x0E;
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t bx_v2 = v2_fntest_call_sub_13084(g_scratch, FT_ANIM_PC, OBJ);
         if (v2_fntest_vm_soft == 2) {
             fprintf(stderr, "FNSELFTEST-DIFF[sub_13084 %s]: v2 SOFT-FAULT script0=%02X\n",
@@ -8615,7 +8672,7 @@ int ft_selftest_sub_135cf(uint32_t seed) {
         ft_wr16(g_synth_in, 0x25B3, g_dx);
         ft_wr16(g_synth_in, 0x25B5, g_dy);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_135cf(g_scratch, OBJ);
         FtRegs in{}; in.di = OBJ;
         ft_synth_case_regs(FT_SUB_135CF, in, 0, -1, group, st, diff_budget);
@@ -9717,7 +9774,7 @@ int ft_selftest_b3a(FtId id, uint32_t seed) {
                 diffs++;
             }
             if ((x & 63) == 0 || diffs) {
-                memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+                ft_scratch_load(g_synth_in);
                 diffs += DSCAN("exh", (uint16_t)x, grid);
             }
             if (diffs) grid.fail++; else grid.pass++;
@@ -9737,7 +9794,7 @@ int ft_selftest_b3a(FtId id, uint32_t seed) {
             long esc0 = ft_ub_marks();
             v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
             if (ft_ub_marks() != esc0) { grid.cases--; continue; }
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             uint16_t v2r = v2_fntest_call_rng_12312(g_scratch);
             long diffs = (regs[0] != v2r) ? 1 : 0;
             if (diffs && diff_budget-- > 0)
@@ -9757,7 +9814,7 @@ int ft_selftest_b3a(FtId id, uint32_t seed) {
             long esc0 = ft_ub_marks();
             v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
             if (ft_ub_marks() != esc0) { fuzz.cases--; continue; }
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             uint16_t v2r = v2_fntest_call_rng_12312(g_scratch);
             long diffs = (regs[0] != v2r) ? 1 : 0;
             diffs += DSCAN("fuzz", 0, fuzz);
@@ -9775,7 +9832,7 @@ int ft_selftest_b3a(FtId id, uint32_t seed) {
             long esc0 = ft_ub_marks();
             v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
             if (ft_ub_marks() != esc0) { grid.cases--; continue; }
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             v2_fntest_call_clear_12345(g_scratch);
             long diffs = DSCAN("grid", b, grid);
             if (diffs) grid.fail++; else grid.pass++;
@@ -9790,7 +9847,7 @@ int ft_selftest_b3a(FtId id, uint32_t seed) {
             long esc0 = ft_ub_marks();
             v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
             if (ft_ub_marks() != esc0) { grid.cases--; continue; }
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             long diffs = DSCAN("grid", d, grid);
             if (diffs) grid.fail++; else grid.pass++;
         }
@@ -9844,7 +9901,7 @@ int ft_selftest_b3b(FtId id, uint32_t seed) {
             return;
         }
 
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t v2_ax = 0, v2_pc = 0, v2_si = 0, v2_di = 0;
         v2_fntest_vm_soft = 1;
         v2_fntest_call_b3b(which, g_scratch, 0x100, FT_VM_TESTSEG, si_in, di_in,
@@ -9987,7 +10044,7 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
             return;
         }
 
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t v2_si = 0;
         v2_fntest_call_hud(which, g_scratch, si_in, &v2_si);
 
@@ -10026,7 +10083,7 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
         // oracle run: a case of its own, its lines marked "pick".
         if (id == FT_SUB_12E2D) {
             st.cases++;
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             uint16_t si2 = 0; long d2 = 0;
             v2_fntest_call_hud(16, g_scratch, si_in, &si2);
             if (regs[4] != si2) {
@@ -10329,7 +10386,7 @@ int ft_selftest_12388(uint32_t seed) {
         long esc0 = ft_ub_marks();
         v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_12388), g_synth_orig, regs);
         if (ft_ub_marks() != esc0) { st.cases--; return; }
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_12388(g_scratch, si, di, ax);
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
@@ -10413,7 +10470,7 @@ int ft_selftest_hudvga(FtId id, uint32_t seed) {
                     v2_fntest_ret_mismatches() - mm0);
             return;
         }
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_hudvga(which, g_scratch, ax, bx, si, di);
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
@@ -10566,7 +10623,7 @@ int ft_selftest_12250(uint32_t seed) {
         long esc0 = ft_ub_marks();
         v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_12250), g_synth_orig, regs);
         if (ft_ub_marks() != esc0) { st.cases--; return; }
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t v2_ax = 0;
         int v2_cf = v2_fntest_call_12250(g_scratch, di, &v2_ax);
         long diffs = 0;
@@ -10707,7 +10764,9 @@ int ft_selftest_1041c(void) {
         long esc0 = ft_ub_marks();
         v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_1041C), g_synth_orig, regs);
         bool orig_open = (ft_ub_marks() != esc0);   // escaped = dove into the L tail
+        ft_world_bind(g_synth_in);
         int v2_open = v2_fntest_call_pw_gate(g_synth_in);
+        ft_carrier_settle();
         long diffs = 0;
         if ((v2_open != 0) != orig_open) {
             if (diff_budget-- > 0)
@@ -10744,7 +10803,9 @@ int ft_selftest_1041c(void) {
         long esc0 = ft_ub_marks();
         v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_1041C), g_synth_orig, regs);
         bool orig_open = (ft_ub_marks() != esc0);
+        ft_world_bind(g_synth_in);
         int v2_open = v2_fntest_call_pw_gate(g_synth_in);
+        ft_carrier_settle();
         if ((v2_open != 0) != orig_open) grid.fail++; else grid.pass++;
     }
     // Open gate with ZERO shading ([342]=[344]=0) drives the 469
@@ -10768,7 +10829,9 @@ int ft_selftest_1041c(void) {
         long esc0 = ft_ub_marks();
         v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_1041C), g_synth_orig, regs);
         bool orig_open = (ft_ub_marks() != esc0);
+        ft_world_bind(g_synth_in);
         int v2_open = v2_fntest_call_pw_gate(g_synth_in);
+        ft_carrier_settle();
         if ((v2_open != 0) != orig_open) grid.fail++; else grid.pass++;
     }
     // all 16 gate combinations (open = sel!=0 && !(fl&3) && (ed&0x1000) && cw==0)
@@ -10809,7 +10872,7 @@ int ft_selftest_105cb(void) {
         v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_105CB), g_synth_orig, regs);
         if (ft_ub_marks() != esc0) { grid.cases--; goto restore; }
         {
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             uint16_t v2_ax = 0xDEAD;
             int v2_cf = v2_fntest_call_105cb(g_scratch, &v2_ax);
             long diffs = 0;
@@ -10902,7 +10965,7 @@ int ft_selftest_111b1(void) {
         memcpy(orig_dest, dest_zone, 0x10000);
         memcpy(dest_zone, saved_dest, 0x10000);
         memset(v2_vm_get_shadow_animdata(), 0xCC, 0x10000);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_111b1(g_scratch);
         long diffs = 0;
         uint8_t* v2z = v2_vm_get_shadow_animdata();
@@ -10994,7 +11057,7 @@ int ft_selftest_11439(uint32_t seed) {
             return;
         }
         memset(vga, 0xCC, 65536 * 4);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_11439(g_scratch);
         memcpy(tz, saved_tz, 0x10000);
         long diffs = 0;
@@ -11045,7 +11108,7 @@ int ft_selftest_1106f(uint32_t seed) {
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_1106F), g_synth_orig, regs);
     if (ft_ub_marks() != esc0) { grid.cases--; }
     else {
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_reset_v2_dac();
         uint8_t orig_dac[768];
         v2_fetch_orig_dac(orig_dac);
@@ -11117,7 +11180,7 @@ void ft_spawn_build(const FtSpawnRec* recs, int n,
 }
 
 bool ft_spawn_case(const char* tag, FtSynthStats& st, long& diff_budget) {
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     v2_fntest_call_sub_13a0e(g_scratch);
     FtRegs in{};
     return ft_synth_case_regs(FT_SUB_13A0E, in, 0, -1, tag, st, diff_budget);
@@ -11247,7 +11310,7 @@ int ft_selftest_spawn() {
 // ---- Units 60-62: the rest of the spawn family -----------------------------
 bool ft_spawn_case_id(FtId id, uint16_t reg_di, const char* tag,
                       FtSynthStats& st, long& diff_budget) {
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     if (id == FT_SUB_13BA5)      v2_fntest_call_sub_13ba5(g_scratch);
     else if (id == FT_SUB_11446) v2_fntest_call_sub_11446(g_scratch);
     else                         v2_fntest_call_sub_11569(g_scratch, reg_di);
@@ -11352,7 +11415,7 @@ int ft_selftest_spawn_band(FtId id, uint32_t seed) {
     const FtWr VP[] = { {0x0044, 0x0100}, {0x0046, 0x0100} };
     bool up = (id == FT_SUB_13A14);
     auto run_case = [&](const char* tag) {
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         if (up) v2_fntest_call_sub_13a14(g_scratch);
         else    v2_fntest_call_sub_13a34(g_scratch);
         FtRegs in{};
@@ -11469,7 +11532,7 @@ bool ft_synth_case_15911(uint16_t cur_y, uint16_t old_y, uint16_t filter,
     uint16_t regs[8] = { 0xBEEF, 0, 0, 0, filter, OBJ, 0, 0 };
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_15911), g_synth_orig, regs);
 
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     int pack = v2_fntest_call_sub_15911(g_scratch, OBJ, filter);
     int v2_carry = (pack >> 1) & 1;
     int v2_od    = (pack >> 4);        // 0 = untouched, 1 = dir0, 2 = dir1
@@ -11540,7 +11603,7 @@ int ft_selftest_sub_12549() {
             ft_wr16(g_synth_in, 0x34, wh[0]);
             ft_wr16(g_synth_in, 0x36, wh[1]);
             ft_fill_tail(g_synth_in);
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             v2_fntest_call_sub_12549(g_scratch, ax);
             FtRegs in{}; in.ax = ax;
             ft_synth_case_regs(FT_SUB_12549, in, 0, -1, "grid", grid, diff_budget);
@@ -11568,7 +11631,7 @@ int ft_selftest_sub_11cbb() {
                                              // a documented verify exception)
             ft_norm_11c52(g_synth_in);   // same HUD LUT domains
             ft_fill_tail(g_synth_in);
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             v2_fntest_call_sub_11cbb(g_scratch);
             FtRegs in{};
             ft_synth_case_regs(FT_SUB_11CBB, in, 0, -1, "grid", grid, diff_budget);
@@ -11633,7 +11696,7 @@ int ft_selftest_sub_11cbb() {
             ft_wr16(g_synth_in, (uint16_t)(c.anchor + 0x414), c.item);
             ft_norm_11c52(g_synth_in);
             ft_fill_tail(g_synth_in);
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             v2_fntest_call_sub_11cbb(g_scratch);
             FtRegs in{};
             ft_synth_case_regs(FT_SUB_11CBB, in, 0, -1, "exit", grid, diff_budget);
@@ -11667,7 +11730,7 @@ int ft_selftest_sub_11cbb() {
             ft_wr16(g_synth_in, 0x44B, 0);
             ft_norm_11c52(g_synth_in);
             ft_fill_tail(g_synth_in);
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             v2_fntest_call_sub_11cbb(g_scratch);
             FtRegs in{};
             ft_synth_case_regs(FT_SUB_11CBB, in, 0, -1,
@@ -11697,7 +11760,7 @@ int ft_selftest_sub_11cbb() {
             ft_wr16(g_synth_in, 0x44B, 0);
             ft_norm_11c52(g_synth_in);
             ft_fill_tail(g_synth_in);
-            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            ft_scratch_load(g_synth_in);
             v2_fntest_call_sub_11cbb(g_scratch);
             FtRegs in{};
             ft_synth_case_regs(FT_SUB_11CBB, in, 0, -1,
@@ -11770,7 +11833,7 @@ bool ft_synth_case_173c7(uint16_t w, uint16_t h, uint8_t flag25cf,
     v2_fntest_set_tilemap(tm, sizeof(tm));
     v2_fntest_set_gs_tiledata(gsd, sizeof(gsd));
     v2_fntest_clear_fs(0xCC);
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     v2_fntest_call_sub_173c7(g_scratch);
 
     long diffs = 0;
@@ -11855,7 +11918,7 @@ bool ft_synth_case_14207(int nobj, uint16_t prio_n, const uint8_t* prio_q,
     memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
     [[maybe_unused]] uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
     FtRegs in{};
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     v2_fntest_call_sub_14207(g_scratch);
     return ft_synth_case_regs(FT_SUB_14207, in, 0, -1, group, st, diff_budget);
 }
@@ -11905,7 +11968,7 @@ int ft_selftest_sub_14207() {
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
         FtRegs in{};
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_14207(g_scratch);
         ft_synth_case_regs(FT_SUB_14207, in, 0, -1, "queue-ch3-#28", grid, diff_budget);
     }
@@ -11942,7 +12005,7 @@ int ft_selftest_sub_14207() {
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
         FtRegs in{};
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_14207(g_scratch);
         ft_synth_case_regs(FT_SUB_14207, in, 0, -1, "queue-two14", grid, diff_budget);
     }
@@ -11985,7 +12048,7 @@ int ft_selftest_sub_14207() {
         memcpy(zone, g_vm_es_in, FT_VM_ZONE);
         memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
         FtRegs in{};
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_14207(g_scratch);
         ft_synth_case_regs(FT_SUB_14207, in, 0, -1, "queue-op14", grid, diff_budget);
     }
@@ -12026,7 +12089,7 @@ int ft_selftest_sub_112ae() {
         }
         ft_wr16(g_synth_in, p, 0xFFFF);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         uint16_t di_v2 = v2_fntest_call_sub_112ae(g_scratch, 0);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_112AE, in, di_v2, 5, "grid", grid, diff_budget);
@@ -12101,7 +12164,7 @@ static int ft_selftest_11204(void) {
         memset(v2_vm_get_shadow_gs(), 0xCC, 0x4000);
         memset(v2_vm_get_shadow_tilemap(), 0xCC, 0x4000);
         memset(v2_vm_get_shadow_gs_tiledata(), 0xCC, 0x4000);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_11204(g_scratch);
         long diffs = 0;
         auto ZONE = [&](uint32_t lin_off, const uint8_t* v2p, uint32_t len, const char* zn) {
@@ -12211,7 +12274,7 @@ static bool ft_seg_loader_case(int which /*0=1167a,1=116ae*/,
     uint8_t* v2_zone = which ? v2_vm_get_shadow_chunk()
                              : v2_fntest_sprite_shadow_win(0);
     memset(v2_zone, 0xCC, 0x10000);
-    memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+    ft_scratch_load(g_synth_in);
     uint16_t di_v2 = which ? v2_fntest_call_sub_116ae(g_scratch, di_in)
                            : v2_fntest_call_sub_1167a(g_scratch, di_in);
 
@@ -12317,7 +12380,7 @@ int ft_selftest_sub_11b0b(uint32_t seed) {
         ft_wr16(g_synth_in, 0x15AD, POR[0]);
         ft_wr16(g_synth_in, 0x0423, ppm ? POR[0] : POR[2]);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_11b0b(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_11B0B, in, 0, -1, "grid", grid, diff_budget);
@@ -12331,7 +12394,7 @@ int ft_selftest_sub_11b0b(uint32_t seed) {
             ft_wr16(g_synth_in, 0x0423 + vk * 2, vk == 2 ? POR[3] : POR[vk]);
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_11b0b(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_11B0B, in, 0, -1, "grid", grid, diff_budget);
@@ -12347,7 +12410,7 @@ int ft_selftest_sub_11b0b(uint32_t seed) {
             ft_wr16(g_synth_in, 0x0423 + vk * 2, POR[rng.w() & 3]);
         }
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_11b0b(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_11B0B, in, 0, -1, "fuzz", fuzz, diff_budget);
@@ -12421,7 +12484,7 @@ int ft_selftest_sub_10813(uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(c.prev + OBJ_SUB_SLOT), 0x20);
         ft_wr16(g_synth_in, (uint16_t)(c.act + OBJ_SUB_SLOT), 0x24);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_10813(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_10813, in, 0, -1, "grid", grid, diff_budget);
@@ -12446,7 +12509,7 @@ int ft_selftest_sub_10813(uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(prv + OBJ_SUB_SLOT), 0x20);
         ft_wr16(g_synth_in, (uint16_t)(act + OBJ_SUB_SLOT), 0x24);
         ft_fill_tail(g_synth_in);
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_10813(g_scratch);
         FtRegs in{};
         ft_synth_case_regs(FT_SUB_10813, in, 0, -1, "fuzz", fuzz, diff_budget);
@@ -12546,8 +12609,9 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         }
         if (!exp) { grid.pass++; return; }        // exercise-only case
         long diffs = 0;
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         for (int i = 0; i < nexp; i++) ft_wr16(g_scratch, exp[i].addr, exp[i].val);
+        ft_scratch_poked();
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
             if (v2_fntest_ds_skip(a)) continue;
@@ -13947,7 +14011,9 @@ static long ft_selftest_sub12352d(uint32_t seed)
 
         v2_input_snapshot = ld16u(orig_img + 0x3B6);
         input_keys = K;
+        ft_world_bind(shad_img);
         v2_fntest_call_12352_iter(shad_img);
+        ft_carrier_settle();
 
         static const uint16_t addrs[5] = {0x3B4, 0x3B6, 0x3B8, 0x3BA, 0x3BC};
         for (uint16_t a : addrs) {
@@ -14045,7 +14111,9 @@ static long ft_selftest_musicdisp(FtId id, uint32_t seed)
             fprintf(stderr, "FNSELFTEST-UB[%s %s]: escaped\n", nm, c.tag);
             continue;
         }
+        ft_world_bind(shad_img);
         v2_fntest_call_music_dispatch(shad_img, type_off);
+        ft_carrier_settle();
         long f = 0, budget = 8;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (orig_img[a] == shad_img[a]) continue;
@@ -14113,17 +14181,19 @@ static long ft_selftest_fade(FtId id, uint32_t seed)
             continue;
         }
 
+        ft_world_bind(shad_img);
         ft_fade_v2_stop.store(0, std::memory_order_relaxed);
         std::thread v2t([&]() {
             while (!ft_fade_v2_stop.load(std::memory_order_relaxed)) {
-                *(volatile uint16_t*)(shad_img + 0xA39C) = 0;
+                ft_world_vsync(shad_img, 0);
                 usleep(100);
             }
         });
         v2_fntest_call_fade(shad_img, fade_in);
         ft_fade_v2_stop.store(1, std::memory_order_relaxed);
         v2t.join();
-        st16(shad_img + 0xA39C, 0);   // helper timing residue
+        ft_world_vsync(shad_img, 0);   // helper timing residue
+        ft_carrier_settle();
         st16(orig_img + 0xA39C, 0);
 
         long f = 0, budget = 8;
@@ -14236,12 +14306,12 @@ static long ft_selftest_115d2(uint32_t seed)
             fprintf(stderr, "FNSELFTEST-UB[sub_115d2 %s]: escaped\n", tag);
             return;
         }
-        memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+        ft_scratch_load(g_synth_in);
         {   // v2-side vsync helper (the mirror spins v2 sub_10130 five times)
             std::atomic<int> stop{0};
             std::thread vt([&]() {
                 while (!stop.load(std::memory_order_relaxed)) {
-                    *(volatile uint16_t*)(g_scratch + 0xA39C) = 0;
+                    ft_world_vsync(g_scratch, 0);
                     usleep(100);
                 }
             });
@@ -14251,7 +14321,7 @@ static long ft_selftest_115d2(uint32_t seed)
         }
         memcpy(tz, saved_tz, 0x10000);
         memcpy(gz, saved_gz, sizeof(saved_gz));   // FT_GS_SEG zone restore
-        st16(g_scratch + 0xA39C, 0);
+        ft_world_vsync(g_scratch, 0);
         st16(g_synth_orig + 0xA39C, 0);
         {   // honest FS parity: oracle's captured post-run FS vs the
             // shadow FS after the mirrored run.
@@ -14522,9 +14592,10 @@ static long ft_selftest_pw(FtId id, uint32_t seed)
             {   // v2 mirror spins its own vsync ([A39C]=1 per iter) — parent
                 // clearer thread, fade-unit pattern.
                 std::atomic<int> stop{0};
+                ft_world_bind(shad_img);
                 std::thread vt([&]() {
                     while (!stop.load(std::memory_order_relaxed)) {
-                        *(volatile uint16_t*)(shad_img + 0xA39C) = 0;
+                        ft_world_vsync(shad_img, 0);
                         usleep(100);
                     }
                 });
@@ -14533,7 +14604,8 @@ static long ft_selftest_pw(FtId id, uint32_t seed)
                 vt.join();
             }
             st16(orig_img + 0xA39C, 0);   // helper-timing residue
-            st16(shad_img + 0xA39C, 0);
+            ft_world_vsync(shad_img, 0);
+            ft_carrier_settle();
             long budget = 8;
             for (uint32_t a = 0; a < 0x10000; a++) {
                 if (orig_img[a] == shad_img[a]) continue;
@@ -14606,9 +14678,10 @@ static long ft_selftest_1086f(uint32_t seed)
             f++; fprintf(stderr, "FNSELFTEST-DIFF[sub_1086f %s]: escaped\n", c.tag);
         } else {
             {   std::atomic<int> stop{0};
+                ft_world_bind(shad_img);
                 std::thread vt([&]() {
                     while (!stop.load(std::memory_order_relaxed)) {
-                        *(volatile uint16_t*)(shad_img + 0xA39C) = 0;
+                        ft_world_vsync(shad_img, 0);
                         usleep(100);
                     }
                 });
@@ -14617,7 +14690,8 @@ static long ft_selftest_1086f(uint32_t seed)
                 vt.join();
             }
             st16(orig_img + 0xA39C, 0);
-            st16(shad_img + 0xA39C, 0);
+            ft_world_vsync(shad_img, 0);
+            ft_carrier_settle();
             long budget = 8;
             for (uint32_t a = 0; a < 0x10000; a++) {
                 if (orig_img[a] == shad_img[a]) continue;
@@ -15206,6 +15280,14 @@ int v2_fntest_selftest_env(void) {
     if (!matched) {
         fprintf(stderr, "FNSELFTEST: no registered function matches '%s'\n", env);
         return 1;
+    }
+    // the carrier's verdict over the worlds this run bound (ft_world_bind): a summary line of its own, judged with
+    // the units' (tests/fnselftest_parallel.sh reads every one)
+    ft_carrier_settle();
+    if (g_ft_carrier_cases) {
+        fprintf(stderr, "FNSELFTEST-SUMMARY[carrier]: the replicas' worlds through the typed carrier — total cases=%ld fail=%ld%s\n",
+                g_ft_carrier_cases, g_ft_carrier_fail, g_ft_carrier_fail ? "  <<< DIVERGENCE" : "");
+        rc |= g_ft_carrier_fail ? 1 : 0;
     }
     return rc;
 }

@@ -375,26 +375,26 @@ void v2_gs_image_render(uint8_t* ds) {
 }
 
 void v2_gs_evac_set_canonical(const uint8_t* ds) {
+    const bool same = (ds == v2_gs_evac_canonical);
     v2_gs_evac_canonical = ds;
     if (ds) {
         v2_gs_evac_refresh(ds);
         // wave 10: rebuild the per-byte router for the new canonical image.
         // The shadow is a writable static; const enters this API for the
         // readers' sake only.
-        v2_gs_route_build(const_cast<uint8_t*>(ds));
+        // (The same image bound again — the units bind their world for every case — keeps its router.)
+        if (!same) v2_gs_route_build(const_cast<uint8_t*>(ds));
     }
 }
 
 // Members vs image bytes. A diff means something wrote the image behind the
 // accessors (a bulk writer not yet routed through the view) — hard bug.
+// v2_gs_evac_diff is the comparison without the verdict: how many words and bytes differ, the first `limit` of them
+// printed with their fields. The frame check (v2_gs_evac_check) ends the run on a difference; the units' harness
+// counts the case as failed (v2_fn_test.cpp: the replica's world goes through the carrier).
 long v2_gs_evac_check_calls = 0;
-int v2_gs_evac_check(const uint8_t* ds) {
+int v2_gs_evac_diff(const uint8_t* ds, int limit) {
     if (!v2_gs_evac_on(ds)) return 0;
-    v2_gs_evac_check_calls++;
-    // The sound driver's timer ticks run on the audio thread in the game build and store into the DS, a byte into
-    // the image and the same byte into the carrier, with the driver's lock held: the comparison holds it too, or a
-    // tick between its two reads shows as a difference that is none.
-    struct DriverLock { DriverLock() { v2_ail_interp_lock(); } ~DriverLock() { v2_ail_interp_unlock(); } } driver_lock;
     // The whole carrier against the whole image: every byte of the DS as the member that owns it has it (the
     // router) beside the byte the setters' write-through left in the image. The carrier holds the whole DS
     // (v2_gs_route_build), so this is the state serialized and compared with the image the hooks keep — all 64 KiB
@@ -413,7 +413,7 @@ int v2_gs_evac_check(const uint8_t* ds) {
 #define V2_GS_EV_CHK(name, off, idx_expr, img_expr) \
     do { uint16_t _img = (img_expr); \
          if ((idx_expr) != _img) { \
-             if (diffs < 8) \
+             if (diffs < limit) \
                  fprintf(stderr, "V2-GS-EVAC-DIFF: %s @%04X member=%04X image=%04X tid=%ld\n", \
                          #name, (unsigned)(off), (idx_expr), _img, V2_GS_TID()); \
              diffs++; } } while (0)
@@ -450,10 +450,20 @@ int v2_gs_evac_check(const uint8_t* ds) {
         // the bytes differ and no list names a field for them: the bytes themselves
         for (uint32_t a = 0; a < 0x10000; a++)
             if (*v2_gs_route[a] != ds[a]) {
-                if (diffs < 8) fprintf(stderr, "V2-GS-EVAC-DIFF: byte @%04X member=%02X image=%02X\n", (unsigned)a, *v2_gs_route[a], ds[a]);
+                if (diffs < limit) fprintf(stderr, "V2-GS-EVAC-DIFF: byte @%04X member=%02X image=%02X\n", (unsigned)a, *v2_gs_route[a], ds[a]);
                 diffs++;
             }
     }
+    return diffs;
+}
+int v2_gs_evac_check(const uint8_t* ds) {
+    if (!v2_gs_evac_on(ds)) return 0;
+    v2_gs_evac_check_calls++;
+    // The sound driver's timer ticks run on the audio thread in the game build and store into the DS, a byte into
+    // the image and the same byte into the carrier, with the driver's lock held: the comparison holds it too, or a
+    // tick between its two reads shows as a difference that is none.
+    struct DriverLock { DriverLock() { v2_ail_interp_lock(); } ~DriverLock() { v2_ail_interp_unlock(); } } driver_lock;
+    const int diffs = v2_gs_evac_diff(ds, 8);
     if (diffs) {
         // Bridge stage: reads still come from the image, so a desync is a
         // MAP entry (who bypasses the view), not a behavior change. After
