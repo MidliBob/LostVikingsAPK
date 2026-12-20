@@ -139,6 +139,12 @@ struct V2VM {
             // (interpreter bodies/helpers reach them with computed addresses).
             v2_gs_evac_mirror_w(shadow, addr, val);
             st16(shadow + addr, val);
+        } else {
+            // A word at the segment's last byte (FFFFh). The original's store — MOV [ea], reg with a 16-bit ea —
+            // puts the low byte there and the high byte into the byte behind the segment: that one is no part
+            // of the DS and of nothing the shadow holds, the low byte is the DS's own. (The store was dropped
+            // whole; the unit of sub_16235 found it once its wrapper ran this function: [di+1B25h] at FFFFh.)
+            ds_write_b(addr, (uint8_t)val);
         }
     }
 
