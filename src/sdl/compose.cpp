@@ -388,7 +388,10 @@ uint8_t s_par0[PAR_W * PAR_H], s_par1[PAR_W * PAR_H], s_par1_cov[PAR_W * PAR_H];
 uint8_t s_ui[V2_FB_MAX_W * 240], s_ui_cov[V2_FB_MAX_W * 240];
 constexpr size_t CMD_ARENA = 4u << 20;
 uint8_t s_cmd_px[CMD_ARENA], s_cmd_cov[CMD_ARENA];
-V2PresentLayer s_cmd[V2_DRAWLIST_MAX];
+// one layer per page record and per strip sprite (compose_layers' add). The table used to hold the records' count
+// alone: with a page's list full (the Genesis interludes fill one) every strip sprite's layer was written past it —
+// into whatever the linker had put behind (the Linux game build: the presenter's working copy of the snapshot's DS).
+V2PresentLayer s_cmd[V2_DRAWLIST_MAX + V2_STRIP_MAX];
 // any pixel covered? (a layer nothing was painted into is dropped: no conversion, no copy)
 bool cov_any(const uint8_t* cov, size_t n) {
     const uint64_t* q = (const uint64_t*)cov; const size_t n8 = n / 8;
