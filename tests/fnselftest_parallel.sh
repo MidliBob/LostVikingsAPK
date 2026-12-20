@@ -42,14 +42,21 @@ fi
 done
 wait
 
+# A unit's name may reach more than one runner (sub_12e2d: its state unit and its branch unit), and a log then
+# carries a summary line of each: EVERY one of them is judged. (Until 2026-12 only the last was read - nine units
+# print two or three, and a failure of any but the last would have been reported as PASS.)
 rc=0
 for l in $logs; do
-line=$(grep -h "FNSELFTEST-SUMMARY" "$l" 2>/dev/null | tail -1)
-if [ -z "$line" ]; then echo "FAIL(no-summary): $l"; rc=1
-elif echo "$line" | grep -q "total cases=0 "; then echo "FAIL(empty: all cases escaped)[$(basename $l)]: $line"; rc=1
-elif echo "$line" | grep -q "SKIPPED-PORT-NATIVE"; then echo "SKIP[$(basename $l)]: $line"
-elif echo "$line" | grep -q "fail=0"; then echo "PASS[$(basename $l)]: $line"
-else echo "FAIL[$(basename $l)]: $line"; rc=1
+lines=$(grep -ah "FNSELFTEST-SUMMARY" "$l" 2>/dev/null)
+n=$(printf '%s\n' "$lines" | grep -c "FNSELFTEST-SUMMARY")
+more=""; [ "$n" -gt 1 ] && more=" ($n summaries, all judged)"
+bad=$(printf '%s\n' "$lines" | grep -v "SKIPPED-PORT-NATIVE" | grep -v "fail=0")
+empty=$(printf '%s\n' "$lines" | grep "total cases=0 ")
+if [ "$n" -eq 0 ]; then echo "FAIL(no-summary): $l"; rc=1
+elif [ -n "$empty" ]; then echo "FAIL(empty: all cases escaped)[$(basename $l)]$more: $empty"; rc=1
+elif [ -n "$bad" ]; then printf '%s\n' "$bad" | while IFS= read -r b; do echo "FAIL[$(basename $l)]$more: $b"; done; rc=1
+elif printf '%s\n' "$lines" | grep -q "SKIPPED-PORT-NATIVE" && ! printf '%s\n' "$lines" | grep -v "SKIPPED-PORT-NATIVE" | grep -q .; then echo "SKIP[$(basename $l)]: $(printf '%s\n' "$lines" | tail -1)"
+else echo "PASS[$(basename $l)]$more: $(printf '%s\n' "$lines" | tail -1)"
 fi
 done
 exit $rc
