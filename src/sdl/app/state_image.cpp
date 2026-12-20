@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+#include "app/locale.h"
 #include "app/log.h"
 #include "app/state_image.h"
 #include "app/parallax.h"
@@ -34,7 +35,7 @@
 // (loading just the shadow under verify would split the twin worlds).
 // ============================================================================
 struct V2StateBlock { const char* tag; void* ptr; uint32_t len; bool optional; };   // optional: an older image may lack it
-enum { V2_STATE_BLOCKS_MAX = 24 };   // room for the list v2_state_blocks fills (20 blocks)
+enum { V2_STATE_BLOCKS_MAX = 24 };   // room for the list v2_state_blocks fills (21 blocks)
 namespace {
 // The sound driver's lock (v2_ail_interp.cpp, recursive): in the game build its
 // timer ticks run on the audio thread (v2_native_opl.cpp, 2026-10-07) and write
@@ -78,6 +79,14 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
       b[k++] = { "AILN", v2_ailnat_data(), 0x10000, true };
       b[k++] = { "AILC", cache,            csz,     true };
       b[k++] = { "OPLR", oplr,             osz,     true }; }   // the chip's registers: replayed into the chip after a restore
+    // The text items of a wide-glyph language (app/locale.h): the game thread's state beside the DS — the texts
+    // over the cells such a language fills with spaces, and what the password letters are placed by
+    // (v2_text_item_row_after). The image held the cells and not the texts: a restored world whose menu or box
+    // was open showed it empty, with whatever the list held at the restore (a debug LOAD, a rewind step, a
+    // joining client's image). Optional: an older image loads as before — the list is left as it stands.
+    static_assert(sizeof(V2TextItem) == 406 && V2_TEXT_ITEMS == 8,
+                  "the TXTI block is the list as it lies in memory: another item or count is another block length");
+    b[k++] = { "TXTI", v2_text_items, (uint32_t)sizeof(v2_text_items), true };
     *n = k;
     return true;
 }

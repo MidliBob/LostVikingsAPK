@@ -641,6 +641,10 @@ bash tests/locale_box.sh                      # the language banks reach the gam
                                               # once more and each scene's count of box shots is held — a
                                               # composition costs the game no text item (needs content/;
                                               # UPDATE=1 retakes the goldens, LANGS="..." picks languages)
+bash tests/state_text_items_check.sh          # the state image carries the text of a wide-glyph language: the
+                                              # Japanese title menu saved open and loaded after it has run out
+                                              # into the demo — the frame after the load is the frame after the
+                                              # save, pixel for pixel (needs content/)
 bash tests/mt32_dump.sh                       # the MT-32 world: its MIDI stream against the level's MT-32 track
 bash tests/wide_canon.sh                      # the wide view: the canon replays at 320 px, byte for byte
 bash tests/quit_chain_check.sh                # the quit to DOS (make quit-chain-check): the title's F10 and the
