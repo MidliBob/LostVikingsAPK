@@ -960,7 +960,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             const uint16_t vk = ld16u(cur.ds + DS_ACTIVE_VIKING);
             const uint16_t sub = ld16u(cur.ds + vk + OBJ_SUB_SLOT);
             fprintf(lf, "f%d t=%.3f period=%.1fms since=%.1fms vp %d,%d -> %d,%d = %d,%d | vik %02X obj %d,%d -> %d,%d | sub %02X x %d -> %d = %d y %d -> %d = %d\n",
-                    v2_dbg_pre_vm_iter, t, period * 1000.0, (double)(SDL_GetPerformanceCounter() - cur.t) / freq * 1000.0,
+                    v2_frame_now(), t, period * 1000.0, (double)(SDL_GetPerformanceCounter() - cur.t) / freq * 1000.0,
                     px, py, cx, cy, ld16s(work + DS_VIEWPORT_X), ld16s(work + DS_VIEWPORT_Y),
                     vk, ld16s(prev->ds + vk + OBJ_WORLD_X), ld16s(prev->ds + vk + OBJ_WORLD_Y), ld16s(cur.ds + vk + OBJ_WORLD_X), ld16s(cur.ds + vk + OBJ_WORLD_Y),
                     sub,

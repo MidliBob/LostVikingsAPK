@@ -93,8 +93,8 @@ void render_callback_v2(void* state)
             if (e && *e) { snprintf(dir, sizeof dir, "%s", e); char* c = strrchr(dir, ':');
                            if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
         }
-        if (dump == 1 && frame_src && v2_dbg_pre_vm_iter >= from && v2_dbg_pre_vm_iter <= to && n < 4000) {
-            char path[560]; snprintf(path, sizeof path, "%s/pf_%04d_f%d_%u_%s%d.ppm", dir, n, v2_dbg_pre_vm_iter, (unsigned)SDL_GetTicks(),
+        if (dump == 1 && frame_src && v2_frame_now() >= from && v2_frame_now() <= to && n < 4000) {
+            char path[560]; snprintf(path, sizeof path, "%s/pf_%04d_f%d_%u_%s%d.ppm", dir, n, v2_frame_now(), (unsigned)SDL_GetTicks(),
                                      smooth ? "sm" : "tick", v2_smooth_last_reason);
             FILE* f = fopen(path, "wb");
             if (f) {
@@ -114,8 +114,8 @@ void render_callback_v2(void* state)
         if (dump < 0) { dd = dbg::var("V2_SMOOTH_DUMP"); dump = (dd && *dd) ? 1 : 0;
                         const char* f0 = dbg::var("V2_SMOOTH_DUMP_FROM"); if (f0 && *f0) from = atoi(f0); }
         // v2_dbg_pre_vm_iter: engine/loop.h
-        if (dump == 1 && frame_src && v2_dbg_pre_vm_iter >= from && n < 48) {
-            char path[512]; snprintf(path, sizeof path, "%s/pf_%02d_f%d_t%.2f_%s%d_%u.ppm", dd, n, v2_dbg_pre_vm_iter,
+        if (dump == 1 && frame_src && v2_frame_now() >= from && n < 48) {
+            char path[512]; snprintf(path, sizeof path, "%s/pf_%02d_f%d_t%.2f_%s%d_%u.ppm", dd, n, v2_frame_now(),
                                      smooth ? v2_smooth_last_t : -1.0f, smooth ? "sm" : "tick", v2_smooth_last_reason,
                                      (unsigned)SDL_GetTicks());
             FILE* f = fopen(path, "wb");

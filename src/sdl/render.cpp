@@ -772,7 +772,7 @@ void updateDraw()
 							 "input_keys=%04X edges=%04X f=%d\n",
 							 seq, ms, word_30bbe, input_keys,
 							 sdl_input_press_edges.load(std::memory_order_relaxed),
-							 v2_dbg_pre_vm_iter);
+							 v2_frame_now());
 #endif
 					 }
 				   } else {
@@ -787,7 +787,7 @@ void updateDraw()
 						 v2_log(Log::Input,
 							 "ENTER-TRACE-KEYUP seq=%d t=%ums dkd=%ums word_30bbe=%04X "
 							 "(post-AND) input_keys=%04X f=%d\n",
-							 seq, ms, dkd, word_30bbe, input_keys, v2_dbg_pre_vm_iter);
+							 seq, ms, dkd, word_30bbe, input_keys, v2_frame_now());
 #endif
 					 }
 				   }
@@ -884,7 +884,7 @@ void updateDraw()
 			   {
 			       // v2_dbg_pre_vm_iter: engine/loop.h
 			       static int last_shown = -1;
-			       int f = v2_dbg_pre_vm_iter;
+			       int f = v2_frame_now();
 			       if (f - last_shown >= 10 || f < last_shown) {
 			           last_shown = f;
 			           char t[64];

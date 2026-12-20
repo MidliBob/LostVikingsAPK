@@ -464,7 +464,7 @@ bool v2_coop_state_read(const uint8_t* p, size_t n, bool restore_frame) {
     if (players < 1 || players > V2_COOP_MAX) return false;
     g_v2_coop_players = players;
     g_coop_sync_level = ld16u(p + 4);
-    if (restore_frame) v2_dbg_pre_vm_iter = (int)((uint32_t)ld16u(p + 6) | ((uint32_t)ld16u(p + 8) << 16));
+    if (restore_frame) { v2_dbg_pre_vm_iter = (int)((uint32_t)ld16u(p + 6) | ((uint32_t)ld16u(p + 8) << 16)); v2_frame_seen.store(v2_dbg_pre_vm_iter, std::memory_order_relaxed); }
     v2_view_w = ld16u(p + 10);
     v2_view_h_cur = ld16u(p + 12);
     v2_console_variant = ld16u(p + 14) != 0;

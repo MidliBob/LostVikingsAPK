@@ -1091,10 +1091,10 @@ void v2_draw_tiles(uint16_t ds_val) {
                 // of the frame, tagged with the thread, the lead and the tile pass's ordinal, so the passes
                 // of one frame can be told apart)
                 static std::atomic<int> rd_pass{0};
-                if (rd == 1 && v2_dbg_pre_vm_iter == rd_f && (rd_row < 0 || row_vis == rd_row)) {
+                if (rd == 1 && v2_frame_now() == rd_f && (rd_row < 0 || row_vis == rd_row)) {   // (the frame counter as another thread may read it: engine/loop.h)
                     if (row_vis == 0 && col_vis == 0) rd_pass++;
                     const uint16_t* ovr = v2_tls_presenter ? v2_tls_tile_ovr : v2_tile_override;
-                    v2_log(Log::Render, "V2-MAPROW f%d pass=%d thr=%s lead=%d row_vis=%d col_vis=%d cell=%04X map=%04X page=%04X fbw=%d\n", v2_dbg_pre_vm_iter, rd_pass.load(),
+                    v2_log(Log::Render, "V2-MAPROW f%d pass=%d thr=%s lead=%d row_vis=%d col_vis=%d cell=%04X map=%04X page=%04X fbw=%d\n", v2_frame_now(), rd_pass.load(),
                             v2_tls_presenter ? "pres" : "game", v2_tls_kx_lead, row_vis, col_vis,
                             tile_map_off >> 1, tile_entry, ovr ? ovr[tile_map_off >> 1] : 0xEEEE, v2_fbw);
                 }
@@ -2773,9 +2773,9 @@ void v2_draw_ui(uint16_t ds_val) {
             }
         }
         if (nz != last_nz.load(std::memory_order_relaxed)) {
-            // v2_dbg_pre_vm_iter: engine/loop.h
+            // v2_frame_now: engine/loop.h (the frame counter as the presenter's pass may read it)
             v2_log(Log::Render, "V2-UI-COUNT[f%d render=%d lvl=%04X]: nz_cells=%d rows: ",
-                v2_dbg_pre_vm_iter, _frame, st.level(), nz);
+                v2_frame_now(), _frame, st.level(), nz);
             for (int r = 0; r < 22; r++)
                 if (rows_used[r]) v2_log(Log::Render, "r%d=%d ", r, rows_used[r]);
             v2_log(Log::Render, "byte_956B=%02X\n", v2gs(ds_base).glyph_dirty_b());

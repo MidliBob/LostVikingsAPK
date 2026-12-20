@@ -235,7 +235,7 @@ void log_keyboard_event(const SDL_Event* e) {
 // when their player is this one; the solo pipeline (no peers) keeps them all.
 void net_push(uint8_t kind, std::string name) {
     std::lock_guard<std::mutex> lk(g_pending_mutex);
-    g_pending_net.push_back(V2NetEvent{v2_dbg_pre_vm_iter, kind, std::move(name)});
+    g_pending_net.push_back(V2NetEvent{v2_frame_now(), kind, std::move(name)});
 }
 std::string with_player(const char* action, int player) {
     std::string n = action;

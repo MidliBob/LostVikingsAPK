@@ -464,6 +464,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
 }
 // Counters incremented at v2 phase entries to disambiguate iter timing.
 int v2_dbg_pre_vm_iter = 0;
+std::atomic<int> v2_frame_seen{0};   // engine/loop.h: the frame counter for the other threads
 int v2_dbg_post_vm_iter = 0;
 // The world generation (engine/loop.h): bumped on the game thread wherever the world is rebuilt
 // wholesale — a level load (sub_11080 mirror, after the fade-out of the old world; a transition,
@@ -835,7 +836,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     // frame (incl. sub_115d2 internal sub-frames where orig doesn't signal
     // intermediate phases). Both sides read same value at SFX fire moment →
     // deterministic handle hash with frame entropy works correctly.
-    v2_dbg_pre_vm_iter++;
+    v2_frame_step();                        // the frame counter's step (engine/loop.h: the game thread's word and the other threads' copy)
     v2_watch_frame_begin(V2_FRAME_BEGIN_COUNTED);
     v2_watch_frame_begin(V2_FRAME_BEGIN_BEFORE_PUMP);
     // Native AIL: pump the verify-pair sequencer (V2_ONLY: the audible
@@ -1461,7 +1462,7 @@ void v2_phase_frame_end(uint16_t ds_val) {
 // V2_ONLY inline spins → record and replay step through menus with identical
 // per-iteration counts.
 static inline void v2_blocking_loop_tick(const char* site) {   // site: the loop mirror, for V2_DRAIN_LOG
-    v2_dbg_pre_vm_iter++;
+    v2_frame_step();                        // the frame counter's step (engine/loop.h)
     // №52: replay events must keep flowing INSIDE blocking loops too. The replay-determinism change
     // moved the drain onto sdl_spec_snapshot_take (FRAME_BEGIN) — but a
     // blocking loop never reaches FRAME_BEGIN, so due events piled up

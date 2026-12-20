@@ -442,7 +442,7 @@ void v2_present_shot(const SDL_Rect& dst, Filter filter, bool integer, Border bo
                          if (c && c[1]) { if (c[1] == 'f') at_frame = atoi(c + 2); else at = atoi(c + 1); *c = 0; } path = pbuf; }
     }
     calls++;
-    if (shot == 0 && (at_frame >= 0 ? v2_dbg_pre_vm_iter >= at_frame : calls >= at)) {
+    if (shot == 0 && (at_frame >= 0 ? v2_frame_now() >= at_frame : calls >= at)) {
         int W = 0, Hout = 0; SDL_GetRendererOutputSize(myRenderer_v2, &W, &Hout);
         std::vector<uint8_t> px((size_t)W * Hout * 3);
         if (SDL_RenderReadPixels(myRenderer_v2, NULL, SDL_PIXELFORMAT_RGB24, px.data(), W * 3) == 0) {
@@ -652,12 +652,12 @@ void kx_debug(const V2PresentLayers& layers, int TW, int TH, int k) {
         if (e && *e) { snprintf(dir, sizeof dir, "%s", e); char* c = strrchr(dir, ':');
                        if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
     }
-    const bool want_dump = dump == 1 && v2_dbg_pre_vm_iter >= from && v2_dbg_pre_vm_iter <= to && dn < 4000;
+    const bool want_dump = dump == 1 && v2_frame_now() >= from && v2_frame_now() <= to && dn < 4000;
     if (!selftest && !want_dump) return;
     static std::vector<uint8_t> rb; rb.resize((size_t)TW * TH * 3);
     if (SDL_RenderReadPixels(myRenderer_v2, NULL, SDL_PIXELFORMAT_RGB24, rb.data(), TW * 3) != 0) return;
     if (want_dump) {
-        char path[560]; snprintf(path, sizeof path, "%s/pf_%04d_f%d_%u_%s%d_kx%d.ppm", dir, dn, v2_dbg_pre_vm_iter, (unsigned)SDL_GetTicks(),
+        char path[560]; snprintf(path, sizeof path, "%s/pf_%04d_f%d_%u_%s%d_kx%d.ppm", dir, dn, v2_frame_now(), (unsigned)SDL_GetTicks(),
                                  v2_smooth_effective() ? "sm" : "tick", v2_smooth_last_reason, k);
         if (FILE* f = fopen(path, "wb")) { fprintf(f, "P6\n%d %d\n255\n", TW, TH); fwrite(rb.data(), 1, rb.size(), f); fclose(f); }
         dn++;
@@ -681,16 +681,16 @@ void kx_debug(const V2PresentLayers& layers, int TW, int TH, int k) {
         if (diff) {
             ndiff++; px_diff += diff;
             if (shown < 20) { shown++; v2_log(Log::Present, "V2-KX-SELFTEST present=%d f%d k=%d W=%d rows=%d smooth=%d diff=%d first=(%d,%d) got=%02X%02X%02X want=%02X%02X%02X\n",
-                                              n, v2_dbg_pre_vm_iter, k, layers.w, layers.rows, v2_smooth_effective() ? 1 : 0, diff, fx0, fy0, g0[0], g0[1], g0[2], w0.r, w0.g, w0.b); }
+                                              n, v2_frame_now(), k, layers.w, layers.rows, v2_smooth_effective() ? 1 : 0, diff, fx0, fy0, g0[0], g0[1], g0[2], w0.r, w0.g, w0.b); }
             // debug: V2_KX_SELFTEST_DUMP=<dir> — the first 6 differing presents as PPM pairs, the
             // target (kx_<n>_got.ppm) and the reference scaled by k (kx_<n>_want.ppm)
             static int sdump = -1; static const char* sdir = nullptr; static int sdn = 0;
             if (sdump < 0) { sdir = dbg::var("V2_KX_SELFTEST_DUMP"); sdump = (sdir && *sdir) ? 1 : 0; }
             if (sdump == 1 && sdn < 6) {
                 char path[560];
-                snprintf(path, sizeof path, "%s/kx_%d_f%d_got.ppm", sdir, n, v2_dbg_pre_vm_iter);
+                snprintf(path, sizeof path, "%s/kx_%d_f%d_got.ppm", sdir, n, v2_frame_now());
                 if (FILE* f = fopen(path, "wb")) { fprintf(f, "P6\n%d %d\n255\n", TW, TH); fwrite(rb.data(), 1, rb.size(), f); fclose(f); }
-                snprintf(path, sizeof path, "%s/kx_%d_f%d_want.ppm", sdir, n, v2_dbg_pre_vm_iter);
+                snprintf(path, sizeof path, "%s/kx_%d_f%d_want.ppm", sdir, n, v2_frame_now());
                 if (FILE* f = fopen(path, "wb")) {
                     fprintf(f, "P6\n%d %d\n255\n", TW, TH);
                     for (int y = 0; y < TH; y++) {
@@ -1061,13 +1061,13 @@ void v2_pad_script_tick() {
     // iterations) while the game stands — an open menu pauses the game thread, and the script
     // must still reach the lines that close it
     static int last_frame = -1, stalled = 0;
-    if (v2_dbg_pre_vm_iter != last_frame) { last_frame = v2_dbg_pre_vm_iter; stalled = 0; } else stalled++;
-    const int clock = v2_dbg_pre_vm_iter + stalled / 3;
+    if (v2_frame_now() != last_frame) { last_frame = v2_frame_now(); stalled = 0; } else stalled++;
+    const int clock = v2_frame_now() + stalled / 3;
     while (g_pad_script_pos < g_pad_script.size() && g_pad_script[g_pad_script_pos].frame <= clock) {
         const PadScriptLine& l = g_pad_script[g_pad_script_pos++];
         if (l.kind == 0) SDL_JoystickSetVirtualButton(g_pad_virtual, l.id, l.value ? SDL_PRESSED : SDL_RELEASED);
         else SDL_JoystickSetVirtualAxis(g_pad_virtual, l.id, (Sint16)l.value);
-        v2_log(Log::Input, "V2-PAD-SCRIPT: f%d (clock %d) %s %d = %d\n", v2_dbg_pre_vm_iter, clock, l.kind ? "axis" : "btn", l.id, l.value);
+        v2_log(Log::Input, "V2-PAD-SCRIPT: f%d (clock %d) %s %d = %d\n", v2_frame_now(), clock, l.kind ? "axis" : "btn", l.id, l.value);
     }
 }
 }  // namespace
@@ -1088,7 +1088,7 @@ void v2_presenter_iteration(void)
       // by the game thread at the frame boundary (v2_phase_post_flip3 / v2_blocking_loop_tick
       // → v2_only_clean_exit); this backs it up 120 frames later, for a game thread that
       // passes no frame boundary any more (a wait that never ends)
-      if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames + 120 && !need_quit) {
+      if (g_v2only_max_frames > 0 && v2_frame_now() >= g_v2only_max_frames + 120 && !need_quit) {
           v2_log(Log::Present, "V2_ONLY: --max-frames=%d passed by 120 frames without a frame-boundary stop, exiting\n", g_v2only_max_frames);
           need_quit = true;
       }
@@ -1183,7 +1183,7 @@ void v2_presenter_iteration(void)
               const bool menu_took = v2_ui_handle_pad(&event);
               V2CoopPadEv ev[4]; int n = v2_coop_pad_events(&event, ev, 4);
               { static const bool tr = dbg::is_set("V2_UI_TRACE");   // debug: every controller event and what became of it
-                if (tr) v2_log(Log::Input, "V2-PAD-EV f%d t=%u %s %d=%d -> menu_took=%d open=%d bits=%d\n", v2_dbg_pre_vm_iter, SDL_GetTicks(),
+                if (tr) v2_log(Log::Input, "V2-PAD-EV f%d t=%u %s %d=%d -> menu_took=%d open=%d bits=%d\n", v2_frame_now(), SDL_GetTicks(),
                                 event.type == SDL_CONTROLLERAXISMOTION ? "axis" : event.type == SDL_CONTROLLERBUTTONDOWN ? "down" : "up",
                                 event.type == SDL_CONTROLLERAXISMOTION ? event.caxis.axis : event.cbutton.button,
                                 event.type == SDL_CONTROLLERAXISMOTION ? event.caxis.value : 1, menu_took ? 1 : 0, v2_ui_menu_open.load() ? 1 : 0, n); }
@@ -1246,7 +1246,7 @@ void v2_presenter_iteration(void)
       {
           // v2_dbg_pre_vm_iter: engine/loop.h
           static int last_shown = -1;
-          int f = v2_dbg_pre_vm_iter;
+          int f = v2_frame_now();
           if (f - last_shown >= 10 || f < last_shown) {
               last_shown = f;
               char t[64];
