@@ -27,7 +27,6 @@
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
 #include "verify/coverage.h"
-#include "verify/vm_trace.h"
 
 // ============================================================================
 // V2 Animation VM — independent reimplementation of sub_14207/sub_1424c
@@ -64,10 +63,8 @@ uint8_t* v2_vm_acc_base = v2_vm_shadow_ds;   // extern in engine/vm_gen.h (V2Acc
 // struct V2AccProxy is defined in engine/vm_gen.h (the generated executors use the accumulator).
 V2AccProxy v2_vm_accumulator;   // extern in engine/vm_gen.h
 
-// Per-opcode execution trace for verification
-// struct V2VMTraceEntry / V2_VM_TRACE_MAX: engine/vm_gen.h (the executors record into the ring).
-V2VMTraceEntry v2_vm_trace[128][V2_VM_TRACE_MAX]; // per object slot (extern in engine/vm_gen.h)
-int v2_vm_trace_count[128];   // extern in engine/vm_gen.h
+// (The per-opcode execution trace for verification — the per-slot ring v2_vm_trace — is test mode's listener's:
+// verify/vm_trace.cpp, written at v2_watch_vm_step_end.)
 
 // Per-object detailed trace: set v2_trace_object to object index (0,2,4,...) to log every opcode.
 // Set to 0xFFFF to disable. Traces to stderr with PC, opcode, accumulator, key DS reads.
@@ -153,7 +150,7 @@ static void v2_vm_frame_update(uint8_t* ds) {
     // No level detection heuristics — level loading is driven by game logic
     // (sub_11080 → sub_111b1 → sub_11204 → v2_read_chunk).
 
-    memset(v2_vm_trace_count, 0, sizeof(v2_vm_trace_count));
+    v2_watch_vm_frame_update();
 #ifndef V2_ONLY
     v2_vm_real_ds_ptr = ds;
 #endif
@@ -344,8 +341,8 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
 // direct handler calls with static control flow). The generated functions
 // live in src/sdl/gen/*.gen.inc, compiled per chunk in src/sdl/gen/exec_01cN.cpp (the
 // handlers they call have external linkage). G_PRE/G_POST reproduce the interpreter loop's per-opcode side
-// channels exactly (si_track seed, hash-before snaps, trace_record_v2_ext,
-// per-slot trace ring), so a gencode binary verifies against the real side
+// channels exactly (si_track seed, the instruction's two watch points — test mode's hash-before snaps,
+// trace_record_v2_ext and per-slot trace ring), so a gencode binary verifies against the real side
 // through the standard canon. Unknown pc returns false — the caller resumes
 // the classic interpreter loop on coherent vm state.
 // ============================================================================
@@ -358,7 +355,7 @@ int v2_gencode_enabled() {
     }
     return on;
 }
-// G_PRE / G_POST / V2_GEN_HASHSNAP / V2_GEN_TRACES — the executor macros — live in
+// G_PRE / G_POST — the executor macros — live in
 // engine/vm_gen.h with the generated executors (built per chunk in src/sdl/gen/exec_01cN.cpp).
 
 // The executors themselves are compiled per chunk: src/sdl/gen/exec_01cN.cpp
@@ -436,13 +433,9 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
     int slot = obj_idx / 2;
     if (slot >= 128) return;
 
-    // Record pre-animation DS hash (opcode=0xFE marker, before animation update)
-#ifndef V2_ONLY
-    // Trace records are only consumed by trace_compare (needs orig side) —
-    // skipped in V2_ONLY like the per-opcode record below (64KB memcpy each).
-    v2_vm_trace_record_v2(obj_idx, v2_vm_step_per_obj[slot], 0xFE,
-                          0, 0, 0, 0, shadow); // opcode 0xFE = pre-anim marker
-#endif
+    // The object's pass begins, before its animation update: test mode records the pre-animation DS hash here
+    // (the opcode=0xFE marker of its trace); the game is built without a listener.
+    v2_watch_vm_object_begin(shadow, obj_idx, slot);
 
     // 4. Exact replica of sub_1424c loc_14270..loc_142a2
     // loc_14270: es = ds:[si+0x1355]  — ALWAYS set from code_seg
@@ -521,17 +514,11 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
         v2_interp_fallback_note(0, vm.pc);   // #96 probe: ops executed by the loop
         uint16_t pc_before = vm.pc;
         uint16_t acc_before = v2_vm_accumulator; // save BEFORE opcode
-        // Snapshot DS hashes BEFORE opcode runs — used for hash-before verify.
-        // Skipped in V2_ONLY: traces are never compared, hashes are pure overhead
-        // (~64KB scan per opcode ≈ 100MB/frame at 1600 ops/frame).
-#ifndef V2_ONLY
-        uint32_t ds_hash_before_snap = v2_ds_hash(shadow);
-        uint32_t obj_hash_before_snap = v2_obj_hash(shadow, obj_idx);
-#else
-        uint32_t ds_hash_before_snap = 0;
-        uint32_t obj_hash_before_snap = 0;
-#endif
-        (void)ds_hash_before_snap; (void)obj_hash_before_snap;
+        // The instruction is about to run: test mode snapshots the DS hashes BEFORE the opcode here — they
+        // travel to the instruction's end in the token. The game is built without a listener: traces are
+        // never compared there, hashes would be pure overhead (~64KB scan per opcode ≈ 100MB/frame at
+        // 1600 ops/frame).
+        const V2WatchStep step_watch = v2_watch_vm_step_begin(shadow, obj_idx);
         uint8_t opcode = vm.read_u8();
         // Stage-1 disassembler ground truth (V2_PC_DUMP): shared helper —
         // the gencode path records the same stream from G_PRE.
@@ -559,30 +546,10 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
                 *(uint16_t*)(shadow + obj_idx + OBJ_CODE_SEG));
         }
 
-#ifndef V2_ONLY
-        // Record trace entry for ALL opcodes — used by trace_compare to find first
-        // divergence between orig and v2. Heavy: 64KB memcpy + 4 hashes per opcode
-        // (~1600 ops/frame ≈ 100MB+hash work/frame). Skipped in V2_ONLY where orig
-        // isn't running and traces are never compared.
-        {
-          v2_vm_trace_record_v2_ext(obj_idx, v2_vm_step_per_obj[vm.slot]++, opcode,
-                                pc_before, vm.pc, acc_before, v2_vm_accumulator, shadow,
-                                ds_hash_before_snap, obj_hash_before_snap);
-        }
-#endif
-
-        // Record trace for per-opcode verification
-        int& cnt = v2_vm_trace_count[vm.slot];
-        if (cnt < V2_VM_TRACE_MAX) {
-            v2_vm_trace[vm.slot][cnt].opcode = opcode;
-            v2_vm_trace[vm.slot][cnt].pc_before = pc_before + 1;
-            v2_vm_trace[vm.slot][cnt].pc_after = vm.pc;
-            v2_vm_trace[vm.slot][cnt].acc_before = acc_before;
-            v2_vm_trace[vm.slot][cnt].acc_after = v2_vm_accumulator;
-            // Compute es segment value from vm.es pointer
-            v2_vm_trace[vm.slot][cnt].es_seg = (uint16_t)((vm.es - v2_m2c_base) >> 4);
-            cnt++;
-        }
+        // The instruction has run: test mode records its trace entry here — for ALL opcodes, used by
+        // trace_compare to find first divergence between orig and v2 — and the per-slot ring.
+        v2_watch_vm_step_end(step_watch, shadow, obj_idx, vm.slot, opcode, pc_before, vm.pc,
+                             acc_before, v2_vm_accumulator, vm.es);
     }
     v2_vm_di_track = vm.di_track;   // persist exit di for the next object (task #15)
 }

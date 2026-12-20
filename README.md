@@ -651,9 +651,13 @@ src/
   sdl/app/                the port's services around the engine: state image, options service,
                           language banks, parallax layer, LVX level slots
   sdl/net/                the engine's side of co-op
+  sdl/engine/watch.h      what the engine tells whoever watches it run: the points of the frame loop and
+                          of the level load, named after the place that reports
   sdl/verify/             test mode's verification layer: DS / segment compares, phase snapshots,
-                          VM traces, the SFX audit
-  sdl/debug/              debug probes
+                          VM traces, the SFX audit; watch.cpp listens to the engine's points there —
+                          the game is built without that listener
+  sdl/debug/              debug probes; watch.cpp is what listens in every build (the mirror's own
+                          invariants)
   sdl/v2_hash_hot.cpp     verify hash kernels (per-file -O2 island)
   sdl/v2_gamestate.{h,cpp} phase-D typed DS model + serializer (golden/teleport)
   sdl/v2_render_funcs.cpp v2 render path (tiles, sprites, HUD, glyphs)

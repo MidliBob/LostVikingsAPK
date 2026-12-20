@@ -31,9 +31,7 @@ extern "C" void __gcov_dump(void);   // libgcov: flush counters before _exit
 #include "../v2_gamestate.h"
 #include "../debug/probes.h"
 #include "../engine/loop.h"
-#include "../verify/coverage.h"
-#include "../verify/psnap.h"
-#include "../verify/sfx_audit.h"
+#include "../engine/watch.h"
 
 // (direction V) golden end-state snapshot: the named-field text dump of the
 // final shadow DS. Called from EVERY clean exit path — the max-frames exit
@@ -104,11 +102,10 @@ int headless_check_exit(void) {
     if (v2_dbg_pre_vm_iter >= g_headless_max_frames) {
         fprintf(stderr, "HEADLESS: max-frames=%d reached, exiting cleanly\n",
                 g_headless_max_frames);
-        // Final reports: SFX audit + opcode coverage + PSNAP summary +
+        // Final reports: SFX audit + opcode coverage + PSNAP summary (the listeners of
+        // v2_watch_final_reports: the audit and the summary are test mode's) +
         // render-diff summary (non-critical render divergences accumulated).
-        v2_audit_dump_final();
-        v2_dump_opcode_coverage();
-        v2_dump_psnap_summary();
+        v2_watch_final_reports();
         headless_dump_render_diff_summary();
         v2_flipring_dump();  // #32 probe
         headless_golden_dump();

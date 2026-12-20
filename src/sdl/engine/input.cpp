@@ -8,6 +8,7 @@
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
+#include "engine/watch.h"
 #include "render.h"
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
@@ -15,7 +16,6 @@
 #include "v2_input_recorder.h"
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
-#include "verify/psnap.h"
 
 uint16_t v2_input_snapshot = 0; // snapshot of input_keys taken by seg000 after orig sub_12352
 
@@ -23,8 +23,8 @@ uint16_t v2_input_snapshot = 0; // snapshot of input_keys taken by seg000 after 
 // DOS INT 9 ISR semantics. Atomic update to:
 //   - real DS (via m2c::m.word_30bbe in render.cpp)
 //   - shadow DS at 0x86DE
-//   - ALL stored phase snapshots at 0x86DE (via v2_patch_all_snaps_input,
-//     verify/psnap.cpp — see the "Variant D" comment near v2_psnap_ds)
+//   - ALL stored phase snapshots at 0x86DE (test mode's listener of v2_watch_input_bit:
+//     v2_patch_all_snaps_input, verify/psnap.cpp — see the "Variant D" comment near v2_psnap_ds)
 //
 // Implementation note: render thread writes are ISR-instant
 // for game thread (sub_12352's `OR ax, word_30bbe` sees update immediately),
@@ -41,13 +41,13 @@ void v2_shadow_input_or(uint16_t bit) {
     if (!bit) return;
     __atomic_or_fetch(reinterpret_cast<uint16_t*>(&v2gs(v2_vm_shadow_ds).input_accum_lobref()),
                       bit, __ATOMIC_RELAXED);
-    v2_patch_all_snaps_input(bit, true);
+    v2_watch_input_bit(bit, true);
 }
 void v2_shadow_input_and_not(uint16_t bit) {
     if (!bit) return;
     __atomic_and_fetch(reinterpret_cast<uint16_t*>(&v2gs(v2_vm_shadow_ds).input_accum_lobref()),
                       (uint16_t)~bit, __ATOMIC_RELAXED);
-    v2_patch_all_snaps_input(bit, false);
+    v2_watch_input_bit(bit, false);
 }
 
 // Mirror orig sub_10350's spec_state OR-ins (seg000.cpp lines 2560-2563) to

@@ -120,8 +120,8 @@ static int     v2_psnap_frame[V2_PSNAP_COUNT] = {0};
 
 // Variant D: render thread patches all stored phase snapshots in lockstep with
 // real+shadow word_30bbe updates. Maintains verify consistency without
-// excluding 0x86DE/0x86DC from snapshot model. Called from v2_shadow_input_or/
-// v2_shadow_input_and_not (engine/input.cpp).
+// excluding 0x86DE/0x86DC from snapshot model. Called at the point v2_shadow_input_or/
+// v2_shadow_input_and_not report (engine/input.cpp: v2_watch_input_bit; the listener is verify/watch.cpp).
 //
 // Race notes:
 // - snapshot memcpy in v2_record_orig_phase_snap: large copy (~64KB). If render

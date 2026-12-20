@@ -27,8 +27,9 @@ extern bool v2_orig_fs_after_173c7_valid;
 // The phase-snapshot (PSNAP) summary at exit.
 void v2_dump_psnap_summary();
 
-// The points of the universal phase snapshot infrastructure (verify/psnap.cpp). v2_level_init_render_115d2 calls
-// v2_compare_phase_snap() using transition-frame indices V2_PSNAP_T_SF1_VM_END..V2_PSNAP_T_SF4_END.
+// The points of the universal phase snapshot infrastructure (verify/psnap.cpp). At the points of
+// v2_level_init_render_115d2 the listener (verify/watch.cpp) calls v2_compare_phase_snap() using transition-frame
+// indices V2_PSNAP_T_SF1_VM_END..V2_PSNAP_T_SF4_END.
 enum V2PhaseSnapIdx {
     V2_PSNAP_FRAME_BEGIN = 0,
     V2_PSNAP_PRE_VM_END,

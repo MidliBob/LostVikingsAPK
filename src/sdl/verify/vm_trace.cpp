@@ -25,7 +25,14 @@
 
 // Anim command counters for verification
 int v2_orig_anim_cmd_count = 0;  // incremented by original's anim cmd loop
-int v2_v2_anim_cmd_count = 0;  // incremented by v2's anim cmd loop (extern in engine/vm_gen.h)
+// (v2's anim cmd loop and executors bump the engine's free-running v2_v2_anim_cmd_count — engine/vm_anim.cpp; the
+// listener takes each frame's share of it: verify/watch.cpp, v2_watch_vm_end)
+
+// Per-opcode execution trace for verification: the per-slot ring, written at the end of every instruction of the
+// mirror's VM (verify/watch.cpp, v2_watch_vm_step_end) and reset with the frame state at every frame's begin
+// (v2_watch_vm_frame_update).
+V2VMTraceEntry v2_vm_trace[128][V2_VM_TRACE_MAX]; // per object slot
+int v2_vm_trace_count[128];
 // Ring buffer of recent collision-VM writes on v2 side. Dumped on POSTVM-HASH DIVERGE.
 struct V2CollWriteRec { int frame; uint16_t obj; uint16_t addr; uint8_t opcode; uint16_t pc; uint16_t pre; uint16_t post; };
 static V2CollWriteRec v2_coll_ring[1024];

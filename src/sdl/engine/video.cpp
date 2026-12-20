@@ -18,6 +18,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
+#include "engine/watch.h"
 #include "render.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
@@ -25,8 +26,6 @@
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"
-#include "verify/judge.h"
-#include "verify/render_compare.h"
 
 // sub_1686f (seg000): VGA mode restore on exit. Verified with seg000 lines 15588-15597.
 // The original calls it at the fatal exit (sub_10dba 0DCF) and at the quit to DOS (loc_10e35 0E7A); the port's
@@ -926,17 +925,13 @@ static struct { uint8_t drawn, mand, clip_top, clip_bot; } g_draw_clip;
 // the first bank. Sub-sprites stand so from their creation until an animation command gives them data, when their
 // object's class names no sprite bank: sub_12F82 answers bank id FFFFh / FFFEh with base 0, sub_13E52 stores it,
 // sub_13DD6 hands it on. The original paints that, and so does this. test mode compares the bytes with the
-// original's (v2_verify_sprite_stream; v2_judge_fault is the compare's own test).
+// original's (the listener of v2_watch_sprite_strips: v2_verify_sprite_stream; v2_judge_fault is the compare's own
+// test).
 static const uint8_t* v2_sprite_strips(uint8_t* s, int16_t slot, uint16_t seg, uint16_t start, uint32_t n) {
     static std::vector<uint8_t> gathered;
     if (gathered.size() < n) gathered.resize(n);
     const uint8_t* strips = v2_far_read(seg, start, n, gathered.data(), s);
-#ifndef V2_ONLY
-    v2_judge_fault("strips", const_cast<uint8_t*>(strips));   // V2_JUDGE_FAULT (tests/judge_alive.sh)
-    v2_verify_sprite_stream(slot, seg, start, n, strips);
-#else
-    (void)slot;
-#endif
+    v2_watch_sprite_strips(slot, seg, start, n, strips);
     return strips;
 }
 static void v2_draw_type1_1CE78(uint8_t* s, int16_t slot) {

@@ -12,11 +12,9 @@
 
 #include "../render.h"
 #include "../engine/loop.h"
+#include "../engine/watch.h"
 #include "../engine/memory.h"
-#include "../verify/coverage.h"
-#include "../verify/psnap.h"
 #include "../verify/render_compare.h"
-#include "../verify/sfx_audit.h"
 #include "../v2_render_funcs.h"
 #ifdef __linux__
 #include <execinfo.h>
@@ -215,11 +213,9 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
                                 320, 176, myDrawInfo->drawPalette);
     }
 
-    // Dump final atexit reports (audit, opcode coverage, PSNAP summary, render
-    // diff summary) before _exit bypasses atexit handlers.
-    v2_audit_dump_final();
-    v2_dump_opcode_coverage();
-    v2_dump_psnap_summary();
+    // Dump final atexit reports (audit, opcode coverage, PSNAP summary — the listeners of
+    // v2_watch_final_reports — and the render diff summary) before _exit bypasses atexit handlers.
+    v2_watch_final_reports();
     headless_dump_render_diff_summary();
 
     // HEADLESS_KEEP_GOING=1 (#88 forensics): dump the FIRST divergence but

@@ -26,6 +26,7 @@
 #include "engine/vm_collision.h"
 #include "engine/vm_core.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
+#include "engine/watch.h"
 #include "render.h"
 #include "presenter.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
@@ -36,9 +37,6 @@
 #include "v2_render_funcs.h"
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_ui.h"
-#include "verify/ds_verify.h"
-#include "verify/judge.h"
-#include "verify/psnap.h"
 
 // UX stage 9: the console-finale variant head is loaded (v2_load_template);
 // op 13/D9 then keeps palette row 192 for the crowd like the SNES does
@@ -506,9 +504,7 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     v2_input_clear_12345(s);
     // sub_14207: VM execution — runs ONCE for the entire sub_115d2 call
     v2_vm_pass_14207(s);   // extracted exact sweep (live [372]/[376] re-reads)
-    // PSNAP compare: at this point v2 has finished SF1 main VM. Should match
-    // orig snap[T_SF1_VM_END] taken at orig sub_115d2 eip 0x15D5 (after sub_14207).
-    v2_compare_phase_snap(V2_PSNAP_T_SF1_VM_END, "v2_level_init_render_115d2 SF1 post-VM");
+    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_VM);           // orig sub_115d2 eip 0x15D5 (after sub_14207)
     // sub_1386b..sub_13916: physics, collision, spawn.
     // #88: flag the transition path so the MAIN_AFTER_* snap compares inside
     // are skipped (they would pair against frame-head snaps of a different
@@ -520,13 +516,10 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // MUST be called — updates sub-sprite X/Y from world position deltas.
     // Exact same function as in game loop RENDER1 phase.
     v2_subsprite_walk_12fc6(s);
-    // PSNAP compare: v2 has finished SF1 post-VM (sub_1386b..sub_1064b + sub_12fc6).
-    // Should match orig snap[T_SF1_POSTVM_END] at eip 0x15E7.
-    v2_compare_phase_snap(V2_PSNAP_T_SF1_POSTVM_END, "v2_level_init_render_115d2 SF1 post-postvm");
+    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_POST_VM);      // eip 0x15E7: sub_1386b..sub_1064b + sub_12fc6 done
     // sub_16775: PAGE FLIP 1 (eip 0x15EA — one call only)
     v2_page_flip_16775(s);
-    // PSNAP compare: after PF1.
-    v2_compare_phase_snap(V2_PSNAP_T_SF1_PF1_END, "v2_level_init_render_115d2 SF1 post-PF1");
+    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF1);
     v2_vsync_wait_10130(s); // sub_10130: VGA vsync wait
     // CALLF sub_1DE05
     v2_bg_latch_1DE05(s);
@@ -550,8 +543,7 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // ====== SUB-FRAME 2: collision pass 2 + scroll apply 1 ======
     // sub_16775: PAGE FLIP 2
     v2_page_flip_16775(s);
-    // PSNAP compare: after PF2 (eip 0x1608).
-    v2_compare_phase_snap(V2_PSNAP_T_SF1_PF2_END, "v2_level_init_render_115d2 SF1 post-PF2");
+    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF2);          // eip 0x1608
     // sub_15530: collision detection pass 2 (ds:0x390 = 0xFFFF)
     v2_coll_sweep_15530(s);
     // sub_10704: apply pending scroll, step 1 (speed table 0x2B82) — consolidated into v2_scroll_step1_10704
@@ -581,8 +573,7 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // ====== SUB-FRAME 3: scroll apply 2 + viewport bounds + HUD ======
     // sub_16775: PAGE FLIP 3
     v2_page_flip_16775(s);
-    // PSNAP compare: after PF3 (eip 0x162F = end of SF2).
-    v2_compare_phase_snap(V2_PSNAP_T_SF2_PF_END, "v2_level_init_render_115d2 SF2 post-PF");
+    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF3);          // eip 0x162F = end of SF2
     // sub_10753: apply pending scroll, step 2 — lookup at ds:[si*2 + 0x2B80]
     v2_scroll_step2_10753(s); // sub_10753 (consolidated)
 
@@ -623,8 +614,7 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     v2_dirty_tile_scan_1C8F1(s, 0xFFFE);
     // sub_16775: PAGE FLIP 4
     v2_page_flip_16775(s);
-    // PSNAP compare: after PF4 (eip 0x1659 = end of SF3).
-    v2_compare_phase_snap(V2_PSNAP_T_SF3_PF_END, "v2_level_init_render_115d2 SF3 post-PF");
+    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF4);          // eip 0x1659 = end of SF3
     // After sub_115d2: 4th post-render block (eip 0x165C..0x1677)
     // sub_10130 (orig 2927): vsync wait — was MISSING in v2 SF4 (see SF3).
     v2_vsync_wait_10130(s);
@@ -646,17 +636,11 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
     v2_dirty_tile_scan_1C8F1(s, 0xFFFE);
     v2_page_flip_16775(s); // PAGE FLIP 5 (tail jmp sub_16775 at eip 0x1677)
-    // PSNAP compare: SF4 final flush (eip 0x1677).
-    v2_compare_phase_snap(V2_PSNAP_T_SF4_END, "v2_level_init_render_115d2 SF4 final");
+    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF5);          // eip 0x1677: the SF4 final flush
 }
 
 void v2_load_level_11080(uint8_t* s) {
-    // Invalidate cross-scenario snapshots: when sub_11080 runs (level transition),
-    // orig main loop is bypassed, so the orig_post_vm_entry snapshot from a previous
-    // frame's main loop becomes invalid for comparison against v2_level_init_render_115d2 internal
-    // state. Without this, _postvm_diverge_trap(\"entry\") fires false-positive diffs
-    // (e.g. addr=0x14E4 cross-scenario). Re-enabled when next main-loop sub_1386b runs.
-    v2_invalidate_postvm_snaps();
+    v2_watch_level_load_entry();
     // Clear game state variables (20+ words)
     v2gs(s).transition(0); // word_2880F
     v2gs(s).scroll_lock_x(0); // word_28874
@@ -780,23 +764,7 @@ void v2_load_level_11080(uint8_t* s) {
     }
     // sub_173c7: init scroll tracking
     v2_scroll_init_173c7(s);
-    // FS compare with SNAPSHOT (taken right after orig sub_173c7, before game loop modifies it)
-    if (v2_orig_fs_after_173c7_valid && new_level == 0x002B) {
-        v2_orig_fs_after_173c7_valid = false;
-        v2_judge_add(V2_JS_LEVEL_LOAD);
-        uint16_t cols = v2gs(s).map_bp();
-        uint16_t rows = v2gs(s).map_height();
-        uint32_t fs_size = (uint32_t)cols * rows * 8;
-        if (fs_size > 0x6000) fs_size = 0x6000;
-        int d = 0;
-        for (uint32_t i = 0; i < fs_size; i += 2) {
-            uint16_t rv = *(uint16_t*)(v2_orig_fs_after_173c7 + i);
-            uint16_t sv = *(uint16_t*)(v2_vm_shadow_fs + i);
-            if (rv != sv) { if(d<10) { if(d==0) fprintf(stderr,"V2-FS-SNAP-173c7:\n");
-                fprintf(stderr,"  FS[%04X]: snap=%04X v2=%04X\n",(uint16_t)i,rv,sv); } d++; }
-        }
-        fprintf(stderr,"V2-FS-SNAP-173c7: %d diffs\n",d);
-    }
+    v2_watch_level_load_scroll_ready(s, new_level);
     // sub_11439: init word_3287C
     v2_render_flag_init_11439(s);
     // sub_13ba5: init permanent objects from spawn table
@@ -805,30 +773,10 @@ void v2_load_level_11080(uint8_t* s) {
     v2_spawn_visible_13a0e(s);
 
     // CALL sub_115d2 (orig eip 0x1189): first game-loop frame (extracted —
-    // orig has it as a separate procedure; PSNAP T_SF1..T_SF4 compares live
-    // inside).
+    // orig has it as a separate procedure; PSNAP T_SF1..T_SF4 compares listen
+    // at its points).
     v2_level_init_render_115d2(s);
-    // Verify sub_115d2 output: compare v2 shadow with orig snapshot
-    if (v2_115d2_snapshot_valid) {
-        v2_115d2_snapshot_valid = false; // one-shot
-        v2_judge_add(V2_JS_LEVEL_LOAD);
-        uint8_t* snap = v2_115d2_snapshot;
-        int dc = 0;
-        for (uint32_t i = 0; i < 0x10000 && dc < 20; i += 2) {
-            if (v2_ds_hash_skip(i)) continue;  // centralized skip list
-            uint16_t rv = *(uint16_t*)(snap + i), sv = *(uint16_t*)(s + i);
-            if (rv != sv) {
-                if (dc == 0) fprintf(stderr, "V2-115d2-VERIFY: level=%04X DIFFS:\n",
-                    v2gs(s).level());
-                fprintf(stderr, "  DS[%04X]: orig=%04X v2=%04X\n", (uint16_t)i, rv, sv);
-                dc++;
-            }
-        }
-        if (dc == 0) fprintf(stderr, "V2-115d2-VERIFY: level=%04X MATCH (0 diffs)\n",
-            v2gs(s).level());
-        else fprintf(stderr, "V2-115d2-VERIFY: %d diffs total\n", dc);
-        fflush(stderr);
-    }
+    v2_watch_level_load_first_frame(s);
     // UX stage 2: the parallax layer of this level (display lane; before the
     // fade-in so the first shown frame already carries it).
     v2_parallax_load(s);
@@ -842,57 +790,7 @@ void v2_load_level_11080(uint8_t* s) {
     fprintf(stderr, "V2: sub_11080 level init complete for level %d, pageflip_count=%d, 92F7=%04X 92F9=%04X 92FB=%04X\n",
         new_level, v2_pageflip_count,
         v2gs(s).page_draw(), v2gs(s).page_shown(), v2gs(s).page_bg()); }
-    // B3: post-condition verify on input-layer state after v2_load_level_11080.
-    // Two classes of fields:
-    //   (a) Explicitly cleared by orig sub_11080 (verified seg000:3740-3741+10E5):
-    //       0x86DE word_30bbe, 0x03B6 word_28896, 0x03B8 word_28898 → MUST = 0
-    //   (b) NOT cleared by orig — orig leaves stale, overwritten by next sub_12352:
-    //       0x03BA word_2889a → orig value is whatever sub_12352 last computed
-    //       Compare v2 shadow vs real_ds for symmetry, NOT against expected=0.
-    //   (c) m2c-port-specific SDL adapter held trackers:
-    //       input_keys, input_keys_v2 → must be 0 (v2_load_level_11080 explicit sync)
-    {
-        struct { uint16_t off; const char* name; } cleared[] = {
-            {0x86DE, "shadow_30bbe"},
-            {0x03B6, "current_input"},
-            {0x03B8, "edge_input"},
-        };
-        for (auto& c : cleared) {
-            uint16_t v = *(uint16_t*)(s + c.off);
-            if (v != 0) {
-                static bool _logged[3] = {0};
-                int idx = (&c - cleared);
-                if (!_logged[idx]) {
-                    _logged[idx] = true;
-                    fprintf(stderr, "V2-INPUT-POST-11080: shadow[0x%04X] (%s) = 0x%04X (expected 0, orig clears here)\n",
-                        c.off, c.name, v);
-                }
-            }
-        }
-        // 0x03BA: symmetric check vs real_ds (orig leaves stale, v2 must match).
-        if (v2_vm_real_ds_ptr) {
-            uint16_t s_3BA = v2gs(s).input_prev();
-            uint16_t r_3BA = *(uint16_t*)(v2_vm_real_ds_ptr + 0x03BA);
-            if (s_3BA != r_3BA) {
-                static bool _logged_3ba = false;
-                if (!_logged_3ba) {
-                    _logged_3ba = true;
-                    fprintf(stderr, "V2-INPUT-POST-11080: v2gs(shadow).input_prev_lobref()=0x%04X != real[0x03BA]=0x%04X (orig leaves stale, v2 should match)\n",
-                        s_3BA, r_3BA);
-                }
-            }
-        }
-        uint16_t ik = __atomic_load_n(&input_keys, __ATOMIC_RELAXED);
-        uint16_t ikv = __atomic_load_n(&input_keys_v2, __ATOMIC_RELAXED);
-        if (ik != 0 || ikv != 0) {
-            static bool _logged_ik = false;
-            if (!_logged_ik) {
-                _logged_ik = true;
-                fprintf(stderr, "V2-INPUT-POST-11080: input_keys=0x%04X input_keys_v2=0x%04X (expected 0,0 — v2 SDL adapter sync)\n",
-                    ik, ikv);
-            }
-        }
-    }
+    v2_watch_level_loaded(s);
 }
 
 // sub_111b1: load template chunk + level header chunk

@@ -2433,13 +2433,9 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
         for (int wi = 0; wi < v2_coll_watch_count; wi++)
             pre_w[wi] = *(uint16_t*)(shadow + v2_coll_watch_addrs[wi]);
         v2_vm_optable[opcode](vm);
-#ifndef V2_ONLY
-        // #175: collision-VM trace coverage — record every collision opcode for
+        // #175: collision-VM trace coverage — test mode records every collision opcode here for
         // index-by-index compare against orig (v2_vm_coll_trace_compare).
-        {
-            v2_coll_trace_record_v2(obj_si, opcode, pc_before, vm.pc, shadow);
-        }
-#endif
+        v2_watch_coll_step(shadow, obj_si, opcode, pc_before, vm.pc);
         for (int wi = 0; wi < v2_coll_watch_count; wi++) {
             uint16_t post_w = *(uint16_t*)(shadow + v2_coll_watch_addrs[wi]);
             if (post_w != pre_w[wi]) {

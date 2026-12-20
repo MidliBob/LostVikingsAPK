@@ -33,11 +33,13 @@ void v2_verify_render_buf(int frame) {
     // (#180 max-frames guard). Those loops spin a WALL-CLOCK-variable number of
     // times, so the same replay produced different frame labels across runs even
     // though the pixel content is identical (proven: hard-diff multisets match
-    // run-to-run). This counter advances once per render3 comparison — one per
+    // run-to-run). This counter advances once per render3 — the engine bumps it
+    // right before this compare (v2_phase_render3: the sound sink's frame mode
+    // counts by it too) — one per
     // real game frame, deterministic per replay — and drives every divergence /
     // A2 label below. v2_dbg_pre_vm_iter is left untouched (input-replay tagging
     // and the headless max-frames guard still need its blocking-loop cadence).
-    frame = ++v2_render_frame;
+    frame = v2_render_frame;
     if (!myDrawInfo) return;
     uint32_t page_offset = myDrawInfo->myOffset * 4 + myDrawInfo->myPixelOffset;
     // CRTC unfold of the visible page (pitch 0x56 bytes/row — task #19).

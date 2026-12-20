@@ -9,6 +9,7 @@
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/resources.h"
+#include "engine/watch.h"
 #include "render.h"
 #include "v2_ail.h"
 #include "v2_callcount.h"   // M1 call-parity (#65)
@@ -17,7 +18,6 @@
 #include "v2_mt32.h"   // UX stage 11: the MT-32 world (the track and note hooks)
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_ui.h"
-#include "verify/sfx_audit.h"
 
 // #79: sound is the native interpreted driver (v2_ail) — the only sound path. The SDL / adlmidi sound API of
 // audio_device.cpp and its per-side AudioPools (audio_device.h), which these calls went to before, are gone. In test mode the
@@ -226,19 +226,12 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
             ax_seq, bx_seg, (void*)xmidi, size);
         return -1;
     }
-    // Compute deterministic handle: same input on orig + v2 → same handle.
-    // obj from VM context (cur_obj = ds[0x42]).
-    // v2_dbg_pre_vm_iter: engine/loop.h
+    // An effect starts. Reported from inside the mirror of sub_177bb — the orig's audit hook sits inside
+    // sub_177bb too (seg000:16352) — and NOT at wrapper level (fx::play_sfx vs play_sfx_no_audit), so that
+    // every caller (op_sound + pause/inventory/transition mirror sites) passes the point: test mode's SFX
+    // audit listens here. obj from VM context (cur_obj = ds[0x42]).
     uint16_t obj = v2gs(s).cur_obj();
-    int fire_idx = v2_audit_v2_next_fire_idx(obj);
-    uint16_t handle = v2_audit_compute_handle(ax_seq, obj, v2_dbg_pre_vm_iter, fire_idx);
-    // Audit log: mirror orig sub_177bb internal audit hook (seg000:16352).
-    // Orig logs from inside sub_177bb so all callers (op_sound + pause/inventory/
-    // transition mirror sites) get audited. v2 must do the same here, NOT at
-    // wrapper level (fx::play_sfx vs play_sfx_no_audit), to capture all paths.
-    // Without this, audit shows false "missing in v2" for seq=0x00/0x01 fired
-    // by pause entry / sub_11cbb arrow handlers via play_sfx_no_audit.
-    v2_audit_log_sfx(1 /* v2 */, ax_seq, obj);
+    v2_watch_sfx_start(ax_seq, obj);
     // #61 native AIL: exact sub_177bb tail on the interpreted driver — the
     // slot scan/status/release/reuse logic AND the DS slot words are the
     // driver chain's own; skip the SDL pool entirely.
@@ -251,7 +244,7 @@ static int v2_sfx_play_177bb_v2(uint8_t* s, uint16_t ax_seq) {
     // #79: the SDL pool playback + deterministic-handle slot store are gone —
     // the native driver chain above is the only producer and owns the DS
     // slot words itself.
-    (void)xmidi; (void)size; (void)handle;
+    (void)xmidi; (void)size;
     fprintf(stderr, "V2-SFX: native driver not booted — SFX %u dropped\n", ax_seq);
     return -1;
 }

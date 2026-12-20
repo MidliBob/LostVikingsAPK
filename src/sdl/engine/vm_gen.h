@@ -7,7 +7,7 @@
 // generated source) needs more than 7 GB under gcc -O2 — the GitHub runners lost
 // the Windows builds to it, and a local gcc build was impossible. They now compile
 // per chunk in src/sdl/gen/exec_01cN.cpp, which include this header: the VM
-// state (struct V2VM), the accumulator proxy, the trace rings, the executor
+// state (struct V2VM), the accumulator proxy, the anim command ring, the executor
 // macros (G_PRE/G_POST) and the declarations of every engine helper the
 // generated code calls (v2_vm_gen_decls.gen.inc, kept by
 // tools/data/gen_vm_decls.py). Nothing here changes behaviour: the helpers
@@ -24,7 +24,7 @@
 #include "v2_obj_view.h"      // ObjRef (its u16/w16 are defined in engine/vm_core.cpp)
 #include "engine/loop.h"      // v2_dbg_pre_vm_iter (the game-frame counter)
 #include "engine/memory.h"    // V2_VM_SHADOW_SIZE
-#include "verify/vm_trace.h"  // the trace recorder and the step counter of the macros below
+#include "engine/watch.h"     // the instruction's two watch points of the macros below
 
 // (the text accessors v2_text_ptr_of / v2_text_byte the inlined op 41/44 call
 // are declared with the other helpers in v2_vm_gen_decls.gen.inc, generated
@@ -59,20 +59,11 @@ struct V2AccProxy {
 };
 extern V2AccProxy v2_vm_accumulator;
 
-struct V2VMTraceEntry {
-    uint8_t  opcode;
-    uint16_t pc_before;  // PC before opcode dispatch (after reading opcode byte)
-    uint16_t pc_after;   // PC after opcode execution
-    uint16_t acc_before; // accumulator BEFORE opcode
-    uint16_t acc_after;  // accumulator AFTER opcode
-    uint16_t es_seg;     // es segment value at this opcode
-};
-constexpr int V2_VM_TRACE_MAX = 512;
-extern V2VMTraceEntry v2_vm_trace[128][V2_VM_TRACE_MAX]; // per object slot
-extern int v2_vm_trace_count[128];
 extern uint16_t v2_trace_object;      // V2_TRACE_OBJECT=<hex>: G_POST prints that object's steps
 
-extern int v2_v2_anim_cmd_count;      // incremented by v2's anim cmd loop
+// The anim commands run so far — by the anim cmd loop and by the anim executors alike (engine/vm_anim.cpp).
+// Free-running: test mode's listener takes each frame's share (verify/watch.cpp, v2_watch_vm_end).
+extern uint32_t v2_v2_anim_cmd_count;
 extern uint64_t v2_op_anim_count[32]; // anim cmds (cmd <= 0x1A)
 // Debug ring buffer for anim cmd trace (last N commands before error)
 struct AnimCmdTrace {
@@ -195,50 +186,19 @@ bool v2_gen_anim_1c5_entry(V2VM& vm, uint16_t& anim_bx, int& max);
 bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx, int& max);
 
 #ifdef V2_GENCODE
-// The executor macros: every generated instruction is G_PRE(pc, op) ... G_POST(pc, op).
-#ifndef V2_ONLY
-#define V2_GEN_HASHSNAP \
-        const uint32_t _h1 = v2_ds_hash(vm.shadow); \
-        const uint32_t _h2 = v2_obj_hash(vm.shadow, vm.obj);
-#define V2_GEN_TRACES(PC, OP, PCB, ACCB) \
-        { v2_vm_trace_record_v2_ext(vm.obj, v2_vm_step_per_obj[vm.slot]++, (OP), \
-                                    (PCB), vm.pc, (ACCB), v2_vm_accumulator, \
-                                    vm.shadow, _h1, _h2); } \
-        { int& _cnt = v2_vm_trace_count[vm.slot]; \
-          if (_cnt < V2_VM_TRACE_MAX) { \
-              v2_vm_trace[vm.slot][_cnt].opcode = (OP); \
-              v2_vm_trace[vm.slot][_cnt].pc_before = (uint16_t)((PCB) + 1); \
-              v2_vm_trace[vm.slot][_cnt].pc_after = vm.pc; \
-              v2_vm_trace[vm.slot][_cnt].acc_before = (ACCB); \
-              v2_vm_trace[vm.slot][_cnt].acc_after = v2_vm_accumulator; \
-              v2_vm_trace[vm.slot][_cnt].es_seg = \
-                  (uint16_t)((vm.es - v2_m2c_base) >> 4); \
-              _cnt++; } }
-#else
-#define V2_GEN_HASHSNAP
-#define V2_GEN_TRACES(PC, OP, PCB, ACCB) \
-        { v2_vm_step_per_obj[vm.slot]++; } \
-        { int& _cnt = v2_vm_trace_count[vm.slot]; \
-          if (_cnt < V2_VM_TRACE_MAX) { \
-              v2_vm_trace[vm.slot][_cnt].opcode = (OP); \
-              v2_vm_trace[vm.slot][_cnt].pc_before = (uint16_t)((PCB) + 1); \
-              v2_vm_trace[vm.slot][_cnt].pc_after = vm.pc; \
-              v2_vm_trace[vm.slot][_cnt].acc_before = (ACCB); \
-              v2_vm_trace[vm.slot][_cnt].acc_after = v2_vm_accumulator; \
-              v2_vm_trace[vm.slot][_cnt].es_seg = \
-                  (uint16_t)((vm.es - v2_m2c_base) >> 4); \
-              _cnt++; } }
-#endif
+// The executor macros: every generated instruction is G_PRE(pc, op) ... G_POST(pc, op). An instruction reports
+// itself at its two ends (engine/watch.h, v2_watch_vm_step_begin / _end) as the interpreter's loop does: test mode
+// records its trace there — the DS hashes before, the record after — and the game is built without a listener.
 #define G_PRE(PC, OP) \
         if (--max_ops < 0) return true; \
         { const uint16_t _pcb = (PC); \
           const uint16_t _accb = v2_vm_accumulator; \
-          V2_GEN_HASHSNAP \
+          const V2WatchStep _ws = v2_watch_vm_step_begin(vm.shadow, vm.obj); \
           v2_pcdump_note(vm.shadow, (PC), (OP)); \
           vm.pc = (uint16_t)((PC) + 1); \
           vm.si_track = (uint16_t)((OP) << 1);
 #define G_POST(PC, OP) \
-          V2_GEN_TRACES(PC, OP, _pcb, _accb) \
+          v2_watch_vm_step_end(_ws, vm.shadow, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, v2_vm_accumulator, vm.es); \
           if (vm.obj == v2_trace_object) \
               fprintf(stderr, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X\xe2\x86\x92%04X " \
                       "acc=%04X\xe2\x86\x92%04X es=%04X\n", vm.obj, (OP), _pcb, vm.pc, \

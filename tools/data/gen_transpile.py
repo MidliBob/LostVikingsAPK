@@ -20,8 +20,9 @@ back to the interpreter loop: the function returns false and the caller
 resumes the classic while-loop seamlessly (vm state is always coherent).
 
 Verify parity: the G_PRE/G_POST macros (engine/vm_gen.h) reproduce the exact
-per-opcode side channels of the loop (si_track seed, hash-before snaps,
-trace_record_v2_ext, the per-slot trace ring) so a gencode binary stays
+per-opcode side channels of the loop (si_track seed, the instruction's two
+watch points of engine/watch.h — in test mode the hash-before snaps,
+trace_record_v2_ext and the per-slot trace ring) so a gencode binary stays
 comparable against the real side inside the standard headless canon.
 
 Usage: gen_transpile.py CHUNK_HEX [outdir]

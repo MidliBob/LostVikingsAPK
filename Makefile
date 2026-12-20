@@ -250,7 +250,9 @@ ENGINE_SRCS := \
   src/sdl/verify/vm_trace.cpp \
   src/sdl/verify/coverage.cpp \
   src/sdl/verify/judge.cpp \
-  src/sdl/debug/probes.cpp
+  src/sdl/verify/watch.cpp \
+  src/sdl/debug/probes.cpp \
+  src/sdl/debug/watch.cpp
 ENGINE_OBJS := $(patsubst %.cpp, $(OBJDIR)/%.o, $(ENGINE_SRCS))
 
 # The generated world-script executors (src/sdl/gen/exec_01cN.cpp, one unit per
