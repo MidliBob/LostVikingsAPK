@@ -319,9 +319,11 @@ void v2_audio_tick_108c8(uint8_t* s) {
     if (v2gs(s).key_alt_b() != 1) return;        // CMP byte_31684, 1; JNZ ret
     if (v2gs(s).spec_key_s_b() == 1) {              // CMP byte_3166B, 1; JNZ skip
         v2gs(s).spec_key_s_b(0);                                                   // MOV byte_3166B, 0
-        v2gs(s).sfx_mute_lobref() ^= 1;                                                  // XOR byte ptr word_287E4, 1
+        // The XOR goes into the byte's member with the image (the accessor's store). Through a reference into the
+        // image it left the member behind, and the frame's check ended the game at ALT+S.
+        v2gs(s).sfx_mute_lob((uint8_t)(v2gs(s).sfx_mute_lob() ^ 1));                    // XOR byte ptr word_287E4, 1
         if (v2_snes_sound_enabled()) v2_snes_snd_set_sfx_on(v2gs(s).sfx_mute() == 0);   // UX stage 10: $0304 mirror
-        if (v2gs(s).sfx_mute_lobref() != 0) {                                           // JZ skips stop → do stop when nonzero
+        if (v2gs(s).sfx_mute_lob() != 0) {                                              // JZ skips stop → do stop when nonzero
             // Mute toggled ON: stop SFX channels. Orig eip 0x8F5-0x933: per
             // occupied slot fnAB (1c79f) + fn98 (1c769) + FFFF/FFFF words —
             // the exact v2_ail_seq_stop_slot body in native mode.
@@ -344,9 +346,9 @@ void v2_audio_tick_108c8(uint8_t* s) {
     v2gs(s).spec_key_m_b(sdl_spec_get(0x919E));  // SDL M — exact orig INT9
     if (v2gs(s).spec_key_m_b() != 1) return;        // CMP byte_3167E, 1; JNZ ret
     v2gs(s).spec_key_m_b(0);                                                       // MOV byte_3167E, 0
-    v2gs(s).music_mute_lobref() ^= 1;                                                      // XOR byte ptr word_287E2, 1
+    v2gs(s).music_mute_lob((uint8_t)(v2gs(s).music_mute_lob() ^ 1));                    // XOR byte ptr word_287E2, 1 (the member with the image, as at ALT+S)
     if (v2_snes_sound_enabled()) v2_snes_snd_set_music_on(v2gs(s).music_mute() == 0);   // UX stage 10: $0302 mirror
-    if (v2gs(s).music_mute_lobref() != 0) {                                                 // JNZ loc_10959 (music STOP path)
+    if (v2gs(s).music_mute_lob() != 0) {                                                // JNZ loc_10959 (music STOP path)
         // loc_10959: music OFF. Skip if bit 15 set.
         if (!(v2gs(s).music_mute() & 0x8000)) {
             // Orig eip 0x961-0x97B: fnAB + fn98 on [990C] WITHOUT clearing

@@ -720,9 +720,9 @@ void v2_run_animation_vm(uint16_t ds_val) {
                 v2gs(s).spec_key_s_b(sdl_spec_get(0x918B));  // SDL S — exact orig INT9
                 if (v2gs(s).key_alt_b() == 1 && v2gs(s).spec_key_s_b() == 1) {
                     v2gs(s).spec_key_s_b(0);   // byte_3166B = 0
-                    v2gs(s).sfx_mute_lobref() ^= 1;   // word_287E4 ^= 1
+                    v2gs(s).sfx_mute_lob((uint8_t)(v2gs(s).sfx_mute_lob() ^ 1));   // word_287E4 ^= 1 (the member with the image)
                     if (v2_snes_sound_enabled()) v2_snes_snd_set_sfx_on(v2gs(s).sfx_mute() == 0);   // UX stage 10: $0304 mirror
-                    if (v2gs(s).sfx_mute_lobref() & 1) {
+                    if (v2gs(s).sfx_mute_lob() & 1) {
                         // Toggle set → stop sounds on channel si=2..8
                         for (uint16_t si_s = 2; (int16_t)si_s < 0x0A; si_s += 2) {
                             uint16_t h = (uint16_t)(si_s - 0x66F4);
@@ -738,9 +738,9 @@ void v2_run_animation_vm(uint16_t ds_val) {
                 v2gs(s).spec_key_m_b(sdl_spec_get(0x919E));  // SDL M — exact orig INT9
                 if (v2gs(s).spec_key_m_b() == 1) {
                     v2gs(s).spec_key_m_b(0);   // byte_3167E = 0
-                    v2gs(s).music_mute_lobref() ^= 1;   // word_287E2 ^= 1
+                    v2gs(s).music_mute_lob((uint8_t)(v2gs(s).music_mute_lob() ^ 1));   // word_287E2 ^= 1 (the member with the image)
                     if (v2_snes_sound_enabled()) v2_snes_snd_set_music_on(v2gs(s).music_mute() == 0);   // UX stage 10: $0302 mirror
-                    if (!(v2gs(s).music_mute_lobref() & 1)) {
+                    if (!(v2gs(s).music_mute_lob() & 1)) {
                         // sub_176bd(si=0, ax=0, bx=ds:0x2E6B) — AIL play, skipped
                     } else if (!(v2gs(s).music_mute() & 0x8000)) {
                         // Stop channel 0 sounds (si=0 only)
