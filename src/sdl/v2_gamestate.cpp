@@ -291,6 +291,16 @@ static void v2_gs_route_build(uint8_t* ds) {
 #undef V2_GS_RTB1
 #undef V2_GS_RTBN
 #undef V2_GS_RTBR
+    // The carrier holds the whole DS: every byte of the image has a member that owns it. A byte the router still
+    // sends to the image has none — a field declared outside the carrier's lists — and the frame check, which sets
+    // the members beside the image, would compare that byte with itself.
+    uint32_t flat = 0, first = 0;
+    for (uint32_t a = 0; a < 0x10000; a++) if (v2_gs_route[a] == ds + a) { if (!flat) first = a; flat++; }
+    if (flat) {
+        fprintf(stderr, "FATAL: V2-GS: %u byte(s) of the DS have no member in the carrier (the first at %04X)\n", flat, first);
+        fflush(stderr);
+        abort();
+    }
 }
 
 void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val) {
@@ -385,6 +395,15 @@ int v2_gs_evac_check(const uint8_t* ds) {
     // the image and the same byte into the carrier, with the driver's lock held: the comparison holds it too, or a
     // tick between its two reads shows as a difference that is none.
     struct DriverLock { DriverLock() { v2_ail_interp_lock(); } ~DriverLock() { v2_ail_interp_unlock(); } } driver_lock;
+    // The whole carrier against the whole image: every byte of the DS as the member that owns it has it (the
+    // router) beside the byte the setters' write-through left in the image. The carrier holds the whole DS
+    // (v2_gs_route_build), so this is the state serialized and compared with the image the hooks keep — all 64 KiB
+    // of it, whatever the lists below name. They name the fields of a difference.
+    {
+        bool same = true;
+        for (uint32_t a = 0; a < 0x10000; a++) if (*v2_gs_route[a] != ds[a]) { same = false; break; }
+        if (same) return 0;
+    }
     int diffs = 0;
 #ifndef SYS_gettid
 #define V2_GS_TID() 0L                             // the diff line's thread id: Linux-only (no gettid on mingw, Emscripten)
@@ -427,6 +446,14 @@ int v2_gs_evac_check(const uint8_t* ds) {
 #undef V2_GS_EVBN
 #undef V2_GS_EVBR
 #undef V2_GS_EV_CHK
+    if (!diffs) {
+        // the bytes differ and no list names a field for them: the bytes themselves
+        for (uint32_t a = 0; a < 0x10000; a++)
+            if (*v2_gs_route[a] != ds[a]) {
+                if (diffs < 8) fprintf(stderr, "V2-GS-EVAC-DIFF: byte @%04X member=%02X image=%02X\n", (unsigned)a, *v2_gs_route[a], ds[a]);
+                diffs++;
+            }
+    }
     if (diffs) {
         // Bridge stage: reads still come from the image, so a desync is a
         // MAP entry (who bypasses the view), not a behavior change. After
