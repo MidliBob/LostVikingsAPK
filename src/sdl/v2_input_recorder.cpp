@@ -79,7 +79,7 @@ bool parse_bits_token(const char* a, uint16_t* bits) {
 }
 std::string bits_token(uint16_t bits) { char b[8]; snprintf(b, sizeof b, "B%04X", bits); return b; }
 std::vector<ReplayEvent> g_replay_queue;
-size_t g_replay_pos = 0;
+std::atomic<size_t> g_replay_pos{0};   // the game thread steps it; the window's event loop asks whether the replay still holds the keyboard
 bool g_replay_exhausted_logged = false;
 // Seq channel (level2 saga): the frame tag is too coarse — sub_12352 runs
 // SEVERAL times per frame (sub_1086f audio loop re-enters it), each call
@@ -528,7 +528,7 @@ void v2_input_tick_12352(void) {
                     { std::lock_guard<std::mutex> lk(g_pending_mutex); g_pending_net.clear(); }
                     g_net_synced = true;
                     v2_log(Log::Input, "v2_input_recorder: LOCKSTEP joined at read %ld, frame %d (%zu replay events before the join skipped)\n",
-                            m, v2_dbg_pre_vm_iter, g_replay_pos);
+                            m, v2_dbg_pre_vm_iter, g_replay_pos.load());
                 }
             }
             if (!g_net_synced) return;
