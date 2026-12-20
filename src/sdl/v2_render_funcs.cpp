@@ -507,18 +507,81 @@ void v2_swap_render_buf() {
         // it is composed once more, here on the game thread: the presenter's everyday situation —
         // showing a flip the game is already past — made certain, at every flip. A composition is
         // a function of its snapshot and leaves the game's state alone: with this set a replay
-        // must be the same game, shot for shot (tests/locale_box.sh).
-        {
-            static const bool stale = dbg::is_one("V2_STALE_PASS");
-            if (stale) {
-                static uint8_t map[V2_FB_MAX_W * 240], hud[320 * 64]; static V2DisplayBadge bd[3];
-                int W = 320, rows = 0;
-                const int clip = v2_clip_h, trows = v2_tile_rows;   // this thread's pass state: the game's own passes go on with it
-                v2_flip_frame_for_dump(map, hud, bd, &W, &rows);
-                v2_clip_h = clip; v2_tile_rows = trows;
+        // must be the same game, shot for shot (tests/locale_box.sh) — and the frame composed here
+        // must be the frame the same snapshot gave when it was captured, index for index: the game
+        // has run on since (a level loaded, a language switched), and a pass that read the game's
+        // own state in place of the snapshot's paints something else. V2-STALE-DIFF names every
+        // flip that came out differently (how many indices, and their box), V2-STALE counts the
+        // flips compared; V2_STALE_DUMP=<dir> writes the two frames of each of the first 40.
+        static const bool stale = dbg::is_one("V2_STALE_PASS");
+        static uint8_t stale_map[V2_FB_MAX_W * 240], stale_hud[320 * 64]; static V2DisplayBadge stale_bd[3];
+        static uint8_t stale_then_map[V2_FB_MAX_W * 240], stale_then_hud[320 * 64];   // the frame at the capture, kept for the comparison's report
+        static int stale_then_w = 320, stale_then_rows = 0, stale_w = 320, stale_rows = 0;
+        static uint32_t stale_at_capture = 0; static bool stale_have = false; static int stale_frame = 0, stale_level = 0;
+        // the newest snapshot's frame as indices (its map rows, its HUD art when it has the band, its badges), hashed
+        auto stale_compose = [](uint32_t* hash) {
+            int W = 320, rows = 0;
+            const int clip = v2_clip_h, trows = v2_tile_rows;   // this thread's pass state: the game's own passes go on with it
+            const bool have = v2_flip_frame_for_dump(stale_map, stale_hud, stale_bd, &W, &rows);
+            v2_clip_h = clip; v2_tile_rows = trows;
+            if (!have) return false;
+            stale_w = W; stale_rows = rows;
+            uint32_t x = 2166136261u;
+            auto mix = [&x](const uint8_t* p, size_t n) { for (size_t i = 0; i < n; i++) { x ^= p[i]; x *= 16777619u; } };
+            mix(stale_map, (size_t)W * (size_t)(rows ? rows : 176));
+            if (!rows) mix(stale_hud, sizeof stale_hud);
+            for (int k = 0; k < 3; k++) { const int v[3] = { stale_bd[k].owner, stale_bd[k].x, stale_bd[k].y }; mix((const uint8_t*)v, sizeof v); }
+            *hash = x ^ (uint32_t)W ^ ((uint32_t)rows << 16);
+            return true;
+        };
+        if (stale) {
+            uint32_t now = 0;
+            const bool have = stale_compose(&now);
+            if (have && stale_have) {
+                static long n_cmp = 0, n_diff = 0;
+                n_cmp++;
+                if (now != stale_at_capture && n_diff++ < 40) {
+                    // where the two frames differ: the map rows' box and count, the HUD art's count
+                    int cnt = 0, x0 = 1 << 30, x1 = -1, y0 = 1 << 30, y1 = -1, hud_cnt = 0;
+                    const int mr = stale_rows ? stale_rows : 176;
+                    if (stale_w == stale_then_w && stale_rows == stale_then_rows) {
+                        for (int y = 0; y < mr; y++) for (int x = 0; x < stale_w; x++)
+                            if (stale_map[y * stale_w + x] != stale_then_map[y * stale_w + x]) { cnt++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+                        if (!stale_rows) for (size_t i = 0; i < sizeof stale_hud; i++) if (stale_hud[i] != stale_then_hud[i]) hud_cnt++;
+                    }
+                    v2_log(Log::Render, "V2-STALE-DIFF f%d: the flip before (game frame %d, level %d) composed again is not the frame it gave at its capture (%08X then, %08X now): "
+                            "%dx%d then, %dx%d now; map %d px in x %d..%d y %d..%d, hud %d px\n",
+                            v2_dbg_pre_vm_iter, stale_frame, stale_level, stale_at_capture, now, stale_then_w, stale_then_rows, stale_w, stale_rows, cnt, x0, x1, y0, y1, hud_cnt);
+                    static const char* const dd = dbg::var("V2_STALE_DUMP");
+                    if (dd && *dd) {
+                        // both frames through the DAC as it stands now, and as indices: <dir>/stale_f<frame>_{then,now}.{ppm,bin}
+                        for (int which = 0; which < 2; which++) {
+                            const uint8_t* m = which ? stale_map : stale_then_map; const uint8_t* h = which ? stale_hud : stale_then_hud;
+                            const int w = which ? stale_w : stale_then_w, r = which ? stale_rows : stale_then_rows, rr = r ? r : 176;
+                            char path[560]; snprintf(path, sizeof path, "%s/stale_f%d_%s.ppm", dd, stale_frame, which ? "now" : "then");
+                            if (FILE* f = fopen(path, "wb")) {
+                                fprintf(f, "P6\n%d 240\n255\n", w);
+                                for (int y = 0; y < 240; y++) for (int x = 0; x < w; x++) {
+                                    uint8_t idx = 0;
+                                    if (y < rr) idx = m[y * w + x]; else if (!r && y >= 176 && x < 320) idx = h[(y - 176) * 320 + x];
+                                    const uint8_t* c = v2_dac_shadow + idx * 3; fputc(c[0] << 2, f); fputc(c[1] << 2, f); fputc(c[2] << 2, f);
+                                }
+                                fclose(f);
+                            }
+                            snprintf(path, sizeof path, "%s/stale_f%d_%s.bin", dd, stale_frame, which ? "now" : "then");
+                            if (FILE* f = fopen(path, "wb")) { fwrite(m, 1, (size_t)w * rr, f); if (!r) fwrite(h, 1, 320 * 64, f); fclose(f); }
+                        }
+                    }
+                }
+                if (n_cmp % 500 == 0) v2_log(Log::Render, "V2-STALE: %ld flips composed again, %ld of them differently\n", n_cmp, n_diff);
             }
         }
         v2_smooth_capture();
+        if (stale) {   // this flip's frame at its capture: what the pass above must give again at the next flip
+            stale_have = stale_compose(&stale_at_capture);
+            if (stale_have) { memcpy(stale_then_map, stale_map, sizeof stale_map); memcpy(stale_then_hud, stale_hud, sizeof stale_hud); stale_then_w = stale_w; stale_then_rows = stale_rows; }
+            stale_frame = v2_dbg_pre_vm_iter; stale_level = (int)V2StateViewC(v2_get_ds_base(0)).level();
+        }
 #else
         v2_display_fullscreen = 0;   // verification build presents the shadow-VGA window only
         v2_display_w = 320;          // the shadow-VGA window is the 320-px raster

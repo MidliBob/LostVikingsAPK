@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 #include <SDL2/SDL.h>
 #include "app/log.h"
@@ -144,6 +145,28 @@ void v2_ui_service(uint8_t* s) {
             v2_options.language.store(idx);
             if (idx) v2_locale_activate(idx);
             language.last = idx; scanned = true;
+        }
+        // Debug hook: V2_TEST_LANGUAGE=<pre-VM frame>:<code>[,<frame>:<code>...] switches the LANGUAGE option at
+        // those frames as the F1 menu would. The menu holds the game while it is open; under the hook the game
+        // runs on, and the presenter still paints flips written under the language before (tests/tsan_check.sh).
+        {
+            struct Step { int frame; char code[8]; };
+            static Step steps[8]; static int n_steps = -1, next = 0;
+            if (n_steps < 0) {
+                n_steps = 0;
+                const char* e = dbg::var("V2_TEST_LANGUAGE");
+                while (e && *e && n_steps < 8) {
+                    int f = -1, used = 0; char c[8];
+                    if (sscanf(e, "%d:%7[A-Za-z-]%n", &f, c, &used) != 2 || f < 0) break;
+                    steps[n_steps].frame = f; memcpy(steps[n_steps].code, c, sizeof c); n_steps++;
+                    e += used; if (*e == ',') e++;
+                }
+            }
+            while (next < n_steps && v2_dbg_pre_vm_iter >= steps[next].frame) {
+                v2_log(Log::Ui, "V2: TEST_LANGUAGE hook -> language=%s (f%d)\n", steps[next].code, v2_dbg_pre_vm_iter);
+                v2_options.language.store(v2_locale_index_of(steps[next].code));
+                next++;
+            }
         }
         on_change(language, v2_options.language.load(), [](int want, int) { v2_locale_activate(want); });
     }

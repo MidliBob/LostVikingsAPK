@@ -303,15 +303,21 @@ const Var k_vars[] = {
     { "V2_SPR_TRACE", "<from>-<to>", all,
       "every sprite draw (V2-SPRDRAW) and every entry of the sprite layer with its gates (V2-SPRPASS) in the "
       "game-frame range" },
+    { "V2_STALE_DUMP", "<dir>", game,
+      "with V2_STALE_PASS: the two frames of each flip V2-STALE-DIFF names, stale_f<frame>_{then,now}.{ppm,bin}" },
     { "V2_STALE_PASS", "1", game,
       "before each flip is captured, the snapshot of the flip before it is composed once more on the game thread (a "
-      "composition must leave the game's state alone: tests/locale_box.sh)" },
+      "composition must leave the game's state alone: tests/locale_box.sh) and compared with the frame it gave at its "
+      "capture: V2-STALE-DIFF for each that differs, V2-STALE the count" },
     { "V2_START_LEVEL", "<level>", all,
       "once, at game frame 2, that level is requested as a transition would request it" },
     { "V2_START_PREV", "<level>", all,
       "with V2_START_LEVEL: the level the jump comes from, which the scene scripts dispatch on" },
     { "V2_TEST_GAMEOVER", "<frame>", all,
       "raises the all-dead flag at that game frame: the real game-over path without playing it" },
+    { "V2_TEST_LANGUAGE", "<frame>:<code>[,<frame>:<code>...]", all,
+      "sets the LANGUAGE option to that language's bank (en: none) at those game frames, as the options menu "
+      "would — the game running on, where the menu holds it" },
     { "V2_TEST_SOUND_MODE", "<frame>:<mode>", all,
       "sets the SOUND option to mode 0..3 at that game frame, as the options menu would" },
     { "V2_TICKDBG", "", all, "TICKDBG once per 1000 pumps of the sound tick: the pump, frame and tick counters" },
