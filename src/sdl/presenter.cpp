@@ -558,40 +558,40 @@ void kx_flush(void) {
 }
 // a layer into the atlas through the palette (coverage 0 = transparent) and its copy queued at
 // its device rectangle, scaled by k, under the given clip
-void kx_layer(const V2PresentLayer& L, const Uint32* lut, int k, const SDL_Rect* clip) {
-    if (!L.px || L.w <= 0 || L.h <= 0) return;
+void kx_layer(const V2PresentLayer& layer, const Uint32* lut, int k, const SDL_Rect* clip) {
+    if (!layer.px || layer.w <= 0 || layer.h <= 0) return;
     int ax = 0, ay = 0;
-    if (!kx_pack(L.w, L.h, &ax, &ay)) { kx_flush(); if (!kx_pack(L.w, L.h, &ax, &ay)) return; }   // larger than the atlas: no layer is (at most 520 x 249)
-    for (int y = 0; y < L.h; y++) {
-        const uint8_t* p = L.px + (size_t)y * L.stride;
-        const uint8_t* c = L.cov ? L.cov + (size_t)y * L.stride : nullptr;
+    if (!kx_pack(layer.w, layer.h, &ax, &ay)) { kx_flush(); if (!kx_pack(layer.w, layer.h, &ax, &ay)) return; }   // larger than the atlas: no layer is (at most 520 x 249)
+    for (int y = 0; y < layer.h; y++) {
+        const uint8_t* p = layer.px + (size_t)y * layer.stride;
+        const uint8_t* c = layer.cov ? layer.cov + (size_t)y * layer.stride : nullptr;
         uint32_t* o = g_kx_stage.data() + (size_t)(ay + y) * KX_ATLAS_W + ax;
-        if (c) for (int x = 0; x < L.w; x++) o[x] = c[x] ? lut[p[x]] : 0u;
-        else   for (int x = 0; x < L.w; x++) o[x] = lut[p[x]];
+        if (c) for (int x = 0; x < layer.w; x++) o[x] = c[x] ? lut[p[x]] : 0u;
+        else   for (int x = 0; x < layer.w; x++) o[x] = lut[p[x]];
     }
-    KxOp op; op.src = SDL_Rect{ ax, ay, L.w, L.h }; op.dst = SDL_Rect{ L.dx, L.dy, L.w * k, L.h * k };
-    op.clipped = clip != nullptr; op.clip = clip ? *clip : SDL_Rect{ 0, 0, 0, 0 }; op.blend = L.cov != nullptr;
+    KxOp op; op.src = SDL_Rect{ ax, ay, layer.w, layer.h }; op.dst = SDL_Rect{ layer.dx, layer.dy, layer.w * k, layer.h * k };
+    op.clipped = clip != nullptr; op.clip = clip ? *clip : SDL_Rect{ 0, 0, 0, 0 }; op.blend = layer.cov != nullptr;
     g_kx_ops.push_back(op);
 }
 // a command layer by its clip mode (compose.h V2PresentLayer::clip): 0 — the frame's clip;
 // 1 — inside the engine's window only (the page's records); 2 — outside it only (the strip
 // sprites): the complement of the window within the frame's clip is up to four rectangles,
 // the layer packed once and copied under each (kx_layer_rects)
-void kx_layer_rects(const V2PresentLayer& L, const Uint32* lut, int k, const SDL_Rect* rects, int n) {
-    if (!L.px || L.w <= 0 || L.h <= 0 || n <= 0) return;
+void kx_layer_rects(const V2PresentLayer& layer, const Uint32* lut, int k, const SDL_Rect* rects, int n) {
+    if (!layer.px || layer.w <= 0 || layer.h <= 0 || n <= 0) return;
     int ax = 0, ay = 0;
-    if (!kx_pack(L.w, L.h, &ax, &ay)) { kx_flush(); if (!kx_pack(L.w, L.h, &ax, &ay)) return; }
-    for (int y = 0; y < L.h; y++) {
-        const uint8_t* p = L.px + (size_t)y * L.stride;
-        const uint8_t* c = L.cov ? L.cov + (size_t)y * L.stride : nullptr;
+    if (!kx_pack(layer.w, layer.h, &ax, &ay)) { kx_flush(); if (!kx_pack(layer.w, layer.h, &ax, &ay)) return; }
+    for (int y = 0; y < layer.h; y++) {
+        const uint8_t* p = layer.px + (size_t)y * layer.stride;
+        const uint8_t* c = layer.cov ? layer.cov + (size_t)y * layer.stride : nullptr;
         uint32_t* o = g_kx_stage.data() + (size_t)(ay + y) * KX_ATLAS_W + ax;
-        if (c) for (int x = 0; x < L.w; x++) o[x] = c[x] ? lut[p[x]] : 0u;
-        else   for (int x = 0; x < L.w; x++) o[x] = lut[p[x]];
+        if (c) for (int x = 0; x < layer.w; x++) o[x] = c[x] ? lut[p[x]] : 0u;
+        else   for (int x = 0; x < layer.w; x++) o[x] = lut[p[x]];
     }
     for (int i = 0; i < n; i++) {
         if (rects[i].w <= 0 || rects[i].h <= 0) continue;
-        KxOp op; op.src = SDL_Rect{ ax, ay, L.w, L.h }; op.dst = SDL_Rect{ L.dx, L.dy, L.w * k, L.h * k };
-        op.clipped = true; op.clip = rects[i]; op.blend = L.cov != nullptr;
+        KxOp op; op.src = SDL_Rect{ ax, ay, layer.w, layer.h }; op.dst = SDL_Rect{ layer.dx, layer.dy, layer.w * k, layer.h * k };
+        op.clipped = true; op.clip = rects[i]; op.blend = layer.cov != nullptr;
         g_kx_ops.push_back(op);
     }
 }
@@ -600,20 +600,20 @@ static SDL_Rect kx_rect_and(const SDL_Rect& a, const SDL_Rect& b) {
     const int x1 = (a.x + a.w) < (b.x + b.w) ? (a.x + a.w) : (b.x + b.w), y1 = (a.y + a.h) < (b.y + b.h) ? (a.y + a.h) : (b.y + b.h);
     return SDL_Rect{ x0, y0, x1 > x0 ? x1 - x0 : 0, y1 > y0 ? y1 - y0 : 0 };
 }
-void kx_layer_mode(const V2PresentLayer& L, const Uint32* lut, int k, const SDL_Rect& frame, const SDL_Rect& win) {
-    if (L.clip == 1) { const SDL_Rect r = kx_rect_and(frame, win); kx_layer_rects(L, lut, k, &r, 1); return; }
-    if (L.clip == 2) {
+void kx_layer_mode(const V2PresentLayer& layer, const Uint32* lut, int k, const SDL_Rect& frame, const SDL_Rect& win) {
+    if (layer.clip == 1) { const SDL_Rect r = kx_rect_and(frame, win); kx_layer_rects(layer, lut, k, &r, 1); return; }
+    if (layer.clip == 2) {
         const SDL_Rect w = kx_rect_and(frame, win);   // the window within the frame; its complement in the frame:
         SDL_Rect r[4];
         r[0] = SDL_Rect{ frame.x, frame.y, w.x - frame.x, frame.h };                                           // left of the window
         r[1] = SDL_Rect{ w.x + w.w, frame.y, (frame.x + frame.w) - (w.x + w.w), frame.h };                     // right of it
         r[2] = SDL_Rect{ w.x, frame.y, w.w, w.y - frame.y };                                                   // above it
         r[3] = SDL_Rect{ w.x, w.y + w.h, w.w, (frame.y + frame.h) - (w.y + w.h) };                             // below it
-        if (w.w <= 0 || w.h <= 0) { kx_layer_rects(L, lut, k, &frame, 1); return; }                            // no window in the frame: everything is outside
-        kx_layer_rects(L, lut, k, r, 4);
+        if (w.w <= 0 || w.h <= 0) { kx_layer_rects(layer, lut, k, &frame, 1); return; }                            // no window in the frame: everything is outside
+        kx_layer_rects(layer, lut, k, r, 4);
         return;
     }
-    kx_layer(L, lut, k, &frame);
+    kx_layer(layer, lut, k, &frame);
 }
 SDL_Texture* kx_texture(int access, int w, int h, SDL_ScaleMode mode, bool blend) {
     SDL_Texture* t = SDL_CreateTexture(myRenderer_v2, SDL_PIXELFORMAT_RGBA8888, access, w, h);
@@ -635,7 +635,7 @@ void kx_palette_lut(Uint32 lut[256]) {
 // the flat frame has it at the whole (camera x f) >> 8), so the two differ by design wherever the
 // camera's sub-frame thirds leave a fraction (2026-10-08: the intro's village scene, f = 0x40,
 // the pan from f412 of level1.inp — the sky's dither 1 device px apart at r1 / r2 of every frame).
-void kx_debug(const V2PresentLayers& L, int TW, int TH, int k) {
+void kx_debug(const V2PresentLayers& layers, int TW, int TH, int k) {
     static const bool selftest = dbg::is_set("V2_KX_SELFTEST");
     static int dump = -1; static char dir[480]; static int from = 0, to = -1, dn = 0;
     if (dump < 0) {
@@ -672,7 +672,7 @@ void kx_debug(const V2PresentLayers& L, int TW, int TH, int k) {
         if (diff) {
             ndiff++; px_diff += diff;
             if (shown < 20) { shown++; fprintf(stderr, "V2-KX-SELFTEST present=%d f%d k=%d W=%d rows=%d smooth=%d diff=%d first=(%d,%d) got=%02X%02X%02X want=%02X%02X%02X\n",
-                                              n, v2_dbg_pre_vm_iter, k, L.w, L.rows, v2_smooth_effective() ? 1 : 0, diff, fx0, fy0, g0[0], g0[1], g0[2], w0.r, w0.g, w0.b); }
+                                              n, v2_dbg_pre_vm_iter, k, layers.w, layers.rows, v2_smooth_effective() ? 1 : 0, diff, fx0, fy0, g0[0], g0[1], g0[2], w0.r, w0.g, w0.b); }
             // debug: V2_KX_SELFTEST_DUMP=<dir> — the first 6 differing presents as PPM pairs, the
             // target (kx_<n>_got.ppm) and the reference scaled by k (kx_<n>_want.ppm)
             static int sdump = -1; static const char* sdir = nullptr; static int sdn = 0;
@@ -713,7 +713,7 @@ int v2_present_scale_k(int cw) {   // presenter.h: the k for a frame cw wide —
 #endif
 }
 
-static void v2_present_layers(const V2PresentLayers& L) {
+static void v2_present_layers(const V2PresentLayers& layers) {
     // debug: V2_SMOOTH_TIME=1 — this path's own cost per present, avg/max every 2 s, split into
     // `target` (the palette, the layers into the atlas and the copies into the target; the
     // selftest's / dump's readback when on) and `window` (the target and the overlay into the
@@ -729,7 +729,7 @@ static void v2_present_layers(const V2PresentLayers& L) {
         const uint32_t now = SDL_GetTicks(); if (last_ms == 0) last_ms = now;
         if (now - last_ms >= 2000) { fprintf(stderr, "V2-KX-TIME presents=%d avg=%.2fms (target %.2f, window %.2f) max=%.2fms\n", n, n ? acc / n : 0.0, n ? acc_t / n : 0.0, n ? (acc - acc_t) / n : 0.0, mx);
                                      acc = 0.0; acc_t = 0.0; mx = 0.0; n = 0; last_ms = now; } } } kx_timer{ kx_t0, &kx_t1, kx_time };
-    const int k = L.k, W = L.w, TW = W * k, TH = RENDER_HEIGHT_V2 * k;
+    const int k = layers.k, W = layers.w, TW = W * k, TH = RENDER_HEIGHT_V2 * k;
     const Filter filter = v2_options.filter.load();
     const bool integer = v2_options.integer_scale.load();
     const Border border = v2_options.border.load();
@@ -756,21 +756,21 @@ static void v2_present_layers(const V2PresentLayers& L) {
     SDL_SetRenderDrawColor(myRenderer_v2, idx0.r, idx0.g, idx0.b, 255);
     SDL_RenderClear(myRenderer_v2);
     kx_pack_reset();
-    const SDL_Rect map_clip = { 0, 0, TW, L.map_h * k }, spr_clip = { 0, 0, TW, L.clip_h * k };
-    if (L.par0.px) kx_layer(L.par0, lut, k, &map_clip);   // a parallax level: the layer under the tiles (the presentation camera)
-    kx_layer(L.bg, lut, k, &map_clip);
-    for (int i = 0; i < L.prio_after; i++) kx_layer_mode(L.cmd[i], lut, k, spr_clip, L.win);   // the records inside the engine's window, the strip sprites outside (v2_render_funcs.h V2StripList)
-    if (L.par1.px) kx_layer(L.par1, lut, k, &spr_clip);   // ... its priority-1 cells over the sprites
-    if (L.prio.px) kx_layer(L.prio, lut, k, &spr_clip);   // ... the map's flagged tiles over the sprites
-    for (int i = L.prio_after; i < L.n_cmd; i++) kx_layer_mode(L.cmd[i], lut, k, spr_clip, L.win);
-    kx_layer(L.ui, lut, k, &spr_clip);
-    if (!L.rows) {   // the HUD band: the 320-px art centred, the wall on the wings, the badges (v2_layout_hud_band)
-        v2_layout_hud_band(g_kx_hud, V2_FB_MAX_W, W, L.hud, L.badges);
+    const SDL_Rect map_clip = { 0, 0, TW, layers.map_h * k }, spr_clip = { 0, 0, TW, layers.clip_h * k };
+    if (layers.par0.px) kx_layer(layers.par0, lut, k, &map_clip);   // a parallax level: the layer under the tiles (the presentation camera)
+    kx_layer(layers.bg, lut, k, &map_clip);
+    for (int i = 0; i < layers.prio_after; i++) kx_layer_mode(layers.cmd[i], lut, k, spr_clip, layers.win);   // the records inside the engine's window, the strip sprites outside (v2_render_funcs.h V2StripList)
+    if (layers.par1.px) kx_layer(layers.par1, lut, k, &spr_clip);   // ... its priority-1 cells over the sprites
+    if (layers.prio.px) kx_layer(layers.prio, lut, k, &spr_clip);   // ... the map's flagged tiles over the sprites
+    for (int i = layers.prio_after; i < layers.n_cmd; i++) kx_layer_mode(layers.cmd[i], lut, k, spr_clip, layers.win);
+    kx_layer(layers.ui, lut, k, &spr_clip);
+    if (!layers.rows) {   // the HUD band: the 320-px art centred, the wall on the wings, the badges (v2_layout_hud_band)
+        v2_layout_hud_band(g_kx_hud, V2_FB_MAX_W, W, layers.hud, layers.badges);
         const V2PresentLayer hb = { g_kx_hud, nullptr, W, 64, V2_FB_MAX_W, 0, 176 * k };
         kx_layer(hb, lut, k, nullptr);
     }
     kx_flush();
-    kx_debug(L, TW, TH, k);
+    kx_debug(layers, TW, TH, k);
     if (kx_time) kx_t1 = SDL_GetPerformanceCounter();
     SDL_SetRenderTarget(myRenderer_v2, NULL);
     // the target to the window, where the flat frame would go
@@ -785,7 +785,7 @@ static void v2_present_layers(const V2PresentLayers& L) {
     // uploaded and drawn only when something was drawn (the ordinary frame has no overlay)
     {
         memset(tempDrawBuffer_v2, 0, sizeof tempDrawBuffer_v2);
-        const int content_h = L.rows ? L.rows : 240;
+        const int content_h = layers.rows ? layers.rows : 240;
         if (v2_ui_draw(tempDrawBuffer_v2, RENDER_WIDTH_V2, content_h, myFormat_v2, true)) {
             SDL_UpdateTexture(g_kx_overlay, NULL, tempDrawBuffer_v2, RENDER_WIDTH_V2 * (int)sizeof(uint32_t));
             const SDL_Rect osrc = { 0, 0, W, RENDER_HEIGHT_V2 };
