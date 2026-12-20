@@ -186,6 +186,22 @@ EXE_NAME := $(EXE_NAME)_san
 OBJDIR := $(OBJDIR)-san
 endif
 
+# TSAN=1: ThreadSanitizer on the same code (the generated executors and
+# third_party/ stay as they are, as under SAN=1; the two sanitizers exclude one
+# another). The game build has three threads that share state: the game's, the
+# presenter's — the main thread — and the audio device's callback. A report
+# does not end the run with TSAN_OPTIONS=halt_on_error=0: one replay lists
+# every race it meets (tests/tsan_check.sh runs one and counts them).
+#   TSAN=1 make -j$(nproc)           -> vikings_tsan
+ifdef TSAN
+ifdef SAN
+$(error SAN=1 and TSAN=1 exclude one another)
+endif
+SAN_FLAGS := -fsanitize=thread -fno-omit-frame-pointer
+EXE_NAME := $(EXE_NAME)_tsan
+OBJDIR := $(OBJDIR)-tsan
+endif
+
 # $(SDL) is pkg-config's --cflags and --libs in one (the Windows CI passes it
 # whole on the command line): the compile lines take it without the linker's
 # part, which clang reports as unused on every file.

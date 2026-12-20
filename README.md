@@ -163,6 +163,7 @@ All flags compose. `make clean` between mode changes.
 | `HEADLESS=1`   | no-display testing build → `vikings_headless` (`TEST=1 HEADLESS=1` is the judge of the scenario replays) |
 | `WERROR=1`     | the warnings of the project's own code (`-Wall -Wextra`; never the m2c translation or `third_party/`) are errors — the CI's Linux builds |
 | `SAN=1`        | AddressSanitizer + UndefinedBehaviorSanitizer on the hand-written code → `vikings_san` (objects in their own directory; the alignment check is off — the engine reads the 8086's unaligned words through pointer casts) |
+| `TSAN=1`       | ThreadSanitizer on the same code → `vikings_tsan` (objects in their own directory; not together with `SAN=1`). The game build runs the game, the presenter and the audio callback on three threads: `tests/tsan_check.sh` |
 
 The language standards are pinned in the Makefile (`-std=gnu++17`,
 `-std=gnu17`). `make compdb` writes `compile_commands.json` for clangd and
