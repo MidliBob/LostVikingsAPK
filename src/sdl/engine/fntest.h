@@ -85,6 +85,7 @@ int v2_fntest_call_sub_15de5(uint8_t* test_shadow, uint16_t filter, uint16_t di)
 int v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, uint16_t di);
 int v2_fntest_call_sub_15fb1(uint8_t* test_shadow, uint16_t filter, uint16_t di);
 int v2_fntest_call_sub_15fbe(uint8_t* test_shadow, uint16_t filter, uint16_t di);
+int v2_fntest_call_sub_15fbe_loop(uint8_t* test_shadow, uint16_t filter, uint16_t di);
 int v2_fntest_call_sub_1603e(uint8_t* test_shadow, uint16_t filter, uint16_t di);
 int32_t v2_fntest_call_sub_158f5(uint8_t* test_shadow, uint16_t filter, uint16_t di);
 void v2_fntest_call_sub_1592d(uint8_t* test_shadow, uint16_t ax, uint16_t di);

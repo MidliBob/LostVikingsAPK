@@ -5055,6 +5055,15 @@ int ft_selftest_objscan_y(FtId id, uint32_t seed) {
                  : v2_fntest_call_sub_15fbe(g_scratch, FLT, di);
         FtRegs in{}; in.si = FLT; in.di = di;
         ft_synth_case_regs(id, in, (uint16_t)cf, 7, group, st, diff_budget);
+        // sub_15fbe stands in the engine twice: the game loop's ground snap calls a form of its own
+        // (v2_gameloop_obj_search_down_15fbe, on the raw shadow). The same image through that one,
+        // judged against the oracle the same way: a case of its own, its group marked "loop".
+        if (id == FT_SUB_15FBE) {
+            char g2[48]; snprintf(g2, sizeof g2, "%s loop", group);
+            memcpy(g_scratch, g_synth_in, sizeof(g_scratch));
+            int cf2 = v2_fntest_call_sub_15fbe_loop(g_scratch, FLT, di);
+            ft_synth_case_regs(id, in, (uint16_t)cf2, 7, g2, st, diff_budget);
+        }
     };
     // Self spans picked so probe==0x0105 in both twins (Y0=0x0106 / Y1=0x0104).
     const uint16_t SY0 = 0x0106, SY1 = 0x0104;

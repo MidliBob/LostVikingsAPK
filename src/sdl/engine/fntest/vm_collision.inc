@@ -89,14 +89,16 @@ int v2_fntest_call_sub_15cf5(uint8_t* test_shadow, uint16_t si, uint16_t di) {
 // Units 77-78: sub_15de5 / sub_15df2 — X-axis object search (shared core
 // loc_15dfd). DS: 0x34=filter, 0x36=probe X, 0x3A slot cursor, on hit
 // 0x3B2=[si+17DD] full word + 0x3B4=slot. CF.
+// sub_15de5 runs through the engine's entry (probe X = [di+0x1535] - 1 is its line: the wrapper used to compute the
+// probe itself and call the core, and the unit never entered the function the opcodes and the generated code call).
+// sub_15df2 has no entry function of its own — its probe is written out in v2_vm_probe_right_158b9 — so its
+// wrapper below still forms the probe here.
 int v2_fntest_call_sub_15de5(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
     vm.obj = di;
-    // sub_15de5 entry: probe X = [di+0x1535] - 1
-    uint16_t x = (uint16_t)(*(uint16_t*)(test_shadow + (uint16_t)(di + OBJ_BBOX_X0)) - 1);
-    return v2_vm_obj_scan_x_15dfd(vm, filter, di, x) ? 1 : 0;
+    return v2_vm_obj_search_left_15de5(vm, filter, di) ? 1 : 0;
 }
 int v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
@@ -109,23 +111,26 @@ int v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, uint16_t di)
 }
 // Units 79-80: sub_15fb1 / sub_15fbe — Y-axis object search (shared core
 // loc_15fc9; X overlap gates are the JS class — bit 15 of the wrapped diff).
+// Both run through the engine's entries (probe Y = [di+0x14E5] - 1 / [di+0x150D] + 1 are their lines; the wrappers
+// used to compute the probe themselves and call the core).
 int v2_fntest_call_sub_15fb1(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
     vm.obj = di;
-    // sub_15fb1 entry: probe Y = [di+0x14E5] - 1
-    uint16_t y = (uint16_t)(*(uint16_t*)(test_shadow + (uint16_t)(di + OBJ_BBOX_Y0)) - 1);
-    return v2_vm_obj_search(vm, filter, di, y) ? 1 : 0;
+    return v2_vm_obj_search_up_15fb1(vm, filter, di) ? 1 : 0;
 }
 int v2_fntest_call_sub_15fbe(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     V2VM vm{};
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
     vm.obj = di;
-    // sub_15fbe entry: probe Y = [di+0x150D] + 1
-    uint16_t y = (uint16_t)(*(uint16_t*)(test_shadow + (uint16_t)(di + OBJ_BBOX_Y1)) + 1);
-    return v2_vm_obj_search(vm, filter, di, y) ? 1 : 0;
+    return v2_vm_obj_search_down_15fbe(vm, filter, di) ? 1 : 0;
+}
+// sub_15fbe's second form in the engine, the game loop's — the ground snap of objects.cpp calls it, on the raw
+// shadow: the unit of sub_15fbe judges it beside the VM form above, case for case.
+int v2_fntest_call_sub_15fbe_loop(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
+    return v2_gameloop_obj_search_down_15fbe(test_shadow, filter, di) ? 1 : 0;
 }
 // Unit 81: sub_1603e — flip-aware single-point object search (own prologue).
 int v2_fntest_call_sub_1603e(uint8_t* test_shadow, uint16_t filter, uint16_t di) {

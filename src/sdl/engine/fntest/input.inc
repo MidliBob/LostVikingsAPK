@@ -8,8 +8,8 @@ void v2_fntest_call_12352_iter(uint8_t* shadow) {
     v2_read_input_12352_iter(shadow);
 }
 
-// sub_12345 mirror: clear the input accumulator pair (ds:0x3B6 / ds:0x3B8).
+// sub_12345 mirror: clear the input accumulator pair (ds:0x3B6 / ds:0x3B8) — the engine's own function
+// (the wrapper used to carry a copy of its two lines, and the unit judged the copy).
 void v2_fntest_call_clear_12345(uint8_t* test_shadow) {
-    v2gs(test_shadow).input_keys(0);
-    v2gs(test_shadow).input_edges(0);
+    v2_input_clear_12345(test_shadow);
 }
