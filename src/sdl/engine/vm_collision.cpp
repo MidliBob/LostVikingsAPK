@@ -485,7 +485,7 @@ static bool v2_vm_tile_search_top_15a64(V2VM& vm, uint16_t filter_si, uint16_t o
     uint16_t y = ObjRef{vm, obj_di}.u16(OBJ_BBOX_Y0);
     return v2_vm_tile_search(vm, filter_si, obj_di, y);
 }
-static bool v2_vm_tile_search_down_15A70(V2VM& vm, uint16_t filter_si, uint16_t obj_di) {
+static bool v2_vm_tile_search_down_15a70(V2VM& vm, uint16_t filter_si, uint16_t obj_di) {
     vm.ds_write(DS_SCRATCH_34, filter_si);  // MOV ds:34h, si ;~ 01A2:5A72
     uint16_t y = ObjRef{vm, obj_di}.u16(OBJ_BBOX_Y1) + 1;
     return v2_vm_tile_search(vm, filter_si, obj_di, y);
@@ -804,7 +804,7 @@ void v2_vm_probe_up_158c8(V2VM& vm, uint16_t filter_si, uint16_t obj_di) {
 void v2_vm_probe_down_158d7(V2VM& vm, uint16_t filter_si, uint16_t obj_di) {
 // V2-158d7 spam — commented (599 lines/run)
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
-    bool found_a = v2_vm_tile_search_down_15A70(vm, filter_si, obj_di);
+    bool found_a = v2_vm_tile_search_down_15a70(vm, filter_si, obj_di);
     if (found_a) {
         vm.carry = true;
         return;
@@ -1137,7 +1137,7 @@ static bool v2_vm_obj_coll_scan_1614e(V2VM& vm, uint16_t filter_si, uint16_t obj
 
 // sub_15DA8: Y position snap after object collision.
 // ax = direction (0 = moved down, !0 = moved up). si = partner, di = self.
-static void v2_vm_y_snap_obj_15DA8(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t di) {
+static void v2_vm_y_snap_obj_15da8(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t di) {
     uint16_t dx;
     v2_probe_y_snap_obj(vm, ax_dir, si_partner, di);   // object 0: the first 30 snaps
     ObjRef self{vm, di}, partner{vm, si_partner};
@@ -1368,7 +1368,7 @@ bool v2_vm_collision_1584e_f(V2VM& vm, uint8_t filter) {
             // so SI register = ds:0x38 = matched partner index. sub_15DA8 uses si as partner.
             if (v2_vm_obj_coll_scan_1614e(vm, filter_si, di)) {
                 uint16_t partner = vm.ds_read(DS_SCRATCH_38);
-                v2_vm_y_snap_obj_15DA8(vm, 0, partner, di); // ax=0 for sub_1584e (downward)
+                v2_vm_y_snap_obj_15da8(vm, 0, partner, di); // ax=0 for sub_1584e (downward)
                 collision_found = true;
             }
         }
@@ -1430,7 +1430,7 @@ bool v2_vm_collision_157eb_f(V2VM& vm, uint8_t filter) {
             uint16_t partner = vm.ds_read(DS_SCRATCH_38);
             // AX from sub_15c93: 1 = vel_diff < 0 (moved up), 0 = vel_diff > 0 (moved down).
             // Pass via out_dir to match orig.
-            v2_vm_y_snap_obj_15DA8(vm, (int16_t)out_dir, partner, di);
+            v2_vm_y_snap_obj_15da8(vm, (int16_t)out_dir, partner, di);
             collision_found = true;
         }
     }
@@ -2262,12 +2262,12 @@ void v2_vm_op_49(V2VM& vm) {
     // (loc_14fca sites shared by op_49/op_4A; the phase argument PUSH 0/2
     // sits UNDER the mode-word push, so BOTH sites' ch6/7 RETN onto data.)
     bool ch_intr = false;
-    uint16_t x_val = v2_vm_dispatch_30C98(vm, mode, 0x4FCF, &ch_intr);
+    uint16_t x_val = v2_vm_dispatch_30c98(vm, mode, 0x4FCF, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op49/X@0x4FCF: RETN onto PUSHed mode word"); return; }
     vm.ds_write(DS_TEXT_COL, x_val);
 
     // Second dispatch: ((mode >> 3) & 7) → Y value → ds:0x6E
-    uint16_t y_val = v2_vm_dispatch_30C98(vm, mode >> 3, 0x4FD6, &ch_intr);
+    uint16_t y_val = v2_vm_dispatch_30c98(vm, mode >> 3, 0x4FD6, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op49/Y@0x4FD6: RETN onto PUSHed phase const 0"); return; }
     vm.ds_write(DS_TEXT_ROW, y_val);
 
@@ -2297,10 +2297,10 @@ void v2_vm_op_4A(V2VM& vm) {
     vm.pc += 1;
     uint8_t mode = (uint8_t)(word & 0xFF);
     bool ch_intr = false;
-    uint16_t x_val = v2_vm_dispatch_30C98(vm, mode, 0x4FCF, &ch_intr);
+    uint16_t x_val = v2_vm_dispatch_30c98(vm, mode, 0x4FCF, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op4A/X@0x4FCF: RETN onto PUSHed mode word"); return; }
     vm.ds_write(DS_TEXT_COL, x_val);
-    uint16_t y_val = v2_vm_dispatch_30C98(vm, mode >> 3, 0x4FD6, &ch_intr);
+    uint16_t y_val = v2_vm_dispatch_30c98(vm, mode >> 3, 0x4FD6, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op4A/Y@0x4FD6: RETN onto PUSHed phase const 2"); return; }
     vm.ds_write(DS_TEXT_ROW, y_val);
     uint8_t anim_idx = vm.read_u8();

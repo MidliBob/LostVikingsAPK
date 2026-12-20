@@ -490,7 +490,7 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF1);
     v2_vsync_wait_10130(s); // sub_10130: VGA vsync wait
     // CALLF sub_1DE05
-    v2_bg_latch_1DE05(s);
+    v2_bg_latch_1de05(s);
     // sub_1de05_dirty_update_position(NULL); // seg003 recreated
     // sub_1c8f1_door_rendering_with_state(_state); // seg003 recreated
     // sub_165aa + sub_16661: despawn + scroll tracking. №55: orig sub_115d2
@@ -498,15 +498,15 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // skip the anim queue on all four SF blocks.
     v2_game_loop_post_render(s, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C (1st DD9C in sub_115d2)
-    v2_late_sprites_1DD9C(s);
+    v2_late_sprites_1dd9c(s);
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
     // (#84 unit sub_115d2 finding: all four SF blocks missed this pair.)
     // (#83) shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
-    // (v2_masked_tile_1C939 per word, orig interleaved order).
+    // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
-    v2_dirty_tile_scan_1C8F1(s, 0xFFFE);
+    v2_dirty_tile_scan_1c8f1(s, 0xFFFE);
 
     // ====== SUB-FRAME 2: collision pass 2 + scroll apply 1 ======
     // sub_16775: PAGE FLIP 2
@@ -522,21 +522,21 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // sub_10130 (orig 2907, ONE call — a duplicated second call was
     // removed in phase C: with [A39C] already 0 it was a no-op).
     v2_vsync_wait_10130(s);
-    v2_bg_latch_1DE05(s);
+    v2_bg_latch_1de05(s);
     // sub_165aa + sub_16661: despawn + scroll tracking. №55: orig sub_115d2
     // never calls sub_1406d (its only sites are eip 0x5C/0x91/0x1BEB) —
     // skip the anim queue on all four SF blocks.
     v2_game_loop_post_render(s, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C (line 2911 in original)
-    v2_late_sprites_1DD9C(s);
+    v2_late_sprites_1dd9c(s);
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
     // (#84 unit sub_115d2 finding: all four SF blocks missed this pair.)
     // (#83) shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
-    // (v2_masked_tile_1C939 per word, orig interleaved order).
+    // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
-    v2_dirty_tile_scan_1C8F1(s, 0xFFFE);
+    v2_dirty_tile_scan_1c8f1(s, 0xFFFE);
 
     // ====== SUB-FRAME 3: scroll apply 2 + viewport bounds + HUD ======
     // sub_16775: PAGE FLIP 3
@@ -564,22 +564,22 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // orig per-sub-frame placement).
     v2_vsync_wait_10130(s);
     // CALLF sub_1DE05 (PASS 3)
-    v2_bg_latch_1DE05(s);
+    v2_bg_latch_1de05(s);
     // sub_165aa + sub_16661: despawn + scroll tracking. №55: orig sub_115d2
     // never calls sub_1406d (its only sites are eip 0x5C/0x91/0x1BEB) —
     // skip the anim queue on all four SF blocks.
     v2_game_loop_post_render(s, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C
-    v2_late_sprites_1DD9C(s);
+    v2_late_sprites_1dd9c(s);
     // CALLF sub_1dd9c; // seg003: sprite render — v2 full-frame
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
     // (#84 unit sub_115d2 finding: all four SF blocks missed this pair.)
     // (#83) shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
-    // (v2_masked_tile_1C939 per word, orig interleaved order).
+    // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
-    v2_dirty_tile_scan_1C8F1(s, 0xFFFE);
+    v2_dirty_tile_scan_1c8f1(s, 0xFFFE);
     // sub_16775: PAGE FLIP 4
     v2_page_flip_16775(s);
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF4);          // eip 0x1659 = end of SF3
@@ -587,22 +587,22 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // sub_10130 (orig 2927): vsync wait — was MISSING in v2 SF4 (see SF3).
     v2_vsync_wait_10130(s);
     // CALLF sub_1DE05 (4th)
-    v2_bg_latch_1DE05(s);
+    v2_bg_latch_1de05(s);
     // sub_1de05_dirty_update_position(NULL); // seg003 recreated
     // sub_1c8f1_door_rendering_with_state(_state); // seg003 recreated
     // sub_165aa + sub_16661 (№55: no sub_1406d — see SF1 note):
     v2_game_loop_post_render(s, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C
-    v2_late_sprites_1DD9C(s);
+    v2_late_sprites_1dd9c(s);
     // CALLF sub_1dd9c; // seg003: sprite render — v2 full-frame
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
     // (#84 unit sub_115d2 finding: all four SF blocks missed this pair.)
     // (#83) shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
-    // (v2_masked_tile_1C939 per word, orig interleaved order).
+    // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
-    v2_dirty_tile_scan_1C8F1(s, 0xFFFE);
+    v2_dirty_tile_scan_1c8f1(s, 0xFFFE);
     v2_page_flip_16775(s); // PAGE FLIP 5 (tail jmp sub_16775 at eip 0x1677)
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF5);          // eip 0x1677: the SF4 final flush
 }

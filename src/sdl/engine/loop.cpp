@@ -143,11 +143,11 @@ std::atomic<bool> v2_render_cb_enabled{false};
 // Forward decl issue prevents calling render functions here; v2 phases handle this.
 //
 // static void v2_render_pass3_100bb(uint8_t* s) {
-//     v2_bg_latch_1DE05(s);                              // 104 call sub_1DE05
+//     v2_bg_latch_1de05(s);                              // 104 call sub_1DE05
 //     v2_game_loop_post_render(s);                  // 105-106 call sub_165AA + sub_16661
-//     v2_late_sprites_1DD9C(s);                              // 107 call sub_1DD9C
-//     v2_dirty_tile_scan_1C8F1(s, 0xFFFE);                     // 108-109 mov ax,FFFEh; call sub_1C8F1
-//     v2_glyph_flush_1E0C7(s);                              // 110 call sub_1E0C7
+//     v2_late_sprites_1dd9c(s);                              // 107 call sub_1DD9C
+//     v2_dirty_tile_scan_1c8f1(s, 0xFFFE);                     // 108-109 mov ax,FFFEh; call sub_1C8F1
+//     v2_glyph_flush_1e0c7(s);                              // 110 call sub_1E0C7
 //     v2_page_flip_16775(s);                              // 111 call sub_16775
 //     *(uint16_t*)(s + 0x8734) = 0;                 // 112 mov word_30C14, 0
 //     v2_audio_tick_108c8(s);                              // 113 call sub_108C8
@@ -614,9 +614,9 @@ void v2_run_animation_vm(uint16_t ds_val) {
     // sub_1dd9c_main_render_loop_with_state(_state); // seg003 — commented for v2
     // CALLF sub_1C8F1 (seg003 flagged/door tile rendering) — v2 equivalent:
     // sub_1c8f1_door_rendering_with_state(_state); // seg003 — commented for v2
-    v2_dirty_tile_scan_1C8F1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
     // CALLF sub_1E0C7 (seg003 UI glyph rendering)
-    v2_glyph_flush_1E0C7(v2_vm_shadow_ds);
+    v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
     v2_draw_ui(v2_current_ds_val);
 
     // ====== PAGE FLIP 1 (eip 0x0071) ======
@@ -654,15 +654,15 @@ void v2_run_animation_vm(uint16_t ds_val) {
 
         // ====== PASS 2: RENDER 2 + POST-RENDER 2 (eip 0x0086..0x00A6) ======
         // CALLF sub_1DE05 (eip 0x0086)
-        v2_bg_latch_1DE05(s);
+        v2_bg_latch_1de05(s);
         // sub_165aa + sub_16661 + sub_1406d (eip 0x008B..0x0091)
         v2_game_loop_post_render(s);
         // CALLF sub_1DD9C (eip 0x0094)
-        v2_late_sprites_1DD9C(s);
+        v2_late_sprites_1dd9c(s);
         // sub_1C8F1 (eip 0x0099) — flagged tiles
-        v2_dirty_tile_scan_1C8F1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+        v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
         // sub_1E0C7 (eip 0x00A1) — UI
-        v2_glyph_flush_1E0C7(v2_vm_shadow_ds);
+        v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
         v2_draw_ui(v2_current_ds_val);
         // sub_16775 (eip 0x00A6) — page flip 2
         v2_page_flip_16775(s);
@@ -983,9 +983,9 @@ void v2_phase_render1(uint16_t ds_val) {
     v2_vsync_wait_10130(s);
 
     // sub_1DE05 (render 1, eip 0x0051)
-    v2_bg_latch_1DE05(s);
+    v2_bg_latch_1de05(s);
     // v2 single-buffer rendering: redraw tile background + sprites here. The full
-    // v2_do_render() helper used to be called but it ALSO invokes v2_glyph_flush_1E0C7,
+    // v2_do_render() helper used to be called but it ALSO invokes v2_glyph_flush_1e0c7,
     // which gets called again 6 lines below — caused 0x98DC throttle to advance
     // 1 ahead of orig per game tick (orig calls sub_1e0c7 ONCE per pass at eip 0x006C).
     v2_draw_tiles(v2_current_ds_val);
@@ -998,18 +998,18 @@ void v2_phase_render1(uint16_t ds_val) {
     // sub_165aa + sub_16661 + sub_1406d
     v2_game_loop_post_render(v2_vm_shadow_ds);
     // Late sprite layer — orig sub_1dd9c point (AFTER the anim updates):
-    // v2_late_sprites_1DD9C is the full orig loop (gate → VGA pixels via the
+    // v2_late_sprites_1dd9c is the full orig loop (gate → VGA pixels via the
     // shadow-VGA type engines → DEC → sub_1cd7d OR3 per object, orig call order).
-    v2_late_sprites_1DD9C(v2_vm_shadow_ds);
+    v2_late_sprites_1dd9c(v2_vm_shadow_ds);
     v2_draw_sprites_late(v2_current_ds_val);
     v2_pixwatch_stage("p2a-sprites-late");
 
     // FS verification: FS-SNAP-173c7 (snapshot-based) — a live-FS compare here
     // raced with orig timing and was removed.
     // sub_1C8F1: flagged tiles
-    v2_dirty_tile_scan_1C8F1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
     // sub_1E0C7: UI
-    v2_glyph_flush_1E0C7(v2_vm_shadow_ds);
+    v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
     v2_draw_ui(v2_current_ds_val);
     // sub_16775: page flip 1
     v2_page_flip_16775(v2_vm_shadow_ds);
@@ -1086,7 +1086,7 @@ void v2_phase_render2(uint16_t ds_val) {
     v2_watch_phase_entry(V2_AT_RENDER2);
     // Mirrors orig pass 2 (eip 0x0086..0x00A6).
     // sub_1DE05 (render 2)
-    v2_bg_latch_1DE05(v2_vm_shadow_ds);
+    v2_bg_latch_1de05(v2_vm_shadow_ds);
     // 3-PASS SUB-FRAME 2: orig renders to a DIFFERENT VGA page here, with sub-sprite
     // positions updated by post_flip1's sub_12fcb (delta_type1 = 1/3 of remaining delta).
     // For 60fps animation parity v2 must redraw tiles+sprites at this intermediate
@@ -1100,13 +1100,13 @@ void v2_phase_render2(uint16_t ds_val) {
     // sub_165aa + sub_16661 + sub_1406d
     v2_game_loop_post_render(v2_vm_shadow_ds);
     // Late sprite layer (orig sub_1dd9c point, gate before DEC) — render1 note.
-    v2_late_sprites_1DD9C(v2_vm_shadow_ds);
+    v2_late_sprites_1dd9c(v2_vm_shadow_ds);
     v2_draw_sprites_late(v2_current_ds_val);
     v2_pixwatch_stage("p2b-sprites-late");
     // sub_1C8F1
-    v2_dirty_tile_scan_1C8F1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
     // sub_1E0C7
-    v2_glyph_flush_1E0C7(v2_vm_shadow_ds);
+    v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
     v2_draw_ui(v2_current_ds_val);
     // sub_16775: page flip 2
     v2_page_flip_16775(v2_vm_shadow_ds);
@@ -1146,7 +1146,7 @@ void v2_phase_render3(uint16_t ds_val) {
     v2_watch_phase_entry(V2_AT_RENDER3);
     // Mirrors orig pass 3 (eip 0x00BB..0x00D8).
     // sub_1DE05 (render 3)
-    v2_bg_latch_1DE05(v2_vm_shadow_ds);
+    v2_bg_latch_1de05(v2_vm_shadow_ds);
     // 3-PASS SUB-FRAME 3: orig renders to 3rd VGA page with sub-sprite positions
     // updated by post_flip2's sub_12fd0 (delta_type2 = 1/3 of remaining delta).
     v2_draw_tiles(v2_current_ds_val);
@@ -1159,14 +1159,14 @@ void v2_phase_render3(uint16_t ds_val) {
     v2_game_loop_post_render(v2_vm_shadow_ds, /*include_anim_queue=*/false);
     v2_pixwatch_stage("r3-post_render");
     // Late sprite layer (orig sub_1dd9c point, gate before DEC) — render1 note.
-    v2_late_sprites_1DD9C(v2_vm_shadow_ds);
+    v2_late_sprites_1dd9c(v2_vm_shadow_ds);
     v2_draw_sprites_late(v2_current_ds_val);
     v2_pixwatch_stage("r3-1DD9C");
     // sub_1C8F1 (flagged tiles)
-    v2_dirty_tile_scan_1C8F1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
     v2_pixwatch_stage("r3-flagged");
     // sub_1E0C7 (UI)
-    v2_glyph_flush_1E0C7(v2_vm_shadow_ds);
+    v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
     v2_draw_ui(v2_current_ds_val);
     v2_pixwatch_stage("r3-ui");
     // sub_16775 (page flip 3)
@@ -1643,13 +1643,13 @@ void v2_run_pause_entry(uint8_t* shadow) {
     v2_draw_tiles(v2_current_ds_val);             // m2c-inline at line 4897
     v2_draw_sprites(v2_current_ds_val);           // m2c-inline at line 4897
     v2_draw_ui(v2_current_ds_val);                // m2c-inline at line 4897
-    v2_bg_latch_1DE05(shadow);                         // sub_1DE05: dirty rect update
+    v2_bg_latch_1de05(shadow);                         // sub_1DE05: dirty rect update
     v2_game_loop_post_render(shadow);             // sub_165aa + sub_16661 + sub_1406d
-    v2_late_sprites_1DD9C(shadow);                         // sub_1DD9C: sprite scan-out tracking
+    v2_late_sprites_1dd9c(shadow);                         // sub_1DD9C: sprite scan-out tracking
     v2_draw_flagged_tiles(v2_current_ds_val);     // m2c-inline at line 4905
-    v2_dirty_tile_scan_1C8F1(shadow, 0xFFFE);                 // sub_1C8F1(ax=0xFFFE): door rendering
+    v2_dirty_tile_scan_1c8f1(shadow, 0xFFFE);                 // sub_1C8F1(ax=0xFFFE): door rendering
     v2_draw_ui(v2_current_ds_val);                // m2c-inline at line 4908
-    v2_glyph_flush_1E0C7(shadow);                         // sub_1E0C7: UI render
+    v2_glyph_flush_1e0c7(shadow);                         // sub_1E0C7: UI render
     v2_page_flip_16775(shadow);                         // sub_16775: VGA page flip + scroll save (sets 0xA39C=1)
     // Cursor pos: di = word_288A2, si = [di+0x414]; di<<=1; si += di;
     //   word_28923 = si; si <<= 1; word_28921 = [si+0x3E4]
@@ -1794,9 +1794,9 @@ void v2_pw_blink_10555(uint8_t* shadow) {
     v2_text_print_1265b(shadow, ax_b, si_b, 0x0F);        // CALL sub_1265B (dedup — was an inline copy)
     // №53: orig 01A2:0580/0x5B2 call ONLY sub_165aa (no sub_16661/sub_1406d)
     v2_page_rotate_165aa(shadow);              // sub_165AA
-    v2_late_sprites_1DD9C(shadow);
-    v2_dirty_tile_scan_1C8F1(shadow, 0xFFFF);
-    v2_glyph_flush_1E0C7(shadow);
+    v2_late_sprites_1dd9c(shadow);
+    v2_dirty_tile_scan_1c8f1(shadow, 0xFFFF);
+    v2_glyph_flush_1e0c7(shadow);
     v2_page_flip_16775(shadow);
 }
 
@@ -1869,7 +1869,7 @@ void v2_pw_pre_loop(uint8_t* shadow) {
     v2_dac_shadow[9] = 0x3F; v2_dac_shadow[10] = 0x3F; v2_dac_shadow[11] = 0x3F;
     // m2c-inline at orig 2739: v2_draw_ui before sub_1e0c7
     v2_draw_ui(v2_current_ds_val);
-    v2_glyph_flush_1E0C7(shadow);
+    v2_glyph_flush_1e0c7(shadow);
     v2_page_flip_16775(shadow);
     v2_pw_last_exit_valid = false;
 }
@@ -1936,7 +1936,7 @@ static bool v2_pw_iter_body(uint8_t* shadow) {
     // objects the passes had not drawn appeared, the priority tiles were missing, and the
     // erased sprites of this pass's sub_1DE05 lingered (the TLPT bomb / Olaf-behind-the-column
     // divergence, 2026-09-11). Gone: the display keeps the page of the last flip, as on DOS.
-    v2_bg_latch_1DE05(shadow);
+    v2_bg_latch_1de05(shadow);
     v2gs(shadow).vsync_count(1);
     v2_vsync_wait_10130(shadow);
     v2gs(shadow).vsync_count(1);
@@ -1987,16 +1987,16 @@ static void v2_pw_post_loop(uint8_t* shadow) {
         v2_draw_tiles(v2_current_ds_val);
         v2_draw_sprites(v2_current_ds_val);
         v2_draw_ui(v2_current_ds_val);
-        v2_bg_latch_1DE05(shadow);
+        v2_bg_latch_1de05(shadow);
         // №53: orig 01A2:0513/0533 call ONLY sub_165aa (no sub_16661/sub_1406d)
         v2_page_rotate_165aa(shadow);
-        v2_late_sprites_1DD9C(shadow);
+        v2_late_sprites_1dd9c(shadow);
         // m2c-inline at orig 2788/2801: v2_draw_flagged_tiles before sub_1c8f1
         v2_draw_flagged_tiles(v2_current_ds_val);
-        v2_dirty_tile_scan_1C8F1(shadow, 0xFFFE);
+        v2_dirty_tile_scan_1c8f1(shadow, 0xFFFE);
         // m2c-inline at orig 2792/2804: v2_draw_ui before sub_1e0c7
         v2_draw_ui(v2_current_ds_val);
-        v2_glyph_flush_1E0C7(shadow);
+        v2_glyph_flush_1e0c7(shadow);
         v2_page_flip_16775(shadow);
     }
     v2gs(shadow).text_fullscreen(0);            // word_31A49 = 0

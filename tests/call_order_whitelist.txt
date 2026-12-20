@@ -13,7 +13,7 @@ sub_108c8 v2_audio_tick_108c8 PORT AIL-стабы 1c79f/1c769/176bd — до #61
 sub_17512 v2_snd_xmi_setup_17512 PORT AIL tail 10dba — до #61
 sub_17561 v2_ail_init_17561 PORT AIL-цепь целиком — до #61 (см. задачу)
 sub_10d9f v2_alloc_recorded_10d9f PORT 10dba-паника за alloc-моделью
-sub_1d3b2 v2_draw_type4_1D3B2 BP-PARAM 1cd7b→1cd7d bp=si параметром (волна 1DD9C)
+sub_1d3b2 v2_draw_type4_1d3b2 BP-PARAM 1cd7b→1cd7d bp=si параметром (волна 1DD9C)
 sub_11792 v2_hud_update_11792 OWN-TAIL loc_1205b-хвост = v2_hud_sel_sync_1205b
 sub_158aa v2_vm_probe_left_158aa WRAPPER 159c6(X0−1-обёртка)→ядро 159f6; юнит 85
 sub_158b9 v2_vm_probe_right_158b9 WRAPPER 159d3(X1-обёртка)→ядро 159f6; юнит 86

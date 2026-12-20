@@ -17,7 +17,7 @@ int32_t v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint16_t ax_mod
     vm.pc = pc; vm.running = true;
     uint8_t mode = (uint8_t)((shr3 ? (ax_mode >> 3) : ax_mode) & 7);
     bool intr = false;
-    uint16_t ax = v2_vm_dispatch_30C98(vm, mode, 0xFFF0, &intr);
+    uint16_t ax = v2_vm_dispatch_30c98(vm, mode, 0xFFF0, &intr);
     int32_t out = ((int32_t)vm.pc << 1) | (intr ? 1 : 0);
     out = (out << 16) | ax;
     v2_replay_verify_active = saved_rv;

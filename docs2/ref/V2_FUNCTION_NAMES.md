@@ -66,7 +66,7 @@ Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
 | sub_1237f | `v2_busy_wait_1237f` |
 | sub_12388 | `v2_text_frame_12388` |
 | sub_1241e | `v2_glyph_put_1241e` |
-| sub_124a9 | `v2_text_box_124A9` |
+| sub_124a9 | `v2_text_box_124a9` |
 | sub_124c5 | `v2_text_render_124c5` |
 | sub_1250b | `v2_vm_ch_dispatch_1250b` |
 | sub_12515 | `v2_text_lookup_12515` |
@@ -137,7 +137,7 @@ Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
 | sub_159f6 | `v2_vm_tile_scan_x_159f6` |
 | sub_15a57 | `v2_vm_tile_search_up_15a57` |
 | sub_15a64 | `v2_vm_tile_search_top_15a64` |
-| sub_15a70 | `v2_vm_tile_search_down_15A70` |
+| sub_15a70 | `v2_vm_tile_search_down_15a70` |
 | sub_15a7d | `v2_vm_tile_search_bottom_15a7d` |
 | sub_15ae9 | `v2_vm_tile_at_pos_15ae9` |
 | sub_15afd | `v2_vm_tile_coll_down_15afd` |
@@ -146,7 +146,7 @@ Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
 | sub_15d3c | `v2_y_overlap_start_15d3c` |
 | sub_15d42 | `v2_y_overlap_end_15d42` |
 | sub_15d6b | `v2_vm_x_snap_obj_15d6b` |
-| sub_15da8 | `v2_vm_y_snap_obj_15DA8` |
+| sub_15da8 | `v2_vm_y_snap_obj_15da8` |
 | sub_15de5 | `v2_vm_obj_search_left_15de5` |
 | sub_15dfd | `v2_vm_obj_scan_x_15dfd` |
 | sub_15fb1 | `v2_vm_obj_search_up_15fb1` |
@@ -185,11 +185,11 @@ Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
 | sub_178d6 | `v2_music_start_178d6_v2` |
 | sub_178f1 | `v2_music_fade_178f1_helper` |
 | sub_17912 | `v2_seq_stop_all_17912_v2` |
-| sub_1c8f1 | `v2_dirty_tile_scan_1C8F1` |
-| sub_1c939 | `v2_masked_tile_1C939` |
-| sub_1cd7d | `v2_sprite_draw_1CD7D` |
-| sub_1dd9c | `v2_late_sprites_1DD9C` |
-| sub_1de05 | `v2_bg_latch_1DE05` |
-| sub_1df6a | `v2_dirty_obj_pos_1DF6A` |
-| sub_1e0c7 | `v2_glyph_flush_1E0C7` |
-| sub_1e16d | `v2_glyph_draw_1E16D` |
+| sub_1c8f1 | `v2_dirty_tile_scan_1c8f1` |
+| sub_1c939 | `v2_masked_tile_1c939` |
+| sub_1cd7d | `v2_sprite_draw_1cd7d` |
+| sub_1dd9c | `v2_late_sprites_1dd9c` |
+| sub_1de05 | `v2_bg_latch_1de05` |
+| sub_1df6a | `v2_dirty_obj_pos_1df6a` |
+| sub_1e0c7 | `v2_glyph_flush_1e0c7` |
+| sub_1e16d | `v2_glyph_draw_1e16d` |

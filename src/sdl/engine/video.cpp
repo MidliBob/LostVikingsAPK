@@ -103,7 +103,7 @@ void v2_vga_mode_restore_1686f(uint8_t* s) {
 // row pitch 0x56; byte0 plane p = pixel x=p (b0 of plane p), byte1 plane p =
 // pixel x=4+p (b1); hflip swaps bytes and mirrors planes (3−p); vflip mirrors
 // the source row.
-void v2_vga_tile_1689E(uint8_t* s, uint16_t tile_word, uint16_t di_vga) {
+void v2_vga_tile_1689e(uint8_t* s, uint16_t tile_word, uint16_t di_vga) {
     uint16_t tg_seg = v2gs(s).seg_tilegfx();
     if (!tg_seg) return;
     uint8_t* tg = v2_resolve_segment(tg_seg, s);
@@ -131,7 +131,7 @@ void v2_vga_tile_1689E(uint8_t* s, uint16_t tile_word, uint16_t di_vga) {
 }
 // (#83) shadow-VGA mirror of seg003 sub_1C8F1's DRAW half. The orig scans
 // the visible 25x43 FS window; a word with bit0 (dirty request) gets bit0
-// cleared (the DS/FS side of that lives in v2_dirty_tile_scan_1C8F1), and
+// cleared (the DS/FS side of that lives in v2_dirty_tile_scan_1c8f1), and
 // if bit3 (door/masked visible) is ALSO set the tile is repainted through
 // the masked jpt_1c9b1 engine onto the SHOWN page ([92F9] row LUT
 // [-0x7608] + (col*2+8)&0xFFFE). This mirror reads the FRESH flags, so it
@@ -143,8 +143,8 @@ void v2_vga_tile_1689E(uint8_t* s, uint16_t tile_word, uint16_t di_vga) {
 // window BEFORE the bit0 clears — wrong: the orig interleaves AND fs:[di],ax
 // per word inside the ONE scan, so on overlapping windows (unit seed had
 // [25DC]=0 → every "row" rescans the same 43 words) it painted rows the
-// oracle never draws. The exact mirror is v2_dirty_tile_scan_1C8F1 below
-// (scan + per-word clear + v2_masked_tile_1C939 draw leg) — the unit's
+// oracle never draws. The exact mirror is v2_dirty_tile_scan_1c8f1 below
+// (scan + per-word clear + v2_masked_tile_1c939 draw leg) — the unit's
 // db-vs-vga channel now verifies THAT path directly.
 
 static void v2_tile_row_16dc1(uint8_t* s, uint16_t bx_fs, uint16_t /*unused*/) {
@@ -159,7 +159,7 @@ static void v2_tile_row_16dc1(uint8_t* s, uint16_t bx_fs, uint16_t /*unused*/) {
         uint16_t moff = (uint16_t)(bx_fs + c * 2);
         uint16_t tw = (moff < V2_FS_SHADOW_SIZE - 1)
                     ? ld16u(v2_vm_shadow_fs + moff) : 0;
-        v2_vga_tile_1689E(s, tw, (uint16_t)(di_vga + c * 2));
+        v2_vga_tile_1689e(s, tw, (uint16_t)(di_vga + c * 2));
         v2_page_tile_set_all(moff, tw);   // the page lists (v2_render_funcs.h): the word every page now shows there
     }
     // The page lists (v2_render_funcs.h): the row's 43 cells are tiles again on the draw page
@@ -215,7 +215,7 @@ static void v2_tile_col_16dd9(uint8_t* s, uint16_t bx_fs) {
     for (int r = 0; r < 0x19; r++) {
         uint16_t tw = (bx_fs < V2_FS_SHADOW_SIZE - 1)
                     ? ld16u(v2_vm_shadow_fs + bx_fs) : 0;
-        v2_vga_tile_1689E(s, tw, di_vga);
+        v2_vga_tile_1689e(s, tw, di_vga);
         v2_page_tile_set_all(bx_fs, tw);   // the page lists (v2_render_funcs.h): the word every page now shows there
         bx_fs = (uint16_t)(bx_fs + stride);
         di_vga = (uint16_t)(di_vga + 0x2B0);
@@ -293,7 +293,7 @@ static void v2_page_copy_row_1712b(uint8_t* s) {
 // Then JMP loc_1CF39 → complex glyph rendering dispatch (switch on glyph pixel pattern).
 // Each dispatch path: OUT(0x3C4, plane); writes to es:0xA000 via indexed addressing.
 // All writes go to VGA (es) and cs temporaries — NO DS writes.
-static void v2_glyph_draw_1E16D(uint8_t* s, uint16_t si_glyph, uint16_t di_vga) {
+static void v2_glyph_draw_1e16d(uint8_t* s, uint16_t si_glyph, uint16_t di_vga) {
     // shadow-VGA: replay the orig glyph render into the shadow VGA at the EXACT
     // orig address stream. Glyph data: ds:0x687E + idx*72 (mask at [si-1] =
     // 0x687D+…); 8 strips of (1 mask + 8 data); strips pair into 4 plane
@@ -323,7 +323,7 @@ static void v2_glyph_draw_1E16D(uint8_t* s, uint16_t si_glyph, uint16_t di_vga) 
     }
     // (original doc kept below — VGA out/write map of the orig routine)
 }
-[[maybe_unused]] static void v2_glyph_draw_1E16D_doc(uint8_t* /*s*/, uint16_t /*si_glyph*/, uint16_t /*di_vga*/) {
+[[maybe_unused]] static void v2_glyph_draw_1e16d_doc(uint8_t* /*s*/, uint16_t /*si_glyph*/, uint16_t /*di_vga*/) {
     // Verified with seg003 lines 3116-3142 (eip 0x193D..0x1966).
     // Renders one glyph (72 bytes: 8 strips x 9 bytes) to VGA.
     //
@@ -404,7 +404,7 @@ static void v2_vga_masked_tile(uint8_t* s, uint16_t tile_word, uint16_t di_vga) 
         }
     }
 }
-static void v2_masked_tile_1C939(uint8_t* s, uint16_t fs_val, uint16_t row_vis, uint16_t col_vis) {
+static void v2_masked_tile_1c939(uint8_t* s, uint16_t fs_val, uint16_t row_vis, uint16_t col_vis) {
     // shadow-VGA: VGA address per orig loc_1C939 (eips 0x110..0x137):
     //   di = LUT[(row_vis+2581)*2 + 92F9 − 0x7608] + (((col_vis+257F)*2)+8)&~1
     uint16_t rw = (uint16_t)(row_vis + v2gs(s).scroll_row());
@@ -414,7 +414,7 @@ static void v2_masked_tile_1C939(uint8_t* s, uint16_t fs_val, uint16_t row_vis, 
     uint16_t di_vga = (uint16_t)(base + (uint16_t)(((uint16_t)(cw * 2 + 8)) & 0xFFFE));
     v2_vga_masked_tile(s, fs_val, di_vga);
 }
-[[maybe_unused]] static void v2_masked_tile_1C939_doc(uint8_t* /*s*/, uint16_t /*fs_val*/, uint16_t /*di_fs*/) {
+[[maybe_unused]] static void v2_masked_tile_1c939_doc(uint8_t* /*s*/, uint16_t /*fs_val*/, uint16_t /*di_fs*/) {
     // Verified with seg003 lines 65-310 (eip 0x0109..0x0540).
     // Renders flagged/animated tile with transparency mask to VGA.
     // Called from sub_1C8F1 when fs:[di] has bit 3 set.
@@ -451,7 +451,7 @@ static void v2_masked_tile_1C939(uint8_t* s, uint16_t fs_val, uint16_t row_vis, 
 // If bit 3 also set: render flagged tile to VGA — VGA only, skipped for v2.
 // DS reads: ds:0x2581, ds:0x257F, ds:0x25DC, ds:[di-0x7098].
 // FS writes: AND fs:[di], ax (clears dirty flag bit 0).
-void v2_dirty_tile_scan_1C8F1(uint8_t* s, uint16_t ax_mask) {
+void v2_dirty_tile_scan_1c8f1(uint8_t* s, uint16_t ax_mask) {
     v2_cc_v2_hit(11);   // M1 call-parity CC_1C8F1 (#65)
     uint16_t cx = (uint16_t)v2_erase_cols();                         // MOV cx, 2Bh (columns; the view's columns on a wide level — engine/camera.h v2_erase_cols)
     uint16_t bx = (v2_view_h_cur == 0xB0) ? 0x19 : 0x1E;            // MOV bx, 19h (rows: the 200-line page; 30 for the 240-line page of an LVX_TALL224 level)
@@ -480,7 +480,7 @@ void v2_dirty_tile_scan_1C8F1(uint8_t* s, uint16_t ax_mask) {
                     // the AND, so the draw leg gets the post-AND value.
                     uint16_t post = (uint16_t)(fs_val & ax_mask);
                     if (post & 8) {
-                        if (col < 0x2B && row < 0x19) v2_masked_tile_1C939(s, post, row, col);  // VGA flagged tile render (a wing cell, a row below 200 px of a TALL224 page has no VGA address)
+                        if (col < 0x2B && row < 0x19) v2_masked_tile_1c939(s, post, row, col);  // VGA flagged tile render (a wing cell, a row below 200 px of a TALL224 page has no VGA address)
                         // The page lists (v2_render_funcs.h): this repaint is a command of page [92F9]
                         v2_page_list_fgtile(v2gs(s).page_shown(), (int16_t)((v2gs(s).scroll_col() + col) * 8), (int16_t)((v2gs(s).scroll_row() + row) * 8), post);
                     }
@@ -500,7 +500,7 @@ void v2_dirty_tile_scan_1C8F1(uint8_t* s, uint16_t ax_mask) {
 // Clips against viewport (ds:0x9168, ds:0x916A).
 // For each tile in clipped rect: OR fs:[si_off], 3.
 // Also renders to VGA (sub_1C8F1 style) — VGA part skipped for v2.
-static void v2_sprite_draw_1CD7D(uint8_t* s, int16_t cx_x, int16_t dx_y, int16_t si_h, int16_t bp_w) {
+static void v2_sprite_draw_1cd7d(uint8_t* s, int16_t cx_x, int16_t dx_y, int16_t si_h, int16_t bp_w) {
     v2_cc_v2_hit(12);   // M1 call-parity CC_1CD7D (#65)
     // line 615-619: if !(cx & 7) → DEC bp                          ; TEST cx, 7; JNZ; DEC bp
     if (!(cx_x & 7)) bp_w--;
@@ -568,7 +568,7 @@ static void v2_sprite_draw_1CD7D(uint8_t* s, int16_t cx_x, int16_t dx_y, int16_t
 // DS writes: INC 0x98DC (conditional).
 // FS writes: OR fs:[bp], 1 (per glyph — dirty page flag).
 // VGA writes: sub_1E16D renders glyph pixels to es:0xA000 — commented for v2.
-void v2_glyph_flush_1E0C7(uint8_t* s) {
+void v2_glyph_flush_1e0c7(uint8_t* s) {
     // line 3037: TEST byte ptr ds:956Bh, 0FFh                      ; glyph dirty flag
     if (v2gs(s).glyph_dirty_b() == 0) return;                                      // JZ locret_1E16C
 
@@ -657,7 +657,7 @@ void v2_glyph_flush_1E0C7(uint8_t* s) {
             // loc_1E147: render glyph to VGA (if not full-screen text mode)
             // line 3094-3095: TEST word ds:9569h; JNZ loc_1E158
             if (v2gs(s).text_fullscreen() == 0) {
-                v2_glyph_draw_1E16D(s, si_glyph, di);  // VGA glyph pixel render
+                v2_glyph_draw_1e16d(s, si_glyph, di);  // VGA glyph pixel render
                 // The page lists (v2_render_funcs.h): the glyph cell painted at map cell (pl_col, pl_row) of [92F9]
                 v2_page_list_glyph(v2gs(s).page_shown(), (int16_t)(pl_col * 8), (int16_t)(pl_row * 8), si_glyph);
             }
@@ -684,7 +684,7 @@ void v2_glyph_flush_1E0C7(uint8_t* s) {
         // restart, causing ds:0x98DC throttle differential downstream.
     }
 }
-void v2_bg_latch_1DE05(uint8_t* s) {
+void v2_bg_latch_1de05(uint8_t* s) {
     v2_cc_v2_hit(9);   // M1 call-parity CC_1DE05 (#65)
     // ---- Pass 1: per-object background restore (orig 38051-38086) ----
     for (int16_t slot = 0xFE; slot >= 0; slot -= 2) {
@@ -702,7 +702,7 @@ void v2_bg_latch_1DE05(uint8_t* s) {
         // sub_1CD7D sets fs dirty bits + VGA render, commented in orig).
         int16_t old_x = (int16_t)ld16u(s + slot + OBJ_SPRITE_OLD_X);
         int16_t old_y = (int16_t)ld16u(s + slot + OBJ_SPRITE_OLD_Y);
-        v2_sprite_draw_1CD7D(s, old_x, old_y, (int16_t)size, clamped);
+        v2_sprite_draw_1cd7d(s, old_x, old_y, (int16_t)size, clamped);
         // Latch current sprite position → OLD (orig 38066-38069 / 38078-38081:
         // [0F4Dh]←[0D4Dh], [104Dh]←[0E4Dh]).
         ObjMem{s, (uint16_t)slot}.w16(OBJ_SPRITE_OLD_X, ObjMem{s, (uint16_t)slot}.u16(OBJ_SPRITE_CUR_X));
@@ -832,7 +832,7 @@ void v2_bg_latch_1DE05(uint8_t* s) {
 // any covered tile has bit0 set (orig returns NZ; ZF → caller skips).
 // Width/height start at strips/8+1 and lose one tile when the position is
 // tile-aligned (orig 36344-36351: TEST cx,7 / TEST dx,7 → DEC).
-static bool v2_sprite_visible_1CDEF(uint8_t* s, int16_t slot) {
+static bool v2_sprite_visible_1cdef(uint8_t* s, int16_t slot) {
     int16_t px = (int16_t)ld16u(s + slot + OBJ_SPRITE_X);   // 36338 [di+64Dh]
     int16_t py = (int16_t)ld16u(s + slot + OBJ_SPRITE_Y);   // 36339 [di+74Dh]
     int16_t height = (int16_t)((ld16u(s + slot + OBJ_STRIP_COUNT) >> 3) + 1); // 36340-36342
@@ -910,7 +910,7 @@ static const uint8_t* v2_sprite_strips(uint8_t* s, int16_t slot, uint16_t seg, u
     v2_watch_sprite_strips(slot, seg, start, n, strips);
     return strips;
 }
-static void v2_draw_type1_1CE78(uint8_t* s, int16_t slot) {
+static void v2_draw_type1_1ce78(uint8_t* s, int16_t slot) {
     int16_t px = (int16_t)ld16u(s + slot + OBJ_SPRITE_X);
     int16_t py = (int16_t)ld16u(s + slot + OBJ_SPRITE_Y);
     // cs:word_1C830=0xFFFF, cs:word_1C834=0, cs:word_1C832=0
@@ -925,7 +925,7 @@ static void v2_draw_type1_1CE78(uint8_t* s, int16_t slot) {
     edge -= (int16_t)(v2_view_h_cur + 7);                              // 36447 (0xB7)
     if (py < edge)         { v2_objmem_w8(s, (uint16_t)((slot) + OBJ_DIRTY_MODE), (uint8_t)(2)); return; }   // 36449
     // In viewport → sub_1CD7B(si=2)
-    v2_sprite_draw_1CD7D(s, px, py, 2, 2);                         // 36450-36451
+    v2_sprite_draw_1cd7d(s, px, py, 2, 2);                         // 36450-36451
     g_draw_clip.drawn = 1; g_draw_clip.mand = 0xFF; g_draw_clip.clip_top = 0; g_draw_clip.clip_bot = 0;   // the page lists: whole sprite
     // shadow-VGA: exact type-1 VGA render (seg003 eips 0x698..0x704 +
     // hflip 0x945..0x95B).
@@ -955,7 +955,7 @@ static void v2_draw_type1_1CE78(uint8_t* s, int16_t slot) {
 // height 32px-wide sprite. Four edge gates (right/left/bottom/top): fully out
 // → mode=2 + return; within the 0x1F margin → mode=2 + partial-clip state
 // (word_1C830 column mask from the 1379/138B LUTs, word_1C832/34 row clips).
-static void v2_draw_type2_1D8A8(uint8_t* s, int16_t slot) {
+static void v2_draw_type2_1d8a8(uint8_t* s, int16_t slot) {
     int16_t px = (int16_t)ld16u(s + slot + OBJ_SPRITE_X);   // 37490
     int16_t py = (int16_t)ld16u(s + slot + OBJ_SPRITE_Y);   // 37491
     uint16_t col_mask = 0xFFFF, clip_bot = 0, clip_top = 0;        // 37492-37494 word_1C830/32/34
@@ -1010,7 +1010,7 @@ static void v2_draw_type2_1D8A8(uint8_t* s, int16_t slot) {
     // loc_1D95B: all bounds passed → sub_1CD7D + VGA render.
     {
         int16_t size = (int16_t)((ld16u(s + slot + OBJ_STRIP_COUNT) >> 3) + 1); // 37550-37552
-        v2_sprite_draw_1CD7D(s, px, py, size, 5);                  // 37549: bp=5, 37553: call sub_1CD7D
+        v2_sprite_draw_1cd7d(s, px, py, size, 5);                  // 37549: bp=5, 37553: call sub_1CD7D
     }
     // shadow-VGA: exact type-2 VGA render (seg003 eips 0x1139..0x11B8 + row
     // engine jpt_1DA02 / hflip loc_1DBCD). Table ground truth: jpt image
@@ -1051,7 +1051,7 @@ static void v2_draw_type2_1D8A8(uint8_t* s, int16_t slot) {
 // Type-4 sprite pass, orig @0E25:0B82 (lines 36965-37271): fixed 16×16
 // sprite. Same four-gate scheme as type 2 with a 0x0F margin; the row clips
 // count in half-units (bottom >>1, top &~1 rows → later >>1).
-static void v2_draw_type4_1D3B2(uint8_t* s, int16_t slot) {
+static void v2_draw_type4_1d3b2(uint8_t* s, int16_t slot) {
     int16_t px = (int16_t)ld16u(s + slot + OBJ_SPRITE_X);   // 36968
     int16_t py = (int16_t)ld16u(s + slot + OBJ_SPRITE_Y);   // 36969
     uint16_t col_mask = 0xFFFF, clip_bot = 0, clip_top = 0;        // word_1C830/32/34
@@ -1102,7 +1102,7 @@ static void v2_draw_type4_1D3B2(uint8_t* s, int16_t slot) {
     }
 
     // loc_1D471: all bounds passed → sub_1CD7B(si=3, bp=3).
-    v2_sprite_draw_1CD7D(s, px, py, 3, 3);                         // 37029-37030
+    v2_sprite_draw_1cd7d(s, px, py, 3, 3);                         // 37029-37030
     // shadow-VGA: exact type-4 VGA render (seg003 eips 0xC47..0xCCA).
     if (v2_m2c_base) {
         uint16_t y = (uint16_t)(ld16u(s + slot + OBJ_SPRITE_Y) + clip_top); // 37031-37032 (rows)
@@ -1148,7 +1148,7 @@ static void v2_draw_type4_1D3B2(uint8_t* s, int16_t slot) {
 //
 // Exact replica of the orig DS side effects; the handlers replay the VGA
 // renders into the shadow VGA.
-void v2_late_sprites_1DD9C(uint8_t* s) {
+void v2_late_sprites_1dd9c(uint8_t* s) {
     v2_cc_v2_hit(10);   // M1 call-parity CC_1DD9C (#65)
     v2_late_list_begin();   // the display list: this pass's late set, reported as it is decided (v2_render_funcs.h)
     for (int16_t slot = 0xFE; slot >= 0; slot -= 2) {              // 37999/38032-38033
@@ -1159,7 +1159,7 @@ void v2_late_sprites_1DD9C(uint8_t* s) {
         bool force_render = (v2gs(s).sprite_force_b() != 0);             // 38006-38007 test ds:9568h
         bool mode_pending = (s[slot + OBJ_DIRTY_MODE] != 0);       // 38008-38009 test [di+114Dh]
         if (!force_render && !mode_pending) {
-            if (!v2_sprite_visible_1CDEF(s, slot)) continue;       // 38010-38011 call sub_1CDEF; jz
+            if (!v2_sprite_visible_1cdef(s, slot)) continue;       // 38010-38011 call sub_1CDEF; jz
             v2_objmem_w8(s, (uint16_t)((slot) + OBJ_DIRTY_MODE), (uint8_t)(3));                          // 38012 mov byte [di+114Dh], 3
         }
 
@@ -1178,9 +1178,9 @@ void v2_late_sprites_1DD9C(uint8_t* s) {
             if (handler == 0x0648 || handler == 0x1078 || handler == 0x0B82)
                 v2_late_list_add((uint16_t)slot);   // the display list: this object is drawn by the late layer
             g_draw_clip.drawn = 0;                  // the page lists: the handler reports what it paints
-            if      (handler == 0x0648) v2_draw_type1_1CE78(s, slot);
-            else if (handler == 0x1078) v2_draw_type2_1D8A8(s, slot);
-            else if (handler == 0x0B82) v2_draw_type4_1D3B2(s, slot);
+            if      (handler == 0x0648) v2_draw_type1_1ce78(s, slot);
+            else if (handler == 0x1078) v2_draw_type2_1d8a8(s, slot);
+            else if (handler == 0x0B82) v2_draw_type4_1d3b2(s, slot);
             if (g_draw_clip.drawn) {
                 // The page lists (v2_render_funcs.h): the handler painted this object on page
                 // es=[92F9] — record the draw with the fields the layer's rasterizer uses
@@ -1224,7 +1224,7 @@ void v2_late_sprites_1DD9C(uint8_t* s) {
 //   DS writes: [di+0x0F4D] ← [di+0x0D4D], [di+0x104D] ← [di+0x0E4D]
 // Part 2: tile redraw via dirty page flags — VGA only, no DS side effects
 //   OUT(0x3C4, 0x0F02); OUT(0x3CE, 0x0008); — VGA register setup, commented for v2
-static void v2_dirty_obj_pos_1DF6A(uint8_t* s) {
+static void v2_dirty_obj_pos_1df6a(uint8_t* s) {
     // Part 1: position copy for dirty objects
     for (int16_t di = 0xFE; di >= 0; di -= 2) {                     // MOV di, 0FEh; loop
         if (s[di + OBJ_DIRTY_CNT] == 0) continue;                          // TEST byte [di+114Eh], 0FFh; JZ
@@ -1234,7 +1234,7 @@ static void v2_dirty_obj_pos_1DF6A(uint8_t* s) {
             int16_t cx_v = (int16_t)ld16u(s + di + OBJ_SPRITE_OLD_X); // old X
             int16_t dx_v = (int16_t)ld16u(s + di + OBJ_SPRITE_OLD_Y); // old Y
             int16_t bp_v = ((int16_t)si > 5) ? 5 : (int16_t)si;   // bp=5 for large, si for small
-            v2_sprite_draw_1CD7D(s, cx_v, dx_v, (int16_t)si, bp_v);        // set fs dirty + VGA render (commented)
+            v2_sprite_draw_1cd7d(s, cx_v, dx_v, (int16_t)si, bp_v);        // set fs dirty + VGA render (commented)
         }
         // Position copy: "last rendered" ← "current" (both paths)
         ObjMem{s, (uint16_t)(di)}.w16(OBJ_SPRITE_OLD_X, ld16u(s + di + OBJ_SPRITE_CUR_X));  // MOV [0F4Dh], cx
@@ -1633,11 +1633,11 @@ void v2_page_rotate_165aa(uint8_t* shadow) {
         // loc_1664f: if page changed → call sub_1df6a + flag dirty
         if (dx != v2gs(shadow).page_bg()) {
             // Original: CALLF sub_1DF6A (position copy + VGA redraw)
-            v2_dirty_obj_pos_1DF6A(shadow);
+            v2_dirty_obj_pos_1df6a(shadow);
             // Original: MOV byte ptr ds:9568h, 1
             v2gs(shadow).sprite_force_b(1);
         }
-        // ds:0x9568 is cleared by v2_late_sprites_1DD9C (via s[0x9568] = 0 at end of loop)
+        // ds:0x9568 is cleared by v2_late_sprites_1dd9c (via s[0x9568] = 0 at end of loop)
         // Do NOT clear it here — it must persist until sub_1DD9C reads it.
 }
 
@@ -1695,7 +1695,7 @@ void v2_do_render() {
     v2_pixwatch_stage("p1-tiles");
     v2_draw_sprites(v2_current_ds_val);
     v2_pixwatch_stage("p1-sprites");
-    v2_glyph_flush_1E0C7(v2_vm_shadow_ds);  // CALLF sub_1E0C7 (DS side effects before UI render)
+    v2_glyph_flush_1e0c7(v2_vm_shadow_ds);  // CALLF sub_1E0C7 (DS side effects before UI render)
     v2_draw_ui(v2_current_ds_val);
 
     v2_probe_render_count();                // the first five passes, then every 120th up to 3600

@@ -28,7 +28,7 @@ void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc,
     }
     case 1: {                                   // sub_12543: Y-dispatch from [32]
         bool intr = false;
-        ax = v2_vm_dispatch_30C98(vm, (uint8_t)(vm.ds_read(DS_MODE_WORD) >> 3), 0x2546, &intr);
+        ax = v2_vm_dispatch_30c98(vm, (uint8_t)(vm.ds_read(DS_MODE_WORD) >> 3), 0x2546, &intr);
         break;
     }
     case 2: {                                   // sub_125a3: X/Y position pair

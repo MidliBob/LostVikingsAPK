@@ -1260,7 +1260,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj = 
 // shows is what the passes drew, not a re-derivation of their decisions.
 // ----------------------------------------------------------------------------
 V2DrawList v2_frame_draws = {};
-// The late set of the current pass, reported by the sub_1dd9c mirror (v2_late_sprites_1DD9C)
+// The late set of the current pass, reported by the sub_1dd9c mirror (v2_late_sprites_1dd9c)
 // in its dispatch order: v2_draw_sprites_late draws exactly these slots. Valid from the
 // mirror's begin until the late layer consumed it; without a report (test mode's phase
 // order) the late layer falls back to its gate re-derivation below.
@@ -2303,8 +2303,8 @@ void v2_strip_record(const uint8_t* ds) {
 }
 
 // late_gate=1: repaint only what orig sub_1dd9c draws in this sub-frame —
-// gates evaluated BEFORE v2_late_sprites_1DD9C's DS effects (DEC of [obj+0x114D]) and
-// BEFORE v2_dirty_tile_scan_1C8F1 (which clears render-map bit0), matching the orig call
+// gates evaluated BEFORE v2_late_sprites_1dd9c's DS effects (DEC of [obj+0x114D]) and
+// BEFORE v2_dirty_tile_scan_1c8f1 (which clears render-map bit0), matching the orig call
 // order 1dd9c -> 1c8f1. sub_1cdef gate: clip the object's tile bbox to the
 // viewport (ds:0x9168/0x916A) and scan its cells in the render map (FS) for
 // bit0 (seg003 eip 0x634: TEST word fs:[si],1) — set means this sub-frame's
@@ -2401,7 +2401,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             else {
                 // sub_1cdef: clip object's tile bbox to viewport, scan cells
                 // in the render map (FS) for bit0. Exact replica (seg003
-                // eips 0x5BF..0x647); the v2_late_sprites_1DD9C bounds mirror carries
+                // eips 0x5BF..0x647); the v2_late_sprites_1dd9c bounds mirror carries
                 // the same math for its DS effects.
                 int16_t cx = (int16_t)ld16u(ds_base + obj + OBJ_SPRITE_X);
                 int16_t dxv = (int16_t)ld16u(ds_base + obj + OBJ_SPRITE_Y);
@@ -2518,7 +2518,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
 // Render one 8x8 map tile with its per-plane transparency mask to `buf` at
 // screen (screen_x, screen_y). v2_put_pixel applies the emu-page blit
 // translation (v2_pp_dx/dy/pitch) when a page is the target. Shared by
-// v2_draw_flagged_tiles and the dirty channel (v2_masked_tile_1C939) so both
+// v2_draw_flagged_tiles and the dirty channel (v2_masked_tile_1c939) so both
 // decode identically (orig sub_1C939 jpt_1c9b1/caa7/cba1/cc9b flip dispatch).
 static void v2_render_tile_masked(uint8_t* buf, const uint8_t* tgfx_base,
                                   const uint8_t* gs_base, uint16_t tile_entry,

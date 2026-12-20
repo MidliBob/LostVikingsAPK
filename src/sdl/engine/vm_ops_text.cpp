@@ -27,10 +27,10 @@ static int v2_vm_text_xy_125fa(V2VM& vm, uint16_t& si_out, uint16_t& di_out) {
     uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
     bool ch_intr = false;
-    uint16_t si_val = v2_vm_dispatch_30C98(vm, mode2, 0x25FF, &ch_intr);
+    uint16_t si_val = v2_vm_dispatch_30c98(vm, mode2, 0x25FF, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "125fa/X@0x25FF: RETN onto PUSHed mode word (orig-UB)"); return 1; }
     vm.ds_write(DS_TEXT_COL, si_val);   // word_2854C at DS:0x006C
-    uint16_t di_val = v2_vm_dispatch_30C98(vm, mode2 >> 3, 0x2609, &ch_intr);
+    uint16_t di_val = v2_vm_dispatch_30c98(vm, mode2 >> 3, 0x2609, &ch_intr);
     if (ch_intr) { si_out = vm.si_track; di_out = vm.di_track; return 2; }
     vm.si_track = vm.ds_read(DS_TEXT_COL);   // orig 0x260C: MOV si,[0x6C]
     vm.di_track = di_val;                    // orig 0x2610: MOV di,ax
@@ -66,16 +66,16 @@ void v2_vm_op_50(V2VM& vm) {
     uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
-    uint16_t val1 = v2_vm_dispatch_30C98(vm, mode1, 0x26AE, &ch_intr);
+    uint16_t val1 = v2_vm_dispatch_30c98(vm, mode1, 0x26AE, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op50/1st@0x26AE: RETN onto PUSHed mode word"); return; }
     vm.ds_write(DS_SCRATCH_34, val1);  // word_28514
-    uint16_t val2 = v2_vm_dispatch_30C98(vm, mode1 >> 3, 0x26B8, &ch_intr);
+    uint16_t val2 = v2_vm_dispatch_30c98(vm, mode1 >> 3, 0x26B8, &ch_intr);
     if (ch_intr) return;   // clean (POP ax at 0x26B4 emptied the frame)
     vm.ds_write(DS_TEXT_COL, val2);  // word_2854C
     // Mode byte 2: single dispatch
     uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
-    uint16_t val3 = v2_vm_dispatch_30C98(vm, mode2, 0x26C2, &ch_intr);
+    uint16_t val3 = v2_vm_dispatch_30c98(vm, mode2, 0x26C2, &ch_intr);
     if (ch_intr) return;   // clean
     vm.ds_write(DS_TEXT_ROW, val3);  // word_2854E
     // Command buffer entry: type=8 + 3 values + advance by 8
@@ -153,7 +153,7 @@ static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode) {
     vm.ds_write(DS_MODE_WORD, word);
     // sub_15473: dispatch (word & 7)
     bool ch_intr = false;
-    uint16_t result = v2_vm_dispatch_30C98(vm, out_mode, 0x2512, &ch_intr);
+    uint16_t result = v2_vm_dispatch_30c98(vm, out_mode, 0x2512, &ch_intr);
     if (ch_intr) return true;
     // sub_12515: ax = result * 2; read word from seg001:[ax] → word_2850A (DS:0x002A)
     uint16_t seg001_off = result * 2;
@@ -186,7 +186,7 @@ static bool v2_vm_ch_escape_125a3(V2VM& vm, uint16_t& out_si, uint16_t& out_di) 
 
     // X computation: dispatch → add obj X → sub viewport X → shr 3 → sub word_28518 → clamp
     bool ch_intr = false;
-    uint16_t x_raw = v2_vm_dispatch_30C98(vm, mode, 0x25A8, &ch_intr);
+    uint16_t x_raw = v2_vm_dispatch_30c98(vm, mode, 0x25A8, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "125a3/X@0x25A8: RETN onto PUSHed mode word (orig-UB)"); return true; }
     uint16_t si_obj = vm.ds_read(DS_CUR_OBJ);  // word_28522 = ds:0x42 (current obj from sub_1250b context)
     vm.si_track = si_obj;                // orig 0x25AB: MOV si, word_28522
@@ -204,7 +204,7 @@ static bool v2_vm_ch_escape_125a3(V2VM& vm, uint16_t& out_si, uint16_t& out_di) 
     // ch6/7 here RETN cleanly onto the wrapper frame (the mode word was POPped
     // at 0x25CD): the wrapper continues with STALE registers — si from the
     // escape getter (vm.si_track), di untouched since entry (vm.di_track).
-    uint16_t y_raw = v2_vm_dispatch_30C98(vm, mode >> 3, 0x25D1, &ch_intr);
+    uint16_t y_raw = v2_vm_dispatch_30c98(vm, mode >> 3, 0x25D1, &ch_intr);
     if (ch_intr) return true;            // live escape — caller stores si/di_track
     vm.si_track = si_obj;                // orig 0x25D4: MOV si, word_28522
     int16_t ay = (int16_t)(y_raw + ObjRef{vm, si_obj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
@@ -253,7 +253,7 @@ void v2_vm_op_41(V2VM& vm) {
     // word 0x243D and the RETN exits the whole opcode).
     bool ch_intr = false;
     uint16_t mode_w12543 = vm.ds_read(DS_MODE_WORD);
-    uint16_t val2 = v2_vm_dispatch_30C98(vm, (uint8_t)(mode_w12543 >> 3), 0x243A, &ch_intr);
+    uint16_t val2 = v2_vm_dispatch_30c98(vm, (uint8_t)(mode_w12543 >> 3), 0x243A, &ch_intr);
     if (ch_intr) return;   // clean opcode exit (PUSH bx/POP bx balanced before this site)
 
     // 4. sub_12549: position computation from val2 (ax on entry)
@@ -320,7 +320,7 @@ void v2_vm_op_44(V2VM& vm) {
     // JMP-tail: ch6/7 eats this call's return word 0x247C and exits the opcode.
     bool ch_intr = false;
     uint16_t mode_w12543 = vm.ds_read(DS_MODE_WORD);
-    uint16_t val2 = v2_vm_dispatch_30C98(vm, (uint8_t)(mode_w12543 >> 3), 0x2479, &ch_intr);
+    uint16_t val2 = v2_vm_dispatch_30c98(vm, (uint8_t)(mode_w12543 >> 3), 0x2479, &ch_intr);
     if (ch_intr) return;   // clean opcode exit
 
     // 4. sub_125fa: simple position dispatch — writes word_2854C (0x6C).
@@ -333,10 +333,10 @@ void v2_vm_op_44(V2VM& vm) {
         uint16_t word = ld16u(vm.es + vm.pc);
         vm.pc += 1;
         uint8_t mode = (uint8_t)(word & 0xFF);
-        uint16_t x_val = v2_vm_dispatch_30C98(vm, mode, 0x25FF, &ch_intr);
+        uint16_t x_val = v2_vm_dispatch_30c98(vm, mode, 0x25FF, &ch_intr);
         if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op44/125fa-X@0x25FF: RETN onto PUSHed mode word (orig-UB)"); return; }
         vm.ds_write(DS_TEXT_COL, x_val); // word_2854C
-        uint16_t y_val = v2_vm_dispatch_30C98(vm, mode >> 3, 0x2609, &ch_intr);
+        uint16_t y_val = v2_vm_dispatch_30c98(vm, mode >> 3, 0x2609, &ch_intr);
         if (ch_intr) {
             si_pos = vm.si_track;              // live escape: stale registers
             di_pos = vm.di_track;

@@ -597,7 +597,7 @@ void v2_pcdump_note(uint8_t* shadow, uint16_t pc_before, uint8_t opcode) {
 }
 
 namespace {
-[[maybe_unused]] void v2_check_117D(const char* where, uint8_t* s, uint8_t* r) {
+[[maybe_unused]] void v2_check_117d(const char* where, uint8_t* s, uint8_t* r) {
     uint8_t sv = v2gs(s).render_117d_lobref(), rv = r ? r[0x117D] : sv;
     if (sv != rv) fprintf(stderr, "V2-117D[%s]: shadow=%02X real=%02X\n", where, sv, rv);
 }

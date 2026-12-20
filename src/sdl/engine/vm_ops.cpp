@@ -337,7 +337,7 @@ uint16_t v2_vm_read_random(V2VM& vm) {
 //   "value" it sees in AX is the POP'd site_ret_ip.
 // For the JMP-tail site (sub_12543) the word on the stack belongs to the
 // wrapper's own caller — pass THAT call site's eip instead.
-uint16_t v2_vm_dispatch_30C98(V2VM& vm, uint8_t mode,
+uint16_t v2_vm_dispatch_30c98(V2VM& vm, uint8_t mode,
                                      uint16_t site_ret_ip, bool* out_interrupt) {
     v2_ch30c98_count[mode & 7]++;
     vm.ch4_mul_clobber = false;   // №40: flag describes THIS dispatch only

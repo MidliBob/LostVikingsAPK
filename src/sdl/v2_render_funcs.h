@@ -230,10 +230,10 @@ void v2_camera_shake(const uint8_t* ds, int* dx, int* dy);
 // new one, an object drawn without an erase count stays where it was, a box erases the
 // sprites under it and the scan repaints them — all of it per cell. Maintained by the pass
 // mirrors alone:
-//   sub_1DE05 pass 2 (v2_bg_latch_1DE05): each restored span on page [92F7] →
+//   sub_1DE05 pass 2 (v2_bg_latch_1de05): each restored span on page [92F7] →
 //     v2_page_list_erase_cells(page, fs offset of the first cell, count): the cells' erase
 //     epoch advances; a command drawn before it loses those cells (its dead mask);
-//   sub_1DD9C (v2_late_sprites_1DD9C): every object it dispatches is drawn on page [92F9]
+//   sub_1DD9C (v2_late_sprites_1dd9c): every object it dispatches is drawn on page [92F9]
 //     → v2_page_list_draw(page, cmd): appended with the next epoch, the slot's earlier
 //     commands stay (their surviving pixels are the orig's residue) until their cells die;
 //   sub_1DF6A part 2 (page rotation): the new background page [92FB] gets the clean

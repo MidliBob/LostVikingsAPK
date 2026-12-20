@@ -33,7 +33,7 @@ void v2_fntest_call_sub_15da8(uint8_t* test_shadow, uint16_t ax, uint16_t si, ui
     vm.ds = test_shadow;
     vm.shadow = test_shadow;
     vm.obj = di;
-    v2_vm_y_snap_obj_15DA8(vm, (int16_t)ax, si, di);
+    v2_vm_y_snap_obj_15da8(vm, (int16_t)ax, si, di);
 }
 void v2_fntest_call_sub_15d6b(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
     V2VM vm{};

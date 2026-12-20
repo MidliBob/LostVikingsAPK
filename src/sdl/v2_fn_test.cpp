@@ -14321,7 +14321,7 @@ static long ft_selftest_115d2(uint32_t seed)
         // (#83 resolved) VGA leg, always on: the oracle fills myDrawInfo's
         // drawBuffer through the #39 drawPixel inlines on every 1C8F1 engine
         // write (fork-exported back); v2 fills the shadow VGA through
-        // v2_dirty_tile_scan_1C8F1's masked draw leg. (The old "1DE05
+        // v2_dirty_tile_scan_1c8f1's masked draw leg. (The old "1DE05
         // zeroes the seeded FS" verdict was an artifact of reading fz after
         // the zone restore; the real bug was a duplicate read-only mirror
         // painting before the per-word bit0 clears.)

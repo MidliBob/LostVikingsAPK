@@ -80,14 +80,14 @@ void v2_vm_op_D4(V2VM& vm) {
     uint8_t mode = (uint8_t)mode_word;
     vm.ds_write(DS_SCRATCH_34, mode_word);
     bool ch_intr = false;
-    uint16_t target_x = v2_vm_dispatch_30C98(vm, mode & 7, 0x532F, &ch_intr);
+    uint16_t target_x = v2_vm_dispatch_30c98(vm, mode & 7, 0x532F, &ch_intr);
     if (ch_intr) return;   // ch6/7: RETN lands on the dispatcher's return word — opcode exits
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     int16_t delta_x = (int16_t)(target_x - ObjRef{vm, si}.u16(OBJ_WORLD_X));
     if (delta_x < 0) { delta_x = -delta_x; vm.ds_write(DS_AIM_SIGN_X, 1); }
     vm.ds_write(DS_TEXT_COL, (uint16_t)delta_x);
     // Y target: dispatch off_30C98 with (mode >> 3) & 7
-    uint16_t target_y = v2_vm_dispatch_30C98(vm, (vm.ds_read(DS_SCRATCH_34) >> 3) & 7, 0x5348, &ch_intr);
+    uint16_t target_y = v2_vm_dispatch_30c98(vm, (vm.ds_read(DS_SCRATCH_34) >> 3) & 7, 0x5348, &ch_intr);
     if (ch_intr) return;   // clean exit (no pushes live at loc_15342's site)
     si = vm.global_r(DS_CUR_OBJ);
     int16_t delta_y = (int16_t)(target_y - ObjRef{vm, si}.u16(OBJ_WORLD_Y));
@@ -328,10 +328,10 @@ void v2_vm_op_14(V2VM& vm) {
     vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
-    uint16_t x_pos = v2_vm_dispatch_30C98(vm, mode1, 0x4F5E, &ch_intr);
+    uint16_t x_pos = v2_vm_dispatch_30c98(vm, mode1, 0x4F5E, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op14/X@0x4F5E: RETN onto PUSHed mode word"); return; }
     vm.ds_write(DS_TEXT_COL, x_pos);
-    uint16_t y_pos = v2_vm_dispatch_30C98(vm, mode1 >> 3, 0x4F65, &ch_intr);
+    uint16_t y_pos = v2_vm_dispatch_30c98(vm, mode1 >> 3, 0x4F65, &ch_intr);
     if (ch_intr) return;   // clean: RETN onto the opcode's own return word
     vm.ds_write(DS_TEXT_ROW, y_pos);
 
@@ -339,10 +339,10 @@ void v2_vm_op_14(V2VM& vm) {
     uint16_t word2 = ld16u(vm.es + vm.pc);
     vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
-    uint16_t val374 = v2_vm_dispatch_30C98(vm, mode2, 0x4F70, &ch_intr);
+    uint16_t val374 = v2_vm_dispatch_30c98(vm, mode2, 0x4F70, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op14/X2@0x4F70: RETN onto PUSHed mode word"); return; }
     vm.ds_write(DS_SPAWN_POOL_SEL, val374);
-    uint16_t flags_raw = v2_vm_dispatch_30C98(vm, mode2 >> 3, 0x4F77, &ch_intr);
+    uint16_t flags_raw = v2_vm_dispatch_30c98(vm, mode2 >> 3, 0x4F77, &ch_intr);
     if (ch_intr) return;   // clean
     vm.ds_write(DS_MODE_WORD, flags_raw & 0x801);
 
@@ -605,15 +605,15 @@ void v2_vm_op_29(V2VM& vm) {
     uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
-    uint16_t si = v2_vm_dispatch_30C98(vm, mode1, 0x501C, &ch_intr);       // X coord (tile units)
+    uint16_t si = v2_vm_dispatch_30c98(vm, mode1, 0x501C, &ch_intr);       // X coord (tile units)
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op29/X@0x501C: RETN onto PUSHed mode word"); return; }
-    uint16_t di = v2_vm_dispatch_30C98(vm, mode1 >> 3, 0x5022, &ch_intr);  // Y coord (tile units)
+    uint16_t di = v2_vm_dispatch_30c98(vm, mode1 >> 3, 0x5022, &ch_intr);  // Y coord (tile units)
     if (ch_intr) return;   // clean
 
     // Mode byte 2: tile value
     uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
-    uint16_t tile_val = v2_vm_dispatch_30C98(vm, mode2, 0x502B, &ch_intr);
+    uint16_t tile_val = v2_vm_dispatch_30c98(vm, mode2, 0x502B, &ch_intr);
     if (ch_intr) return;   // clean (no live pushes at the 3rd site)
     // №40: Y lives in DX (MOV dx,ax @0x5025) across the tile fetch; a ch4
     // Path1 fetch destroys DX via MUL edx, and MOV di,dx @0x5030 then loads
@@ -634,13 +634,13 @@ void v2_vm_op_48(V2VM& vm) {
     uint8_t mode = (uint8_t)(word & 0xFF);
     // PUSH ax; CALL sub_15473 — dispatch X
     bool ch_intr = false;
-    uint16_t x_pos = v2_vm_dispatch_30C98(vm, mode, 0x4FF1, &ch_intr);
+    uint16_t x_pos = v2_vm_dispatch_30c98(vm, mode, 0x4FF1, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op48/X@0x4FF1: RETN onto PUSHed mode word"); return; }
     // MOV si, ds:42h; SUB ax, [si+173Dh]; MOV [si+1945h], ax
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     ObjRef{vm, si}.w16(OBJ_VEL_X, x_pos - ObjRef{vm, si}.u16(OBJ_WORLD_X));
     // POP ax; CALL sub_15470 — dispatch Y (SHR ax,3 then dispatch)
-    uint16_t y_pos = v2_vm_dispatch_30C98(vm, mode >> 3, 0x5001, &ch_intr);
+    uint16_t y_pos = v2_vm_dispatch_30c98(vm, mode >> 3, 0x5001, &ch_intr);
     if (ch_intr) return;   // clean
     // MOV si, ds:42h; SUB ax, [si+1765h]; MOV [si+196Dh], ax
     ObjRef{vm, si}.w16(OBJ_VEL_Y, y_pos - ObjRef{vm, si}.u16(OBJ_WORLD_Y));
@@ -822,16 +822,16 @@ void v2_vm_op_2A(V2VM& vm) {
     uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
-    uint16_t x_pos = v2_vm_dispatch_30C98(vm, mode1, 0x507D, &ch_intr);
+    uint16_t x_pos = v2_vm_dispatch_30c98(vm, mode1, 0x507D, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op2A/X@0x507D: RETN onto PUSHed mode word"); return; }
     vm.ds_write(DS_TEXT_COL, x_pos);
-    uint16_t y_pos = v2_vm_dispatch_30C98(vm, mode1 >> 3, 0x5084, &ch_intr);
+    uint16_t y_pos = v2_vm_dispatch_30c98(vm, mode1 >> 3, 0x5084, &ch_intr);
     if (ch_intr) return;   // clean
     vm.ds_write(DS_TEXT_ROW, y_pos);
     // Mode byte 2: tile index via single dispatch
     uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
-    uint16_t tile_val = v2_vm_dispatch_30C98(vm, mode2, 0x508E, &ch_intr);
+    uint16_t tile_val = v2_vm_dispatch_30c98(vm, mode2, 0x508E, &ch_intr);
     if (ch_intr) return;   // clean
     vm.ds_write(DS_SCRATCH_34, tile_val);
     // sub_141ba: read current tile, AND FC00 (keep upper flags), OR with tile_val
@@ -853,16 +853,16 @@ void v2_vm_op_2B(V2VM& vm) {
     uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
-    uint16_t x_pos = v2_vm_dispatch_30C98(vm, mode1, 0x503E, &ch_intr);
+    uint16_t x_pos = v2_vm_dispatch_30c98(vm, mode1, 0x503E, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op2B/X@0x503E: RETN onto PUSHed mode word"); return; }
     vm.ds_write(DS_TEXT_COL, x_pos);
-    uint16_t y_pos = v2_vm_dispatch_30C98(vm, mode1 >> 3, 0x5045, &ch_intr);
+    uint16_t y_pos = v2_vm_dispatch_30c98(vm, mode1 >> 3, 0x5045, &ch_intr);
     if (ch_intr) return;   // clean
     vm.ds_write(DS_TEXT_ROW, y_pos);
     // Mode byte 2: tile flags value
     uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
-    uint16_t tile_raw = v2_vm_dispatch_30C98(vm, mode2, 0x504F, &ch_intr);
+    uint16_t tile_raw = v2_vm_dispatch_30c98(vm, mode2, 0x504F, &ch_intr);
     if (ch_intr) return;   // clean
     // Transform: xchg ah,al → shl ax,2 → and ax,0xFC00
     uint16_t swapped = xchg_bytes(tile_raw);
@@ -890,10 +890,10 @@ void v2_vm_op_28(V2VM& vm) {
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
     // Dispatch X: (mode1 & 7) → align to tile
-    uint16_t cx_val = (v2_vm_dispatch_30C98(vm, mode1, 0x4F2F, &ch_intr) & 0xFFF0) | 8;
+    uint16_t cx_val = (v2_vm_dispatch_30c98(vm, mode1, 0x4F2F, &ch_intr) & 0xFFF0) | 8;
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op28/X@0x4F2F: RETN onto PUSHed mode word"); return; }
     // Dispatch Y: ((mode1 >> 3) & 7) → align to tile
-    uint16_t dx_val = (v2_vm_dispatch_30C98(vm, mode1 >> 3, 0x4F3B, &ch_intr) & 0xFFF0) | 8;
+    uint16_t dx_val = (v2_vm_dispatch_30c98(vm, mode1 >> 3, 0x4F3B, &ch_intr) & 0xFFF0) | 8;
     if (ch_intr) return;   // clean
     // Read mode2 byte
     uint8_t mode2 = vm.read_u8();
@@ -1252,12 +1252,12 @@ void v2_vm_op_26(V2VM& vm) {
 
     // First dispatch: (mode1 & 7) → value >> 4 → ds:0x6C
     bool ch_intr = false;
-    uint16_t val1 = v2_vm_dispatch_30C98(vm, mode1, 0x4EE2, &ch_intr);
+    uint16_t val1 = v2_vm_dispatch_30c98(vm, mode1, 0x4EE2, &ch_intr);
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op26/X@0x4EE2: RETN onto PUSHed mode word"); return; }
     vm.ds_write(DS_TEXT_COL, val1 >> 4);
 
     // Second dispatch: ((mode1 >> 3) & 7) → value >> 4 → ds:0x6E
-    uint16_t val2 = v2_vm_dispatch_30C98(vm, mode1 >> 3, 0x4EEC, &ch_intr);
+    uint16_t val2 = v2_vm_dispatch_30c98(vm, mode1 >> 3, 0x4EEC, &ch_intr);
     if (ch_intr) return;   // clean
     vm.ds_write(DS_TEXT_ROW, val2 >> 4);
 
@@ -1330,9 +1330,9 @@ void v2_vm_op_27(V2VM& vm) {
     vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
-    uint16_t si_x = v2_vm_dispatch_30C98(vm, mode1, 0x4F0E, &ch_intr);       // dx = ax (X coord)
+    uint16_t si_x = v2_vm_dispatch_30c98(vm, mode1, 0x4F0E, &ch_intr);       // dx = ax (X coord)
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "op27/X@0x4F0E: RETN onto PUSHed mode word"); return; }
-    uint16_t di_y = v2_vm_dispatch_30C98(vm, mode1 >> 3, 0x4F14, &ch_intr);  // di = ax (Y coord)
+    uint16_t di_y = v2_vm_dispatch_30c98(vm, mode1 >> 3, 0x4F14, &ch_intr);  // di = ax (Y coord)
     if (ch_intr) return;   // clean
     // №40: X lives in DX (MOV dx,ax @0x4F11) across the Y fetch; a ch4 Path1
     // fetch destroys DX via MUL edx, and MOV si,dx @0x4F19 then feeds the

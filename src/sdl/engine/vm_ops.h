@@ -18,7 +18,7 @@ uint16_t v2_vm_read_literal(V2VM& vm);
 uint16_t v2_vm_read_indexed_field(V2VM& vm);
 uint16_t v2_vm_read_indirect(V2VM& vm);
 uint16_t v2_vm_read_indexed_field_1995(V2VM& vm);
-uint16_t v2_vm_dispatch_30C98(V2VM& vm, uint8_t mode, uint16_t site_ret_ip, bool* out_interrupt);
+uint16_t v2_vm_dispatch_30c98(V2VM& vm, uint8_t mode, uint16_t site_ret_ip, bool* out_interrupt);
 void v2_vm_do_jump(V2VM& vm);
 void v2_vm_do_call_jump(V2VM& vm);
 // sub_15403 helper: reads 2 bytes (two INC bx), pattern B (ds:0x42, NO 0x1995).

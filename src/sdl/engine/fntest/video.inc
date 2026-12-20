@@ -82,7 +82,7 @@ void v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;   // tilegfx resolve -> shared m2c zone
-    v2_vga_tile_1689E(test_shadow, si, di);
+    v2_vga_tile_1689e(test_shadow, si, di);
     v2_replay_verify_active = saved_rv;
     v2_vm_acc_base = saved_acc;
 }

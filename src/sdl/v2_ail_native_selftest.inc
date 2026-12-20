@@ -76,8 +76,8 @@ int v2_ailnat_selftest(void) {
         g_capw = 1;
         nat_out_fn so = g_nat_out; nat_in_fn si_ = g_nat_in;
         g_nat_out = cap_out; g_nat_in = cap_in;
-        if (use_voice) v2_ailnat_opl_voice_write_13C4(op, rb, vl);
-        else           v2_ailnat_opl_op_write_13A8(op, rb, vl);
+        if (use_voice) v2_ailnat_opl_voice_write_13c4(op, rb, vl);
+        else           v2_ailnat_opl_op_write_13a8(op, rb, vl);
         g_nat_out = so; g_nat_in = si_;
         cases++;
         if (g_capn[0] != g_capn[1] ||
@@ -105,7 +105,7 @@ int v2_ailnat_selftest(void) {
         uint16_t ax = (uint16_t)(((xrnd() & 0x0F) << 8) | (xrnd() & 0x7F));
         uint16_t args[1] = { ax };
         uint16_t ri = v2_ail_interp_call(0x15E9, args, 1);
-        uint16_t rn = v2_ailnat_find_slot_15E9(ax);
+        uint16_t rn = v2_ailnat_find_slot_15e9(ax);
         cases++;
         if (ri != rn) {
             fails++;
@@ -140,7 +140,7 @@ int v2_ailnat_selftest(void) {
         g_capw = 1;
         nat_out_fn so = g_nat_out; nat_in_fn si_ = g_nat_in;
         g_nat_out = cap_out; g_nat_in = cap_in;
-        v2_ailnat_update_voice_1B7C(sl);
+        v2_ailnat_update_voice_1b7c(sl);
         g_nat_out = so; g_nat_in = si_;
         cases++;
         int bad = (g_capn[0] != g_capn[1] ||
@@ -211,8 +211,8 @@ int v2_ailnat_selftest(void) {
         g_capw = 1;
         nat_out_fn so = g_nat_out; nat_in_fn si_ = g_nat_in;
         g_nat_out = cap_out; g_nat_in = cap_in;
-        if (op == 0)      v2_ailnat_voice_assign_1A5A(sl);
-        else if (op == 1) v2_ailnat_voice_release_1B11(sl);
+        if (op == 0)      v2_ailnat_voice_assign_1a5a(sl);
+        else if (op == 1) v2_ailnat_voice_release_1b11(sl);
         else              v2_ailnat_steal_2155();
         g_nat_out = so; g_nat_in = si_;
         cases++;
@@ -545,7 +545,7 @@ int v2_ailnat_selftest(void) {
         nat_out_fn so_ = g_nat_out; nat_in_fn si_ = g_nat_in;
         g_nat_out = cap_out; g_nat_in = cap_in;
         for (int tk = 0; tk < ticks; tk++)
-            v2_ailnat_timer_tick_331E();
+            v2_ailnat_timer_tick_331e();
         g_nat_out = so_; g_nat_in = si_;
         cases++;
         int bad = (g_capn[0] != g_capn[1] ||
@@ -705,11 +705,11 @@ int v2_ailnat_selftest(void) {
         g_capw = 1;
         nat_out_fn so_ = g_nat_out; nat_in_fn si_ = g_nat_in;
         g_nat_out = cap_out; g_nat_in = cap_in;
-        nax[0] = v2_ailnat_fn64_desc_27C8();
-        nax[1] = v2_ailnat_fn65_probe_140E(0x388);
-        v2_ailnat_fn66_install_35D8(0x388);
-        v2_ailnat_fn9A_set_cache_16F0(0x4000, SEQFIX_PARA, 0xE00);
-        uint16_t nh = v2_ailnat_fn97_register_37F6(0x1000, SEQFIX_PARA, 0,
+        nax[0] = v2_ailnat_fn64_desc_27c8();
+        nax[1] = v2_ailnat_fn65_probe_140e(0x388);
+        v2_ailnat_fn66_install_35d8(0x388);
+        v2_ailnat_fn9A_set_cache_16f0(0x4000, SEQFIX_PARA, 0xE00);
+        uint16_t nh = v2_ailnat_fn97_register_37f6(0x1000, SEQFIX_PARA, 0,
                                                    0x100, SEQFIX_PARA,
                                                    0x2000, SEQFIX_PARA);
         for (int gu = 0; gu < 8 && nh != 0xFFFF; gu++) {
@@ -718,19 +718,19 @@ int v2_ailnat_selftest(void) {
             int idx = 0;
             for (int i = 0; i < ntimb; i++)
                 if (tp[i] == (uint8_t)req && tb[i] == (uint8_t)(req >> 8)) idx = i;
-            v2_ailnat_fn9C_load_timbre_18DB((uint16_t)(req >> 8),
+            v2_ailnat_fn9C_load_timbre_18db((uint16_t)(req >> 8),
                                             (uint16_t)(req & 0xFF),
                                             (uint16_t)(0x5000 + idx * 0x40),
                                             SEQFIX_PARA);
         }
         if (nh != 0xFFFF) {
             v2_ailnat_fnAA_start_3980(nh);
-            for (int tk = 0; tk < ticks1; tk++) v2_ailnat_timer_tick_331E();
-            v2_ailnat_fnB1_set_volume_3CF1(nh, 0, fade_ms);
-            for (int tk = 0; tk < ticks2; tk++) v2_ailnat_timer_tick_331E();
-            nax[2] = v2_ailnat_fnAE_status_3A9E(nh);
-            v2_ailnat_fnAB_stop_3A15(nh);
-            nax[3] = v2_ailnat_fnAE_status_3A9E(nh);
+            for (int tk = 0; tk < ticks1; tk++) v2_ailnat_timer_tick_331e();
+            v2_ailnat_fnB1_set_volume_3cf1(nh, 0, fade_ms);
+            for (int tk = 0; tk < ticks2; tk++) v2_ailnat_timer_tick_331e();
+            nax[2] = v2_ailnat_fnAE_status_3a9e(nh);
+            v2_ailnat_fnAB_stop_3a15(nh);
+            nax[3] = v2_ailnat_fnAE_status_3a9e(nh);
         }
         g_nat_out = so_; g_nat_in = si_;
         cases++;
@@ -922,9 +922,9 @@ int v2_ailnat_selftest(void) {
         g_capw = 1;
         nat_out_fn so_ = g_nat_out; nat_in_fn si_ = g_nat_in;
         g_nat_out = cap_out; g_nat_in = cap_in;
-        v2_ailnat_fn66_install_35D8(0x388);
-        v2_ailnat_fn9A_set_cache_16F0(0x4000, SEQFIX_PARA, 0xE00);
-        uint16_t nh = v2_ailnat_fn97_register_37F6(0x1000, SEQFIX_PARA, 0,
+        v2_ailnat_fn66_install_35d8(0x388);
+        v2_ailnat_fn9A_set_cache_16f0(0x4000, SEQFIX_PARA, 0xE00);
+        uint16_t nh = v2_ailnat_fn97_register_37f6(0x1000, SEQFIX_PARA, 0,
                                                    0x100, SEQFIX_PARA,
                                                    0x2000, SEQFIX_PARA);
         for (int gu = 0; gu < 8 && nh != 0xFFFF; gu++) {
@@ -933,33 +933,33 @@ int v2_ailnat_selftest(void) {
             int idx = 0;
             for (int i = 0; i < ntimb; i++)
                 if (tp[i] == (uint8_t)req && tb[i] == (uint8_t)(req >> 8)) idx = i;
-            v2_ailnat_fn9C_load_timbre_18DB((uint16_t)(req >> 8),
+            v2_ailnat_fn9C_load_timbre_18db((uint16_t)(req >> 8),
                                             (uint16_t)(req & 0xFF),
                                             (uint16_t)(0x5000 + idx * 0x40),
                                             SEQFIX_PARA);
         }
         if (nh != 0xFFFF) {
             v2_ailnat_fnAA_start_3980(nh);
-            for (int tk = 0; tk < ticks1; tk++) v2_ailnat_timer_tick_331E();
+            for (int tk = 0; tk < ticks1; tk++) v2_ailnat_timer_tick_331e();
             nax[0] = v2_ailnat_fn96_state_size_3797();
-            v2_ailnat_fn9D_lock_161C(p_bank, p_patch);
-            nax[1] = v2_ailnat_fn9F_cache_off_16A8(p_bank, p_patch);
+            v2_ailnat_fn9D_lock_161c(p_bank, p_patch);
+            nax[1] = v2_ailnat_fn9F_cache_off_16a8(p_bank, p_patch);
             v2_ailnat_fn9E_unlock_1662(p_bank, p_patch);
-            nax[2] = v2_ailnat_fnB3_get_beat_3AC4(nh);
-            nax[3] = v2_ailnat_fnB4_get_measure_3AEA(nh);
-            nax[4] = v2_ailnat_fnB9_note_count_3DE6(nh, p_ch);
-            nax[5] = v2_ailnat_fnB6_get_ctl_3D6E(nh, p_ch, p_ctl);
-            v2_ailnat_fnB7_set_ctl_3DB1(nh, p_ch, 0x07, p_val);
-            v2_ailnat_fnC0_set_map_3B10(nh, p_ch, p_nch);
-            nax[6] = v2_ailnat_fnC2_get_map_3B3C(nh, p_ch);
-            v2_ailnat_fnB5_branch_3B69(nh, p_bid);
-            v2_ailnat_fnBD_set_cb_37AE(0x1234, SEQFIX_PARA, g_fix_seg);
-            v2_ailnat_clear_cb_37D4();
-            nax[7] = v2_ailnat_lock_channel_3E20();
-            v2_ailnat_release_channel_3EA3(nax[7]);
+            nax[2] = v2_ailnat_fnB3_get_beat_3ac4(nh);
+            nax[3] = v2_ailnat_fnB4_get_measure_3aea(nh);
+            nax[4] = v2_ailnat_fnB9_note_count_3de6(nh, p_ch);
+            nax[5] = v2_ailnat_fnB6_get_ctl_3d6e(nh, p_ch, p_ctl);
+            v2_ailnat_fnB7_set_ctl_3db1(nh, p_ch, 0x07, p_val);
+            v2_ailnat_fnC0_set_map_3b10(nh, p_ch, p_nch);
+            nax[6] = v2_ailnat_fnC2_get_map_3b3c(nh, p_ch);
+            v2_ailnat_fnB5_branch_3b69(nh, p_bid);
+            v2_ailnat_fnBD_set_cb_37ae(0x1234, SEQFIX_PARA, g_fix_seg);
+            v2_ailnat_clear_cb_37d4();
+            nax[7] = v2_ailnat_lock_channel_3e20();
+            v2_ailnat_release_channel_3ea3(nax[7]);
             v2_ailnat_midi_2629(p_st, p_d1, p_d2);
-            v2_ailnat_fnBB_stub_280A();
-            for (int tk = 0; tk < ticks1; tk++) v2_ailnat_timer_tick_331E();
+            v2_ailnat_fnBB_stub_280a();
+            for (int tk = 0; tk < ticks1; tk++) v2_ailnat_timer_tick_331e();
             v2_ailnat_fn68_uninstall_3709(0, 0);
         }
         g_nat_out = so_; g_nat_in = si_;

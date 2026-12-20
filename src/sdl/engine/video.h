@@ -4,11 +4,11 @@
 #include <cstdint>
 
 void v2_vga_mode_restore_1686f(uint8_t* s);   // sub_1686f (seg000): VGA mode restore on exit.
-void v2_vga_tile_1689E(uint8_t* s, uint16_t tile_word, uint16_t di_vga);
-void v2_dirty_tile_scan_1C8F1(uint8_t* s, uint16_t ax_mask);
-void v2_glyph_flush_1E0C7(uint8_t* s);   // sub_1E0C7 (seg003): UI glyph rendering.
-void v2_bg_latch_1DE05(uint8_t* s);
-void v2_late_sprites_1DD9C(uint8_t* s);
+void v2_vga_tile_1689e(uint8_t* s, uint16_t tile_word, uint16_t di_vga);
+void v2_dirty_tile_scan_1c8f1(uint8_t* s, uint16_t ax_mask);
+void v2_glyph_flush_1e0c7(uint8_t* s);   // sub_1E0C7 (seg003): UI glyph rendering.
+void v2_bg_latch_1de05(uint8_t* s);
+void v2_late_sprites_1dd9c(uint8_t* s);
 void v2_vga_band_16ded(uint8_t* s);
 void v2_vga_scroll_col_left_16e75(uint8_t* s);
 void v2_vga_scroll_col_right_16f5f(uint8_t* s);

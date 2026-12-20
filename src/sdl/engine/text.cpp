@@ -210,7 +210,7 @@ void v2_text_render_124c5(uint8_t* s, uint16_t si, uint16_t di, uint16_t bx) {
 // Original flow: sub_12515 → sub_12529 → sub_12549 → sub_12388 → loc_124c5.
 // sub_12549 at eip=0x24B9 (recovered: E8 8D 00, decompiler omitted).
 // Input: si = start column, di = start row. Uses ds:0x2A (text index set by caller).
-[[maybe_unused]] static void v2_text_box_124A9(uint8_t* s, uint16_t si, uint16_t di) {
+[[maybe_unused]] static void v2_text_box_124a9(uint8_t* s, uint16_t si, uint16_t di) {
     if (!v2_m2c_base) return;
     uint16_t bx = v2gs(s).text_idx();                           // MOV bx, word_2850A
     v2_text_dims_12529(s, bx);                                              // sub_12529 (bx += 2)
@@ -314,7 +314,7 @@ void v2_cmd_loop_1086f(uint8_t* s) {
             v2_page_flip_16775(s); v2_swap_render_buf();             // 01A2:276C sub_16775
             v2_vsync_wait_10130(s);                                   // 01A2:276F sub_10130
             v2_draw_ui(v2_current_ds_val);                     // m2c port: v2_draw_ui (was inline before sub_1E0C7)
-            v2_glyph_flush_1E0C7(s);                                   // 01A2:2772 sub_1E0C7
+            v2_glyph_flush_1e0c7(s);                                   // 01A2:2772 sub_1E0C7
         }
         // loc_12777 (gameplay path)
         v2_page_flip_16775(s); v2_swap_render_buf();                 // 01A2:2777 sub_16775
@@ -327,25 +327,25 @@ void v2_cmd_loop_1086f(uint8_t* s) {
         v2_draw_sprites(v2_current_ds_val);
         v2_pixwatch_stage("p4-sprites");
         v2_draw_ui(v2_current_ds_val);
-        v2_bg_latch_1DE05(s);                                       // 01A2:277D sub_1DE05
+        v2_bg_latch_1de05(s);                                       // 01A2:277D sub_1DE05
         v2_page_rotate_165aa(s);                                       // 01A2:2782 sub_165aa (bit-exact, no sub_16661)
-        v2_late_sprites_1DD9C(s);                                       // 01A2:2785 sub_1DD9C
+        v2_late_sprites_1dd9c(s);                                       // 01A2:2785 sub_1DD9C
         v2_draw_flagged_tiles(v2_current_ds_val);              // m2c port: v2_draw_flagged_tiles BEFORE sub_1c8f1
-        v2_dirty_tile_scan_1C8F1(v2_vm_shadow_ds, 0xFFFE);                 // 01A2:278D sub_1C8F1(ax=FFFE)
+        v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE);                 // 01A2:278D sub_1C8F1(ax=FFFE)
         v2_draw_ui(v2_current_ds_val);                         // m2c port: v2_draw_ui BEFORE sub_1E0C7
-        v2_glyph_flush_1E0C7(s);                                       // 01A2:2792 sub_1E0C7
+        v2_glyph_flush_1e0c7(s);                                       // 01A2:2792 sub_1E0C7
         // ---- second sub-frame ----
         v2_page_flip_16775(s); v2_swap_render_buf();                 // 01A2:2797 sub_16775
         v2_vsync_wait_10130(s);                                       // 01A2:279A sub_10130
         v2_draw_tiles(v2_current_ds_val);                      // m2c port: full redraw #2 before sub_1DE05
         v2_draw_sprites(v2_current_ds_val);
         v2_draw_ui(v2_current_ds_val);
-        v2_bg_latch_1DE05(s);                                       // 01A2:279D sub_1DE05
+        v2_bg_latch_1de05(s);                                       // 01A2:279D sub_1DE05
         // №53: orig 01A2:27A2 calls ONLY sub_165aa (no sub_16661/sub_1406d)
         v2_page_rotate_165aa(s);                               // 01A2:27A2 sub_165aa
-        v2_late_sprites_1DD9C(s);                                       // 01A2:27A5 sub_1DD9C
+        v2_late_sprites_1dd9c(s);                                       // 01A2:27A5 sub_1DD9C
         v2_draw_flagged_tiles(v2_current_ds_val);              // m2c port: before sub_1c8f1
-        v2_dirty_tile_scan_1C8F1(v2_vm_shadow_ds, 0xFFFE);                 // 01A2:27AD sub_1C8F1(ax=FFFE)
+        v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE);                 // 01A2:27AD sub_1C8F1(ax=FFFE)
         v2_page_flip_16775(s); v2_swap_render_buf();                 // 01A2:27B2 sub_16775
         v2_vsync_wait_10130(s);                                       // 01A2:27B5 sub_10130
         v2gs(s).text_fullscreen(0);                          // 01A2:27B8 mov word_31A49, 0
@@ -403,7 +403,7 @@ void v2_cmd_loop_1086f(uint8_t* s) {
     v2_draw_tiles(v2_current_ds_val);
     v2_draw_sprites(v2_current_ds_val);
     v2_draw_ui(v2_current_ds_val);
-    v2_glyph_flush_1E0C7(s);
+    v2_glyph_flush_1e0c7(s);
     // sub_12352 (orig eip 0x089D inside sub_1086f main loop, after dispatch).
     // MUST be full v2_read_input_12352_iter — drains sdl_input_press_edges + LAYER 1/2
     // consume. Previously was a simplified inline (ax=v2_input_or; no drain) →
