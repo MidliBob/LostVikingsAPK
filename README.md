@@ -646,6 +646,16 @@ bash tests/state_text_items_check.sh          # the state image carries the text
                                               # Japanese title menu saved open and loaded after it has run out
                                               # into the demo — the frame after the load is the frame after the
                                               # save, pixel for pixel (needs content/)
+bash tests/stale_flip_check.sh                # a flip shown late is the flip as it was captured: every flip of a
+                                              # canon replay, of a console interlude and of the title with the
+                                              # language switched under way is composed once more one flip later
+                                              # and compared index for index — a composition reads its snapshot
+                                              # and nothing of the game's state of the moment (the two content
+                                              # scenes need content/)
+bash tests/tsan_check.sh                      # the game's three threads under ThreadSanitizer (TSAN=1 make):
+                                              # a canon replay, then the title with a scripted controller in the
+                                              # options menu and the language switched under way (needs
+                                              # content/) — no report
 bash tests/mt32_dump.sh                       # the MT-32 world: its MIDI stream against the level's MT-32 track
 bash tests/wide_canon.sh                      # the wide view: the canon replays at 320 px, byte for byte
 bash tests/quit_chain_check.sh                # the quit to DOS (make quit-chain-check): the title's F10 and the
@@ -662,8 +672,10 @@ bash tests/log_channels_check.sh              # the log's channels (make log-cha
 ```
 
 The canon runs without a language bank and without the audio thread or
-the presenter, so these three are the regression tests of the
-translations, the MT-32 world and the wide view; they do not run in CI.
+the presenter, so these benches are the regression tests of what the game
+build alone has — the translations, the MT-32 world, the wide view, the
+presenter's compositions and camera, the three threads; they do not run
+in CI.
 
 More detail: `tests/README.md` and `HEADLESS_MODE_ANALYSIS.md`.
 
