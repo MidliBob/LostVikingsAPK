@@ -45,6 +45,7 @@ extern uint32_t v2_objtrace_n;
 void v2_pixwatch_stage(const char* stage);
 void v2_trace_object_env_init();
 void v2_dump_write_ring(const char* reason);
+bool v2_chunk_trace_on();   // V2_CHUNK_TRACE names a file: the readers' loads are noted
 void v2_chunk_trace_note(char kind, uint16_t chunk_id, const uint8_t* dest, uint32_t size, void* ra, int32_t ds_off = -1);
 void v2_pl_trace_ds(const char* where, const GameState& g, int slot);
 void v2_content_miss_report(const char* kind, GameState& g, uint16_t cls, uint16_t chunk, uint16_t spawn_idx);
@@ -162,7 +163,7 @@ void v2_probe_lzss_start(uint16_t decompressed_size, const uint8_t* src);
 void v2_probe_lzss_lit(uint16_t si, uint8_t val, uint16_t di, uint16_t bx);
 void v2_probe_lzss_ref(uint16_t si, uint16_t ref, uint16_t offset, uint16_t length, uint16_t di, uint16_t bx, uint8_t ring_at_offset);
 void v2_probe_lzss_chunk_begin(uint16_t chunk_id, uint16_t decompressed_size, uint32_t compressed_size, bool use_fs_temp);
-void v2_probe_lzss_chunk_end(uint16_t chunk_id, const uint8_t* dest);
+void v2_probe_lzss_chunk_end(uint16_t chunk_id, uint16_t es, uint16_t di, const GameState& g);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_vik.cpp — V2_VIK_DBG: the viking slots, the spawns, the game mode init

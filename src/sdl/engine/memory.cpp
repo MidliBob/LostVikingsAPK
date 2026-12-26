@@ -176,8 +176,12 @@ uint8_t* v2_vm_real_ds_ptr = nullptr; // for verification — set by init_shadow
 // What is not modelled reads as 0 and says so: the memory behind the last allocation (free DOS memory — whatever the
 // machine left there), and the driver's image at the head of the sound arena is the blob as loaded — the mirror's
 // driver works on a copy of it (v2_ail_interp.cpp), the original's in place.
+//
+// Four of the blocks v2 keeps longer than the original allocates them, where a load of the console pack needs it
+// (engine/memory.h: the tile graphics, the tile map, the sprites, the FS window of a packed stream): such a block's
+// own bytes reach as far as the load that passed its end, and the walk into the neighbours starts behind them.
 // ============================================================================
-uint32_t v2_sprite_loaded_end = 0;
+uint32_t v2_sprite_loaded_end = 0, v2_tilegfx_loaded_end = 0, v2_tilemap_loaded_end = 0, v2_fs_stream_end = 0;
 
 namespace {
 struct V2DosBlock {
@@ -185,7 +189,7 @@ struct V2DosBlock {
     uint16_t paragraphs;   // the size the original asks for; 0 = the timbre cache, sized by ds:9942h
     uint8_t* buf;          // v2's buffer of the block
 };
-enum { V2_DOS_SPRITE = 5, V2_DOS_CACHE = 9, V2_DOS_BLOCKS = 10 };
+enum { V2_DOS_TILEGFX = 0, V2_DOS_TILEMAP = 3, V2_DOS_FS = 4, V2_DOS_SPRITE = 5, V2_DOS_CACHE = 9, V2_DOS_BLOCKS = 10 };
 const V2DosBlock g_dos_blocks[V2_DOS_BLOCKS] = {
     { DS_SEG_TILEGFX,    0x8B8,  v2_vm_shadow_tilegfx     },   // 2ABBh
     { DS_SEG_GS,         0x200,  v2_vm_shadow_gs          },   // 2AC4h
@@ -211,6 +215,31 @@ uint32_t v2_dos_block(int b, const GameState& g, uint16_t* seg) {
     if (b != V2_DOS_CACHE) return (uint32_t)k.paragraphs * 16u;
     const uint16_t size = g.word(DS_SOUND_FIELD_942);          // the driver's cache size (fn99)
     return size ? ((uint32_t)(size >> 4) + 1u) * 16u : 0;                       // sub_10D96: shr bx,4 / inc bx
+}
+// The allocation a segment belongs to (engine/memory.h): the one it is the segment of, else the one whose paragraphs
+// it lies in. -1 = none; else its segment and its size in bytes.
+int v2_dos_block_of(uint16_t seg, const GameState& g, uint16_t* base, uint32_t* bytes) {
+    int in = -1; uint16_t in_base = 0; uint32_t in_bytes = 0;
+    for (int i = 0; i < V2_DOS_BLOCKS; i++) {
+        uint16_t s0; const uint32_t n = v2_dos_block(i, g, &s0);
+        if (!n) continue;
+        if (seg == s0) { *base = s0; *bytes = n; return i; }
+        if (in < 0 && seg >= s0 && (uint32_t)(seg - s0) * 16u < n) { in = i; in_base = s0; in_bytes = n; }
+    }
+    if (in >= 0) { *base = in_base; *bytes = in_bytes; }
+    return in;
+}
+// A block v2 keeps longer than the original's allocation (engine/memory.h): the word of where its load ends, and
+// the size of v2's buffer of it. No word = the block is the original's size.
+struct V2DosExtent { uint32_t* end; uint32_t room; };
+V2DosExtent v2_dos_extent(int b) {
+    switch (b) {
+        case V2_DOS_TILEGFX: return { &v2_tilegfx_loaded_end, V2_TILEGFX_SHADOW_SIZE };
+        case V2_DOS_TILEMAP: return { &v2_tilemap_loaded_end, V2_TILEMAP_SHADOW_SIZE };
+        case V2_DOS_FS:      return { &v2_fs_stream_end,      V2_FS_SHADOW_SIZE };
+        case V2_DOS_SPRITE:  return { &v2_sprite_loaded_end,  V2_SPRITE_SHADOW_SIZE };
+        default:             return { nullptr, 0 };
+    }
 }
 // the control block of block b, an allocation of that many bytes: as the original's side writes it, or as a far
 // store left it
@@ -239,11 +268,8 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t*
         *run = off < 0x10000u ? 0x10000u - off : 1;
         return v2_m2c_base + (uint32_t)seg * 16u + off;
     }
-    int b = -1; uint16_t base = 0; uint32_t bytes = 0;
-    for (int i = 0; i < V2_DOS_BLOCKS; i++) {
-        uint16_t s0; const uint32_t n = v2_dos_block(i, g, &s0);
-        if (n && seg >= s0 && (uint32_t)(seg - s0) * 16u < n) { b = i; base = s0; bytes = n; break; }
-    }
+    uint16_t base = 0; uint32_t bytes = 0;
+    int b = v2_dos_block_of(seg, g, &base, &bytes);
     if (b < 0) {
         // not one of the allocations: the program's own image — v2_resolve_segment's last resort, the original's
         // flat memory in test mode, the static image of the executable in the game build (1 MB)
@@ -260,8 +286,8 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t*
     uint32_t x = (uint32_t)(seg - base) * 16u + off;
     for (;;) {
         uint8_t* buf = g_dos_blocks[b].buf; uint32_t held = bytes;
-        if (b == V2_DOS_SPRITE) {                                               // v2's sprite segment holds what was loaded
-            const uint32_t loaded = v2_sprite_loaded_end < V2_SPRITE_SHADOW_SIZE ? v2_sprite_loaded_end : V2_SPRITE_SHADOW_SIZE;
+        if (const V2DosExtent ext = v2_dos_extent(b); ext.end) {                // a segment v2 keeps longer holds what was loaded
+            const uint32_t loaded = *ext.end < ext.room ? *ext.end : ext.room;
             if (loaded > held) held = loaded;
         } else if (b == V2_DOS_CACHE) {
             buf = v2_ail_cache_data(nullptr);
@@ -277,6 +303,20 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t*
     }
 }
 }  // namespace
+
+void v2_far_loading(uint16_t seg, uint16_t off, uint32_t n, const GameState& g) {
+    if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr) return;   // a unit's scratch DS
+    if (v2_replay_verify_active && v2_m2c_base) return;                         // the original's own memory
+    uint16_t base = 0; uint32_t bytes = 0;
+    const int b = v2_dos_block_of(seg, g, &base, &bytes);
+    if (b < 0) return;
+    const V2DosExtent ext = v2_dos_extent(b);
+    if (!ext.end) return;
+    const uint32_t x = (uint32_t)(seg - base) * 16u + off;
+    const uint32_t to_wrap = 0x10000u - off;                                    // the offset wraps behind FFFFh
+    const uint32_t stop = x + (n < to_wrap ? n : to_wrap);
+    if (stop > *ext.end) *ext.end = stop;
+}
 
 // an address v2 does not model: a byte that reads 0 and keeps no store
 static uint8_t* v2_far_nowhere(uint16_t seg, uint32_t off) {
@@ -468,46 +508,28 @@ void v2_alloc_segments_12ab8(GameState& g) {
         g.seg_sound_base(sound_buf_seg);
         g.sound_init_92a(0);
 
-        // Mirror orig flow (seg000:6458-6480): allocate one buffer, decompress 3 chunks
+        // Mirror orig flow (seg000:6458-6480, eips 2B09h..2B43h): allocate one buffer, decompress 3 chunks
         // sequentially with sub_10E85 normalization (es += (di>>4)+1, di=0) between.
         // shadow_sound mirrors that 0xE47-paragraph buffer; offsets 0..0xE470 contain
         // chunk1+pad+chunk2+pad+chunk3+pad. ds:0x2E6F/0x2E6D/0x2E6B point to chunk
         // boundaries (chunk2-start, chunk3-start, after-chunk3) so sub_177bb / verify
         // can resolve them via segment alias.
-        uint16_t base86B6 = g.sound_card();
-        uint16_t base86B8 = g.music_card();
-        // Layout cursor in BYTES within shadow_sound; converted to paragraphs for seg.
-        uint32_t cur_off = 0;
         // Chunk 1: 0x1C7 + ds:0x86B6 → at offset 0 (sound driver)
-        uint16_t chunk1_seg = sound_buf_seg + (uint16_t)(cur_off >> 4);
-        uint32_t sz1 = v2_read_chunk(g, (uint16_t)(0x1C7 + base86B6),
-                                      v2_vm_shadow_sound + cur_off,
-                                      V2_SOUND_SHADOW_SIZE - cur_off);
-        v2_chunk_sizes_by_seg[chunk1_seg] = sz1;  // mirror orig chunk_sizes record
-        // sub_10E85 normalize: cur_off += ((sz1 + 15) & ~15) + 16 (= (di>>4)+1 paragraphs)
-        // sub_10E85 mirror: es += (di >> 4) + 1, di = 0. di was decomp_size, es base was cur_off>>4.
-        // New cur_off (bytes) = ((sz >> 4) + 1) * 16 = (sz & ~15) + 16, plus prior cur_off.
-        cur_off = (cur_off + sz1) & ~15u;
-        cur_off += 16;
-        g.seg_sound3((uint16_t)(sound_buf_seg + (cur_off >> 4)));
+        uint16_t es = sound_buf_seg;                                                  // 2B09 mov es, ax / mov di, 0
+        uint32_t sz = v2_read_chunk(g, (uint16_t)(0x1C7 + g.sound_card()), es, 0);    // 2B0E mov ax, 1C7h / add ax, [86B6h] / call sub_10982
+        v2_chunk_sizes_by_seg[es] = sz;  // mirror orig chunk_sizes record
+        es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B18 call sub_10E85
+        g.seg_sound3(es);                                                             // 2B1B mov [2E6Fh], es
         // Chunk 2: 0x20C + ds:0x86B8 (sound bank)
-        uint16_t chunk2_seg = sound_buf_seg + (uint16_t)(cur_off >> 4);
-        uint32_t sz2 = v2_read_chunk(g, (uint16_t)(0x20C + base86B8),
-                                      v2_vm_shadow_sound + cur_off,
-                                      V2_SOUND_SHADOW_SIZE - cur_off);
-        v2_chunk_sizes_by_seg[chunk2_seg] = sz2;
-        cur_off = (cur_off + sz2) & ~15u;
-        cur_off += 16;
-        g.seg_sound2((uint16_t)(sound_buf_seg + (cur_off >> 4)));
+        sz = v2_read_chunk(g, (uint16_t)(0x20C + g.music_card()), es, 0);             // 2B1F mov di, 0 / mov ax, 20Ch / add ax, [86B8h] / call sub_10982
+        v2_chunk_sizes_by_seg[es] = sz;
+        es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B2C call sub_10E85
+        g.seg_sound2(es);                                                             // 2B2F mov [2E6Dh], es
         // Chunk 3: 0x207 + ds:0x86B8
-        uint16_t chunk3_seg = sound_buf_seg + (uint16_t)(cur_off >> 4);
-        uint32_t sz3 = v2_read_chunk(g, (uint16_t)(0x207 + base86B8),
-                                      v2_vm_shadow_sound + cur_off,
-                                      V2_SOUND_SHADOW_SIZE - cur_off);
-        v2_chunk_sizes_by_seg[chunk3_seg] = sz3;
-        cur_off = (cur_off + sz3) & ~15u;
-        cur_off += 16;
-        g.seg_sound((uint16_t)(sound_buf_seg + (cur_off >> 4)));
+        sz = v2_read_chunk(g, (uint16_t)(0x207 + g.music_card()), es, 0);             // 2B33 mov di, 0 / mov ax, 207h / add ax, [86B8h] / call sub_10982
+        v2_chunk_sizes_by_seg[es] = sz;
+        es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B40 call sub_10E85
+        g.seg_sound(es);                                                              // 2B43 mov [2E6Bh], es
         v2_sound_shadow_valid = true;
     }
 
@@ -522,7 +544,7 @@ void v2_alloc_segments_12ab8(GameState& g) {
     // Decompress chunk 0x1C6 → animdata
     // ds:0x2E71 = 0x1C6 (current template chunk ID)
     g.template_chunk(0x1C6);
-    { uint32_t tsz = v2_read_chunk(g, 0x1C6, v2_vm_shadow_animdata, V2_ANIMDATA_SHADOW_SIZE);
+    { uint32_t tsz = v2_read_chunk(g, 0x1C6, g.seg_anim(), 0);    // 2B68 mov es, ax / mov di, 0 / 2B73 call sub_10982
       v2_gen_tmpl_check(0x1C6, v2_vm_shadow_animdata, tsz); }
     v2_animdata_shadow_valid = true;
 
@@ -585,8 +607,9 @@ uint8_t* v2_vm_get_shadow_gs_tiledata() { return v2_vm_shadow_gs_tiledata; }
 bool v2_shadow_initialized = false;
 
 // sub_10e85: segment para-advance — es += (di >> 4) + 1, di = 0 (register-pure,
-// no DS writes). v2's loaders address linearly (64K-wrap canon), so the only
-// battle mirror is this formula; the unit diffs it against the oracle's ES-out.
+// no DS writes). The loaders that lay chunks one behind another call it between
+// their loads (sub_116AE, sub_12AB8's sound arena) with di = where the load before
+// ended; the unit diffs it against the oracle's ES-out.
 uint16_t v2_para_advance_10e85(uint16_t es_in, uint16_t di_in) {
     return (uint16_t)(es_in + (di_in >> 4) + 1);
 }

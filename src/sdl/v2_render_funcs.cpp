@@ -3021,23 +3021,17 @@ void v2_draw_hud_background(uint16_t ds_val, uint16_t chunk_seg, uint16_t plane_
 #endif
     if (!v2_m2c_base) return;
 
-#ifdef V2_RENDER_FROM_SHADOW
-    // V2 VM loads chunk into shadow buffer (v2_read_raw_chunk).
-    // v2_resolve_segment maps chunk_seg → shadow chunk buffer.
-    uint8_t* chunk = v2_resolve_segment(chunk_seg);
-    if (!chunk) chunk = v2_m2c_base + ((uint32_t)chunk_seg << 4);
-#else
-    uint8_t* chunk = v2_m2c_base + ((uint32_t)chunk_seg << 4);
-#endif
-
+    // V2 VM loads chunk into the chunk segment (v2_read_raw_chunk). A plane's bytes are read as the original's
+    // REP MOVSB reads them — ds:[si] with si 16 bits wide, running on from plane to plane: plane p starts at
+    // (uint16_t)(plane_size * p) of the segment (engine/memory.h, V2FarCursor).
     memset(v2_hud_buf, 0, sizeof(v2_hud_buf));
 
     for (int p = 0; p < 4; p++) {
-        uint8_t* plane_data = chunk + plane_size * p;
+        V2FarCursor plane_data(chunk_seg, (uint16_t)((uint32_t)plane_size * p), false);
         for (int i = 0; i < plane_size && i < 86*64; i++) {
             int x = (i % 86) * 4 + p;
             int y = i / 86;
-            v2_hud_pixel(x, y, plane_data[i]);
+            v2_hud_pixel(x, y, plane_data.get());
         }
     }
 }
@@ -3055,25 +3049,20 @@ void v2_draw_hud_background(uint16_t ds_val, uint16_t chunk_seg, uint16_t plane_
 void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size) {
     if (!v2_m2c_base) return;
 
-#ifdef V2_RENDER_FROM_SHADOW
-    uint8_t* chunk = v2_resolve_segment(chunk_seg);
-    if (!chunk) chunk = v2_m2c_base + ((uint32_t)chunk_seg << 4);
-#else
-    uint8_t* chunk = v2_m2c_base + ((uint32_t)chunk_seg << 4);
-#endif
-
     // Orig: VGA Mode X 4 planes at display_offset; v2: equivalent rectangle in v2_render_buf.
     { static const bool tr = dbg::is_set("V2_FLIP_DUMP");   // debug: every picture blit
-      if (tr) v2_log(Log::Render, "V2-VPCHUNK: seg %04X plane_size %u resolved %s\n", chunk_seg, plane_size, chunk ? "yes" : "NO"); }
+      if (tr) v2_log(Log::Render, "V2-VPCHUNK: seg %04X plane_size %u resolved %s\n", chunk_seg, plane_size, v2_resolve_segment(chunk_seg) ? "yes" : "NO"); }
     v2_fbw = 320;   // UX stage 9 step 4: the planes below are written 320-stride — the frame is the 320-px raster from here on
-    // Plane interleave x = (i % pitch) * 4 + plane, y = i / pitch. pitch=86 = 320/4 + slack.
+    // Plane interleave x = (i % pitch) * 4 + plane, y = i / pitch. pitch=86 = 320/4 + slack. A plane's bytes are
+    // read as the original's REP MOVSB reads them — ds:[si], si 16 bits wide, running on from plane to plane.
     for (int p = 0; p < 4; p++) {
-        uint8_t* plane_data = chunk + plane_size * p;
+        V2FarCursor plane_data(chunk_seg, (uint16_t)((uint32_t)plane_size * p), false);
         for (int i = 0; i < plane_size && i < 86 * 176; i++) {
+            const uint8_t px = plane_data.get();
             int x = (i % 86) * 4 + p;
             int y = i / 86;
             if (x < 320 && y < 176) {
-                v2_render_buf[y * 320 + x] = plane_data[i];
+                v2_render_buf[y * 320 + x] = px;
             }
         }
     }

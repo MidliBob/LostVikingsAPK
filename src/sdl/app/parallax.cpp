@@ -37,7 +37,7 @@ bool v2_parallax_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size, ui
     // the lead u16 of a comp block is size-1 (the archive canon: the LZSS
     // loop runs until the count underflows, i.e. size+1 iterations)
     if (clen < 2 || (uint32_t)dsize + 1 > max_size) return false;
-    *out_len = v2_lzss_decompress(rec + 2, dest, dsize, nullptr);
+    *out_len = v2_lzss_decompress(rec + 2, clen - 2, dest, max_size, dsize);
     return *out_len == (uint32_t)dsize + 1;
 }
 

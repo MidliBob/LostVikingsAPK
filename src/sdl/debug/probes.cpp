@@ -323,15 +323,23 @@ void v2_hw_wp_arm_ds(uint16_t /*offset*/) {}
 
 // Stage 5.0 trace channel body (shared by both readers and the 5.2 asset
 // path): V2_CHUNK_TRACE=<path> appends id, dest class+offset, size, caller.
-// ds_off: the destination's offset in the DS for a payload the reader's caller stores there (v2_read_chunk_ds); a
-// destination that is a buffer is classed by its address.
-void v2_chunk_trace_note(char kind, uint16_t chunk_id,
-                                const uint8_t* dest, uint32_t size,
-                                void* ra, int32_t ds_off) {
+// ds_off: the destination's offset in the DS for a payload the reader stores there (v2_read_chunk_ds); another
+// destination is given by the address of its first byte in v2's memory (the far address es:di as v2 holds it) and
+// classed by the buffer that address lies in.
+namespace {
+FILE* chunk_trace_file() {
     static FILE* _ct = nullptr; static int _cts = -1;
     if (_cts < 0) { const char* e = dbg::var("V2_CHUNK_TRACE");
         _cts = (e && *e) ? 1 : 0; if (_cts) _ct = fopen(e, "a"); }
-    if (!_cts || !_ct) return;
+    return _ct;
+}
+}  // namespace
+bool v2_chunk_trace_on() { return chunk_trace_file() != nullptr; }
+void v2_chunk_trace_note(char kind, uint16_t chunk_id,
+                                const uint8_t* dest, uint32_t size,
+                                void* ra, int32_t ds_off) {
+    FILE* const _ct = chunk_trace_file();
+    if (!_ct) return;
     const char* cls = "ext"; long off = -1;
     if (ds_off >= 0)
         { cls = "ds"; off = ds_off; }

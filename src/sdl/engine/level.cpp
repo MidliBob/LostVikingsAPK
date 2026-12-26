@@ -47,22 +47,20 @@ bool v2_console_variant = false;
 
 // v2_load_chunk_10cd8: exact copy of orig sub_10cd8 (read_and_display_raw_chunk).
 // Orig flow:
-//   1. plane_size = read 2 bytes from DATA.DAT into ds:0x2BBC
+//   1. the chunk's table entry is read into ds:0x2BB4, its plane size — 2 bytes — into ds:0x2BBC
 //   2. chunk_addr = ds:0x2E77 (chunk segment)
-//   3. fread plane_size*4 bytes into raddr(chunk_addr, 0)
+//   3. cx = plane_size << 2 bytes are read to chunk_addr:0 (a count of 16 bits)
 //   4. if (display_offset == 0) v2_draw_hud_background(ds, chunk_addr, plane_size)
 //      else                     v2_draw_viewport_chunk(chunk_addr, plane_size)
-//   5. VGA OUTs + MOVSW (commented in v2)
+//   5. VGA OUTs + REP MOVSB, plane_size bytes for each of the four planes (commented in v2)
 // Args: ax = chunk_id, di = display_offset (VGA dest)
 void v2_load_chunk_10cd8(GameState& g, uint16_t ax, uint16_t di) {
-    uint16_t chunk_seg = g.seg_chunk();
-    if (ax == 0xFFFA) return;   // orig: early RETN before any fread — no DS writes
-    // №46: orig freads the 8-byte chunk-table entry into ds:0x2BB4 before the
-    // plane_size read — mirror it into shadow (unit-32 compared it via hdr10_out,
-    // but this battle glue never wrote it).
-    uint16_t plane_size = v2_read_raw_chunk(g, ax, v2_vm_shadow_chunk, V2_CHUNK_SHADOW_SIZE);   // the entry into ds:2BB4h with it
-    if (plane_size == 0) return;    // orig error paths → sub_10dba DOS-abort (class E)
-    g.decomp_size(plane_size); // ds:0x2BBC = plane_size (mirror orig)
+    // orig (ax = FFFAh): early RETN before any read — no DS writes. The reader stores the 8-byte chunk-table
+    // entry into ds:0x2BB4 and the plane size into ds:0x2BBC, as the original's reads do (№46).
+    if (!v2_read_raw_chunk(g, ax)) return;    // (orig error paths → sub_10dba DOS-abort, class E)
+    uint16_t chunk_seg = g.seg_chunk();       // 0D2D mov ds, [2E77h]
+    uint16_t plane_size = g.decomp_size();    // 0D26 mov ax, [2BBCh] / mov cs:word_10980, ax
+    if (plane_size == 0) return;              // rep movsb with cx = 0: nothing is copied
     v2_probe_chunk_blit(g, ax, di, plane_size, chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
     if (di == 0) {
         v2_draw_hud_background(v2_current_ds_val, chunk_seg, plane_size);
@@ -70,13 +68,14 @@ void v2_load_chunk_10cd8(GameState& g, uint16_t ax, uint16_t di) {
         v2_draw_viewport_chunk(chunk_seg, plane_size);
     }
     // shadow-VGA: replay the orig 4-plane VGA copy (read_and_display_raw_chunk,
-    // seg000 eips 0xD50..0xD8A: OUT plane select + MOV A000:[di+i] ← chunk[p*ps+i]).
+    // seg000 eips 0xD44..0xD8A: OUT plane select + REP MOVSB — A000:[di] ← ds:[si], plane_size bytes: di starts
+    // over for each plane (push di / pop di), si runs on from 0 through the four of them, both 16 bits wide).
     {
         v2_vga_bg_writer = true;   // the background VGA (v2_render_funcs.h): a picture chunk is background too
+        V2FarCursor src(chunk_seg, 0, false, g);   // 0D51 mov si, 0
         for (uint32_t p = 0; p < 4; p++)
             for (uint32_t i = 0; i < plane_size; i++)
-                v2_vga_glyph_px((uint16_t)(di + i), p,
-                                v2_vm_shadow_chunk[(uint32_t)plane_size * p + i]);
+                v2_vga_glyph_px((uint16_t)(di + i), p, src.get());
         v2_vga_bg_writer = false;
     }
 }
@@ -174,13 +173,13 @@ static uint16_t v2_load_sprites_1167a(GameState& g, uint16_t di) {
         g.sprite_res_id_at((uint16_t)(si), chunk_id);
         // Store sprite base (bx + 1) in resource table
         g.sprite_res_base_at((uint16_t)(si), (uint16_t)(bx + 1));
-        // Decompress chunk into sprite shadow buffer at offset bx.
-        // Original: es = word_2B353 (ds:0x2E73 = sprite segment), di = bx.
-        // For v2: decompress into v2_sprite_shadow linear buffer.
-        uint32_t dest_sz = v2_read_chunk(g, chunk_id, v2_sprite_shadow + bx, V2_SPRITE_SHADOW_SIZE - bx);
+        // Decompress chunk into the sprite segment at offset bx.
+        // Original: es = word_2B353 (ds:0x2E73 = sprite segment), di = bx (168E mov di, bx / 1698 mov es, [2E73h] /
+        // 169C call sub_10982); behind the call bx = di (169F). The reader raises v2_sprite_loaded_end for the
+        // bank before it stores it (engine/memory.h).
+        uint32_t dest_sz = v2_read_chunk(g, chunk_id, g.seg_sprite(), bx);
         v2_probe_sprite_bank(chunk_id, bx, dest_sz);   // V2_SPRITE_TRACE=<file>: the bank layout record
         v2_probe_sprite_init(chunk_id, bx, dest_sz);
-        if ((uint32_t)bx + dest_sz > v2_sprite_loaded_end) v2_sprite_loaded_end = (uint32_t)bx + dest_sz;
         bx += (uint16_t)dest_sz;
         di += 6;
         si += 2;
@@ -194,8 +193,6 @@ static uint16_t v2_load_sprites_1167a(GameState& g, uint16_t di) {
 // Stores chunk table at ds:0x124D, buffer addresses at ds:0x126D/0x128D.
 static uint16_t v2_load_anims_116ae(GameState& g, uint16_t di) {
     uint16_t si = 0;
-    // Chunk buffer base segment for linear offset calculation
-    uint16_t chunk_base_seg = g.seg_chunk();
     while (true) {
         uint16_t chunk_id = g.word((uint16_t)(di + DS_SPAWN_TABLE));
         if (chunk_id == 0xFFFF) break;
@@ -205,20 +202,15 @@ static uint16_t v2_load_anims_116ae(GameState& g, uint16_t di) {
         uint16_t buf_es = g.anim_ptr_hi();  // segment
         g.anim_chunk_off_at((uint16_t)(si), buf_di);       // store buffer offset
         g.anim_chunk_seg_at((uint16_t)(si), buf_es);       // store buffer segment
-        // Decompress into chunk buffer shadow at linear offset from chunk buffer base
-        uint32_t linear = ((uint32_t)buf_es << 4) + buf_di;
-        uint32_t chunk_base = (uint32_t)chunk_base_seg << 4;
-        uint32_t buf_offset = linear - chunk_base;
-        if (buf_offset < V2_CHUNK_SHADOW_SIZE) {
-            uint32_t sz = v2_read_chunk(g, chunk_id, v2_vm_shadow_chunk + buf_offset,
-                                        V2_CHUNK_SHADOW_SIZE - buf_offset);
-            // sub_10E85: normalize es:di past decompressed data
-            // es = es + (di >> 4) + 1, di = 0
-            uint16_t di_after = (uint16_t)(buf_di + (uint16_t)sz);
-            uint16_t new_es = buf_es + (di_after >> 4) + 1;
-            g.anim_ptr_hi(new_es);  // segment
-            g.anim_ptr_lo(0);       // offset = 0
-        }
+        // Decompress to that far pointer (16CB call sub_10982) — wherever it points: inside the chunk buffer
+        // as the loads of a level leave it, or behind it
+        uint32_t sz = v2_read_chunk(g, chunk_id, buf_es, buf_di);
+        // sub_10E85: normalize es:di past decompressed data
+        // es = es + (di >> 4) + 1, di = 0
+        uint16_t di_after = (uint16_t)(buf_di + (uint16_t)sz);
+        uint16_t new_es = v2_para_advance_10e85(buf_es, di_after);
+        g.anim_ptr_hi(new_es);  // segment
+        g.anim_ptr_lo(0);       // offset = 0
         di += 5;
         si += 2;
     }
@@ -810,7 +802,7 @@ static void v2_load_template(GameState& g) {
     // Exact replica of sub_111b1: CMP ax, word_2B351; JZ skip
     if (template_chunk != 0xFFFF && template_chunk != g.template_chunk()) {
         g.template_chunk(template_chunk);
-        uint32_t sz = v2_read_chunk(g, template_chunk, v2_vm_shadow_animdata, V2_ANIMDATA_SHADOW_SIZE);
+        uint32_t sz = v2_read_chunk(g, template_chunk, g.seg_anim(), 0);   // 11CA mov di, 0 / mov es, [2E67h] / 11D1 call sub_10982
         if (sz > 0) { v2_animdata_shadow_valid = true; }
         v2_gen_tmpl_check(template_chunk, v2_vm_shadow_animdata, sz);
     }
@@ -881,27 +873,29 @@ static void v2_load_level_data(GameState& g) {
         //   ax=word_2AAC1,   di=0, es=word_2B343 (=ds:0x2E63 tilemap),    sub_10982
         //   word_2B345 = di    (=ds:0x2E65 = decompressed tilemap size after sub_10982)
         //   ax=word_2AAC5,   di=0, es=word_2B33D (=ds:0x2E5D gs_tiledata), JMP sub_10982 (tail)
-        // V2: shadow buffers replace real DS segments. v2_read_chunk = sub_10982 (LZSS).
+        // V2: the segments are v2's own buffers, addressed as the original addresses its segments (engine/memory.h).
+        // v2_read_chunk = sub_10982 (LZSS). The tile graphics and the tile map of a console level are longer than
+        // the original's blocks: each of the two is as long as the load that follows (v2_tilegfx_loaded_end,
+        // v2_tilemap_loaded_end — set to 0 here, raised by the reader).
         // (viewport chunk already cleared at v2_load_level_data entry)
-        uint16_t tile_chunk = g.chunk_tile(); // word_2AAC3
-        uint16_t main_chunk = g.chunk_cur(); // word_2AAC1
-        uint16_t bg_chunk   = g.chunk_bg(); // word_2AAC5
 
-        // 1. tile_chunk → tilegfx (ds:0x2E5F shadow)
-        v2_read_chunk(g, tile_chunk, v2_vm_shadow_tilegfx, V2_TILEGFX_SHADOW_SIZE);
+        // 1. tile_chunk → tilegfx (ds:0x2E5F)
+        v2_tilegfx_loaded_end = 0;
+        v2_read_chunk(g, g.chunk_tile() /* word_2AAC3 */, g.seg_tilegfx(), 0);
         v2_tilegfx_shadow_valid = true;
 
-        // 2. tile_chunk+1 → GS masks (ds:0x2E61 shadow)
-        v2_read_chunk(g, (uint16_t)(tile_chunk + 1), v2_vm_shadow_gs, V2_GS_SHADOW_SIZE);
+        // 2. tile_chunk+1 → GS masks (ds:0x2E61)
+        v2_read_chunk(g, (uint16_t)(g.chunk_tile() + 1), g.seg_gs(), 0);
         v2_gs_shadow_valid = true;
 
-        // 3. main_chunk → tilemap (ds:0x2E63 shadow); save decompressed size to ds:0x2E65
-        uint32_t sz3 = v2_read_chunk(g, main_chunk, v2_vm_shadow_tilemap, V2_TILEMAP_SHADOW_SIZE);
+        // 3. main_chunk → tilemap (ds:0x2E63); save decompressed size to ds:0x2E65
+        v2_tilemap_loaded_end = 0;
+        uint32_t sz3 = v2_read_chunk(g, g.chunk_cur() /* word_2AAC1 */, g.seg_tilemap(), 0);
         v2_tilemap_shadow_valid = true;
         g.decomp_di_end((uint16_t)sz3); // word_2B345 = di after decomp
 
-        // 4. bg_chunk → gs_tiledata (ds:0x2E5D shadow) — tail call in orig
-        v2_read_chunk(g, bg_chunk, v2_vm_shadow_gs_tiledata, V2_GS_TILEDATA_SIZE);
+        // 4. bg_chunk → gs_tiledata (ds:0x2E5D) — tail call in orig
+        v2_read_chunk(g, g.chunk_bg() /* word_2AAC5 */, g.seg_tiledata(), 0);
         v2_gs_tiledata_valid = true;
 
         // Interludes: a TILE level with HUD off ([25CF] bit0 = 0) never

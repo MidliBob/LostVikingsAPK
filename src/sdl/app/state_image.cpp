@@ -38,7 +38,7 @@
 // (loading just the shadow under verify would split the twin worlds).
 // ============================================================================
 struct V2StateBlock { const char* tag; void* ptr; uint32_t len; bool optional; };   // optional: an older image may lack it
-enum { V2_STATE_BLOCKS_MAX = 26 };   // room for the list v2_state_blocks fills (23 blocks)
+enum { V2_STATE_BLOCKS_MAX = 26 };   // room for the list v2_state_blocks fills (25 blocks)
 namespace {
 // The engine's own words beside the DS — the port's state that is neither in the original's data segment nor a
 // function of it — as the image's "ENGS" block, 16 bytes with an explicit layout (little-endian, no struct dump):
@@ -91,6 +91,12 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     // before the offset travelled with it loads with the whole 64K counted as loaded (v2_state_deserialize) — the
     // segment then reads as it did when that image was written
     b[k++] = { "SPRE", &v2_sprite_loaded_end,    (uint32_t)sizeof(v2_sprite_loaded_end), true };
+    // the same word of the tile graphics segment and of the tile map segment, which a console level's loads leave
+    // longer than the original's blocks (engine/memory.h). Optional: an image written before they travelled with
+    // it loads with both at 0 — the two segments end where the original's blocks do, as they did for the build
+    // that wrote it
+    b[k++] = { "TGFE", &v2_tilegfx_loaded_end,   (uint32_t)sizeof(v2_tilegfx_loaded_end), true };
+    b[k++] = { "TMPE", &v2_tilemap_loaded_end,   (uint32_t)sizeof(v2_tilemap_loaded_end), true };
     {
       b[k++] = { "VGA ", v2_vga,     65536u * 4, false };
       b[k++] = { "VCOV", v2_vga_cov, 65536u * 4, false }; }
@@ -225,6 +231,8 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     bool extra_seen = false;
     for (int j = 0; j < n; j++) {
         if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) v2_sprite_loaded_end = 0x10000;   // an older image: no word of where its sprite banks end (see v2_state_blocks)
+        if (!seen[j] && memcmp(b[j].tag, "TGFE", 4) == 0) v2_tilegfx_loaded_end = 0;        // an older image: its tile graphics and its tile map end with the original's blocks
+        if (!seen[j] && memcmp(b[j].tag, "TMPE", 4) == 0) v2_tilemap_loaded_end = 0;
         if (seen[j] && memcmp(b[j].tag, "ENGS", 4) == 0) extra_seen = true;
     }
     if (!coop_seen) g_coop_sync_level = 0xFFFF;   // a one-player image: the assignments are re-derived at the next read

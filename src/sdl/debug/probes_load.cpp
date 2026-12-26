@@ -85,9 +85,11 @@ void v2_probe_lzss_chunk_begin(uint16_t chunk_id, uint16_t decompressed_size, ui
         v2_log(Log::Probe, "V2-CHUNK-LZSS: chunk 0x1AA decomp=%d comp=%d use_fs=%d\n", decompressed_size, (int)compressed_size, use_fs_temp);
     }
 }
-void v2_probe_lzss_chunk_end(uint16_t chunk_id, const uint8_t* dest) {
+void v2_probe_lzss_chunk_end(uint16_t chunk_id, uint16_t es, uint16_t di, const GameState& g) {
     if (chunk_id == 0x1AA) {
         v2_probe_lzss_on = false;
+        uint8_t gathered[8];
+        const uint8_t* dest = v2_far_read(es, di, sizeof gathered, gathered, g);   // the load's first bytes
         // Compare decompressed output with orig segment IMMEDIATELY
         if (v2_m2c_base && v2_vm_real_ds_ptr) {
             uint16_t gs_seg = ld16u(v2_vm_real_ds_ptr + 0x2E5D);

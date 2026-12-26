@@ -365,14 +365,11 @@ void v2_audio_tick_108c8(GameState& g) {
     }
 }
 
-// UX stage 10: the SNES sound module reads its chunks through a scratch
-// state — the loader's DS side effects (chunk header, decomp size) land in
-// a state of its own, never in the game's.
+// UX stage 10: the SNES sound module reads its chunks privately — no part of the game's memory takes them: not
+// the DS (the loader's chunk header and size word), not the FS segment (its stream and ring: the game's tile
+// map of the level stands there).
 uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max) {
-    static V2GsEvac* fields = nullptr;
-    if (!fields) { fields = (V2GsEvac*)calloc(1, sizeof(V2GsEvac)); if (!fields) return 0; }
-    GameState scratch{*fields};
-    return v2_read_chunk(scratch, cid, dest, max);
+    return v2_chunk_read_private(cid, dest, max);
 }
 
 // sub_17561: AIL sound driver init.
@@ -438,7 +435,7 @@ void v2_ail_init_17561(GameState& g) {
 
 // sub_1775d: load music track if changed. DS write: ds:0x25AF.
 // Mirror of seg000:15959-15980 (eip 0x775d-0x7790). Decompresses new music chunk
-// into es:di = ds:0x2E6B:0 via sub_10982; v2 writes shadow_sound + (es-snd_base)*16.
+// into es:di = ds:0x2E6B:0 via sub_10982 (that segment lies in the sound arena: v2's far model has it there).
 static void v2_music_load_1775d_helper(GameState& g) {
     if (g.music_mute() & 0x8000) return;
     uint16_t new_track = g.snd_track_w() & 0xFF;
@@ -448,20 +445,15 @@ static void v2_music_load_1775d_helper(GameState& g) {
     uint16_t chunk_table_idx = new_track * 2;
     uint16_t chunk_rel = g.word((uint16_t)(chunk_table_idx - 0x5C7C));
     uint16_t chunk_id = chunk_rel + g.music_card();
-    uint16_t snd_base = g.seg_sound_base();
-    uint16_t es_seg   = g.seg_sound();
-    uint32_t off = (uint32_t)((uint16_t)(es_seg - snd_base)) * 16;
-    if (off < V2_SOUND_SHADOW_SIZE) {
-        // The state is this helper's own: the fread header mirror ([2BB4]/[2BBC],
-        // class #46) must land on the DS it operates on (in battle that IS the
-        // game's; the unit runs it on a private image).
-        uint32_t sz = v2_read_chunk(g, chunk_id, v2_vm_shadow_sound + off,
-                                    V2_SOUND_SHADOW_SIZE - off);
-        v2_chunk_sizes_by_seg[es_seg] = sz;
+    uint16_t es_seg   = g.seg_sound();                          // 7786 mov es, [2E6Bh]
+    // The state is this helper's own: the fread header mirror ([2BB4]/[2BBC],
+    // class #46) must land on the DS it operates on (in battle that IS the
+    // game's; the unit runs it on a private image).
+    uint32_t sz = v2_read_chunk(g, chunk_id, es_seg, 0);        // 778A mov di, 0 / 778D call sub_10982
+    v2_chunk_sizes_by_seg[es_seg] = sz;
 #ifndef HEADLESS
-        v2_mt32_note_track(chunk_rel);   // UX stage 11: the MT-32 world loads the track's MT-32 variant (table[track]+3)
+    v2_mt32_note_track(chunk_rel);   // UX stage 11: the MT-32 world loads the track's MT-32 variant (table[track]+3)
 #endif
-    }
 }
 
 // sub_178f1: fade music over 1000ms. Mirror of seg000:16286-16307 (eip 0x78f1-0x7910).
