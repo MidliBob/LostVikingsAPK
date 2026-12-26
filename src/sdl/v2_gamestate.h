@@ -1009,6 +1009,11 @@ void v2_gs_bounds_note(uint32_t base, uint32_t len, uint32_t off);
 #define V2_COOP_VIRT(off) ((off) == DS_INPUT_KEYS || (off) == DS_INPUT_EDGES || (off) == DS_ACTIVE_VIKING || \
                            (off) == DS_VIEWPORT_X || (off) == DS_VIEWPORT_Y)   /* step 2: the object's screen */
 
+// An index inside an array field of n elements. (A function: written out as `i < n`, the test of the field of no
+// elements that closes the gap list — pad_a37a_none — reads as `i < 0`, and gcc warns of a comparison that is
+// always false in every source that includes this header.)
+static constexpr bool v2_gs_within(uint32_t i, uint32_t n) { return i < n; }
+
 struct V2StateView {
     uint8_t*  ds;    // the state's image — test mode's shadow DS, a unit's world, a copy the verification works on — or none
     V2GsEvac* own;   // the state's own fields — a state that is no image — or none
@@ -1056,17 +1061,17 @@ struct V2StateView {
 // whatever member the carrier's struct has next, which the DS has elsewhere.)
 #define V2_GS_AEN(name, off, n) \
     uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) \
-        if (i < (uint32_t)(n)) if (const V2GsEvac* c = fields()) return c->name[i]; \
+        if (v2_gs_within(i, (n))) if (const V2GsEvac* c = fields()) return c->name[i]; \
         return word((uint16_t)((off) + 2u * i)); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) \
-        if (i < (uint32_t)(n)) { if (V2GsEvac* c = fields()) c->name[i] = v; img16((uint16_t)((off) + 2u * i), v); } \
+        if (v2_gs_within(i, (n))) { if (V2GsEvac* c = fields()) c->name[i] = v; img16((uint16_t)((off) + 2u * i), v); } \
         else word((uint16_t)((off) + 2u * i), v); }
 #define V2_GS_AER(name, off, n, rec, fld) \
     uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) \
-        if (i < (uint32_t)(n)) if (const V2GsEvac* c = fields()) return c->rec[i].fld; \
+        if (v2_gs_within(i, (n))) if (const V2GsEvac* c = fields()) return c->rec[i].fld; \
         return word((uint16_t)((off) + 2u * i)); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) \
-        if (i < (uint32_t)(n)) { if (V2GsEvac* c = fields()) c->rec[i].fld = v; img16((uint16_t)((off) + 2u * i), v); } \
+        if (v2_gs_within(i, (n))) { if (V2GsEvac* c = fields()) c->rec[i].fld = v; img16((uint16_t)((off) + 2u * i), v); } \
         else word((uint16_t)((off) + 2u * i), v); }
     V2_GS_FIELDS_EVAC(V2_GS_AE1, V2_GS_AEN, V2_GS_AER)
 #undef V2_GS_AE1
@@ -1081,7 +1086,7 @@ struct V2StateView {
 #define V2_GS_AEN(name, off, n) \
     uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return word((uint16_t)((off) + 2u * i)); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) \
-        if (i < (uint32_t)(n)) { if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; st16(ds + (off) + 2u * i, v); } \
+        if (v2_gs_within(i, (n))) { if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; st16(ds + (off) + 2u * i, v); } \
         else { const uint16_t _a = (uint16_t)((off) + 2u * i); v2_gs_evac_mirror_w(ds, _a, v); st16(ds + _a, v); } }
 #define V2_GS_AER(name, off, n, rec, fld) V2_GS_AEN(name, off, n)
     V2_GS_FIELDS_EVAC_BRIDGE(V2_GS_AE1, V2_GS_AEN, V2_GS_AER)
@@ -1117,17 +1122,17 @@ struct V2StateView {
 #define V2_GS_ABEN(name, off, n) \
     const uint8_t* name##_bytes() const { if (const V2GsEvac* c = fields()) return c->name; return ds + (off); } \
     uint8_t  name##_bat(uint32_t i) const { V2_GS_BCHK(off, (uint32_t)(n), i) \
-        if (i < (uint32_t)(n)) if (const V2GsEvac* c = fields()) return c->name[i]; \
+        if (v2_gs_within(i, (n))) if (const V2GsEvac* c = fields()) return c->name[i]; \
         return byte((uint16_t)((off) + i)); } \
     void     name##_bset(uint32_t i, uint8_t v) { V2_GS_BCHK(off, (uint32_t)(n), i) \
-        if (i < (uint32_t)(n)) { if (V2GsEvac* c = fields()) c->name[i] = v; img8((uint16_t)((off) + i), v); } \
+        if (v2_gs_within(i, (n))) { if (V2GsEvac* c = fields()) c->name[i] = v; img8((uint16_t)((off) + i), v); } \
         else byte((uint16_t)((off) + i), v); }
 #define V2_GS_ABER(name, off, n, rec, fld) \
     uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) \
-        if (i < (uint32_t)(n)) if (const V2GsEvac* c = fields()) return c->rec[i].fld; \
+        if (v2_gs_within(i, (n))) if (const V2GsEvac* c = fields()) return c->rec[i].fld; \
         return word((uint16_t)((off) + 2u * i)); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) \
-        if (i < (uint32_t)(n)) { if (V2GsEvac* c = fields()) c->rec[i].fld = v; img16((uint16_t)((off) + 2u * i), v); } \
+        if (v2_gs_within(i, (n))) { if (V2GsEvac* c = fields()) c->rec[i].fld = v; img16((uint16_t)((off) + 2u * i), v); } \
         else word((uint16_t)((off) + 2u * i), v); }
     V2_GS_FIELDS_EVACB(V2_GS_ABE1, V2_GS_ABEN)
 #undef V2_GS_ABE1
