@@ -498,7 +498,7 @@ void sdl_spec_snapshot_take() {
                 v2_log(Log::Input, "INT9-DRAIN[f%d]: scan=%02X\n",
                         g_engine.game_frame, pend & 0xFF);
             }
-            v2_mirror_int9_char((uint8_t)(pend & 0xFF));
+            v2_mirror_int9_char(g_game, (uint8_t)(pend & 0xFF));
         }
     }
 }

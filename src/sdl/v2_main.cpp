@@ -301,7 +301,7 @@ int main(int argc, char* argv[]) {
     v2_load_static_data();
     v2_set_m2c_base(v2_m2c_buf);
     v2_vm_init_shadow_early(0);
-    v2_game_entry(0);
+    v2_game_entry(g_game, 0);
     // --debug shadow_ds[0x202] write happens inside v2_startup() (called from
     // v2_game_entry above). g_debug_mode parsed from argv at top of main.
 

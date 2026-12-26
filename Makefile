@@ -251,6 +251,7 @@ ENGINE_SRCS := \
   src/sdl/engine/engine.cpp \
   $(VERIFY_FIRST) \
   src/sdl/engine/memory.cpp \
+  src/sdl/engine/host.cpp \
   src/sdl/engine/resources.cpp \
   src/sdl/engine/sound.cpp \
   src/sdl/engine/startup.cpp \

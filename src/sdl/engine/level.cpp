@@ -16,6 +16,7 @@
 #include "engine/camera.h"
 #include "engine/engine.h"
 #include "engine/fntest.h"
+#include "engine/host.h"
 #include "engine/hud.h"
 #include "engine/input.h"
 #include "engine/loop.h"
@@ -616,15 +617,9 @@ void v2_load_level_11080(GameState& g) {
     g.blink_counter(0); // word_288A6
     g.input_accum(0); // word_30BBE
     g.input_joy(0); // word_30BBC
-    // Mirror orig sub_11080 word_30bbe clear (eip 0x10E5) on input_keys/input_keys_v2.
-    // These are m2c port SDL adapter held-state trackers — not present in orig DOS,
-    // but used by v2_input_intro_mask. Without this sync, held key across level
-    // transition leaks into v2_read_input_12352_iter via input_keys → dialog cmd 4 wait
-    // sees ax=0x8000 → edge fires on first iter → dialog auto-dismiss.
-    {
-        input_keys.store(0, std::memory_order_relaxed);
-        input_keys_v2.store(0, std::memory_order_relaxed);
-    }
+    // The clear of word_30bbe (eip 0x10E5) reaches the keyboard adapter's held bits as well (engine/host.h
+    // v2_host_keys_clear says why).
+    v2_host_keys_clear(g);
     g.input_keys(0); // word_28896
     g.input_edges(0); // word_28898
 
@@ -925,7 +920,7 @@ static void v2_load_level_data(GameState& g) {
 // After this, v2_startup() fills runtime data via sub_12948..sub_108b8.
 // The file ships with the game: it is looked for in the working directory, then beside the executable
 // (engine/resources.h v2_open_shipped).
-bool v2_load_exe_ds() {
+bool v2_load_exe_ds(GameState& g) {
     FILE* f = v2_open_shipped("ds_static.bin");
     if (!f) {
         printf("V2: ERROR: cannot open ds_static.bin\n");
@@ -934,33 +929,33 @@ bool v2_load_exe_ds() {
     static uint8_t image[V2_VM_SHADOW_SIZE];   // the file's 64 KB: the game's state takes them (what was read of them, as the image did)
     size_t read = fread(image, 1, V2_VM_SHADOW_SIZE, f);
     fclose(f);
-    g_game.store(0, image, (uint32_t)read);
+    g.store(0, image, (uint32_t)read);
     if (read != V2_VM_SHADOW_SIZE) {
         printf("V2: ERROR: ds_static.bin: read %zu bytes, expected %d\n", read, V2_VM_SHADOW_SIZE);
         return false;
     }
-    g_engine.world_loaded = true;
+    g.eng.world_loaded = true;
     // Sync race-prone async-modified bytes from real to shadow BEFORE enabling
     // v2_render_callback. Render thread has been DECing real[0xA39C] since
     // program start; shadow had cb_enabled=false → no DECs. To eliminate the
     // accumulated delta, snapshot real's current value into shadow under
     // the render mutex (which render thread takes for its own DEC). After
     // enable, both DEC tick-for-tick atomically.
+    // (The enable is the engine's world_loaded, set above: the callback is the game thread's own call now —
+    // v2_vsync_wait_10130 — and cannot come between that store and this sync.)
     if (v2_vm_real_ds_ptr) {
         std::lock_guard<std::mutex> _lk(v2_ds_modify_mutex);
         uint16_t r_a39c = ld16u(v2_vm_real_ds_ptr + DS_VSYNC_COUNT);
         uint16_t r_7efe = ld16u(v2_vm_real_ds_ptr + DS_PAL_REQ);
-        g_game.vsync_count(r_a39c);
-        g_game.pal_req(r_7efe);
-        v2_render_cb_enabled.store(true, std::memory_order_release);
+        g.vsync_count(r_a39c);
+        g.pal_req(r_7efe);
         v2_log(Log::Game, "V2-INIT-SYNC: shadow[A39C]=%04X shadow[7EFE]=%04X (from real)\n",
                 r_a39c, r_7efe);
     } else {
-        v2_render_cb_enabled.store(true, std::memory_order_release);
         v2_log(Log::Game, "V2-INIT-SYNC: SKIPPED — real_ds_ptr is null\n");
     }
     v2_log_out(Log::Game, "V2: loaded ds_static.bin (%zu bytes), ds[0x945A]=%04X\n",
-           read, g_game.word(0x945A));
+           read, g.word(0x945A));
     return true;
 }
 

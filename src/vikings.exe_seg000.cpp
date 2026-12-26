@@ -2734,7 +2734,7 @@ cs=0x1a2;eip=0x000015; 	J(CALL(sub_11080,0));	// 43 call    sub_11080 ;~ 01A2:00
 cs=0x1a2;eip=0x000018; 	X(MOV(word_3287c, 1));	// 44 mov     word_3287C, 1 ;~ 01A2:0018
 	// V2: run v2_game_entry — the mirror's init chain and its first level load (v2_load_level_11080) on shadow.
 	// Then verify compares shadow (v2 init result) vs real (original init result).
-	if (myDrawInfo_v2) { v2_game_entry(ds); v2_vm_verify_after_init(ds); v2_game_thread_start(); }
+	if (myDrawInfo_v2) { v2_game_entry(g_game, ds); v2_vm_verify_after_init(ds); v2_game_thread_start(); }
 loc_1001e:
 	// 4370
  if (need_quit) {
@@ -6705,7 +6705,7 @@ cs=0x1a2;eip=0x002363; 	T(OR(ax, word_30bbe));	// 4619 or      ax, word_30BBE ;~
 	// applies normal-mode (OR keys → ax) or intro-mode (any-key edge → 0xFFFF)
 	// effect. Same helper called from v2_phase_pre_vm in V2_ONLY mode.
 	{
-		ax = v2_input_intro_mask(ax, word_288ac, input_keys);
+		ax = v2_input_intro_mask(v2_orig_intro_keys, ax, word_288ac, input_keys);
 		// (#81) tap delivery: a KEYDOWN drained by THIS call is part of this
 		// call's input even if its KEYUP already cleared word_30bbe/input_keys.
 		if (word_288ac != 0x8000) ax = (uint16_t)(ax | g_last_sub12352_new_keydowns);

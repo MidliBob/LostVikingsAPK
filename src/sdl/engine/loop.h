@@ -71,7 +71,7 @@ enum V2Phase {
 void v2_signal_phase(V2Phase phase, uint16_t ds_val);  // signal v2 thread + wait
 void v2_game_thread_start();   // launch v2 thread (called once at startup)
 void v2_game_thread_stop();    // stop v2 thread
-void v2_game_entry(uint16_t ds_val);   // the mirror's entry: the one-time init chain and the first level's load (the original's 0000h..001Dh)
+void v2_game_entry(GameState& g, uint16_t ds_val);   // the mirror's entry: the one-time init chain and the first level's load (the original's 0000h..001Dh)
 
 // The render thread's tick counter — bumped by render.cpp's render thread after each (orig + v2) render_callback pair;
 // v2_phase_post_vm waits for one tick so the palette flag is cleared before the trace compare.
@@ -116,7 +116,6 @@ extern std::atomic<int64_t> v2_dbg_sub10130_exits;
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_vsync_wait_10130(GameState& g);   // sub_10130: VGA vsync wait.
-extern std::atomic<bool> v2_render_cb_enabled;
 void v2_run_transition_chain(GameState& g);
 void v2_game_loop_post_vm(GameState& g);
 void v2_game_loop_post_render(GameState& g, bool include_anim_queue = true);

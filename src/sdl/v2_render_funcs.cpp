@@ -413,9 +413,9 @@ void v2_chunk_bg_update_from_render() {
 static void v2_dbg_role_bases(const GameState& g, uint16_t rb[3]);   // below v2_effective_camera
 
 static void v2_publish_dac_palette_locked(void);   // below: the DAC into the presenter's palette, v2_display_mutex held
-void v2_swap_render_buf() {
-    V2Frame& frame = g_game.eng.frame;
-    V2Video& video = g_game.eng.video;
+void v2_swap_render_buf(GameState& g) {
+    V2Frame& frame = g.eng.frame;
+    V2Video& video = g.eng.video;
 #ifdef V2_RENDER_FROM_SHADOW
     if (!frame.vm_in_frame) return;
 #endif
@@ -427,7 +427,7 @@ void v2_swap_render_buf() {
         if (on < 0) { const char* e = dbg::var("V2_DSHASH"); on = e ? ((*e == '2') ? 2 : 1) : 0; }
         if (on >= 1) {
             uint32_t h = 2166136261u;
-            if (on == 1) for (uint32_t i = 0; i < 0x10000u; i++) { h ^= g_game.byte(i); h *= 16777619u; }
+            if (on == 1) for (uint32_t i = 0; i < 0x10000u; i++) { h ^= g.byte(i); h *= 16777619u; }
             // V2_DSHASH=2: the hash leaves out what legitimately differs between the test build
             // (segments and sound handles from the DOS world) and the game build (its own): the
             // verify skip set (verify/ds_verify.cpp v2_ds_skip_ranges: input words, VGA mode byte, AIL driver
@@ -456,9 +456,9 @@ void v2_swap_render_buf() {
                         }
                     }
                 }
-                for (uint32_t i = 0; i < 0x10000u; i++) { if (mask[i]) continue; h ^= g_game.byte(i); h *= 16777619u; }
+                for (uint32_t i = 0; i < 0x10000u; i++) { if (mask[i]) continue; h ^= g.byte(i); h *= 16777619u; }
             }
-            v2_log(Log::Render, "V2-DSHASH f%d n=%ld %08X\n", g_game.eng.game_frame, n, h);
+            v2_log(Log::Render, "V2-DSHASH f%d n=%ld %08X\n", g.eng.game_frame, n, h);
             // V2_DSHASH_DUMP=<dir>: the whole shadow DS as <dir>/ds_f<frame>_n<publish>.bin at the
             // first publish and at every publish of the frames listed in V2_DSHASH_FRAMES=a,b-c,d
             static const char* dd = dbg::var("V2_DSHASH_DUMP");
@@ -469,12 +469,12 @@ void v2_swap_render_buf() {
                     for (const char* p = fl; *p; ) {
                         char* e; long f0 = strtol(p, &e, 10); if (e == p) break; long f1 = f0;
                         if (*e == '-') { p = e + 1; f1 = strtol(p, &e, 10); }
-                        if (g_game.eng.game_frame >= f0 && g_game.eng.game_frame <= f1) want = true;
+                        if (g.eng.game_frame >= f0 && g.eng.game_frame <= f1) want = true;
                         p = (*e == ',') ? e + 1 : e;
                     }
                 }
                 if (want) {
-                    char path[512]; snprintf(path, sizeof path, "%s/ds_f%d_n%ld.bin", dd, g_game.eng.game_frame, n);
+                    char path[512]; snprintf(path, sizeof path, "%s/ds_f%d_n%ld.bin", dd, g.eng.game_frame, n);
                     if (FILE* f = fopen(path, "wb")) { static uint8_t held[0x10000]; fwrite(v2_game_segment(held), 1, 0x10000u, f); fclose(f); }
                 }
             }
@@ -551,7 +551,7 @@ void v2_swap_render_buf() {
                     }
                     v2_log(Log::Render, "V2-STALE-DIFF f%d: the flip before (game frame %d, level %d) composed again is not the frame it gave at its capture (%08X then, %08X now): "
                             "%dx%d then, %dx%d now; map %d px in x %d..%d y %d..%d, hud %d px\n",
-                            g_game.eng.game_frame, stale_frame, stale_level, stale_at_capture, now, stale_then_w, stale_then_rows, stale_w, stale_rows, cnt, x0, x1, y0, y1, hud_cnt);
+                            g.eng.game_frame, stale_frame, stale_level, stale_at_capture, now, stale_then_w, stale_then_rows, stale_w, stale_rows, cnt, x0, x1, y0, y1, hud_cnt);
                     static const char* const dd = dbg::var("V2_STALE_DUMP");
                     if (dd && *dd) {
                         // both frames through the DAC as it stands now, and as indices: <dir>/stale_f<frame>_{then,now}.{ppm,bin}
@@ -580,7 +580,7 @@ void v2_swap_render_buf() {
         if (stale) {   // this flip's frame at its capture: what the pass above must give again at the next flip
             stale_have = stale_compose(&stale_at_capture);
             if (stale_have) { memcpy(stale_then_map, stale_map, sizeof stale_map); memcpy(stale_then_hud, stale_hud, sizeof stale_hud); stale_then_w = stale_w; stale_then_rows = stale_rows; }
-            stale_frame = g_game.eng.game_frame; stale_level = (int)v2_render_state().level();
+            stale_frame = g.eng.game_frame; stale_level = (int)v2_render_state().level();
         }
 #else
         v2_display_fullscreen = 0;   // verification build presents the shadow-VGA window only
@@ -596,7 +596,7 @@ void v2_swap_render_buf() {
                           if (on) atexit([]() { fprintf(stderr, "V2-LINCMP-SUMMARY flips=%ld differing=%ld px=%ld\n", flips, bad, badpx); }); }
             // a chunk screen (byte_2AAAF & 0x42) is presented from this page by the game build too
             // (2026-09-11) — its linear buffer is not what the user sees: not compared
-            const bool chunk_screen = (g_game.byte(DS_LEVEL_FLAGS) & 0x42) != 0;
+            const bool chunk_screen = (g.byte(DS_LEVEL_FLAGS) & 0x42) != 0;
             if (on == 1 && v2_fbw == 320 && !chunk_screen) {
                 flips++;
                 int cnt = 0, x0 = 320, x1 = -1, y0 = 176, y1 = -1;
@@ -611,9 +611,9 @@ void v2_swap_render_buf() {
                     if (k == npairs) { if (npairs < 6) { pairs[npairs].a = a; pairs[npairs].b = b; pairs[npairs].n = 1; npairs++; } else other++; }
                 }
                 if (cnt) { bad++; badpx += cnt;
-                    if (g_game.eng.game_frame != lastf || bad < 200) { lastf = g_game.eng.game_frame;
-                        fprintf(stderr, "V2-LINCMP f%d diff=%d bbox=%d..%d,%d..%d lvl=%04X flags=%02X pairs(page:lin)", g_game.eng.game_frame, cnt, x0, x1, y0, y1,
-                                g_game.word(DS_LEVEL), g_game.byte(DS_LEVEL_FLAGS));
+                    if (g.eng.game_frame != lastf || bad < 200) { lastf = g.eng.game_frame;
+                        fprintf(stderr, "V2-LINCMP f%d diff=%d bbox=%d..%d,%d..%d lvl=%04X flags=%02X pairs(page:lin)", g.eng.game_frame, cnt, x0, x1, y0, y1,
+                                g.word(DS_LEVEL), g.byte(DS_LEVEL_FLAGS));
                         for (int k = 0; k < npairs; k++) fprintf(stderr, " %02X:%02X=%d", pairs[k].a, pairs[k].b, pairs[k].n);
                         if (other) fprintf(stderr, " +%d", other);
                         fprintf(stderr, "\n"); } }
@@ -629,32 +629,32 @@ void v2_swap_render_buf() {
                 if (e && *e) { snprintf(dir, sizeof dir, "%s", e); char* c = strrchr(dir, ':');
                                if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
             }
-            if (dump == 1 && g_game.eng.game_frame >= from && g_game.eng.game_frame <= to && n < 2000) {
-                char path[560]; snprintf(path, sizeof path, "%s/vga_%04d_f%d.bin", dir, n, g_game.eng.game_frame);
+            if (dump == 1 && g.eng.game_frame >= from && g.eng.game_frame <= to && n < 2000) {
+                char path[560]; snprintf(path, sizeof path, "%s/vga_%04d_f%d.bin", dir, n, g.eng.game_frame);
                 FILE* f = fopen(path, "wb");
                 if (f) { fwrite(video.vga, 1, sizeof(video.vga), f); fclose(f); }
                 // the orig side's VGA memory (the m2c drawBuffer, same layout) next to it
                 { if (myDrawInfo) {
-                      snprintf(path, sizeof path, "%s/real_%04d_f%d.bin", dir, n, g_game.eng.game_frame);
+                      snprintf(path, sizeof path, "%s/real_%04d_f%d.bin", dir, n, g.eng.game_frame);
                       FILE* g = fopen(path, "wb");
                       if (g) { fwrite(myDrawInfo->drawBuffer, 1, sizeof(video.vga), g); fclose(g); } } }
                 {
                     // the window base of each page role by the sub_16775 formula (v2_page_flip_16775), and
                     // the FS words of the cells V2_FLIP_CELLS=<col>,<row>,<w>,<h> (tile cells) — the dirty bits
-                    uint16_t rb[3]; v2_dbg_role_bases(g_game, rb);
+                    uint16_t rb[3]; v2_dbg_role_bases(g, rb);
                     char cells[640] = "";
                     { static int c0 = -1, r0 = 0, cw = 0, ch = 0; static int init = 0;
                       if (!init) { init = 1; const char* e = dbg::var("V2_FLIP_CELLS"); if (e) sscanf(e, "%d,%d,%d,%d", &c0, &r0, &cw, &ch); }
                       if (c0 >= 0) { int p = 0;
                           for (int rr = 0; rr < ch && p < 600; rr++) {
-                              const uint16_t rowbase = g_game.word((uint16_t)((r0 + rr) * 2 - LUT_ROW_BASE));
+                              const uint16_t rowbase = g.word((uint16_t)((r0 + rr) * 2 - LUT_ROW_BASE));
                               for (int cc = 0; cc < cw && p < 600; cc++) {
                                   const uint32_t off = (uint32_t)(rowbase + c0 + cc) * 2u;
-                                  const uint16_t w = off + 1 < 0x10000u ? ld16u(g_game.eng.mem.fs + off) : 0xFFFF;
+                                  const uint16_t w = off + 1 < 0x10000u ? ld16u(g.eng.mem.fs + off) : 0xFFFF;
                                   p += snprintf(cells + p, sizeof(cells) - p, " %04X", w);
                               } } } }
-                    v2_log(Log::Render, "V2-VGADUMP n=%d f%d draw=%04X shown=%04X bg=%04X crtc=%04X pan=%u base00=%04X base34=%04X base68=%04X cells%s\n", n, g_game.eng.game_frame,
-                            g_game.word(0x92F7), g_game.word(0x92F9), g_game.word(0x92FB), video.crtc, video.pan, rb[0], rb[1], rb[2], cells);
+                    v2_log(Log::Render, "V2-VGADUMP n=%d f%d draw=%04X shown=%04X bg=%04X crtc=%04X pan=%u base00=%04X base34=%04X base68=%04X cells%s\n", n, g.eng.game_frame,
+                            g.word(0x92F7), g.word(0x92F9), g.word(0x92FB), video.crtc, video.pan, rb[0], rb[1], rb[2], cells);
                 }
                 n++;
             }
@@ -683,7 +683,7 @@ void v2_swap_render_buf() {
             if (e && *e) { snprintf(dir, sizeof dir, "%s", e); char* c = strrchr(dir, ':');
                            if (c && sscanf(c + 1, "%d-%d", &from, &to) == 2) { *c = 0; dump = 1; } }
         }
-        if (dump == 1 && g_game.eng.game_frame >= from && g_game.eng.game_frame <= to && n < 6000) {
+        if (dump == 1 && g.eng.game_frame >= from && g.eng.game_frame <= to && n < 6000) {
             // V2_FLIP_OBJ=<slot>[,<slot>...] (up to 4): each object's sprite flags / redraw byte [114D] /
             // erase byte [114E] / sprite position / the CUR ([D4D]) and OLD ([F4D]) rects of the dirty
             // logic at this flip — plus the camera (ds:44/46) and the tile-window origin (ds:257F/2581)
@@ -692,24 +692,24 @@ void v2_swap_render_buf() {
                   while (e && *e && nfo < 4) { fo[nfo++] = (int)strtol(e, 0, 0); const char* c = strchr(e, ','); e = c ? c + 1 : nullptr; } }
               if (nfo > 0) {
                       // hash = FNV-1a of the whole shadow DS at this flip (the two builds' timelines compared flip by flip)
-                      uint32_t hsh = 2166136261u; for (uint32_t i = 0; i < 0x10000u; i++) { hsh ^= g_game.byte(i); hsh *= 16777619u; }
-                      v2_log(Log::Render, "V2-FLIPCAM n=%d f%d cam=(%d,%d) win=(%d,%d) mode=%04X force=%02X dshash=%08X\n", n, g_game.eng.game_frame,
-                              (int16_t)g_game.word(0x44), (int16_t)g_game.word(0x46),
-                              (int16_t)g_game.word(0x257F), (int16_t)g_game.word(0x2581),
-                              g_game.word(DS_GAME_MODE_AC), g_game.byte(0x9568), hsh);
+                      uint32_t hsh = 2166136261u; for (uint32_t i = 0; i < 0x10000u; i++) { hsh ^= g.byte(i); hsh *= 16777619u; }
+                      v2_log(Log::Render, "V2-FLIPCAM n=%d f%d cam=(%d,%d) win=(%d,%d) mode=%04X force=%02X dshash=%08X\n", n, g.eng.game_frame,
+                              (int16_t)g.word(0x44), (int16_t)g.word(0x46),
+                              (int16_t)g.word(0x257F), (int16_t)g.word(0x2581),
+                              g.word(DS_GAME_MODE_AC), g.byte(0x9568), hsh);
                       // V2_FLIP_DSDUMP=<dir>: the whole shadow DS of this flip as <dir>/ds_<n>_f<frame>.bin
                       { static const char* dd = nullptr; static int ddi = -1; if (ddi < 0) { dd = dbg::var("V2_FLIP_DSDUMP"); ddi = (dd && *dd) ? 1 : 0; }
-                        if (ddi == 1) { char p2[560]; snprintf(p2, sizeof p2, "%s/ds_%04d_f%d.bin", dd, n, g_game.eng.game_frame);
+                        if (ddi == 1) { char p2[560]; snprintf(p2, sizeof p2, "%s/ds_%04d_f%d.bin", dd, n, g.eng.game_frame);
                                         FILE* fd = fopen(p2, "wb"); if (fd) { static uint8_t held[0x10000]; fwrite(v2_game_segment(held), 1, 0x10000, fd); fclose(fd); } } }
                       for (int k = 0; k < nfo; k++) { const int o = fo[k]; if (o < 0) continue;
-                          v2_log(Log::Render, "V2-FLIPOBJ n=%d f%d obj=%02X flags=%04X dirty=%02X erase=%02X xy=(%d,%d) cur=(%d,%d) old=(%d,%d) strips=%u spr=%04X:%04X\n", n, g_game.eng.game_frame, o,
-                                  g_game.obj_at((uint16_t)o).spr_flags(), g_game.obj_at((uint16_t)o).spr_dirty_lob(), g_game.byte((uint16_t)(o + 0x114E)),
-                                  (int16_t)g_game.obj_at((uint16_t)o).spr_x(), (int16_t)g_game.obj_at((uint16_t)o).spr_y(),
-                                  (int16_t)g_game.word((uint16_t)(o + 0xD4D)), (int16_t)g_game.word((uint16_t)(o + 0xE4D)),
-                                  (int16_t)g_game.word((uint16_t)(o + 0xF4D)), (int16_t)g_game.word((uint16_t)(o + 0x104D)),
-                                  g_game.obj_at((uint16_t)o).spr_strips(),
-                                  g_game.obj_at((uint16_t)o).spr_seg(), g_game.obj_at((uint16_t)o).spr_off()); } } }
-            char path[560]; snprintf(path, sizeof path, "%s/flip_%04d_f%d.ppm", dir, n, g_game.eng.game_frame);
+                          v2_log(Log::Render, "V2-FLIPOBJ n=%d f%d obj=%02X flags=%04X dirty=%02X erase=%02X xy=(%d,%d) cur=(%d,%d) old=(%d,%d) strips=%u spr=%04X:%04X\n", n, g.eng.game_frame, o,
+                                  g.obj_at((uint16_t)o).spr_flags(), g.obj_at((uint16_t)o).spr_dirty_lob(), g.byte((uint16_t)(o + 0x114E)),
+                                  (int16_t)g.obj_at((uint16_t)o).spr_x(), (int16_t)g.obj_at((uint16_t)o).spr_y(),
+                                  (int16_t)g.word((uint16_t)(o + 0xD4D)), (int16_t)g.word((uint16_t)(o + 0xE4D)),
+                                  (int16_t)g.word((uint16_t)(o + 0xF4D)), (int16_t)g.word((uint16_t)(o + 0x104D)),
+                                  g.obj_at((uint16_t)o).spr_strips(),
+                                  g.obj_at((uint16_t)o).spr_seg(), g.obj_at((uint16_t)o).spr_off()); } } }
+            char path[560]; snprintf(path, sizeof path, "%s/flip_%04d_f%d.ppm", dir, n, g.eng.game_frame);
             FILE* f = fopen(path, "wb");
             if (f) {
 #ifdef V2_ONLY
@@ -746,7 +746,7 @@ void v2_swap_render_buf() {
             // test mode only: the linear composition buffer of the same flip next to the
             // shadow-VGA page (<dir>/lin_<n>_f<frame>.ppm) — the two rendering models of
             // one DS timeline side by side (the game build presents the linear buffer)
-            { char p2[560]; snprintf(p2, sizeof p2, "%s/lin_%04d_f%d.ppm", dir, n, g_game.eng.game_frame);
+            { char p2[560]; snprintf(p2, sizeof p2, "%s/lin_%04d_f%d.ppm", dir, n, g.eng.game_frame);
               FILE* f2 = fopen(p2, "wb");
               if (f2) {
                   fprintf(f2, "P6\n320 240\n255\n");

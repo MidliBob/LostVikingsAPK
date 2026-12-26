@@ -2,6 +2,7 @@
 // the shadow DS, the demo input.
 #pragma once
 #include <cstdint>
+#include "engine/engine.h"  // Engine::IntroKeys
 #include "v2_gamestate.h"   // GameState
 
 extern uint16_t v2_input_snapshot;   // input_keys as the original's sub_12352 took it (test mode: seg000 stores it for the mirror's read)
@@ -16,11 +17,12 @@ void v2_shadow_input_apply(GameState& g);   // the game thread: the reported key
 uint16_t v2_shadow_word_288ac();
 // The INT 9 letter channel on the shadow: the character of a DOS scan code through the original's own
 // table in DS, into [28C].
-void v2_mirror_int9_char(uint8_t dos_scan);
+void v2_mirror_int9_char(GameState& g, uint8_t dos_scan);
 // The SDL replacement for the orig int 9 ISR's effect on word_30bbe in INTRO mode (word_288ac == 0x8000: a non-spec
 // key sets the word to 0xFFFF, the any-key edge; movement keys do not leak into the game) — applied to the OR'd ax
 // at the read point, by the original's sub_12352 (test mode) and by the mirror's read (game build).
-uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t input);
+uint16_t v2_input_intro_mask(Engine::IntroKeys& ik, uint16_t prev_ax_or, uint16_t word_288ac, uint16_t input);
+extern Engine::IntroKeys v2_orig_intro_keys;   // test mode: the handler's state of the original's world (seg000's sub_12352 hands it in)
 // The mirror of the spec-key OR-ins of the original's sub_10350 on the shadow, synchronously on the game thread
 // BEFORE the original's F10 detection runs (the prompt's entry signal inside the same frame reads them).
 void v2_spec_ors_mirror_10350();

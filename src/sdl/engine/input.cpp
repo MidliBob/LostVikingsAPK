@@ -7,7 +7,9 @@
 #include <vector>
 #include "engine/input.h"
 #include "debug/probes.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
+#include "engine/host.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/watch.h"
@@ -96,10 +98,10 @@ void v2_spec_ors_mirror_10350() {
     // orig and v2 see identical frame-stable values — no race with render
     // thread KEYUP between reads. sdl_spec_state itself is SDL adapter state
     // (not real DS), so reading it satisfies "v2 from own shadow state" rule.
-    g_game.key_f10_b(sdl_spec_get(DS_KEY_F10));
-    V2_WRITE_91A4_SHAD(g_game, sdl_spec_get(DS_KEY_ALT), "v2:mirror_sub_10350");
-    g_game.key_x_b(sdl_spec_get(DS_KEY_X));
-    g_game.key_q_b(sdl_spec_get(DS_KEY_Q));
+    g_game.key_f10_b(v2_host_key(g_game, DS_KEY_F10));
+    V2_WRITE_91A4_SHAD(g_game, v2_host_key(g_game, DS_KEY_ALT), "v2:mirror_sub_10350");
+    g_game.key_x_b(v2_host_key(g_game, DS_KEY_X));
+    g_game.key_q_b(v2_host_key(g_game, DS_KEY_Q));
 }
 
 // Unified input read for inline sub_12352 sites. In V2_ONLY: reads live input_keys
@@ -132,11 +134,13 @@ uint16_t v2_input_or(GameState& g, uint16_t ax_prev) {
 // Called from:
 //   - seg000.cpp sub_12352 at eip 0x2363 (test mode orig executor)
 //   - engine/loop.cpp v2_phase_pre_vm input read (V2_ONLY mode)
-// Both reach the same read site at most once per frame, so the static
-// `prev_intro_keys` evolves consistently within a single binary.
-uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t input) {
-    static uint16_t prev_intro_keys = 0;
-    static bool     intro_signal_sticky = false;
+// Both reach the same read site at most once per frame, so the handler's state — the keys of the last read
+// and the sticky signal, `ik` — evolves consistently within a single binary: the game build's read hands in its
+// engine's (Engine::intro_keys), test mode's original the one below.
+Engine::IntroKeys v2_orig_intro_keys;   // test mode: the original's world asks through seg000's sub_12352
+uint16_t v2_input_intro_mask(Engine::IntroKeys& ik, uint16_t prev_ax_or, uint16_t word_288ac, uint16_t input) {
+    uint16_t& prev_intro_keys = ik.prev;
+    bool&     intro_signal_sticky = ik.sticky;
     // press_snap removed: it OR'd a consumed press into the LEVEL word
     // for a whole extra frame. Taps are delivered by the draining sub_12352
     // call itself (new_kd OR at both call sites).
@@ -166,11 +170,11 @@ uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t 
 // bytecode polls/clears ds:0x028C per character). The LUT itself is the
 // ORIGINAL static table read from DS (letters/digits → ASCII, ENTER/SPACE →
 // 0x81, non-character keys → 0), never hardcoded here.
-void v2_mirror_int9_char(uint8_t dos_scan) {
+void v2_mirror_int9_char(GameState& g, uint8_t dos_scan) {
     uint16_t off = (uint16_t)((uint16_t)(dos_scan * 2) - 0x7198);
     {
-        uint16_t val = g_game.word(off);
-        g_game.last_char(val);
+        uint16_t val = g.word(off);
+        g.last_char(val);
     }
 #ifndef V2_ONLY
     if (v2_m2c_base && v2_current_ds_val) {
@@ -214,14 +218,9 @@ void v2_read_input_12352_iter(GameState& g) {
     uint16_t new_kd;
     {
 #ifdef V2_ONLY
-        // Seq channel: in V2_ONLY this mirror IS the world's only 12352 read —
-        // count it and drain/inject recorder events here, before the exchange
-        // (test mode does this in orig sub_12352; doing it in both would
-        // double-count). Also fixes V2_ONLY recording, which previously had
-        // no drain site at all (pending events flushed only at shutdown).
-        v2_input_tick_12352();
-        new_kd = sdl_input_press_edges.exchange(0, std::memory_order_relaxed);
-        g_last_sub12352_new_keydowns = new_kd;
+        // The game build: this mirror IS the world's only 12352 read — the recorder counts it and delivers what
+        // is due at it, then the taps since the last read are taken (engine/host.h v2_host_presses).
+        new_kd = v2_host_presses(g);
 #else
         // test mode: orig sub_12352 drained press_edges and stashed the
         // value — shadow must force the SAME bits on its own prev copy.
@@ -237,7 +236,7 @@ void v2_read_input_12352_iter(GameState& g) {
     // v2_game_loop_pre_vm V2_ONLY branch). Without this, viking switch
     // wait loop never sees keypress → dialog stuck forever.
     //
-    // NOTE: input_keys is held-state tracker (KEYDOWN ORs, KEYUP clears).
+    // NOTE: the keys held are the adapter's held-state tracker (KEYDOWN ORs, KEYUP clears).
     // v2_load_level_11080 clears input_keys/input_keys_v2 in sync with shadow_30bbe
     // (orig sub_11080 eip 0x10E5 clears word_30bbe). Without that sync, a
     // held key across level transition would inject stale held state into
@@ -247,7 +246,7 @@ void v2_read_input_12352_iter(GameState& g) {
         ax = g.input_joy();
     ax |= g.input_accum();
     uint16_t w288ac = g.game_mode_ac();
-    ax = v2_input_intro_mask(ax, w288ac, input_keys);
+    ax = v2_input_intro_mask(g.eng.intro_keys, ax, w288ac, v2_host_keys_held(g));
     // Tap delivery — same OR as the orig call site (normal mode only).
     if (w288ac != GAME_MODE_DEMO) ax |= new_kd;
 #else

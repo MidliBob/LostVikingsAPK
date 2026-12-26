@@ -67,6 +67,11 @@ struct Engine {
     // the scroll limit map - W. Set by sub_113b0 at level init from view_w_opt.
     int view_w = 0x140;
     int view_w_opt = 0x140;   // the WIDE option (v2_ui): 0x140, 384 (16:10) or 426 (16:9) — 240 rows × the ratio, square pixels
+    // --- the input (engine/input.cpp) ---
+    // The port's INT 9 in the attract mode (v2_input_intro_mask): the keys of the last read, and whether a key
+    // event has come since the mode began — the handler's FFFFh in word_30BBE, which stays until the level's
+    // reload.
+    struct IntroKeys { uint16_t prev = 0; bool sticky = false; } intro_keys;
     // --- the script VM (engine/vm_core.cpp) ---
     // Carries the shadow DI across objects within a VM pass: the
     // dispatcher itself never writes di, so each object's entry di is the

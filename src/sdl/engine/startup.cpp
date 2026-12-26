@@ -432,13 +432,12 @@ void v2_startup(GameState& g) {
 
     // Step 1: Load static EXE data into shadow DS. Without it there is no game to run: the startup used to print
     // a line and go on with an empty data segment — a black window with the frame counter running.
-    if (!v2_load_exe_ds()) {
+    if (!v2_load_exe_ds(g)) {
         printf("V2-STARTUP: FAILED — ds_static.bin not found\n");
         v2_port_fatal("ds_static.bin is missing or is not the 65536 bytes it ships with.\n"
                       "The file belongs to the game: it is looked for in the directory the game is started from "
                       "and beside the vikings binary.");
     }
-    // (The load stores the file's bytes into the game's state, which `g` is.)
 
     // Stage 4 II.c: the live shadow becomes the canonical evac world —
     // evacuated fields are carried by g_gs_evac members from here on
@@ -486,26 +485,26 @@ void v2_vm_init_shadow_early(uint16_t ds_val) {
     // (HW WP disabled — using ANIMDATA full compare instead.)
 }
 
-void v2_vm_run_init(uint16_t ds_val) {
-    if (!g_engine.world_loaded) return;
+void v2_vm_run_init(GameState& g, uint16_t ds_val) {
+    if (!g.eng.world_loaded) return;
     v2_vm_init_table(); // ensure VM opcode table initialized before sub_115d2
     v2_current_ds_val = ds_val;
 #ifndef V2_ONLY
     // Don't reset real_ds_ptr in V2_ONLY mode — keep nullptr to disable verify.
     v2_vm_real_ds_ptr = v2_m2c_base + ((uint32_t)ds_val << 4);
 #endif
-    v2_log_out(Log::Game, "V2: running v2_load_level_11080 on shadow DS (level=%d)...\n", g_engine.current_level);
+    v2_log_out(Log::Game, "V2: running v2_load_level_11080 on shadow DS (level=%d)...\n", g.eng.current_level);
     v2_log_out(Log::Game, "V2: shadow seg ptrs: ES=%04X TG=%04X AN=%04X GS=%04X FS=%04X CH=%04X\n",
-           g_game.seg_tilemap(), g_game.seg_tilegfx(),
-           g_game.seg_anim(), g_game.seg_gs(),
-           g_game.seg_fs(), g_game.seg_chunk());
-    v2_load_level_11080(g_game);
+           g.seg_tilemap(), g.seg_tilegfx(),
+           g.seg_anim(), g.seg_gs(),
+           g.seg_fs(), g.seg_chunk());
+    v2_load_level_11080(g);
     // Mirror orig seg000.cpp:1934 eip 0x18 (right after first CALL sub_11080):
     //   MOV word_3287C, 1   ; arms vsync counter for first main-loop iteration
     // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while
     // real[0xA39C]=1 → 1-byte verify diff at frame 1.
-    g_game.vsync_count(1);
-    v2_log_out(Log::Game, "V2: v2_load_level_11080 complete, level=%d\n", g_engine.current_level);
+    g.vsync_count(1);
+    v2_log_out(Log::Game, "V2: v2_load_level_11080 complete, level=%d\n", g.eng.current_level);
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

@@ -245,7 +245,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         // Drained — orig at loc_108a5: clear pointers + sub_16775 + sub_10130
         g.cmd_write(0);
         g.cmd_read(0);
-        v2_page_flip_16775(g); v2_swap_render_buf();
+        v2_page_flip_16775(g); v2_swap_render_buf(g);
         v2_vsync_wait_10130(g);
         return;
     }
@@ -310,13 +310,13 @@ void v2_cmd_loop_1086f(GameState& g) {
         g.text_fullscreen(1);                      // 01A2:2759 mov word_31A49, 1
         g.ui_throttle(0);                          // 01A2:275F mov word_31DBC, 0
         if (g.level_flags_b() & 0xE0) {                                // 01A2:2765 test byte_2AAAF, 0E0h
-            v2_page_flip_16775(g); v2_swap_render_buf();             // 01A2:276C sub_16775
+            v2_page_flip_16775(g); v2_swap_render_buf(g);             // 01A2:276C sub_16775
             v2_vsync_wait_10130(g);                // 01A2:276F sub_10130
             v2_draw_ui(v2_current_ds_val);                     // m2c port: v2_draw_ui (was inline before sub_1E0C7)
             v2_glyph_flush_1e0c7(g);               // 01A2:2772 sub_1E0C7
         }
         // loc_12777 (gameplay path)
-        v2_page_flip_16775(g); v2_swap_render_buf();                  // 01A2:2777 sub_16775
+        v2_page_flip_16775(g); v2_swap_render_buf(g);                  // 01A2:2777 sub_16775
         v2_vsync_wait_10130(g);                                       // 01A2:277A sub_10130
         // m2c port: v2_draw_tiles + v2_draw_sprites + v2_draw_ui BEFORE sub_1DE05
         // (eip 01A2:277D in orig — inline insertion). Without these, the engine's frame.render_buf
@@ -334,7 +334,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         v2_draw_ui(v2_current_ds_val);                         // m2c port: v2_draw_ui BEFORE sub_1E0C7
         v2_glyph_flush_1e0c7(g);                               // 01A2:2792 sub_1E0C7
         // ---- second sub-frame ----
-        v2_page_flip_16775(g); v2_swap_render_buf();                 // 01A2:2797 sub_16775
+        v2_page_flip_16775(g); v2_swap_render_buf(g);                 // 01A2:2797 sub_16775
         v2_vsync_wait_10130(g);                                       // 01A2:279A sub_10130
         v2_draw_tiles(v2_current_ds_val);                      // m2c port: full redraw #2 before sub_1DE05
         v2_draw_sprites(v2_current_ds_val);
@@ -345,7 +345,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         v2_late_sprites_1dd9c(g);                              // 01A2:27A5 sub_1DD9C
         v2_draw_flagged_tiles(v2_current_ds_val);              // m2c port: before sub_1c8f1
         v2_dirty_tile_scan_1c8f1(g, 0xFFFE);                   // 01A2:27AD sub_1C8F1(ax=FFFE)
-        v2_page_flip_16775(g); v2_swap_render_buf();           // 01A2:27B2 sub_16775
+        v2_page_flip_16775(g); v2_swap_render_buf(g);           // 01A2:27B2 sub_16775
         v2_vsync_wait_10130(g);                                // 01A2:27B5 sub_10130
         g.text_fullscreen(0);                                  // 01A2:27B8 mov word_31A49, 0
         g.glyph_dirty_b(0);                                    // 01A2:27BE mov byte_31A4B, 0
@@ -443,7 +443,7 @@ void v2_cmd_loop_1086f(GameState& g) {
             {
                 static int _sw = -1;
                 if (_sw < 0) _sw = dbg::has_value("V2_SNAP_WAIT") ? 1 : 0;
-                if (_sw == 1) { char fn[512]; v2_do_render(); v2_dbg_dump_frame_ppm(dbg::dump_path(fn, sizeof fn, "ladder_wait.ppm")); _sw = 2; }
+                if (_sw == 1) { char fn[512]; v2_do_render(g); v2_dbg_dump_frame_ppm(dbg::dump_path(fn, sizeof fn, "ladder_wait.ppm")); _sw = 2; }
             }
             // Mirror orig loc_10169 inner loop (eips 0x169..0x18F): loops calling
             // sub_12352+sub_101be+3×(sub_16775+sub_10130+sub_108c8) until input flag
