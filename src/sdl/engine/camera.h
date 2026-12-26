@@ -42,9 +42,6 @@ void v2_camera_follow_1064b(GameState& g);
 void v2_scroll_tracker_16661(GameState& g);
 
 // The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline void v2_scroll_limits_113b0(uint8_t* s) { GameState g{s}; v2_scroll_limits_113b0(g); }
-inline void v2_viewport_init_113d8(uint8_t* s) { GameState g{s}; v2_viewport_init_113d8(g); }
-inline void v2_scroll_init_173c7(uint8_t* s) { GameState g{s}; v2_scroll_init_173c7(g); }
 inline void v2_scroll_spawn_tracker_1673c(uint8_t* s) { GameState g{s}; v2_scroll_spawn_tracker_1673c(g); }
 inline void v2_viewport_bounds_139ef(uint8_t* s) { GameState g{s}; v2_viewport_bounds_139ef(g); }
 inline void v2_scroll_spawn_up_13a14(uint8_t* s) { GameState g{s}; v2_scroll_spawn_up_13a14(g); }

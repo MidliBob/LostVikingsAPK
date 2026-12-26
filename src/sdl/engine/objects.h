@@ -31,12 +31,9 @@ void v2_collision_resolve_13916(GameState& g);
 void v2_anim_queue_1406d(GameState& g);
 
 // The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline void v2_spawn_table_13ba5(uint8_t* s) { GameState g{s}; v2_spawn_table_13ba5(g); }
 inline void v2_despawn_bounds_13c0c(uint8_t* s) { GameState g{s}; v2_despawn_bounds_13c0c(g); }
 inline bool v2_spawn_visible_entry_13ae0(uint8_t* s, uint16_t si_idx, uint16_t di_off) { GameState g{s}; return v2_spawn_visible_entry_13ae0(g, si_idx, di_off); }
 inline void v2_spawn_visible_13a0e(uint8_t* s) { GameState g{s}; v2_spawn_visible_13a0e(g); }
-inline void v2_spawn_vikings_11569(uint8_t* s, uint16_t di_table) { GameState g{s}; v2_spawn_vikings_11569(g, di_table); }
-inline uint16_t v2_spawn_table_end_11383(uint8_t* s) { GameState g{s}; return v2_spawn_table_end_11383(g); }
 inline bool v2_spawn_gate_13d30(uint8_t* s, uint16_t di_spawn) { GameState g{s}; return v2_spawn_gate_13d30(g, di_spawn); }
 inline int32_t v2_spawn_slot_13d52(uint8_t* s) { GameState g{s}; return v2_spawn_slot_13d52(g); }
 inline void v2_subsprite_walk_12fc6(uint8_t* s) { GameState g{s}; v2_subsprite_walk_12fc6(g); }

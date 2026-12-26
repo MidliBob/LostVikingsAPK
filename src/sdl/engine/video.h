@@ -32,7 +32,5 @@ inline void v2_dirty_tile_scan_1c8f1(uint8_t* s, uint16_t ax_mask) { GameState g
 inline void v2_glyph_flush_1e0c7(uint8_t* s) { GameState g{s}; v2_glyph_flush_1e0c7(g); }
 inline void v2_bg_latch_1de05(uint8_t* s) { GameState g{s}; v2_bg_latch_1de05(g); }
 inline void v2_late_sprites_1dd9c(uint8_t* s) { GameState g{s}; v2_late_sprites_1dd9c(g); }
-inline void v2_vga_band_16ded(uint8_t* s) { GameState g{s}; v2_vga_band_16ded(g); }
-inline void v2_clear_pages_16880(uint8_t* s) { GameState g{s}; v2_clear_pages_16880(g); }
 inline void v2_page_rotate_165aa(uint8_t* s) { GameState g{s}; v2_page_rotate_165aa(g); }
 inline void v2_page_flip_16775(uint8_t* s) { GameState g{s}; v2_page_flip_16775(g); }

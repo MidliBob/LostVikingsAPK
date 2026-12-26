@@ -535,7 +535,7 @@ static void v2_hud_reset_12034(GameState& g) {
 void v2_hud_full_reinit_117ad(GameState& g) {
     g.hud_disp_mode(2);   // word_28820 — HUD redraw request (NOT 0x334)
     if (!(g.level_flags_b() & 1)) return;
-    v2_load_chunk_10cd8(g.ds, 1, 0);
+    v2_load_chunk_10cd8(g, 1, 0);
     v2_hud_reset_1200a(g);
     v2_hud_items_full_1201d(g);
     v2_hud_reset_12034(g);

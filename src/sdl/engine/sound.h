@@ -23,8 +23,6 @@ void play_sfx_no_audit(GameState& g, uint16_t seq);
 void play_music(GameState& g, uint16_t bx_seg);
 void stop_all_sfx(GameState& g);
 }
-
-// The same for a caller that still holds the DS as a pointer (the engine's files not moved yet, the script VM);
 // they go when those callers take a GameState.
 inline void v2_music_start_178d6_v2(uint8_t* s) { GameState g{s}; v2_music_start_178d6_v2(g); }
 inline void v2_audio_tick_108c8(uint8_t* s)     { GameState g{s}; v2_audio_tick_108c8(g); }
@@ -32,5 +30,4 @@ inline void v2_music_dispatch(uint8_t* s, uint16_t type_byte_offset) { GameState
 namespace fx {
 inline int  play_sfx(uint8_t* s, uint16_t seq, uint16_t obj) { GameState g{s}; return play_sfx(g, seq, obj); }
 inline void play_sfx_no_audit(uint8_t* s, uint16_t seq)      { GameState g{s}; play_sfx_no_audit(g, seq); }
-inline void stop_all_sfx(uint8_t* s)                         { GameState g{s}; stop_all_sfx(g); }
 }

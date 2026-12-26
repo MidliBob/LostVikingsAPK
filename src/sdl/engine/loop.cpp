@@ -574,7 +574,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
         if (cur_level != v2_current_level) {
             v2_log_out(Log::Game, "V2: level change %d → %d, running v2_load_level_11080\n",
                    v2_current_level, cur_level);
-            v2_load_level_11080(v2_vm_shadow_ds);
+            v2_load_level_11080(g_game);
             // Mirror orig seg000.cpp:1934 eip 0x18 (right after CALL sub_11080):
             //   MOV word_3287C, 1   ; arms vsync counter for first main-loop iteration
             // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while
@@ -893,7 +893,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     if (v2_current_level == 0xFFFF) {
         uint16_t target_level = v2gs(v2_vm_shadow_ds).level_load();
         v2_log_out(Log::Game, "V2: initial level load → %d, running v2_load_level_11080\n", target_level);
-        v2_load_level_11080(v2_vm_shadow_ds);
+        v2_load_level_11080(g_game);
         v2_current_level = target_level;
     }
     v2_frame_active = true;

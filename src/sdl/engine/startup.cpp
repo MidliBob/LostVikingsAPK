@@ -401,7 +401,7 @@ static void v2_game_state_init_12ca3(GameState& g) {
 // sub_108b8: set starting level + init health.
 // Calls sub_12ce4 (health init), sets word_2AAA9 = 0x27 (level 39), word_288A2 = 0.
 static void v2_start_level_set_108b8(GameState& g) {
-    v2_viking_health_init_12ce4(g.ds);                      // sub_12CE4: health init
+    v2_viking_health_init_12ce4(g);                      // sub_12CE4: health init
     g.level_load(0x27);     // word_2AAA9 = starting level (39 = 0x27)
     g.active_viking(0);     // word_288A2 = active viking = 0
 }
@@ -481,7 +481,7 @@ void v2_vm_run_init(uint16_t ds_val) {
            g_game.seg_tilemap(), g_game.seg_tilegfx(),
            g_game.seg_anim(), g_game.seg_gs(),
            g_game.seg_fs(), g_game.seg_chunk());
-    v2_load_level_11080(v2_vm_shadow_ds);
+    v2_load_level_11080(g_game);
     // Mirror orig seg000.cpp:1934 eip 0x18 (right after first CALL sub_11080):
     //   MOV word_3287C, 1   ; arms vsync counter for first main-loop iteration
     // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while

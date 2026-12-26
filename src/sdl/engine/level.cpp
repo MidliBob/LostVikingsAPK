@@ -54,21 +54,21 @@ bool v2_console_variant = false;
 //      else                     v2_draw_viewport_chunk(chunk_addr, plane_size)
 //   5. VGA OUTs + MOVSW (commented in v2)
 // Args: ax = chunk_id, di = display_offset (VGA dest)
-void v2_load_chunk_10cd8(uint8_t* shadow, uint16_t ax, uint16_t di) {
-    uint16_t chunk_seg = v2gs(shadow).seg_chunk();
+void v2_load_chunk_10cd8(GameState& g, uint16_t ax, uint16_t di) {
+    uint16_t chunk_seg = g.seg_chunk();
     if (ax == 0xFFFA) return;   // orig: early RETN before any fread — no DS writes
     // №46: orig freads the 8-byte chunk-table entry into ds:0x2BB4 before the
     // plane_size read — mirror it into shadow (unit-32 compared it via hdr10_out,
     // but this battle glue never wrote it).
     uint16_t plane_size = v2_read_raw_chunk(ax, v2_vm_shadow_chunk, V2_CHUNK_SHADOW_SIZE,
-                                            shadow + DS_CHUNK_HDR);
+                                            g.ds + DS_CHUNK_HDR);
     // The read put the table entry straight into the image: its members follow at once. (They waited for the next
     // LZSS read's refresh of the same eight bytes — the level loads of the replays have one before the frame's
     // check; a unit of this function alone has none.)
-    v2_gs_evac_mirror_span(shadow, DS_CHUNK_HDR, 8);
+    v2_gs_evac_mirror_span(g.ds, DS_CHUNK_HDR, 8);
     if (plane_size == 0) return;    // orig error paths → sub_10dba DOS-abort (class E)
-    v2gs(shadow).decomp_size(plane_size); // ds:0x2BBC = plane_size (mirror orig)
-    v2_probe_chunk_blit(shadow, ax, di, plane_size, chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
+    g.decomp_size(plane_size); // ds:0x2BBC = plane_size (mirror orig)
+    v2_probe_chunk_blit(g.ds, ax, di, plane_size, chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
     if (di == 0) {
         v2_draw_hud_background(v2_current_ds_val, chunk_seg, plane_size);
     } else {
@@ -95,78 +95,75 @@ void v2_load_chunk_10cd8(uint8_t* shadow, uint16_t ax, uint16_t di) {
 // DS writes: ds:0x342 = al<<1, ds:0x343 = si<<1 (byte), ds:0x344 = di<<1 (byte),
 //            ds:0x7EFD |= 1, ds:0x7EFE = 4, ds:0x7F00 = 0x8202.
 // Then JMP sub_10E99 (palette correction).
-void v2_save_game_1450b(uint8_t* s, uint8_t al, uint16_t si, uint16_t di) {
+void v2_save_game_1450b(GameState& g, uint8_t al, uint16_t si, uint16_t di) {
     v2_cc_v2_hit(CC_1450B);   // M1 wave-2
-    v2gs(s).pal_shade_r_b((uint8_t)(al << 1));                                // SHL al, 1; MOV ds:342h, al
-    v2gs(s).pal_shade_g_b((uint8_t)((uint8_t)si << 1));                       // SHL al, 1; MOV ds:343h, al
-    v2gs(s).pal_shade_b_b((uint8_t)((uint8_t)di << 1));                       // SHL al, 1; MOV ds:344h, al
-    v2gs(s).pal_flags_b(v2gs(s).pal_flags_b() | (1));                                                 // OR byte ptr ds:7EFDh, 1
+    g.pal_shade_r_b((uint8_t)(al << 1));                                // SHL al, 1; MOV ds:342h, al
+    g.pal_shade_g_b((uint8_t)((uint8_t)si << 1));                       // SHL al, 1; MOV ds:343h, al
+    g.pal_shade_b_b((uint8_t)((uint8_t)di << 1));                       // SHL al, 1; MOV ds:344h, al
+    g.pal_flags_b(g.pal_flags_b() | (1));                                                 // OR byte ptr ds:7EFDh, 1
     v2_probe_ladder_req4(2);
-    v2gs(s).pal_req(4);                                   // MOV word ptr ds:7EFEh, 4
-    v2gs(s).pal_src_ptr(DS_PAL_OUT);                              // MOV word ptr ds:7F00h, 8202h
+    g.pal_req(4);                                   // MOV word ptr ds:7EFEh, 4
+    g.pal_src_ptr(DS_PAL_OUT);                      // MOV word ptr ds:7F00h, 8202h
     // JMP sub_10E99: palette correction — writes 768 bytes to ds:0x8202
-    v2_pal_correct_10e99(s);
+    v2_pal_correct_10e99(g);
 }
 
 // sub_111a1: clear sprite table — 0xE00 words at ds:0x44D
-static void v2_clear_sprite_table_111a1(uint8_t* s) {
-    memset(s + OBJ_SPRITE_FLAGS, 0, 0xE00 * 2);
-    v2_gs_evac_mirror_span(s, OBJ_SPRITE_FLAGS, 0xE00 * 2);
+static void v2_clear_sprite_table_111a1(GameState& g) {
+    g.fill(OBJ_SPRITE_FLAGS, 0xE00 * 2, 0);   // 11A5..11AE mov di, 44Dh / mov cx, 0E00h / mov ax, 0 / rep stosw
 }
 
 // sub_11192: clear bit flags — 16 bytes at ds:0x356
-static void v2_clear_bit_flags_11192(uint8_t* s) {
-    for (int i = 0; i < 0x10; i++) s[0x356 + i] = 0;
-    v2_gs_evac_mirror_span(s, 0x356, 0x10);  // stage-4 bridge
+static void v2_clear_bit_flags_11192(GameState& g) {
+    for (int i = 0; i < 0x10; i++) g.byte((uint16_t)(0x356 + i), 0);   // 1195 mov byte ptr [si+356h], 0, si = 0..0Fh
 }
 
 // sub_111df: clear viking state bytes
-static void v2_clear_viking_state_111df(uint8_t* s) {
-    v2gs(s).pal_shade_r_b(0); // byte_28822
-    v2gs(s).pal_shade_g_b(0); // byte_28823
-    v2gs(s).pal_shade_b_b(0); // byte_28824
-    v2gs(s).pal_shade_r2_b(0); // byte_28825
-    v2gs(s).pal_shade_g2_b(0); // byte_28826
-    v2gs(s).pal_shade_b2_b(0); // byte_28827
-    v2gs(s).scratch_348(0); // word_28828
+static void v2_clear_viking_state_111df(GameState& g) {
+    g.pal_shade_r_b(0); // byte_28822
+    g.pal_shade_g_b(0); // byte_28823
+    g.pal_shade_b_b(0); // byte_28824
+    g.pal_shade_r2_b(0); // byte_28825
+    g.pal_shade_g2_b(0); // byte_28826
+    g.pal_shade_b2_b(0); // byte_28827
+    g.scratch_348(0); // word_28828
 }
 
 // sub_137f1: init velocity tables — clear all object velocity fields
 // sub_137f1: clear object table slots — exact replica.
 // si=0..0x26 (20 objects, fixed range 0x28): [si+0x1355]=0 (code_seg free),
 // [si+0x1A0D]=0xFFFF (anim frame ptr none)
-static void v2_clear_obj_slots_137f1(uint8_t* s) {
+static void v2_clear_obj_slots_137f1(GameState& g) {
     for (uint16_t si = 0; si != 0x28; si += 2) {
-        ObjMem{s, (uint16_t)(si)}.w16(OBJ_CODE_SEG, 0);      // code_seg = 0 (inactive)
-        ObjMem{s, (uint16_t)(si)}.w16(OBJ_ANIM_PC, 0xFFFF);  // anim frame ptr = none
+        ObjMem{g, (uint16_t)(si)}.w16(OBJ_CODE_SEG, 0);      // code_seg = 0 (inactive)
+        ObjMem{g, (uint16_t)(si)}.w16(OBJ_ANIM_PC, 0xFFFF);  // anim frame ptr = none
     }
 }
 
 // sub_12fb3: clear the FIRST 0x80 sprite-flag slots (ds:0x44D..0x54D)
-static void v2_clear_sprite_res_12fb3(uint8_t* s) {
+static void v2_clear_sprite_res_12fb3(GameState& g) {
     for (uint16_t si = 0; si < 0x100; si += 2) {
-        ObjMem{s, (uint16_t)(si)}.w16(OBJ_SPRITE_FLAGS, 0); // clear sprite flags
+        ObjMem{g, (uint16_t)(si)}.w16(OBJ_SPRITE_FLAGS, 0); // clear sprite flags
     }
-    v2_gs_evac_mirror_span(s, OBJ_SPRITE_FLAGS, 0x100);
 }
 
 // sub_11439: init word_3287C rendering flag
 // sub_11439: init render flag + first page flip.
 // if !(byte_2AAAF & 0x42): call sub_16ded (VGA tile row rendering)
 // then jmp sub_16775 (page flip — tail call)
-static void v2_render_flag_init_11439(uint8_t* s) {
-    if (!(v2gs(s).level_flags_b() & 0x42)) {
-        v2_vga_band_16ded(s);                // CALL sub_16DED (extracted, unit 136)
+static void v2_render_flag_init_11439(GameState& g) {
+    if (!(g.level_flags_b() & 0x42)) {
+        v2_vga_band_16ded(g);                // CALL sub_16DED (extracted, unit 136)
     }
     // jmp sub_16775: page flip (tail call)
-    v2_page_flip_16775(s);
+    v2_page_flip_16775(g);
 }
 
 // sub_1167a: sprite resource loading from level data.
 // Reads chunk IDs from spawn table, decompresses into sprite segment, fills resource table.
-static uint16_t v2_load_sprites_1167a(uint8_t* s, uint16_t di) {
+static uint16_t v2_load_sprites_1167a(GameState& g, uint16_t di) {
     // Init sprite shadow base from current sprite segment.
-    uint16_t spr_seg = v2gs(s).seg_sprite();
+    uint16_t spr_seg = g.seg_sprite();
     v2_probe_sprite_seg(spr_seg);           // a line when the sprite segment changes
     if (spr_seg) {
         v2_sprite_shadow_base = (uint32_t)spr_seg << 4;
@@ -176,16 +173,16 @@ static uint16_t v2_load_sprites_1167a(uint8_t* s, uint16_t di) {
     uint16_t bx = 0; // offset within sprite segment
     v2_sprite_loaded_end = 0;   // this level's banks: where they end in the segment (engine/memory.h)
     while (true) {
-        uint16_t chunk_id = ld16u(s + di + DS_SPAWN_TABLE);
+        uint16_t chunk_id = g.word((uint16_t)(di + DS_SPAWN_TABLE));
         if (chunk_id == 0xFFFF) { di += 2; break; }
         // Store chunk_id in resource table
-        v2gs(s).sprite_res_id_at((uint16_t)(si), chunk_id);
+        g.sprite_res_id_at((uint16_t)(si), chunk_id);
         // Store sprite base (bx + 1) in resource table
-        v2gs(s).sprite_res_base_at((uint16_t)(si), (uint16_t)(bx + 1));
+        g.sprite_res_base_at((uint16_t)(si), (uint16_t)(bx + 1));
         // Decompress chunk into sprite shadow buffer at offset bx.
         // Original: es = word_2B353 (ds:0x2E73 = sprite segment), di = bx.
         // For v2: decompress into v2_sprite_shadow linear buffer.
-        uint32_t dest_sz = v2_read_chunk(chunk_id, v2_sprite_shadow + bx, V2_SPRITE_SHADOW_SIZE - bx, s);
+        uint32_t dest_sz = v2_read_chunk(chunk_id, v2_sprite_shadow + bx, V2_SPRITE_SHADOW_SIZE - bx, g.ds);
         v2_probe_sprite_bank(chunk_id, bx, dest_sz);   // V2_SPRITE_TRACE=<file>: the bank layout record
         v2_probe_sprite_init(chunk_id, bx, dest_sz);
         if ((uint32_t)bx + dest_sz > v2_sprite_loaded_end) v2_sprite_loaded_end = (uint32_t)bx + dest_sz;
@@ -200,32 +197,32 @@ static uint16_t v2_load_sprites_1167a(uint8_t* s, uint16_t di) {
 // Decompresses animation chunks into CHUNK BUFFER (ds:0x2E77), NOT animation data (ds:0x2E67).
 // dword_2B359 (ds:0x2E79:0x2E7B) tracks write position as far pointer within chunk buffer.
 // Stores chunk table at ds:0x124D, buffer addresses at ds:0x126D/0x128D.
-static uint16_t v2_load_anims_116ae(uint8_t* s, uint16_t di) {
+static uint16_t v2_load_anims_116ae(GameState& g, uint16_t di) {
     uint16_t si = 0;
     // Chunk buffer base segment for linear offset calculation
-    uint16_t chunk_base_seg = v2gs(s).seg_chunk();
+    uint16_t chunk_base_seg = g.seg_chunk();
     while (true) {
-        uint16_t chunk_id = ld16u(s + di + DS_SPAWN_TABLE);
+        uint16_t chunk_id = g.word((uint16_t)(di + DS_SPAWN_TABLE));
         if (chunk_id == 0xFFFF) break;
-        v2gs(s).anim_chunk_ids_at((uint16_t)(si), chunk_id);
+        g.anim_chunk_ids_at((uint16_t)(si), chunk_id);
         // les di, dword_2B359: load es:di from animation buffer pointer
-        uint16_t buf_di = v2gs(s).anim_ptr_lo();  // offset
-        uint16_t buf_es = v2gs(s).anim_ptr_hi();  // segment
-        v2gs(s).anim_chunk_off_at((uint16_t)(si), buf_di);       // store buffer offset
-        v2gs(s).anim_chunk_seg_at((uint16_t)(si), buf_es);       // store buffer segment
+        uint16_t buf_di = g.anim_ptr_lo();  // offset
+        uint16_t buf_es = g.anim_ptr_hi();  // segment
+        g.anim_chunk_off_at((uint16_t)(si), buf_di);       // store buffer offset
+        g.anim_chunk_seg_at((uint16_t)(si), buf_es);       // store buffer segment
         // Decompress into chunk buffer shadow at linear offset from chunk buffer base
         uint32_t linear = ((uint32_t)buf_es << 4) + buf_di;
         uint32_t chunk_base = (uint32_t)chunk_base_seg << 4;
         uint32_t buf_offset = linear - chunk_base;
         if (buf_offset < V2_CHUNK_SHADOW_SIZE) {
             uint32_t sz = v2_read_chunk(chunk_id, v2_vm_shadow_chunk + buf_offset,
-                                        V2_CHUNK_SHADOW_SIZE - buf_offset, s);
+                                        V2_CHUNK_SHADOW_SIZE - buf_offset, g.ds);
             // sub_10E85: normalize es:di past decompressed data
             // es = es + (di >> 4) + 1, di = 0
             uint16_t di_after = (uint16_t)(buf_di + (uint16_t)sz);
             uint16_t new_es = buf_es + (di_after >> 4) + 1;
-            v2gs(s).anim_ptr_hi(new_es);  // segment
-            v2gs(s).anim_ptr_lo(0);        // offset = 0
+            g.anim_ptr_hi(new_es);  // segment
+            g.anim_ptr_lo(0);       // offset = 0
         }
         di += 5;
         si += 2;
@@ -235,10 +232,10 @@ static uint16_t v2_load_anims_116ae(uint8_t* s, uint16_t di) {
 
 // sub_11397: init collision type lookup from level table.
 // Does NOT use di passthrough — reads from word_2AAAB (ds:0x25CB).
-static void v2_collision_lut_init_11397(uint8_t* s) {
-    uint16_t di_val = v2gs(s).level_load_aux(); // word_2AAAB
-    v2gs(s).pan_x(ld16u(s + (uint16_t)(di_val - 0x7AC2)) & 0xFF); // word_28886
-    v2gs(s).pan_y(ld16u(s + (uint16_t)(di_val - 0x7ABC)) & 0xFF); // word_28888
+static void v2_collision_lut_init_11397(GameState& g) {
+    uint16_t di_val = g.level_load_aux(); // word_2AAAB
+    g.pan_x(g.word((uint16_t)(di_val - 0x7AC2)) & 0xFF); // word_28886
+    g.pan_y(g.word((uint16_t)(di_val - 0x7ABC)) & 0xFF); // word_28888
 }
 
 // sub_11446 (seg000 2713-2830): spawn the level's starting objects by game
@@ -252,24 +249,24 @@ static void v2_collision_lut_init_11397(uint8_t* s) {
 //              popped for the SECOND viking).
 // All non-0 modes share the loc_1154A tail: portrait/sound state → viking
 // rows, scan-start=6, prev-viking=0xFFFF.
-static void v2_game_mode_init_11446(uint8_t* s) {
-    v2gs(s).obj_scan_start(0);                 // 2713 word_2881C = 0
-    uint16_t mode = v2gs(s).active_vk_sel_b() & 0xFF;              // 2714-2715 byte_2AA9A
-    v2_probe_vik_mode_init(s, mode);        // V2_VIK_DBG=1
+static void v2_game_mode_init_11446(GameState& g) {
+    g.obj_scan_start(0);                 // 2713 word_2881C = 0
+    uint16_t mode = g.active_vk_sel_b() & 0xFF;              // 2714-2715 byte_2AA9A
+    v2_probe_vik_mode_init(g.ds, mode);                      // V2_VIK_DBG=1
     if (mode == 0) {
         // loc_1146A (2729-2741): normal gameplay — single spawn, early RETN.
-        v2gs(s).spawn_pool_sel(v2gs(s).spawn_pool0());
-        v2gs(s).text_col(v2gs(s).spawn_x());
-        v2gs(s).text_row(v2gs(s).spawn_y());
-        v2gs(s).cur_obj(0xFFFF);
-        v2_spawn_object_13809(s, v2gs(s).spawn_code(), 0xFFFF, v2gs(s).spawn_anim());
-        v2gs(s).obj_scan_start(2);             // 2740
+        g.spawn_pool_sel(g.spawn_pool0());
+        g.text_col(g.spawn_x());
+        g.text_row(g.spawn_y());
+        g.cur_obj(0xFFFF);
+        v2_spawn_object_13809(g, g.spawn_code(), 0xFFFF, g.spawn_anim());
+        g.obj_scan_start(2);             // 2740
         return;                                              // 2741 RETN
     }
     if (mode == 2 || mode == 4 || mode == 5) {
         // loc_11496/1149F/114A8 (2745-2759): table-driven viking trio.
         uint16_t table = (mode == 2) ? 0x8508 : (mode == 4) ? 0x851A : 0x852C;
-        v2_spawn_vikings_11569(s, table);
+        v2_spawn_vikings_11569(g, table);
     } else {
         // loc_114B1/114B9 → loc_114BD (2763-2830): three vikings around the
         // spawn point. Y offsets are PUSHed 0xFFF8,0xFFF0 for mode 0x10
@@ -278,92 +275,93 @@ static void v2_game_mode_init_11446(uint8_t* s) {
         if (mode == 0x10) { y_off_3 = 0xFFF8; y_off_2 = 0xFFF0; }
         else              { y_off_3 = 0;      y_off_2 = 0;      }
         // First viking (code_seg = 1) at the base position (2773-2783).
-        v2gs(s).spawn_pool_sel(v2gs(s).spawn_pool0());
-        v2gs(s).text_col(v2gs(s).spawn_x());
-        v2gs(s).text_row(v2gs(s).spawn_y());
-        v2gs(s).cur_obj(0xFFFF);
-        v2_spawn_object_13809(s, 1, 0xFFFF, v2gs(s).spawn_anim());
+        g.spawn_pool_sel(g.spawn_pool0());
+        g.text_col(g.spawn_x());
+        g.text_row(g.spawn_y());
+        g.cur_obj(0xFFFF);
+        v2_spawn_object_13809(g, 1, 0xFFFF, g.spawn_anim());
         // Second viking (code_seg = 0): X ±0x20 by anim bit6, Y + y_off_2
         // (2784-2804).
-        uint16_t base_x = v2gs(s).spawn_x();
-        if (v2gs(s).spawn_anim() & 0x40)
-            v2gs(s).text_col(base_x + 0x20);
+        uint16_t base_x = g.spawn_x();
+        if (g.spawn_anim() & 0x40)
+            g.text_col(base_x + 0x20);
         else
-            v2gs(s).text_col(base_x - 0x20);
-        v2gs(s).text_row(y_off_2 + v2gs(s).spawn_y());
-        v2gs(s).cur_obj(0xFFFF);
-        v2_spawn_object_13809(s, 0, 0xFFFF, v2gs(s).spawn_anim());
+            g.text_col(base_x - 0x20);
+        g.text_row(y_off_2 + g.spawn_y());
+        g.cur_obj(0xFFFF);
+        v2_spawn_object_13809(g, 0, 0xFFFF, g.spawn_anim());
         // Third viking (code_seg = 2): X ±0x40, Y + y_off_3 (2805-2830,
         // orig tail-jumps into sub_13809).
-        if (v2gs(s).spawn_anim() & 0x40)
-            v2gs(s).text_col(base_x + 0x40);
+        if (g.spawn_anim() & 0x40)
+            g.text_col(base_x + 0x40);
         else
-            v2gs(s).text_col(base_x - 0x40);
-        v2gs(s).text_row(y_off_3 + v2gs(s).spawn_y());
-        v2gs(s).cur_obj(0xFFFF);
-        v2_spawn_object_13809(s, 2, 0xFFFF, v2gs(s).spawn_anim());
+            g.text_col(base_x - 0x40);
+        g.text_row(y_off_3 + g.spawn_y());
+        g.cur_obj(0xFFFF);
+        v2_spawn_object_13809(g, 2, 0xFFFF, g.spawn_anim());
     }
     // loc_1154A: portrait/sound state → viking rows, mode 6.
     // (VIK_PORTRAIT aliases the OBJ_RES_HANDLE column of viking row 0 —
     // write through ObjMem so the stage-4 evac mirror stays in sync; the
     // raw-pointer store here tripped the STRICT gate the first time a
     // scene ran the sel=6 head path, hw-watchpoint-proven.)
-    ObjMem{s, 0}.w16(OBJ_RES_HANDLE, v2gs(s).portrait_prev(0)); // word_29A8D = word_28903 (dst = viking-row object column)
-    v2gs(s).vk_portrait_snd_2(v2gs(s).portrait_snd_2()); // word_29A8F = word_28905
-    v2gs(s).vk_portrait_snd_3(v2gs(s).portrait_snd_3()); // word_29A91 = word_28907
-    v2gs(s).obj_scan_start(6);    // word_2881C
-    v2gs(s).prev_viking(0xFFFF); // word_288A4
+    ObjMem{g, 0}.w16(OBJ_RES_HANDLE, g.portrait_prev(0)); // word_29A8D = word_28903 (dst = viking-row object column)
+    g.vk_portrait_snd_2(g.portrait_snd_2()); // word_29A8F = word_28905
+    g.vk_portrait_snd_3(g.portrait_snd_3()); // word_29A91 = word_28907
+    g.obj_scan_start(6);    // word_2881C
+    g.prev_viking(0xFFFF); // word_288A4
 }
 
 // sub_112ae: init vikings from level spawn table extension.
 // Entry format: chunk_id (word) + type (byte, read as word & 0xFF) = 3 bytes per entry.
 // Decompresses chunk into DS at type*3 + 0x7F02.
-static uint16_t v2_load_viking_cfg_112ae(uint8_t* s, uint16_t di_start) {
+static uint16_t v2_load_viking_cfg_112ae(GameState& g, uint16_t di_start) {
     uint16_t di = di_start;
     while (true) {
-        uint16_t chunk_id = ld16u(s + (uint16_t)(di + DS_SPAWN_TABLE));   // 16-bit wrap
+        uint16_t chunk_id = g.word((uint16_t)(di + DS_SPAWN_TABLE));   // 16-bit wrap
         if (chunk_id == 0xFFFF) break;
-        uint16_t type_val = ld16u(s + (uint16_t)(di + 2) + DS_SPAWN_TABLE) & 0xFF;
+        uint16_t type_val = g.word((uint16_t)((uint16_t)(di + 2) + DS_SPAWN_TABLE)) & 0xFF;
         uint16_t dest_off = type_val * 3 + DS_PAL_SRC;
-        { uint32_t _lsz = v2_read_chunk(chunk_id, s + dest_off, 0x10000 - dest_off, s);  // ds_ctx: header 2BB4/2BBC (class #22)
-          v2_gs_evac_mirror_span(s, dest_off, _lsz); }
+        { uint32_t _lsz = v2_read_chunk(chunk_id, g.ds + dest_off, 0x10000 - dest_off, g.ds);  // ds_ctx: header 2BB4/2BBC (class #22)
+          v2_gs_evac_mirror_span(g.ds, dest_off, _lsz); }
         di += 3;
     }
     // loc_112da: palette clearing + state copy (falls through from loop end)
     // Clear 15 palette dwords at step 0x30 starting at ds:0x7F32, mask 0xFF000000
-    uint32_t mask = 0xFF000000;
+    // (12DA mov eax, 0FF000000h; 12E0.. and dword_30412, eax and fourteen more: of each dword the low word is
+    // cleared and the high word keeps its high byte)
     for (int i = 0; i < 15; i++) {
-        uint16_t addr = 0x7F32 + i * 0x30;
-        st32(s + addr, ld32u(s + addr) & mask);
-        v2_gs_evac_mirror_span(s, addr, 4);  // stage-4 bridge
+        const uint16_t addr = (uint16_t)(0x7F32 + i * 0x30);
+        g.word(addr, 0);
+        g.word((uint16_t)(addr + 2), (uint16_t)(g.word((uint16_t)(addr + 2)) & 0xFF00));
     }
     // Copy word_303EB → word_2AA88, byte_303ED → byte_2AA8A
     // intentional RAW word read: the orig grabs the DAC R+G byte pair as
     // one word ([7F0B] word view); the fields are byte-typed (dac_r/dac_g),
     // so a view call would hide the pairing. (phase-9 reviewed, kept raw)
-    v2gs(s).dac_r_save_w(ld16u(s + DS_DAC_R));
-    v2gs(s).dac_b_save_b(v2gs(s).pal_src_bytes()[DS_DAC_B - DS_PAL_SRC]);
+    g.dac_r_save_w(g.word(DS_DAC_R));
+    g.dac_b_save_b(g.pal_src_bytes()[DS_DAC_B - DS_PAL_SRC]);
     // jmp sub_10e99: palette color correction (copies 7F02 → 8202 with shading)
-    v2_pal_correct_10e99(s);
+    v2_pal_correct_10e99(g);
     return di + 2;
 }
 
 // sub_116e3: init level descriptor. Sets transition mode based on level number.
 // sub_12ce4: viking health init. Exact replica.
-void v2_viking_health_init_12ce4(uint8_t* s) {
+void v2_viking_health_init_12ce4(GameState& g) {
     v2_cc_v2_hit(CC_12CE4);   // M1 wave-2
-    v2_probe_health_init(s);                      // the first eight calls
-    v2gs(s).hud_sel(0, 0);
-    v2gs(s).hud_sel(1, 0);
-    v2gs(s).hud_sel(2, 0);
+    v2_probe_health_init(g.ds);                      // the first eight calls
+    g.hud_sel(0, 0);
+    g.hud_sel(1, 0);
+    g.hud_sel(2, 0);
     for (uint16_t si = 0; si < 0x18; si += 2)
-        v2gs(s).hud_items_at((uint16_t)(si), 0);
-    v2gs(s).portrait_prev(0, 6);
-    v2gs(s).portrait_snd_2(6);
-    v2gs(s).portrait_snd_3(6);
-    v2gs(s).portrait_snd(0, 0);
-    v2gs(s).hud_scratch_42b(0);
-    v2gs(s).hud_scratch_42d(0);
+        g.hud_items_at((uint16_t)(si), 0);
+    g.portrait_prev(0, 6);
+    g.portrait_snd_2(6);
+    g.portrait_snd_3(6);
+    g.portrait_snd(0, 0);
+    g.hud_scratch_42b(0);
+    g.hud_scratch_42d(0);
 }
 
 // sub_116E3 (seg000 3005-3075): level-descriptor init at level (re)start.
@@ -378,14 +376,14 @@ void v2_viking_health_init_12ce4(uint8_t* s) {
 // transition tables also retarget the level), load it at ds:2193 and
 // tail-jump into sub_12CE4.
 
-static void v2_level_desc_init_116e3(uint8_t* s) {
-    v2gs(s).rng_timer(0x1E);    // 3005 word_28832
-    v2gs(s).scratch_3ce(0);     // 3006 word_288AE
-    v2gs(s).scratch_3d0(0);     // 3007 word_288B0
-    uint16_t level = v2gs(s).level_load();              // 3008 word_2AAA9
+static void v2_level_desc_init_116e3(GameState& g) {
+    g.rng_timer(0x1E);    // 3005 word_28832
+    g.scratch_3ce(0);     // 3006 word_288AE
+    g.scratch_3d0(0);     // 3007 word_288B0
+    uint16_t level = g.level_load();              // 3008 word_2AAA9
     bool transition = (level == 0x2D || level == 0x2E || level == 0x2F); // 3009-3014
     if (!transition) {
-        uint16_t ac = v2gs(s).game_mode_ac();           // 3015 word_288AC
+        uint16_t ac = g.game_mode_ac();           // 3015 word_288AC
         // UX stage 1 (interludes): an LVX demo scene that just ENDED
         // (D8's 0F, or its own timer) still carries the attract mode word
         // 0x8000 here; the canonical branch below would then chain it like
@@ -398,20 +396,20 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
         // (which re-arms only if IT is another LVX demo slot). ds:25AD is
         // still the scene here (the reload updates it later); canonical
         // slots have no demo_cid and never take this line.
-        if (ac == GAME_MODE_DEMO && v2_lvx_demo_cid(v2gs(s).level())) {
-            v2gs(s).game_mode_ac(0);
+        if (ac == GAME_MODE_DEMO && v2_lvx_demo_cid(g.level())) {
+            g.game_mode_ac(0);
             ac = 0;
         }
         if (ac == 1) {                                             // 3016-3017
             transition = true;
         } else if (ac == GAME_MODE_REPLAY) {
             // 3018-3019 → loc_11780: jmp sub_12CE4 (tail call).
-            v2_viking_health_init_12ce4(s);
+            v2_viking_health_init_12ce4(g);
             return;
         } else if (ac == GAME_MODE_RECORD) {
             // loc_11720 (3027-3034): clear 0x800 words at ds:2191.
             for (uint16_t di = 0; di < 0x800; di += 2)
-                v2gs(s).obj_queue_head_at((uint16_t)(di), 0);
+                g.obj_queue_head_at((uint16_t)(di), 0);
             return;
         } else {
             // Demo interludes: an LVX slot carrying a demo stream arms
@@ -421,22 +419,22 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
             // Canonical slots never reach here with a demo_cid (count 0).
             uint16_t dc = v2_lvx_demo_cid(level);
             if (dc) {
-                v2gs(s).coll_state_398(1);
-                v2gs(s).game_mode_ac(GAME_MODE_DEMO);
-                v2gs(s).obj_queue_head(2);
-                { uint32_t _lsz = v2_read_chunk(dc, s + 0x2193, 0x10000 - 0x2193, s);
-                  v2_gs_evac_mirror_span(s, 0x2193, _lsz); }
-                v2_viking_health_init_12ce4(s);
+                g.coll_state_398(1);
+                g.game_mode_ac(GAME_MODE_DEMO);
+                g.obj_queue_head(2);
+                { uint32_t _lsz = v2_read_chunk(dc, g.ds + 0x2193, 0x10000 - 0x2193, g.ds);
+                  v2_gs_evac_mirror_span(g.ds, 0x2193, _lsz); }
+                v2_viking_health_init_12ce4(g);
                 return;
             }
-            v2gs(s).game_mode_ac(0);                 // 3022-3023
+            g.game_mode_ac(0);                 // 3022-3023
             return;
         }
     }
     // loc_11733 (3039-3075): transition state + text chunk load.
-    v2gs(s).coll_state_398(1);                       // 3039 word_28878
-    v2gs(s).game_mode_ac(GAME_MODE_DEMO);                    // 3040
-    level = v2gs(s).level_load();                       // 3041 reload
+    g.coll_state_398(1);                               // 3039 word_28878
+    g.game_mode_ac(GAME_MODE_DEMO);                    // 3040
+    level = g.level_load();                       // 3041 reload
     uint16_t chunk;
     if (level == 0x2B) {                                           // 3042-3043
         chunk = 0x1BB;                                             // 3060
@@ -444,15 +442,15 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
         chunk = 0x1BC;                                             // 3066
     } else {
         // Transition tables (3052-3055): also retargets the level.
-        uint16_t si = v2gs(s).hud_sel_si();             // word_288B4
-        v2gs(s).level_load(ld16u(s + (uint16_t)(si + DS_TRANSITION_LEVEL_TBL)));  // 16-bit wrap
-        chunk = ld16u(s + (uint16_t)(si + DS_TRANSITION_CHUNK_TBL));                            // 16-bit wrap
+        uint16_t si = g.hud_sel_si();             // word_288B4
+        g.level_load(g.word((uint16_t)(si + DS_TRANSITION_LEVEL_TBL)));  // 16-bit wrap
+        chunk = g.word((uint16_t)(si + DS_TRANSITION_CHUNK_TBL));                            // 16-bit wrap
     }
     // loc_11774 (3070-3072): load the transition chunk at ds:2193.
-    v2gs(s).obj_queue_head(2);                       // word_2A671
-    { uint32_t _lsz = v2_read_chunk(chunk, s + 0x2193, 0x10000 - 0x2193, s);
-      v2_gs_evac_mirror_span(s, 0x2193, _lsz); }
-    v2_viking_health_init_12ce4(s);                                // 3075 jmp sub_12CE4
+    g.obj_queue_head(2);                       // word_2A671
+    { uint32_t _lsz = v2_read_chunk(chunk, g.ds + 0x2193, 0x10000 - 0x2193, g.ds);
+      v2_gs_evac_mirror_span(g.ds, 0x2193, _lsz); }
+    v2_viking_health_init_12ce4(g);                                // 3075 jmp sub_12CE4
 }
 
 // The transpiled gen-code bakes template bytecode constants
@@ -462,8 +460,8 @@ static void v2_level_desc_init_116e3(uint8_t* s) {
 // Canon FNV-1a over the six template chunks' decompressed payloads
 // (assets == DATA.DAT stream, round-trip-judged in stage 5).
 bool v2_gen_tmpl_dirty = false;
-static void v2_load_template(uint8_t* shadow);
-static void v2_load_level_data(uint8_t* shadow);
+static void v2_load_template(GameState& g);
+static void v2_load_level_data(GameState& g);
 
 // sub_115d2 (eips 0x15D2..0x1677): first game-loop frame of a freshly loaded
 // level — sub_12345 input clear, ONE VM pass (sub_14207), then four render
@@ -471,39 +469,39 @@ static void v2_load_level_data(uint8_t* shadow);
 // Matches the VGA triple-buffer model: each page gets one render pass.
 // SF1: post-VM chain + PF1 + render + PF2; SF2: 15530+10704+12fcb + render
 // + PF3; SF3: 10753+13c0c+12fd0+11792 + render + PF4; SF4: render + PF5.
-static void v2_level_init_render_115d2(uint8_t* s) {
+static void v2_level_init_render_115d2(GameState& g) {
     // ====== SUB-FRAME 1: VM + full post-VM processing ======
     // sub_12345: clear input only (NOT the full sub_12352..sub_10138 chain!)
-    v2_input_clear_12345(s);
+    v2_input_clear_12345(g);
     // sub_14207: VM execution — runs ONCE for the entire sub_115d2 call
-    v2_vm_pass_14207(s);   // extracted exact sweep (live [372]/[376] re-reads)
+    v2_vm_pass_14207(g.ds);   // extracted exact sweep (live [372]/[376] re-reads)
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_VM);           // orig sub_115d2 eip 0x15D5 (after sub_14207)
     // sub_1386b..sub_13916: physics, collision, spawn.
     // Flag the transition path so the MAIN_AFTER_* snap compares inside
     // are skipped (they would pair against frame-head snaps of a different
     // execution point); the T_SF* series around this call keeps the coverage.
     v2_in_115d2_transition_render = true;
-    v2_game_loop_post_vm(s);
+    v2_game_loop_post_vm(g.ds);
     v2_in_115d2_transition_render = false;
     // sub_12fc6: sub-sprite position delta type 0
     // MUST be called — updates sub-sprite X/Y from world position deltas.
     // Exact same function as in game loop RENDER1 phase.
-    v2_subsprite_walk_12fc6(s);
+    v2_subsprite_walk_12fc6(g);
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_POST_VM);      // eip 0x15E7: sub_1386b..sub_1064b + sub_12fc6 done
     // sub_16775: PAGE FLIP 1 (eip 0x15EA — one call only)
-    v2_page_flip_16775(s);
+    v2_page_flip_16775(g);
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF1);
-    v2_vsync_wait_10130(s); // sub_10130: VGA vsync wait
+    v2_vsync_wait_10130(g.ds); // sub_10130: VGA vsync wait
     // CALLF sub_1DE05
-    v2_bg_latch_1de05(s);
+    v2_bg_latch_1de05(g);
     // sub_1de05_dirty_update_position(NULL); // seg003 recreated
     // sub_1c8f1_door_rendering_with_state(_state); // seg003 recreated
     // sub_165aa + sub_16661: despawn + scroll tracking. №55: orig sub_115d2
     // never calls sub_1406d (its only sites are eip 0x5C/0x91/0x1BEB) —
     // skip the anim queue on all four SF blocks.
-    v2_game_loop_post_render(s, /*include_anim_queue=*/false);
+    v2_game_loop_post_render(g.ds, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C (1st DD9C in sub_115d2)
-    v2_late_sprites_1dd9c(s);
+    v2_late_sprites_1dd9c(g);
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
     // (unit sub_115d2 finding: all four SF blocks missed this pair.)
@@ -511,29 +509,29 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
-    v2_dirty_tile_scan_1c8f1(s, 0xFFFE);
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
 
     // ====== SUB-FRAME 2: collision pass 2 + scroll apply 1 ======
     // sub_16775: PAGE FLIP 2
-    v2_page_flip_16775(s);
+    v2_page_flip_16775(g);
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF2);          // eip 0x1608
     // sub_15530: collision detection pass 2 (ds:0x390 = 0xFFFF)
-    v2_coll_sweep_15530(s);
+    v2_coll_sweep_15530(g.ds);
     // sub_10704: apply pending scroll, step 1 (speed table 0x2B82) — consolidated into v2_scroll_step1_10704
     // (v2_scroll_apply + the v2_scroll_left_17496 mover family; lambdas removed)
-    v2_scroll_step1_10704(s);
+    v2_scroll_step1_10704(g);
     // sub_12fcb: sub-sprite position delta type 1
-    v2_subsprite_walk_12fcb(s);
+    v2_subsprite_walk_12fcb(g);
     // sub_10130 (orig 2907, ONE call — a duplicated second call was
     // removed in phase C: with [A39C] already 0 it was a no-op).
-    v2_vsync_wait_10130(s);
-    v2_bg_latch_1de05(s);
+    v2_vsync_wait_10130(g.ds);
+    v2_bg_latch_1de05(g);
     // sub_165aa + sub_16661: despawn + scroll tracking. №55: orig sub_115d2
     // never calls sub_1406d (its only sites are eip 0x5C/0x91/0x1BEB) —
     // skip the anim queue on all four SF blocks.
-    v2_game_loop_post_render(s, /*include_anim_queue=*/false);
+    v2_game_loop_post_render(g.ds, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C (line 2911 in original)
-    v2_late_sprites_1dd9c(s);
+    v2_late_sprites_1dd9c(g);
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
     // (unit sub_115d2 finding: all four SF blocks missed this pair.)
@@ -541,41 +539,41 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
-    v2_dirty_tile_scan_1c8f1(s, 0xFFFE);
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
 
     // ====== SUB-FRAME 3: scroll apply 2 + viewport bounds + HUD ======
     // sub_16775: PAGE FLIP 3
-    v2_page_flip_16775(s);
+    v2_page_flip_16775(g);
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF3);          // eip 0x162F = end of SF2
     // sub_10753: apply pending scroll, step 2 — lookup at ds:[si*2 + 0x2B80]
-    v2_scroll_step2_10753(s); // sub_10753 (consolidated)
+    v2_scroll_step2_10753(g); // sub_10753 (consolidated)
 
     // sub_13c0c: viewport bounds update + object visibility marking.
     // Consolidated: this was one of two correct inline copies while
     // v2_despawn_bounds_13c0c itself was dead code with a Y-clamp bug (0x3A from
     // raw). Single implementation now, covered by FNSELFTEST.
-    v2_despawn_bounds_13c0c(s);
+    v2_despawn_bounds_13c0c(g);
     // sub_12fd0: sub-sprite position delta type 2
-    v2_subsprite_walk_12fd0(s);
+    v2_subsprite_walk_12fd0(g);
     // sub_11792: per-frame HUD update — 120ff → 12199 → loc_1205B →
     // 11b0b behind the [25CF]&1 && level!=0x2C gate. №54: the former
     // inline copy here skipped sub_12199 entirely (its "rendering
     // only" claim was false — 12199 writes prev-slots + inherits the
     // 120d1 DI clobber) and skipped the 1183d old-slot redraw inside
     // loc_1205B. The extracted mirror does all of it.
-    v2_hud_update_11792(s);
+    v2_hud_update_11792(g);
     // sub_10130 (orig 2919): vsync wait — was MISSING in v2 SF3
     // (the SF2 duplicate call masked the count; phase C restored the
     // orig per-sub-frame placement).
-    v2_vsync_wait_10130(s);
+    v2_vsync_wait_10130(g.ds);
     // CALLF sub_1DE05 (PASS 3)
-    v2_bg_latch_1de05(s);
+    v2_bg_latch_1de05(g);
     // sub_165aa + sub_16661: despawn + scroll tracking. №55: orig sub_115d2
     // never calls sub_1406d (its only sites are eip 0x5C/0x91/0x1BEB) —
     // skip the anim queue on all four SF blocks.
-    v2_game_loop_post_render(s, /*include_anim_queue=*/false);
+    v2_game_loop_post_render(g.ds, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C
-    v2_late_sprites_1dd9c(s);
+    v2_late_sprites_1dd9c(g);
     // CALLF sub_1dd9c; // seg003: sprite render — v2 full-frame
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
@@ -584,21 +582,21 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
-    v2_dirty_tile_scan_1c8f1(s, 0xFFFE);
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
     // sub_16775: PAGE FLIP 4
-    v2_page_flip_16775(s);
+    v2_page_flip_16775(g);
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF4);          // eip 0x1659 = end of SF3
     // After sub_115d2: 4th post-render block (eip 0x165C..0x1677)
     // sub_10130 (orig 2927): vsync wait — was MISSING in v2 SF4 (see SF3).
-    v2_vsync_wait_10130(s);
+    v2_vsync_wait_10130(g.ds);
     // CALLF sub_1DE05 (4th)
-    v2_bg_latch_1de05(s);
+    v2_bg_latch_1de05(g);
     // sub_1de05_dirty_update_position(NULL); // seg003 recreated
     // sub_1c8f1_door_rendering_with_state(_state); // seg003 recreated
     // sub_165aa + sub_16661 (№55: no sub_1406d — see SF1 note):
-    v2_game_loop_post_render(s, /*include_anim_queue=*/false);
+    v2_game_loop_post_render(g.ds, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C
-    v2_late_sprites_1dd9c(s);
+    v2_late_sprites_1dd9c(g);
     // CALLF sub_1dd9c; // seg003: sprite render — v2 full-frame
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
     // scan (the scan clears bit 0 — drawing must read the flags first).
@@ -607,33 +605,33 @@ static void v2_level_init_render_115d2(uint8_t* s) {
     // (v2_masked_tile_1c939 per word, orig interleaved order).
     v2_draw_flagged_tiles(v2_current_ds_val);
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
-    v2_dirty_tile_scan_1c8f1(s, 0xFFFE);
-    v2_page_flip_16775(s); // PAGE FLIP 5 (tail jmp sub_16775 at eip 0x1677)
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
+    v2_page_flip_16775(g); // PAGE FLIP 5 (tail jmp sub_16775 at eip 0x1677)
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF5);          // eip 0x1677: the SF4 final flush
 }
 
-void v2_load_level_11080(uint8_t* s) {
+void v2_load_level_11080(GameState& g) {
     v2_watch_level_load_entry();
     // Clear game state variables (20+ words)
-    v2gs(s).transition(0); // word_2880F
-    v2gs(s).scroll_lock_x(0); // word_28874
-    v2gs(s).scroll_lock_y(0); // word_28876
-    v2gs(s).obj_count(0); // word_28852 (table end — will be set by object creation)
-    v2gs(s).cmd_read(0); // word_2B044
-    v2gs(s).cmd_write(0); // word_2A66F
-    v2gs(s).glyph_dirty_b(0);                // byte_31A4B
-    v2gs(s).shake_src_x(0); // word_2887A
-    v2gs(s).shake_src_y(0); // word_2887C
-    v2gs(s).shake_gate_x(0); // word_28882
-    v2gs(s).shake_gate_y(0); // word_28884
-    v2gs(s).scratch_3d6(0); // word_288B6
-    v2gs(s).coll_state_398(0); // word_28878
-    v2gs(s).coll_state_392(0); // word_28872
-    v2gs(s).scratch_348(0); // word_28828
-    v2gs(s).counter_8734(0); // word_30C14
-    v2gs(s).blink_counter(0); // word_288A6
-    v2gs(s).input_accum(0); // word_30BBE
-    v2gs(s).input_joy(0); // word_30BBC
+    g.transition(0); // word_2880F
+    g.scroll_lock_x(0); // word_28874
+    g.scroll_lock_y(0); // word_28876
+    g.obj_count(0); // word_28852 (table end — will be set by object creation)
+    g.cmd_read(0); // word_2B044
+    g.cmd_write(0); // word_2A66F
+    g.glyph_dirty_b(0);                // byte_31A4B
+    g.shake_src_x(0); // word_2887A
+    g.shake_src_y(0); // word_2887C
+    g.shake_gate_x(0); // word_28882
+    g.shake_gate_y(0); // word_28884
+    g.scratch_3d6(0); // word_288B6
+    g.coll_state_398(0); // word_28878
+    g.coll_state_392(0); // word_28872
+    g.scratch_348(0); // word_28828
+    g.counter_8734(0); // word_30C14
+    g.blink_counter(0); // word_288A6
+    g.input_accum(0); // word_30BBE
+    g.input_joy(0); // word_30BBC
     // Mirror orig sub_11080 word_30bbe clear (eip 0x10E5) on input_keys/input_keys_v2.
     // These are m2c port SDL adapter held-state trackers — not present in orig DOS,
     // but used by v2_input_intro_mask. Without this sync, held key across level
@@ -643,11 +641,11 @@ void v2_load_level_11080(uint8_t* s) {
         input_keys.store(0, std::memory_order_relaxed);
         input_keys_v2.store(0, std::memory_order_relaxed);
     }
-    v2gs(s).input_keys(0); // word_28896
-    v2gs(s).input_edges(0); // word_28898
+    g.input_keys(0); // word_28896
+    g.input_edges(0); // word_28898
 
     // sub_10fa0: palette fade to black
-    v2_pal_fade_seq_10fa0(s);
+    v2_pal_fade_seq_10fa0(g);
     // The old world's last flip was the fade-out's; every flip from here on (sub_115d2's five,
     // the fade-in's 71, the frame's own render1..3 — all under THIS frame's counter, since the
     // load runs inside PRE_VM and the loop returns to the VM of the same frame) shows the new
@@ -660,119 +658,119 @@ void v2_load_level_11080(uint8_t* s) {
     // 100% mirror of orig (vikings.exe_seg000.cpp:16304-16350) — per-slot SDL
     // stop_xmidi_external(handle) + DS FFFF clear. Both orig and v2 now execute
     // the same path (m2c port early-RETN bypass removed in seg000).
-    fx::stop_all_sfx(s);
+    fx::stop_all_sfx(g);
     // sub_12816: clear UI glyph list
-    v2_glyph_list_clear_12816(s);
+    v2_glyph_list_clear_12816(g);
 
     // VGA page init
-    v2gs(s).page_draw(0);    // word_317D7
-    v2gs(s).page_shown(0x34); // word_317D9
-    v2gs(s).page_bg(0x68); // word_317DB
+    g.page_draw(0);     // word_317D7
+    g.page_shown(0x34); // word_317D9
+    g.page_bg(0x68); // word_317DB
 
     // Reset animation buffer pointer (dword_2B359) from initial values
     // Original: mov ax, word_2B355; mov dword_2B359, ax; mov ax, word_2B357; mov dword_2B359+2, ax
-    v2gs(s).anim_ptr_lo(v2gs(s).anim_init_off()); // dword offset = initial offset (0)
-    v2gs(s).anim_ptr_hi(v2gs(s).seg_chunk()); // dword segment = chunk buffer segment
+    g.anim_ptr_lo(g.anim_init_off()); // dword offset = initial offset (0)
+    g.anim_ptr_hi(g.seg_chunk()); // dword segment = chunk buffer segment
 
     // sub_116e3: init level descriptor
-    v2_level_desc_init_116e3(s);
+    v2_level_desc_init_116e3(g);
     // sub_11784: init active viking
-    v2_active_viking_init_11784(s);
+    v2_active_viking_init_11784(g);
     // sub_16880: clear VGA / render buffer
-    v2_clear_pages_16880(s);
+    v2_clear_pages_16880(g);
     // sub_111a1: clear sprite table
-    v2_clear_sprite_table_111a1(s);
+    v2_clear_sprite_table_111a1(g);
     // sub_11192: clear bit flags
-    v2_clear_bit_flags_11192(s);
+    v2_clear_bit_flags_11192(g);
 
     // Save level number
-    uint16_t old_level = v2gs(s).level(); // word_2AA8D
-    v2gs(s).level_prev(old_level); // word_2AA8B = old
-    uint16_t new_level = v2gs(s).level_load(); // word_2AAA9
-    v2gs(s).level(new_level); // word_2AA8D = new
+    uint16_t old_level = g.level(); // word_2AA8D
+    g.level_prev(old_level); // word_2AA8B = old
+    uint16_t new_level = g.level_load(); // word_2AAA9
+    g.level(new_level); // word_2AA8D = new
 
     // sub_111b1: template + level header load (NOT tile chunks — those come after sub_117ad)
-    v2_load_template(s);
+    v2_load_template(g);
     // sub_111df: clear viking state
-    v2_clear_viking_state_111df(s);
+    v2_clear_viking_state_111df(g);
     // sub_12ce4: viking health init (if level != 0x25)
     if (new_level != 0x25)
-        v2_viking_health_init_12ce4(s);
+        v2_viking_health_init_12ce4(g);
 
     // sub_117ad: HUD full reinit — [340]=2; gated on [25CF]&1: 10cd8(1,0) HUD
     // chunk load + 1200a → 1201d → 12034 (11b0b tail) → 120d1. Dedup: the
     // former inline copy here had missed the №46 chunk-header mirror into
     // ds:0x2BB4 that v2_load_chunk_10cd8 carries.
-    v2_hud_full_reinit_117ad(s);
+    v2_hud_full_reinit_117ad(g);
 
     // sub_11204: load level data chunks (tile graphics, tilemap, etc.)
-    v2_load_level_data(s);
+    v2_load_level_data(g);
 
     // di passthrough chain — each function consumes part of spawn table extension:
-    uint16_t di = v2_spawn_table_end_11383(s);       // find spawn table end
-    di = v2_load_viking_cfg_112ae(s, di);            // init viking chunk data
-    di = v2_hud_init_1133a(s, di);            // init HUD config
-    di = v2_load_sprites_1167a(s, di);            // sprite resource loading (fills ds:0x12AD/0x12ED)
-    di = v2_load_anims_116ae(s, di);            // animation segment init
-    v2_collision_lut_init_11397(s);                      // collision type lookup (not from di chain)
+    uint16_t di = v2_spawn_table_end_11383(g);       // find spawn table end
+    di = v2_load_viking_cfg_112ae(g, di);            // init viking chunk data
+    di = v2_hud_init_1133a(g, di);            // init HUD config
+    di = v2_load_sprites_1167a(g, di);            // sprite resource loading (fills ds:0x12AD/0x12ED)
+    di = v2_load_anims_116ae(g, di);            // animation segment init
+    v2_collision_lut_init_11397(g);             // collision type lookup (not from di chain)
     // sub_137f1: clear velocity tables
-    v2_clear_obj_slots_137f1(s);
+    v2_clear_obj_slots_137f1(g);
     // sub_12fb3: clear sprite resources (sprite flags) — dedup of an inline for
-    v2_clear_sprite_res_12fb3(s);
-    v2_game_mode_init_11446(s);                      // game mode init (not di chain)
+    v2_clear_sprite_res_12fb3(g);
+    v2_game_mode_init_11446(g);                      // game mode init (not di chain)
     // sub_113b0: init scroll limits from map dimensions
-    v2_scroll_limits_113b0(s);
+    v2_scroll_limits_113b0(g);
     // sub_113d8: init viewport + scroll from viking position
-    v2_viewport_init_113d8(s);
+    v2_viewport_init_113d8(g);
     // UX stage 1 (LVX_CAMLOCK): park + lock the camera of a full-screen
     // scene slot (no-op for every other level)
-    v2_lvx_pin_camera(s);
+    v2_lvx_pin_camera(g.ds);
     // sub_17749: music/sound init at level enter. Dispatches via off_3285A[ds:0x25B7 & 0xFF].
-    v2_music_dispatch(s, 0x25B7);
+    v2_music_dispatch(g, 0x25B7);
     if (v2_snes_sound_enabled()) {                       // UX stage 10: the console's level-entry glue ($00:9BCC)
         v2_snes_sound_start();
-        v2_snes_snd_set_music_on(v2gs(s).music_mute() == 0);
-        v2_snes_snd_set_sfx_on(v2gs(s).sfx_mute() == 0);
+        v2_snes_snd_set_music_on(g.music_mute() == 0);
+        v2_snes_snd_set_sfx_on(g.sfx_mute() == 0);
         v2_snes_snd_level_start(new_level);
     }
     // sub_173c7: init scroll tracking
-    v2_scroll_init_173c7(s);
-    v2_watch_level_load_scroll_ready(s, new_level);
+    v2_scroll_init_173c7(g);
+    v2_watch_level_load_scroll_ready(g.ds, new_level);
     // sub_11439: init word_3287C
-    v2_render_flag_init_11439(s);
+    v2_render_flag_init_11439(g);
     // sub_13ba5: init permanent objects from spawn table
-    v2_spawn_table_13ba5(s);
+    v2_spawn_table_13ba5(g);
     // sub_13a0e: full viewport scan — create objects visible in initial viewport
-    v2_spawn_visible_13a0e(s);
+    v2_spawn_visible_13a0e(g);
 
     // CALL sub_115d2 (orig eip 0x1189): first game-loop frame (extracted —
     // orig has it as a separate procedure; PSNAP T_SF1..T_SF4 compares listen
     // at its points).
-    v2_level_init_render_115d2(s);
-    v2_watch_level_load_first_frame(s);
+    v2_level_init_render_115d2(g);
+    v2_watch_level_load_first_frame(g.ds);
     // UX stage 2: the parallax layer of this level (display lane; before the
     // fade-in so the first shown frame already carries it).
-    v2_parallax_load(s);
+    v2_parallax_load(g.ds);
     v2_pal_tick_reset();   // UX stage 1 tail: the console palette-tick accumulator (LVX_PALTICK3)
     // CALL sub_10f5d (orig eip 0x118C): palette fade-in (extracted).
-    v2_pal_fade_in_10f5d(s);
+    v2_pal_fade_in_10f5d(g);
     // JMP sub_12345 (orig eip 0x118F, tail): input state clear (extracted).
-    v2_input_clear_12345(s);
+    v2_input_clear_12345(g);
 
     {
     v2_log(Log::Game, "V2: sub_11080 level init complete for level %d, pageflip_count=%d, 92F7=%04X 92F9=%04X 92FB=%04X\n",
         new_level, v2_pageflip_count,
-        v2gs(s).page_draw(), v2gs(s).page_shown(), v2gs(s).page_bg()); }
-    v2_watch_level_loaded(s);
+        g.page_draw(), g.page_shown(), g.page_bg()); }
+    v2_watch_level_loaded(g.ds);
 }
 
 // sub_111b1: load template chunk + level header chunk
-static void v2_load_template(uint8_t* shadow) {
-    uint16_t level = v2gs(shadow).level_load(); // word_2AAA9
+static void v2_load_template(GameState& g) {
+    uint16_t level = g.level_load(); // word_2AAA9
     v2_current_level = level;
     uint16_t di_idx = level * 2;
-    uint16_t level_chunk = ld16u(shadow + (uint16_t)(di_idx - 0x6BF4));
-    uint16_t template_chunk = ld16u(shadow + (uint16_t)(di_idx - 0x6B94));
+    uint16_t level_chunk = g.word((uint16_t)(di_idx - 0x6BF4));
+    uint16_t template_chunk = g.word((uint16_t)(di_idx - 0x6B94));
     // LVX slots live past the 48-entry tables — their chunk ids come
     // from the trailer instead of the (out-of-range) table read above.
     if (const V2LvxEntry* lx = v2_lvx_find(level)) {
@@ -818,18 +816,18 @@ static void v2_load_template(uint8_t* shadow) {
 
     // Load template → shadow animation data (ds:0x2E67)
     // Exact replica of sub_111b1: CMP ax, word_2B351; JZ skip
-    if (template_chunk != 0xFFFF && template_chunk != v2gs(shadow).template_chunk()) {
-        v2gs(shadow).template_chunk(template_chunk);
+    if (template_chunk != 0xFFFF && template_chunk != g.template_chunk()) {
+        g.template_chunk(template_chunk);
         uint32_t sz = v2_read_chunk(template_chunk, v2_vm_shadow_animdata, V2_ANIMDATA_SHADOW_SIZE);
         if (sz > 0) { v2_animdata_shadow_valid = true; }
         v2_gen_tmpl_check(template_chunk, v2_vm_shadow_animdata, sz);
     }
 
     // Load level chunk → DS at offset 0x25B3 (level header)
-    uint32_t lsz = v2_read_chunk(level_chunk, shadow + DS_ANIM_SCROLL_DX, 0x10000 - 0x25B3, shadow);  // ds_ctx (class #22)
+    uint32_t lsz = v2_read_chunk(level_chunk, g.ds + DS_ANIM_SCROLL_DX, 0x10000 - 0x25B3, g.ds);  // ds_ctx (class #22)
     // stage-4 II.c: the stripe is a bulk image write — refresh every
     // evacuated field it covers (this is what unfreezes the header fields).
-    v2_gs_evac_mirror_span(shadow, 0x25B3, lsz);
+    v2_gs_evac_mirror_span(g.ds, 0x25B3, lsz);
     // UX stage 1 (LVX4): an interlude slot places its three vikings
     // individually — its record's 18 bytes ARE the mode-2 position table
     // sub_11446 hands to sub_11569 (3 × {x, y, anim}); the scene header's
@@ -838,18 +836,17 @@ static void v2_load_template(uint8_t* shadow) {
     // canonical head mode (0x10 / 6 / 0) ever reads it.
     if (const V2LvxEntry* lx = v2_lvx_find(level)) {
         if (lx->flags & LVX_TRIO) {
-            memcpy(shadow + DS_SCENE_TRIO_TBL, lx->trio, sizeof lx->trio);
-            v2_gs_evac_mirror_span(shadow, DS_SCENE_TRIO_TBL, sizeof lx->trio);
+            g.store(DS_SCENE_TRIO_TBL, lx->trio, sizeof lx->trio);
         }
     }
 }
 
 // sub_11204: load level data chunks (tile graphics, tilemap, etc.)
-static void v2_load_level_data(uint8_t* shadow) {
+static void v2_load_level_data(GameState& g) {
     // Do NOT clear shadow segments — init_shadow_early copied the same garbage
     // as real segments. v2_read_chunk overwrites the decompressed portion.
     // Unused portions stay as garbage, matching real segments.
-    uint8_t flags = v2gs(shadow).level_flags_b();
+    uint8_t flags = g.level_flags_b();
     // Orig sub_11204:
     //   test byte_2AAAF, 2;     jnz loc_11254 (intro type 1, retn)
     //   test byte_2AAAF, 0x20;  jnz loc_112a2 (HUD-only, jmp loc_1121b)
@@ -860,27 +857,27 @@ static void v2_load_level_data(uint8_t* shadow) {
         // loc_11254 (intro type 1) — exact copy:
         //   ax=word_2AAC1, di=0x20C8/0x66A8/0xAC88, sub_10cd8 ×3
         //   ax=0x180, di=0, sub_10cd8; retn
-        uint16_t chunk = v2gs(shadow).chunk_cur(); // word_2AAC1
-        v2_load_chunk_10cd8(shadow, chunk, 0x20C8);
-        v2_load_chunk_10cd8(shadow, chunk, 0x66A8);
-        v2_load_chunk_10cd8(shadow, chunk, 0xAC88);
-        v2_load_chunk_10cd8(shadow, 0x180, 0);
+        uint16_t chunk = g.chunk_cur(); // word_2AAC1
+        v2_load_chunk_10cd8(g, chunk, 0x20C8);
+        v2_load_chunk_10cd8(g, chunk, 0x66A8);
+        v2_load_chunk_10cd8(g, chunk, 0xAC88);
+        v2_load_chunk_10cd8(g, 0x180, 0);
         v2_chunk_shadow_valid = true;
     } else if (flags & 0x20) {
         // loc_112a2 (HUD-only) — exact copy:
         //   ax=0x211, di=0, sub_10cd8; jmp loc_1121b
-        v2_load_chunk_10cd8(shadow, 0x211, 0);
+        v2_load_chunk_10cd8(g, 0x211, 0);
         v2_chunk_shadow_valid = true;
         tile_based = true;
     } else if (flags & 0x40) {
         // loc_1127b (intro type 2) — exact copy:
         //   ax=word_2AAC1, di=0x20C8/0x66A8/0xAC88, sub_10cd8 ×3
         //   ax=0x213, di=0, sub_10cd8; retn
-        uint16_t chunk = v2gs(shadow).chunk_cur(); // word_2AAC1
-        v2_load_chunk_10cd8(shadow, chunk, 0x20C8);
-        v2_load_chunk_10cd8(shadow, chunk, 0x66A8);
-        v2_load_chunk_10cd8(shadow, chunk, 0xAC88);
-        v2_load_chunk_10cd8(shadow, 0x213, 0);
+        uint16_t chunk = g.chunk_cur(); // word_2AAC1
+        v2_load_chunk_10cd8(g, chunk, 0x20C8);
+        v2_load_chunk_10cd8(g, chunk, 0x66A8);
+        v2_load_chunk_10cd8(g, chunk, 0xAC88);
+        v2_load_chunk_10cd8(g, 0x213, 0);
         v2_chunk_shadow_valid = true;
     } else {
         tile_based = true;
@@ -895,25 +892,25 @@ static void v2_load_level_data(uint8_t* shadow) {
         //   ax=word_2AAC5,   di=0, es=word_2B33D (=ds:0x2E5D gs_tiledata), JMP sub_10982 (tail)
         // V2: shadow buffers replace real DS segments. v2_read_chunk = sub_10982 (LZSS).
         // (viewport chunk already cleared at v2_load_level_data entry)
-        uint16_t tile_chunk = v2gs(shadow).chunk_tile(); // word_2AAC3
-        uint16_t main_chunk = v2gs(shadow).chunk_cur(); // word_2AAC1
-        uint16_t bg_chunk   = v2gs(shadow).chunk_bg(); // word_2AAC5
+        uint16_t tile_chunk = g.chunk_tile(); // word_2AAC3
+        uint16_t main_chunk = g.chunk_cur(); // word_2AAC1
+        uint16_t bg_chunk   = g.chunk_bg(); // word_2AAC5
 
         // 1. tile_chunk → tilegfx (ds:0x2E5F shadow)
-        v2_read_chunk(tile_chunk, v2_vm_shadow_tilegfx, V2_TILEGFX_SHADOW_SIZE, shadow);
+        v2_read_chunk(tile_chunk, v2_vm_shadow_tilegfx, V2_TILEGFX_SHADOW_SIZE, g.ds);
         v2_tilegfx_shadow_valid = true;
 
         // 2. tile_chunk+1 → GS masks (ds:0x2E61 shadow)
-        v2_read_chunk((uint16_t)(tile_chunk + 1), v2_vm_shadow_gs, V2_GS_SHADOW_SIZE, shadow);
+        v2_read_chunk((uint16_t)(tile_chunk + 1), v2_vm_shadow_gs, V2_GS_SHADOW_SIZE, g.ds);
         v2_gs_shadow_valid = true;
 
         // 3. main_chunk → tilemap (ds:0x2E63 shadow); save decompressed size to ds:0x2E65
-        uint32_t sz3 = v2_read_chunk(main_chunk, v2_vm_shadow_tilemap, V2_TILEMAP_SHADOW_SIZE, shadow);
+        uint32_t sz3 = v2_read_chunk(main_chunk, v2_vm_shadow_tilemap, V2_TILEMAP_SHADOW_SIZE, g.ds);
         v2_tilemap_shadow_valid = true;
-        v2gs(shadow).decomp_di_end((uint16_t)sz3); // word_2B345 = di after decomp
+        g.decomp_di_end((uint16_t)sz3); // word_2B345 = di after decomp
 
         // 4. bg_chunk → gs_tiledata (ds:0x2E5D shadow) — tail call in orig
-        v2_read_chunk(bg_chunk, v2_vm_shadow_gs_tiledata, V2_GS_TILEDATA_SIZE, shadow);
+        v2_read_chunk(bg_chunk, v2_vm_shadow_gs_tiledata, V2_GS_TILEDATA_SIZE, g.ds);
         v2_gs_tiledata_valid = true;
 
         // Interludes: a TILE level with HUD off ([25CF] bit0 = 0) never
@@ -923,18 +920,18 @@ static void v2_load_level_data(uint8_t* shadow) {
         // such combination, and the split-screen band (v2_hud_buf) kept
         // showing the PREVIOUS intro chunk's bottom rows — seen live.
         // Black the band; dead branch on canonical data.
-        if (!(v2gs(shadow).level_flags_b() & 1)) {
+        if (!(g.level_flags_b() & 1)) {
             memset(v2_hud_buf, 0, sizeof(uint8_t) * 320 * 64);
         }
     }
 }
 
 // Combined loader for backward compatibility (called from game loop)
-[[maybe_unused]] static void v2_load_level(uint8_t* shadow) {
-    uint16_t level = v2gs(shadow).level_load();
+[[maybe_unused]] static void v2_load_level(GameState& g) {
+    uint16_t level = g.level_load();
     if (level == v2_current_level) return;
-    v2_load_template(shadow);
-    v2_load_level_data(shadow);
+    v2_load_template(g);
+    v2_load_level_data(g);
 }
 
 // Load pristine EXE data segment from ds_static.bin into shadow DS.
@@ -965,8 +962,8 @@ bool v2_load_exe_ds() {
         std::lock_guard<std::mutex> _lk(v2_ds_modify_mutex);
         uint16_t r_a39c = ld16u(v2_vm_real_ds_ptr + DS_VSYNC_COUNT);
         uint16_t r_7efe = ld16u(v2_vm_real_ds_ptr + DS_PAL_REQ);
-        v2gs(v2_vm_shadow_ds).vsync_count(r_a39c);
-        v2gs(v2_vm_shadow_ds).pal_req(r_7efe);
+        g_game.vsync_count(r_a39c);
+        g_game.pal_req(r_7efe);
         v2_render_cb_enabled.store(true, std::memory_order_release);
         v2_log(Log::Game, "V2-INIT-SYNC: shadow[A39C]=%04X shadow[7EFE]=%04X (from real)\n",
                 r_a39c, r_7efe);
@@ -975,7 +972,7 @@ bool v2_load_exe_ds() {
         v2_log(Log::Game, "V2-INIT-SYNC: SKIPPED — real_ds_ptr is null\n");
     }
     v2_log_out(Log::Game, "V2: loaded ds_static.bin (%zu bytes), ds[0x945A]=%04X\n",
-           read, ld16u(v2_vm_shadow_ds + 0x945A));
+           read, g_game.word(0x945A));
     return true;
 }
 
