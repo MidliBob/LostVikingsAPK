@@ -742,7 +742,7 @@ void v2_load_level_11080(GameState& g) {
     v2_watch_level_load_first_frame(g.ds);
     // UX stage 2: the parallax layer of this level (display lane; before the
     // fade-in so the first shown frame already carries it).
-    v2_parallax_load(g.ds);
+    v2_parallax_load(g);
     v2_pal_tick_reset();   // UX stage 1 tail: the console palette-tick accumulator (LVX_PALTICK3)
     // CALL sub_10f5d (orig eip 0x118C): palette fade-in (extracted).
     v2_pal_fade_in_10f5d(g);

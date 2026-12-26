@@ -224,7 +224,7 @@ int v2_state_load(const char* path) {
 // the image (the music runs on until the next level).
 int v2_state_apply_image(const uint8_t* img, size_t size) {
     int r = v2_state_deserialize(img, size, true, "lockstep image");
-    if (r == 0) v2_parallax_load(v2_vm_shadow_ds);
+    if (r == 0) v2_parallax_load(g_game);
     return r;
 }
 

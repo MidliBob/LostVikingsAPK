@@ -41,14 +41,14 @@ bool v2_parallax_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size, ui
     return *out_len == (uint32_t)dsize + 1;
 }
 
-void v2_parallax_load(uint8_t* s) {
+void v2_parallax_load(GameState& g) {
     v2_parallax.on = false;
     static const bool off = dbg::is_zero("V2_PARALLAX");
     if (off) return;
     v2_options_ensure_loaded();
     if (!v2_options.parallax.load()) return;      // UX stage 3: the options menu switch
-    uint16_t mc = ld16u(s + 0x25EC);           // head +0x39
-    uint16_t tc = ld16u(s + 0x25EE);           // head +0x3B
+    uint16_t mc = g.word(0x25EC);           // head +0x39
+    uint16_t tc = g.word(0x25EE);           // head +0x3B
     if (mc == 0xFFFF || tc == 0xFFFF || mc == 0 || tc == 0) return;
     if (!v2_assets_on()) return;
     uint32_t ml = 0, tl = 0;
@@ -57,7 +57,7 @@ void v2_parallax_load(uint8_t* s) {
     uint8_t* const mapbuf = blk->mapbuf; uint8_t* const tilebuf = blk->tilebuf;
     if (!v2_parallax_read_private(mc, mapbuf, sizeof(blk->mapbuf), &ml) ||
         !v2_parallax_read_private(tc, tilebuf, sizeof(blk->tilebuf), &tl)) {
-        v2_log(Log::Content, "V2-PARALLAX: level %d: chunks %04X/%04X unreadable\n", v2gs(s).level(), mc, tc);
+        v2_log(Log::Content, "V2-PARALLAX: level %d: chunks %04X/%04X unreadable\n", g.level(), mc, tc);
         return;
     }
     uint16_t w = mapbuf[0] | (mapbuf[1] << 8);
@@ -65,12 +65,12 @@ void v2_parallax_load(uint8_t* s) {
     uint32_t n = tilebuf[0] | (tilebuf[1] << 8);
     if (!w || !h || 4u + (uint32_t)w * h * 2u > ml || 2u + n * 64u > tl) {
         v2_log(Log::Content, "V2-PARALLAX: level %d: bad chunk geometry w=%u h=%u n=%u (%u/%u B)\n",
-                v2gs(s).level(), w, h, n, ml, tl);
+                g.level(), w, h, n, ml, tl);
         return;
     }
     v2_parallax.w = w; v2_parallax.h = h; v2_parallax.ntiles = n;
-    v2_parallax.fx = ld16u(s + 0x25F2);        // head +0x3F
-    v2_parallax.fy = ld16u(s + 0x25F4);        // head +0x41
+    v2_parallax.fx = g.word(0x25F2);        // head +0x3F
+    v2_parallax.fy = g.word(0x25F4);        // head +0x41
     v2_parallax.acc_x = v2_parallax.acc_y = 0;
     // optional trailer after the cells: [off_x u16][off_y u16] phase offsets in px
     // (smd2pc.genesis_plane_b_pair — the Starship scene's starfield starts where the
@@ -88,7 +88,7 @@ void v2_parallax_load(uint8_t* s) {
     g_par_block = blk;                         // published: nothing writes the block from here on
     v2_parallax.on = true;
     v2_log(Log::Content, "V2-PARALLAX: level %d: map %04X %ux%u tiles, tileset %04X %u tiles, fx=%04X fy=%04X off=(%u,%u)\n",
-            v2gs(s).level(), mc, w, h, tc, n, v2_parallax.fx, v2_parallax.fy,
+            g.level(), mc, w, h, tc, n, v2_parallax.fx, v2_parallax.fy,
             v2_parallax.off_x, v2_parallax.off_y);
 }
 
