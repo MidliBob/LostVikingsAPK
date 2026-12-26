@@ -16,6 +16,3 @@ void v2_glyph_list_clear_12816(GameState& g);
 void v2_cmd_loop_1086f(GameState& g);
 void v2_cmd_text_12709(GameState& g, uint16_t bx_read);
 void v2_text_print_1265b(GameState& g, uint16_t ax, uint16_t si, uint16_t di);
-
-// The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline void v2_glyph_put_1241e(uint8_t* s, uint8_t ch, uint16_t& si_col, uint16_t di_row) { GameState g{s}; v2_glyph_put_1241e(g, ch, si_col, di_row); }

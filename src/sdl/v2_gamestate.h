@@ -1125,6 +1125,9 @@ struct V2StateView {
     void     byte(uint16_t addr, uint8_t v)   { v2_gs_evac_mirror_b(ds, addr, v); ds[addr] = v; }
     uint16_t word(uint16_t addr) const        { return ld16u(ds + addr); }
     void     word(uint16_t addr, uint16_t v)  { v2_gs_evac_mirror_w(ds, addr, v); st16(ds + addr, v); }
+    // The bytes of the DS from an address on, to read in place: a glyph's cell, a table the renderer takes. (Not a
+    // way to store: a store goes through byte(), word(), fill() or store().)
+    const uint8_t* bytes(uint16_t addr) const { return ds + addr; }
     // A run of bytes filled with one value — a REP STOSB, a REP STOSW of a word whose two bytes are the same: the
     // image, and the members under the run. The run is one that stays inside the segment (addr + len <= 10000h),
     // here and in store(): a string instruction's cursor wraps at FFFFh and these do not, so a run whose end is
@@ -1214,6 +1217,7 @@ struct V2StateViewC {
 #undef V2_GS_A1
     uint8_t  byte(uint16_t addr) const        { return ds[addr]; }             // at a computed address
     uint16_t word(uint16_t addr) const        { return ld16u(ds + addr); }
+    const uint8_t* bytes(uint16_t addr) const { return ds + addr; }            // a run to read in place
 };
 
 // Inline factories: typed access at any call site without a local view.

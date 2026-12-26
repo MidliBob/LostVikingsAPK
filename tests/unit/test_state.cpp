@@ -124,6 +124,8 @@ UNIT_TEST(state_a_byte_and_a_word_at_a_computed_address) {
     CHECK_EQ(g.word(DS_LEVEL), ld16u(w.img + DS_LEVEL));
     g.word(DS_LEVEL, 0x0BAD);
     CHECK_EQ(g.level(), 0x0BAD);
+    CHECK(g.bytes(DS_CHUNK_HDR) == w.img + DS_CHUNK_HDR);   // a run to read in place is the image's own bytes
+    CHECK_EQ(g.bytes(0x687D)[71], w.img[0x687D + 71]);
     g.word(0xFFFF, 0x1122);                            // the low byte in the segment, the high one behind it
     CHECK_EQ(w.img[0xFFFF], 0x22);
     CHECK_EQ(w.img[0x10000], 0x11);

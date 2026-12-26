@@ -3,6 +3,7 @@
 #pragma once
 #include <cstdint>
 #include <memory>
+#include "v2_gamestate.h"   // GameState
 
 // One language's bank: its chunk as it decompresses, and where the header and the trailers put its parts. The
 // activation that makes a bank is its only writer; nothing writes it once it is the active one — the next
@@ -16,7 +17,7 @@ extern thread_local const V2LangRef* v2_tls_lang;   // a presenter's pass: the f
 
 // Glyph cell data: the language bank's page for its codes, ds:0x687D + idx * 72 otherwise.
 // (The bank: the active one, or the flip's in a presenter's pass — v2_tls_lang; v2_lang_wide_glyph the same.)
-const uint8_t* v2_glyph_bytes(const uint8_t* s, uint16_t glyph_index);
+const uint8_t* v2_glyph_bytes(const GameState& g, uint16_t glyph_index);
 
 // UX stage 6 phase 2: a text item of a CJK language bank — a box's UTF-8 text
 // (or a raw YES/NO word) that v2_draw_ui paints with the bank's Unifont 16x16
@@ -41,6 +42,9 @@ void v2_text_items_clear();
 void v2_locale_scan();
 int v2_locale_index_of(const char* code);
 bool v2_locale_activate(int idx);
-void v2_text_item_add(uint8_t* s, uint16_t si, uint16_t di, uint16_t bx);
-uint16_t v2_text_item_row_after(const uint8_t* s, uint16_t row);
+void v2_text_item_add(GameState& g, uint16_t si, uint16_t di, uint16_t bx);
+uint16_t v2_text_item_row_after(const GameState& g, uint16_t row);
 uint16_t v2_text_item_cells(const V2TextItem& it);
+
+// The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
+inline const uint8_t* v2_glyph_bytes(const uint8_t* s, uint16_t glyph_index) { const GameState g{const_cast<uint8_t*>(s)}; return v2_glyph_bytes(g, glyph_index); }

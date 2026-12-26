@@ -155,14 +155,14 @@ uint8_t v2_text_byte(const uint8_t* seg001, uint16_t ptr) {
     return seg001[ptr];
 }
 // glyph cell data: the bank's page for its codes, ds:0x687D + idx*72 otherwise
-const uint8_t* v2_glyph_bytes(const uint8_t* s, uint16_t glyph_index) {
+const uint8_t* v2_glyph_bytes(const GameState& g, uint16_t glyph_index) {
     uint16_t code = (uint16_t)(glyph_index + 0x10);
     const V2LangBank* const b = lang_of_pass();
     if (b && code >= b->g0 && code < (uint16_t)(b->g0 + b->nglyph))
         return b->page + (code - b->g0) * 72;
     if (b && code >= 0x21 && code < (uint16_t)(0x21 + b->nascii))   // the language's face for the DOS codes
         return b->page + (b->nglyph + (code - 0x21)) * 72;
-    return s + (uint16_t)(0x687Du + glyph_index * 72u);
+    return g.bytes((uint16_t)(0x687Du + glyph_index * 72u));
 }
 
 // loc_124c5: render text from seg001 to glyph buffer.
@@ -173,7 +173,7 @@ const uint8_t* v2_glyph_bytes(const uint8_t* s, uint16_t glyph_index) {
 // text item painted by v2_draw_ui; the cells it covers get the space glyph
 // (the box fill; a raw YES/NO word at fixed cells gets them here too) so the
 // item lives exactly as long as those cells do.
-void v2_text_item_add(uint8_t* s, uint16_t si, uint16_t di, uint16_t bx) {
+void v2_text_item_add(GameState& g, uint16_t si, uint16_t di, uint16_t bx) {
     V2TextItem* it = nullptr;
     for (auto& t : v2_text_items) if (t.on && t.col == si && t.row == di) { it = &t; break; }
     if (!it) for (auto& t : v2_text_items) if (!t.on) { it = &t; break; }
@@ -190,7 +190,7 @@ void v2_text_item_add(uint8_t* s, uint16_t si, uint16_t di, uint16_t bx) {
     uint16_t row = di, col = si; uint32_t px = 0;
     auto flush = [&](void) {
         uint16_t cells = (uint16_t)((px + 7) / 8);
-        for (uint16_t r = 0; r < 2; r++) { uint16_t c2 = col; for (uint16_t k = 0; k < cells; k++) v2_glyph_put_1241e(s, 0x20, c2, (uint16_t)(row + r)); }
+        for (uint16_t r = 0; r < 2; r++) { uint16_t c2 = col; for (uint16_t k = 0; k < cells; k++) v2_glyph_put_1241e(g, 0x20, c2, (uint16_t)(row + r)); }
         row += 2; px = 0;
     };
     for (size_t i = 0; i < n; ) {
@@ -211,10 +211,10 @@ void v2_text_item_add(uint8_t* s, uint16_t si, uint16_t di, uint16_t bx) {
 // purpose: the world scripts type the password letters at fixed cells 18..21
 // of one row under the title, and a two-glyph title (zh: 密码, cells 16..19)
 // would otherwise split the letters between the rows.
-uint16_t v2_text_item_row_after(const uint8_t* s, uint16_t row) {
+uint16_t v2_text_item_row_after(const GameState& g, uint16_t row) {
     for (const auto& it : v2_text_items) {
         if (!it.on) continue;
-        if (s[(uint16_t)(0x956C + it.row * 40 + it.col)] != 0x20) continue;
+        if (g.byte((uint16_t)(0x956C + it.row * 40 + it.col)) != 0x20) continue;
         uint16_t lines = 1;
         for (size_t i = 0; it.utf8[i]; i++) if ((uint8_t)it.utf8[i] == 0x0D) lines++;
         uint16_t end = (uint16_t)(it.row + 2 * lines);

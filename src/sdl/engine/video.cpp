@@ -303,7 +303,7 @@ static void v2_glyph_draw_1e16d(GameState& g, uint16_t si_glyph, uint16_t di_vga
     {
         static const int bit_dx[8] = {0,4,0,4,0,4,0,4};
         static const int bit_dy[8] = {0,0,1,1,2,2,3,3};
-        const uint8_t* glyph = v2_glyph_bytes(g.ds, si_glyph);   // UX6: the language page for its codes
+        const uint8_t* glyph = v2_glyph_bytes(g, si_glyph);   // UX6: the language page for its codes
         for (int plane = 0; plane < 4; plane++) {
             for (int strip = 0; strip < 2; strip++) {
                 uint8_t mask = glyph[0];

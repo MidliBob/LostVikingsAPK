@@ -163,7 +163,7 @@ void v2_text_render_124c5(GameState& g, uint16_t si, uint16_t di, uint16_t bx) {
     uint8_t* seg001 = v2_m2c_base + 0x9480;
     g.text_col(si);                                     // MOV word_2854C, si
     if (v2_lang_on && v2_lang_wide && bx >= 0x8000 && v2_text_byte(seg001, bx) == 0x01) {   // UX6 phase 2
-        v2_text_item_add(g.ds, si, di, (uint16_t)(bx + 1));
+        v2_text_item_add(g, si, di, (uint16_t)(bx + 1));
         return;
     }
     // a plain string drawn from a cell a live wide item holds replaces the item
@@ -297,7 +297,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         // box. No wide item ever exists without a CJK bank: the canonical
         // path is untouched.
         if (v2_lang_on && v2_lang_wide) {
-            uint16_t after = v2_text_item_row_after(g.ds, di_pos);
+            uint16_t after = v2_text_item_row_after(g, di_pos);
             if (after) di_pos = after;
         }
         v2_glyph_put_1241e(g, ch, si_pos, di_pos);
