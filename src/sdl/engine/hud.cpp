@@ -255,35 +255,28 @@ static uint16_t v2_hud_selectors_120d1(GameState& g) {
     return (uint16_t)((v3 + 8) * 2);
 }
 
-// sub_12199: HUD item-slot sync. Loop slot 0..0x18 step 2: if ds:[di+3E4]
+// sub_12199 (seg000 2199h-21B8h): HUD item-slot sync. di = 0; then for every slot: if ds:[di+3E4]
 // != ds:[di+3FC]: copy + redraw (1183d) + sub_120d1 — whose DI clobber the
-// loop inherits (orig bug; see v2_hud_selectors_120d1). Iteration hard-cap
-// stays as a corruption tripwire for V2_ONLY.
+// loop inherits (orig bug; see v2_hud_selectors_120d1); di += 2, and the loop
+// goes on while di < 18h as SIGNED words (21B3 cmp di, 18h / 21B6 jl): a
+// clobbered di of 8000h or more is "less" and the walk continues from there.
+// The body runs before the test (the first slot unconditionally). Legit worst
+// case with the DI clobber: every sync rewinds to (v3+8)*2 and re-walks the
+// tail — each sync clears its own slot's difference, so the walk ends; the
+// original has no count of its own, and neither has this. (A cap of 64
+// iterations stood here with an abort, and the test was unsigned.)
 static void v2_hud_item_sync_12199(GameState& g) {
-    int _iter = 0;
-    for (uint16_t di2 = 0; di2 < 0x18; di2 += 2) {
-        // Runaway tripwire. Legit worst case with the DI clobber: every sync
-        // rewinds to (v3+8)*2 and re-walks the tail — ≤ 12 syncs × 3 tail
-        // slots + 12 base ≈ 48 iterations (each sync clears its own slot, so
-        // a true infinite loop needs corrupted state, not just many diffs).
-        if (++_iter > 64) {
-            fprintf(stderr,
-                "FATAL v2 sub_12199 loop runaway: iter=%d di2=%04X "
-                "s[(DS_HUD_SEL+4)]=%04X (clobber would be %04X). "
-                "shadow DS corrupted at level=%04X.\n",
-                _iter, di2, g.hud_sel_3(),
-                (uint16_t)((g.hud_sel_3() + 8) * 2),
-                g.level());
-            abort();
-        }
-        uint16_t item = g.word((uint16_t)(di2 + (DS_HUD_ITEMS)));
-        if (item != g.word((uint16_t)(di2 + (DS_HUD_ITEMS_PREV)))) {
-            g.hud_items_prev_at((uint16_t)(di2), item);
+    uint16_t di2 = 0;                                                       // 2199 mov di, 0
+    do {
+        uint16_t item = g.word((uint16_t)(di2 + (DS_HUD_ITEMS)));           // 219C mov ax, [di+3E4h]
+        if (item != g.word((uint16_t)(di2 + (DS_HUD_ITEMS_PREV)))) {        // 21A0 cmp ax, [di+3FCh] / 21A4 jz loc_121B0
+            g.hud_items_prev_at((uint16_t)(di2), item);                     // 21A6 mov [di+3FCh], ax
             v2_draw_hud_item(v2_current_ds_val, di2, item);
-            v2_vga_hud_item_1183d(g, di2, item);
-            di2 = v2_hud_selectors_120d1(g);   // orig DI-clobber inherited
+            v2_vga_hud_item_1183d(g, di2, item);                            // 21AA call sub_1183D
+            di2 = v2_hud_selectors_120d1(g);   // orig DI-clobber inherited    21AD call sub_120D1
         }
-    }
+        di2 = (uint16_t)(di2 + 2);                                          // 21B0 add di, 2
+    } while ((int16_t)di2 < 0x18);                                          // 21B3 cmp di, 18h / 21B6 jl loc_1219C
 }
 
 // sub_120ff: healthbar state per viking — 2 if dead ([vk*2+16ED] negative),
