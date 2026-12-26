@@ -1,0 +1,115 @@
+// The typed state carrier (src/sdl/v2_gamestate.h): every word of the original's DS is a member, an accessor stores
+// into the member and into the bound 64 KB image, and the two can be set side by side (v2_gs_evac_diff: the words
+// and bytes of the carrier that differ from the image).
+#include <cstdint>
+#include <cstring>
+#include "unit.h"
+#include "engine/words.h"
+#include "v2_ds_layout.h"
+#include "v2_gamestate.h"
+#include "v2_obj_view.h"
+
+namespace {
+// A DS image of the tests' own with the carrier bound to it; sixteen bytes behind the segment, which a word at
+// FFFFh reaches.
+uint8_t g_img[0x10000 + 16];
+struct World {
+    uint8_t* const img = g_img;
+    World() {
+        for (uint32_t a = 0; a < sizeof g_img; a++) g_img[a] = (uint8_t)(a * 7 + (a >> 8));
+        v2_gs_evac_set_canonical(g_img);
+    }
+    ~World() { v2_gs_evac_set_canonical(nullptr); }
+    int differ() const { return v2_gs_evac_diff(g_img, 0); }
+};
+}
+
+UNIT_TEST(state_a_bound_image_fills_the_members) {
+    World w;
+    CHECK_EQ(w.differ(), 0);
+    CHECK_EQ(v2gs(w.img).level(), ld16u(w.img + DS_LEVEL));
+    CHECK_EQ(v2gs(w.img).pal_shade_r_b(), w.img[DS_PAL_SHADE_R]);
+    CHECK_EQ(v2gs(w.img).hud_health(2), ld16u(w.img + DS_HUD_HEALTH + 4));
+    CHECK_EQ(v2gs(w.img).obj_world_x(19), ld16u(w.img + OBJ_WORLD_X + 38));
+    CHECK_EQ(v2gs(w.img).pal_src_bat(767), w.img[DS_PAL_SRC + 767]);
+}
+
+UNIT_TEST(state_a_store_goes_into_the_member_and_the_image) {
+    World w;
+    v2gs(w.img).level(0x1234);
+    CHECK_EQ(ld16u(w.img + DS_LEVEL), 0x1234);
+    CHECK_EQ(v2gs(w.img).level(), 0x1234);
+    v2gs(w.img).pal_shade_r_b(0x5A);
+    CHECK_EQ(w.img[DS_PAL_SHADE_R], 0x5A);
+    v2gs(w.img).hud_health(1, 0xBEEF);
+    CHECK_EQ(ld16u(w.img + DS_HUD_HEALTH + 2), 0xBEEF);
+    v2gs(w.img).obj_world_x(7, 0x0102);
+    CHECK_EQ(ld16u(w.img + OBJ_WORLD_X + 14), 0x0102);
+    v2gs(w.img).pal_out_bset(5, 0x3F);
+    CHECK_EQ(w.img[DS_PAL_OUT + 5], 0x3F);
+    CHECK_EQ(w.differ(), 0);
+}
+
+UNIT_TEST(state_a_store_into_the_image_alone_is_found) {
+    World w;
+    w.img[DS_LEVEL] ^= 0x01;
+    CHECK_EQ(w.differ(), 1);
+    w.img[DS_LEVEL] ^= 0x01;
+    CHECK_EQ(w.differ(), 0);
+}
+
+UNIT_TEST(state_a_word_at_a_computed_address_reaches_the_members_of_its_bytes) {
+    World w;
+    ObjMem{w.img, 0x1234}.w16(0x0100, 0xBEEF);                   // [1334h], whatever fields lie there
+    CHECK_EQ(ld16u(w.img + 0x1334), 0xBEEF);
+    v2gs(w.img).level_at((uint16_t)(0x0303 - DS_LEVEL), 0x8001); // the word at 0303h: the music's mute word's high byte, the effects' low
+    CHECK_EQ(ld16u(w.img + 0x0303), 0x8001);
+    CHECK_EQ(v2gs(w.img).music_mute() >> 8, 0x01);
+    CHECK_EQ(v2gs(w.img).sfx_mute() & 0xFF, 0x80);
+    CHECK_EQ(w.differ(), 0);
+}
+
+UNIT_TEST(state_a_word_at_FFFFh_keeps_its_high_byte_out_of_the_segment) {
+    World w;
+    const uint8_t first = w.img[0];
+    ObjMem{w.img, 0xFF00}.w16(0x00FF, 0xA55A);
+    CHECK_EQ(w.img[0xFFFF], 0x5A);
+    CHECK_EQ(w.img[0x10000], 0xA5);      // behind the segment: the image's tail, no member's byte
+    CHECK_EQ(w.img[0], first);           // the store does not wrap
+    CHECK_EQ(w.differ(), 0);             // and its mirror does not either
+}
+
+UNIT_TEST(state_an_index_past_its_field_is_the_word_at_that_address) {
+    World w;
+    // three words of health; the sixth is the word ten bytes on, another field's
+    const uint16_t a = (uint16_t)(DS_HUD_HEALTH + 10);
+    CHECK_EQ(v2gs(w.img).hud_health(5), ld16u(w.img + a));
+    v2gs(w.img).hud_health(5, 0xC0DE);
+    CHECK_EQ(ld16u(w.img + a), 0xC0DE);
+    CHECK_EQ(w.differ(), 0);
+    // a column of twenty objects; the twenty-sixth word
+    const uint16_t c = (uint16_t)(OBJ_WORLD_X + 50);
+    CHECK_EQ(v2gs(w.img).obj_world_x(25), ld16u(w.img + c));
+    v2gs(w.img).obj_world_x(25, 0x7E57);
+    CHECK_EQ(ld16u(w.img + c), 0x7E57);
+    CHECK_EQ(w.differ(), 0);
+    // 768 bytes of palette; the 801st is the output palette's, 32 bytes in
+    CHECK_EQ(v2gs(w.img).pal_src_bat(800), w.img[DS_PAL_SRC + 800]);
+    v2gs(w.img).pal_src_bset(800, 0x2A);
+    CHECK_EQ(w.img[DS_PAL_OUT + 32], 0x2A);
+    CHECK_EQ(v2gs(w.img).pal_out_bat(32), 0x2A);
+    CHECK_EQ(w.differ(), 0);
+}
+
+UNIT_TEST(state_an_index_that_leaves_the_segment_wraps_to_its_start) {
+    World w;
+    // the address is 16 bits wide: the output palette starts at 8202h, its byte 7E00h on is the DS's 0002h
+    CHECK_EQ(v2gs(w.img).pal_out_bat(0x7E00), w.img[0x0002]);
+    v2gs(w.img).pal_out_bset(0x7E00, 0x11);
+    CHECK_EQ(w.img[0x0002], 0x11);
+    // a word column: 173Dh + 2 * 7462h = 10001h, the word at 0001h
+    CHECK_EQ(v2gs(w.img).obj_world_x(0x7462), ld16u(w.img + 0x0001));
+    v2gs(w.img).obj_world_x(0x7462, 0x1357);
+    CHECK_EQ(ld16u(w.img + 0x0001), 0x1357);
+    CHECK_EQ(w.differ(), 0);
+}

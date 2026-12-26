@@ -231,7 +231,9 @@ unit-tests`): the command line's table, the LZSS decompressor, the options
 file's lines, the keymap file, the lockstep's batch line, the choice of the
 log's channels, the helpers that read and write a word of the 8086's memory
 and those that stand for its instructions (the byte swap, the rotations
-through the carry, the negation) — one binary, `vikings_unit`, linked from
+through the carry, the negation), the typed state carrier (a store lands in
+the member and in the DS image, an index past its field reaches the word at
+that address, a word at FFFFh does not wrap) — one binary, `vikings_unit`, linked from
 the game build's objects with the tests' `main` in place of the game's;
 nothing of the game starts and no game data is read.
 
