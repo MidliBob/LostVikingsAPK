@@ -97,7 +97,7 @@ static void v2_vm_subdispatch_unimpl(V2VM& vm, uint16_t cs_addr);
 // table_ds_offset = DS offset of the dispatch table
 // index = entry index (NOT multiplied by 2 — we do it here)
 void v2_vm_runtime_dispatch(V2VM& vm, uint16_t table_ds_offset, uint16_t index) {
-    uint16_t cs_addr = ld16u(vm.shadow +table_ds_offset + index * 2);
+    uint16_t cs_addr = vm.g.word((uint16_t)(table_ds_offset + index * 2));
 
     // Map CS address to v2 handler
     switch (cs_addr) {
@@ -140,7 +140,7 @@ static void v2_vm_subdispatch_unimpl(V2VM& vm, uint16_t cs_addr) {
 // 0x0F = sub_1431c: [si+0x132D] = bx; OR [si+0x1585], 0x200; POP ax; RETN
 void v2_vm_op_0F_exit(V2VM& vm) {
     v2_probe_op_0f(vm);                     // the first ten exits with the flag
-    v2gs(vm.shadow).frame_flags(v2gs(vm.shadow).frame_flags() | (1));
+    vm.g.frame_flags(vm.g.frame_flags() | (1));
     vm.running = false;
 }
 
@@ -153,7 +153,7 @@ void v2_vm_op_0F_exit(V2VM& vm) {
 // Pattern A address: indexed byte → off_30CA2 lookup → + [si+0x1995] → addr
 uint16_t v2_field_addr_A(V2VM& vm) {
     uint8_t idx = vm.read_u8();
-    uint16_t off = ld16u(vm.shadow +(uint16_t)(idx - LUT_FIELD_OFF));
+    uint16_t off = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint16_t di = (uint16_t)(off + ObjRef{vm, si}.u16(OBJ_PARTNER));
     vm.si_track = si;               // orig: MOV si,ds:42h
@@ -163,7 +163,7 @@ uint16_t v2_field_addr_A(V2VM& vm) {
 // Pattern B address: indexed byte → off_30CA2 lookup → + ds:0x42 → addr
 uint16_t v2_field_addr_B(V2VM& vm) {
     uint8_t idx = vm.read_u8();
-    uint16_t off = ld16u(vm.shadow +(uint16_t)(idx - LUT_FIELD_OFF));
+    uint16_t off = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
     return (uint16_t)(off + vm.global_r(DS_CUR_OBJ));
 }
 // Direct address: 2-byte literal address from bytecode
@@ -183,7 +183,7 @@ static void v2_vm_op_06_return(V2VM& vm) {
 // Used by 0x5B (ADD), 0x5E (SUB), 0x64 (OR), 0x67 (AND) indexed+1995 variants.
 uint16_t v2_vm_indexed_1995_target(V2VM& vm) {
     uint16_t idx = vm.read_u8();
-    uint16_t di = ld16u(vm.shadow +(uint16_t)(idx - LUT_FIELD_OFF));
+    uint16_t di = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     di += ObjRef{vm, si}.u16(OBJ_PARTNER);
     vm.si_track = si;               // orig: MOV si,ds:42h
@@ -196,7 +196,7 @@ uint16_t v2_vm_indexed_1995_target(V2VM& vm) {
 // Used by 0x90, 0x93 conditional ADD/SUB variants.
 uint16_t v2_vm_indexed_field_b_target(V2VM& vm) {
     uint16_t idx = vm.read_u8();
-    uint16_t si = ld16u(vm.shadow +(uint16_t)(idx - LUT_FIELD_OFF));
+    uint16_t si = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
     si += vm.global_r(DS_CUR_OBJ);
     return (uint16_t)(si + OBJ_BBOX_Y0);
 }
@@ -209,17 +209,17 @@ uint16_t v2_vm_bittest_153ea(V2VM& vm) {           // literal word, bx+=3
     uint8_t idx1 = vm.read_u8();
     uint16_t val = vm.read_u16();
     vm.si_track = idx1;             // orig tail: POP si → the mask byte
-    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx1 - LUT_BIT_MASK));
+    uint16_t mask = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     return (val & mask) ? 1 : 0;
 }
 uint16_t v2_vm_bittest_15403(V2VM& vm) {           // self field, bx+=2
     uint8_t idx1 = vm.read_u8();
     uint8_t idx2 = vm.read_u8();
-    uint16_t field_off = ld16u(vm.shadow +(uint16_t)(idx2 - LUT_FIELD_OFF));
+    uint16_t field_off = vm.g.word((uint16_t)(idx2 - LUT_FIELD_OFF));
     uint16_t si = (uint16_t)(field_off + vm.global_r(DS_CUR_OBJ));
-    uint16_t val = ld16u(vm.shadow +(uint16_t)(si + OBJ_BBOX_Y0));
+    uint16_t val = ObjMem{vm.g, si}.u16(OBJ_BBOX_Y0);
     vm.si_track = idx1;             // orig tail: POP si → the mask byte
-    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx1 - LUT_BIT_MASK));
+    uint16_t mask = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     return (val & mask) ? 1 : 0;
 }
 uint16_t v2_vm_bittest_1542a(V2VM& vm) {           // ds:[addr], bx+=3
@@ -227,19 +227,19 @@ uint16_t v2_vm_bittest_1542a(V2VM& vm) {           // ds:[addr], bx+=3
     uint16_t addr = vm.read_u16();
     uint16_t val = vm.ds_read(addr);
     vm.si_track = idx1;             // orig tail: POP si → the mask byte
-    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx1 - LUT_BIT_MASK));
+    uint16_t mask = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     return (val & mask) ? 1 : 0;
 }
 uint16_t v2_vm_bittest_15445(V2VM& vm) {           // partner field, bx+=2
     uint8_t idx1 = vm.read_u8();
     uint8_t idx2 = vm.read_u8();
-    uint16_t di = ld16u(vm.shadow +(uint16_t)(idx2 - LUT_FIELD_OFF));
+    uint16_t di = vm.g.word((uint16_t)(idx2 - LUT_FIELD_OFF));
     uint16_t obj = vm.global_r(DS_CUR_OBJ);
-    di = (uint16_t)(di + ld16u(vm.shadow + (uint16_t)(obj + OBJ_PARTNER)));
+    di = (uint16_t)(di + ObjMem{vm.g, obj}.u16(OBJ_PARTNER));
     vm.di_track = di;               // orig leaves the field address in DI
-    uint16_t val = ld16u(vm.shadow +(uint16_t)(di + OBJ_BBOX_Y0));
+    uint16_t val = ObjMem{vm.g, di}.u16(OBJ_BBOX_Y0);
     vm.si_track = idx1;             // orig 15445 tail: POP si → first byte
-    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx1 - LUT_BIT_MASK));
+    uint16_t mask = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     return (val & mask) ? 1 : 0;
 }
 
@@ -261,7 +261,7 @@ uint16_t v2_vm_read_literal(V2VM& vm) {
 uint16_t v2_vm_read_indexed_field(V2VM& vm) {
     uint16_t idx = vm.read_u8();
     uint16_t lookup_addr = (uint16_t)(idx - LUT_FIELD_OFF); // 16-bit wrap — outside shadow range
-    uint16_t si = ld16u(vm.shadow +lookup_addr);
+    uint16_t si = vm.g.word(lookup_addr);
     si += vm.global_r(DS_CUR_OBJ);
     vm.si_track = si;               // orig ch1 leaves the field address in SI
     return vm.ds_read((uint16_t)(si + OBJ_FIELD_BASE));
@@ -279,7 +279,7 @@ uint16_t v2_vm_read_indirect(V2VM& vm) {
 //           di += ds:[si+0x1995]; ax = ds:[di+0x14E5]
 uint16_t v2_vm_read_indexed_field_1995(V2VM& vm) {
     uint16_t idx = vm.read_u8();
-    uint16_t di = ld16u(vm.shadow +(uint16_t)(idx - LUT_FIELD_OFF));
+    uint16_t di = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     di += ObjRef{vm, si}.u16(OBJ_PARTNER);
     vm.si_track = si;               // orig ch3: MOV si,ds:42h stays in SI
@@ -306,14 +306,14 @@ uint16_t v2_vm_read_random(V2VM& vm) {
         return rotated; // Original returns ax (the rotated value), NOT the XOR'd memory
     }
     // Path 1: LCG — eax = eax * 0x15A4E35 + 1; return ROR(eax, 16)
-    uint32_t seed = (uint32_t)v2gs(vm.shadow).rng_seed_lo() | ((uint32_t)v2gs(vm.shadow).startup_cx() /* LCG hi overlays the startup probe word @863B */ << 16); // dword_30B19
+    uint32_t seed = (uint32_t)vm.g.rng_seed_lo() | ((uint32_t)vm.g.startup_cx() /* LCG hi overlays the startup probe word @863B */ << 16); // dword_30B19
     // MUL edx (0x2324) clobbers EDX = high32(seed*0x15A4E35) — №40 model,
     // consumed by opcode bodies that carry a value in DX across this fetch.
     vm.ch4_mul_dx = (uint16_t)(((uint64_t)seed * 0x15A4E35ull) >> 32);
     vm.ch4_mul_clobber = true;
     seed = seed * 0x15A4E35 + 1;
-    { v2gs(vm.shadow).rng_seed_lo((uint16_t)seed); v2gs(vm.shadow).startup_cx((uint16_t)(seed >> 16)); }
-    v2_gs_evac_mirror_span(vm.shadow, DS_RNG_SEED, 4);  // stage-4 bridge: hi word overlays startup_cx
+    { vm.g.rng_seed_lo((uint16_t)seed); vm.g.startup_cx((uint16_t)(seed >> 16)); }
+    v2_gs_evac_mirror_span(vm.g.ds, DS_RNG_SEED, 4);  // stage-4 bridge: hi word overlays startup_cx
     uint32_t rot = ror32(seed, 16); // ROR eax, 16
     return (uint16_t)rot;
 }
@@ -360,7 +360,7 @@ uint16_t v2_vm_dispatch_30c98(V2VM& vm, uint8_t mode,
         // word (there was no matching PUSH); MOV [si+14E5],ax; RETN → returns
         // through the caller frame.
         uint16_t idx = vm.read_u8();
-        uint16_t si = ld16u(vm.shadow + (uint16_t)(idx - LUT_FIELD_OFF));
+        uint16_t si = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
         si = (uint16_t)(si + vm.global_r(DS_CUR_OBJ));
         vm.ds_write((uint16_t)(si + OBJ_BBOX_Y0), site_ret_ip);
         vm.si_track = si;     // escape getter leaves the store address in SI
@@ -433,7 +433,7 @@ void v2_vm_setter_154bf(V2VM& vm, uint16_t ax_val, uint8_t mode) {
         // MOV si, es:[bx]; INC bx; AND si,0xFF; MOV si,[si-0x6CBA]; ADD si,ds:0x42
         // POP ax; MOV [si+0x14E5], ax
         uint8_t idx = vm.read_u8();
-        uint16_t field_off = ld16u(vm.shadow +(uint16_t)(idx - LUT_FIELD_OFF));
+        uint16_t field_off = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
         uint16_t target = field_off + vm.global_r(DS_CUR_OBJ);
         vm.si_track = target;          // orig leaves the slot base in SI
         ObjRef{vm, target}.w16(OBJ_BBOX_Y0, ax_val);
@@ -452,7 +452,7 @@ void v2_vm_setter_154bf(V2VM& vm, uint16_t ax_val, uint8_t mode) {
         // MOV si, es:[bx]; INC bx; AND si,0xFF; MOV di,[si-0x6CBA];
         // MOV si,ds:0x42; ADD di,[si+0x1995]; POP ax; MOV [di+0x14E5], ax
         uint8_t idx = vm.read_u8();
-        uint16_t field_off = ld16u(vm.shadow +(uint16_t)(idx - LUT_FIELD_OFF));
+        uint16_t field_off = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
         uint16_t si_obj = vm.global_r(DS_CUR_OBJ);
         uint16_t di_addr = field_off + ObjRef{vm, si_obj}.u16(OBJ_PARTNER);
         vm.si_track = si_obj;          // orig: MOV si,ds:42h
@@ -487,7 +487,7 @@ void v2_vm_setter_154bf(V2VM& vm, uint16_t ax_val, uint8_t mode) {
         uint16_t seq = vm.read_u16() & 0xFF;
         uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
         if (vm.ds_read(DS_SFX_MUTE) == 0)
-            fx::play_sfx(vm.shadow, seq, cur_obj);
+            fx::play_sfx(vm.g, seq, cur_obj);
         v2_vm_ch67_ub_guard(vm, "setter ch7 @sub_177b2: RETN onto the pushed value after SFX");
         break;
     }

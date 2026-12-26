@@ -3,6 +3,7 @@
 // control-flow opcodes.
 #pragma once
 #include <cstdint>
+#include "v2_gamestate.h"   // GameState
 struct V2VM;
 
 void v2_vm_ch67_ub_guard(V2VM& vm, const char* site);
