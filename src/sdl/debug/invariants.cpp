@@ -17,12 +17,12 @@ void v2_vm_verify_object_consistency(GameState& g) {
     static int obj_err = 0;
     uint16_t table_end = g.obj_count();
     for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && obj_err < 20; si += 2) {
-        if (ObjMem{g, si}.u16(OBJ_CODE_SEG) == 0) continue;
+        if (g.obj_at(si).code_seg() == 0) continue;
         // Bounds check: X_start <= X_end, Y_start <= Y_end
-        int16_t x_start = (int16_t)ObjMem{g, si}.u16(OBJ_BBOX_X0);
-        int16_t x_end = (int16_t)ObjMem{g, si}.u16(OBJ_BBOX_X1);
-        int16_t y_start = (int16_t)ObjMem{g, si}.u16(OBJ_BBOX_Y0);
-        int16_t y_end = (int16_t)ObjMem{g, si}.u16(OBJ_BBOX_Y1);
+        int16_t x_start = (int16_t)g.obj_at(si).bbox_x0();
+        int16_t x_end = (int16_t)g.obj_at(si).bbox_x1();
+        int16_t y_start = (int16_t)g.obj_at(si).bbox_y0();
+        int16_t y_end = (int16_t)g.obj_at(si).bbox_y1();
         if (x_start > x_end && obj_err < 20) {
             printf("V2-OBJ: obj=%d X bounds inverted: start=%d end=%d\n", si, x_start, x_end);
             obj_err++;
@@ -32,10 +32,10 @@ void v2_vm_verify_object_consistency(GameState& g) {
             obj_err++;
         }
         // Sub-sprite range check
-        uint16_t ss_count = ObjMem{g, si}.u16(OBJ_SUB_COUNT);
+        uint16_t ss_count = g.obj_at(si).sub_count();
         if (ss_count > 0) {
-            uint16_t ss_start = ObjMem{g, si}.u16(OBJ_SUB_SLOT);
-            uint16_t ss_end = ObjMem{g, si}.u16(OBJ_SUB_END);
+            uint16_t ss_start = g.obj_at(si).sub_slot();
+            uint16_t ss_end = g.obj_at(si).sub_end();
             if (ss_start >= 0x100 || ss_end > 0x100 || ss_start >= ss_end) {
                 if (obj_err < 20) {
                     printf("V2-OBJ: obj=%d sub-sprite range invalid: start=0x%X end=0x%X count=%d\n",
@@ -69,19 +69,19 @@ void v2_vm_verify_object_refs(GameState& g) {
     static int ref_err = 0;
     uint16_t table_end = g.obj_count();
     for (uint16_t si = 0; (int16_t)si < (int16_t)table_end && ref_err < 10; si += 2) {
-        if (ObjMem{g, si}.u16(OBJ_CODE_SEG) == 0) continue;
+        if (g.obj_at(si).code_seg() == 0) continue;
         // Check linked object (0x1995)
-        uint16_t linked = ObjMem{g, si}.u16(OBJ_PARTNER);
+        uint16_t linked = g.obj_at(si).partner();
         if (linked != 0 && linked < table_end) {
-            if (ObjMem{g, linked}.u16(OBJ_CODE_SEG) == 0 && ref_err < 10) {
+            if (g.obj_at(linked).code_seg() == 0 && ref_err < 10) {
                 printf("V2-REF: obj=%d linked=0x%04X points to dead object\n", si, linked);
                 ref_err++;
             }
         }
         // Check parent (0x1805)
-        uint16_t parent = ObjMem{g, si}.u16(OBJ_PARENT);
+        uint16_t parent = g.obj_at(si).parent();
         if (parent != 0xFFFF && parent < table_end && parent != si) {
-            if (ObjMem{g, parent}.u16(OBJ_CODE_SEG) == 0 && ref_err < 10) {
+            if (g.obj_at(parent).code_seg() == 0 && ref_err < 10) {
                 printf("V2-REF: obj=%d parent=0x%04X points to dead object\n", si, parent);
                 ref_err++;
             }

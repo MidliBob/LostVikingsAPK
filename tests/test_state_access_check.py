@@ -27,7 +27,7 @@ class Small(unittest.TestCase):
                             '    g.scroll_x((uint16_t)(g.word((uint16_t)(g.active() + 0x10)) + 1));\n'
                             '    v2_probe_cam(g.ds, 3);          // a probe takes the image\n'
                             '}\n'
-                            'void v2_cam_init(GameState& g, uint16_t di) { ObjMem{g, di}.w16(OBJ_X, 0); }\n'),
+                            'void v2_cam_init(GameState& g, uint16_t di) { g.obj_at(di).world_x(0); }\n'),
             R: 'void v2_draw_cam(uint8_t* ds) { v2_cam_follow(ds); }\n',
         }
 

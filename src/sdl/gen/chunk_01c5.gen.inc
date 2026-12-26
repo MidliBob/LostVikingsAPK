@@ -533,14 +533,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_0604:
         g_last_pc = 0x0604;
         G_PRE(0x0604, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x0605);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x0605);
         vm.running = false;
         G_POST(0x0604, 0x00);
         continue;
     L_0605:
         g_last_pc = 0x0605;
         G_PRE(0x0605, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x0606);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x0606);
         vm.running = false;
         G_POST(0x0605, 0x00);
         continue;
@@ -584,7 +584,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_0D13:
         g_last_pc = 0x0D13;
         G_PRE(0x0D13, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x0D14);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x0D14);
         vm.running = false;
         G_POST(0x0D13, 0x00);
         continue;
@@ -753,7 +753,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_140F:
         g_last_pc = 0x140F;
         G_PRE(0x140F, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x140F, 0x06);
         continue;
     L_1410:
@@ -792,7 +792,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_141A:
         g_last_pc = 0x141A;
         G_PRE(0x141A, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x141A, 0x06);
         continue;
     L_141B:
@@ -814,7 +814,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1420:
         g_last_pc = 0x1420;
         G_PRE(0x1420, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1420, 0x06);
         continue;
     L_1421:
@@ -829,7 +829,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1422:
         g_last_pc = 0x1422;
         G_PRE(0x1422, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1422, 0x06);
         continue;
     L_1423:
@@ -971,7 +971,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_144C:
         g_last_pc = 0x144C;
         G_PRE(0x144C, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x144C, 0x06);
         continue;
     L_144D:
@@ -1037,7 +1037,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x51);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x145D);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x145D);  // do_call_jump
               vm.pc = 0x0000;
           } else vm.pc = 0x145D;
         }
@@ -1090,7 +1090,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1465:
         g_last_pc = 0x1465;
         G_PRE(0x1465, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1465, 0x06);
         continue;
     L_1466:
@@ -1136,7 +1136,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_146F:
         g_last_pc = 0x146F;
         G_PRE(0x146F, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x146F, 0x06);
         continue;
     L_1493:
@@ -1197,7 +1197,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_14A5:
         g_last_pc = 0x14A5;
         G_PRE(0x14A5, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x14A5, 0x06);
         continue;
     L_14A6:
@@ -1220,7 +1220,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_14AB:
         g_last_pc = 0x14AB;
         G_PRE(0x14AB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x14AB, 0x06);
         continue;
     L_14B6:
@@ -1265,7 +1265,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         // inlined v2_vm_op_20_j_probe_lr: when probe_l/r(9)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x09, _di);
           else        v2_vm_probe_right_158b9(vm, 0x09, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -1327,7 +1327,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
           uint16_t _saved = vm.ds_read(DS_OBJ_COUNT);
           vm.ds_write(DS_OBJ_COUNT, 6);
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (_flip)
               vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
@@ -1340,7 +1340,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_14D3:
         g_last_pc = 0x14D3;
         G_PRE(0x14D3, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x14D3, 0x06);
         continue;
     L_14D4:
@@ -1349,7 +1349,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(9)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x09, _di);
           else        v2_vm_probe_left_158aa(vm, 0x09, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -1411,7 +1411,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
           uint16_t _saved = vm.ds_read(DS_OBJ_COUNT);
           vm.ds_write(DS_OBJ_COUNT, 6);
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip)
               vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
@@ -1424,7 +1424,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_14E5:
         g_last_pc = 0x14E5;
         G_PRE(0x14E5, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x14E5, 0x06);
         continue;
     L_14E6:
@@ -1503,7 +1503,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1500:
         g_last_pc = 0x1500;
         G_PRE(0x1500, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1500, 0x06);
         continue;
     L_1501:
@@ -1562,7 +1562,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1509:
         g_last_pc = 0x1509;
         G_PRE(0x1509, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1509, 0x06);
         continue;
     L_150A:
@@ -1692,7 +1692,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1527:
         g_last_pc = 0x1527;
         G_PRE(0x1527, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1527, 0x06);
         continue;
     L_1528:
@@ -1700,18 +1700,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         G_PRE(0x1528, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -1781,7 +1781,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_153F:
         g_last_pc = 0x153F;
         G_PRE(0x153F, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x153F, 0x06);
         continue;
     L_1540:
@@ -1920,7 +1920,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1570:
         g_last_pc = 0x1570;
         G_PRE(0x1570, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1570, 0x06);
         continue;
     L_1571:
@@ -1972,13 +1972,13 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_157F:
         g_last_pc = 0x157F;
         G_PRE(0x157F, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x157F, 0x06);
         continue;
     L_15B7:
         g_last_pc = 0x15B7;
         G_PRE(0x15B7, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x15B7, 0x06);
         continue;
     L_15B8:
@@ -2003,7 +2003,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0D, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -2011,7 +2011,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -2306,18 +2306,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         G_PRE(0x1638, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -2385,7 +2385,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1654:
         g_last_pc = 0x1654;
         G_PRE(0x1654, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1654, 0x06);
         continue;
     L_1655:
@@ -2631,7 +2631,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(0x7D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x7D, _di);
           else        v2_vm_probe_left_158aa(vm, 0x7D, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -2654,7 +2654,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         // inlined v2_vm_op_20_j_probe_lr: when probe_l/r(0x7D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x7D, _di);
           else        v2_vm_probe_right_158b9(vm, 0x7D, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -2677,7 +2677,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(0x7F)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x7F, _di);
           else        v2_vm_probe_left_158aa(vm, 0x7F, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -2700,7 +2700,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         // inlined v2_vm_op_20_j_probe_lr: when probe_l/r(0x7F)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x7F, _di);
           else        v2_vm_probe_right_158b9(vm, 0x7F, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -2722,7 +2722,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         G_PRE(0x16B1, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x16B2;
         G_POST(0x16B1, 0x4B);
         continue;
@@ -2738,7 +2738,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_16B3:
         g_last_pc = 0x16B3;
         G_PRE(0x16B3, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x16B4);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x16B4);
         vm.running = false;
         G_POST(0x16B3, 0x00);
         continue;
@@ -2826,7 +2826,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_16CD:
         g_last_pc = 0x16CD;
         G_PRE(0x16CD, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x16CD, 0x06);
         continue;
     L_16CE:
@@ -3462,14 +3462,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_17A3:
         g_last_pc = 0x17A3;
         G_PRE(0x17A3, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x17A6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x17A6);
         vm.pc = 0x1493;
         G_POST(0x17A3, 0x05);
         continue;
     L_17A6:
         g_last_pc = 0x17A6;
         G_PRE(0x17A6, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x17A7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x17A7);
         vm.running = false;
         G_POST(0x17A6, 0x00);
         continue;
@@ -3484,7 +3484,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x17AB);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x17AB);  // do_call_jump
               vm.pc = 0x1A1C;
           } else vm.pc = 0x17AB;
         }
@@ -3697,14 +3697,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_17E5:
         g_last_pc = 0x17E5;
         G_PRE(0x17E5, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x17E8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x17E8);
         vm.pc = 0x1493;
         G_POST(0x17E5, 0x05);
         continue;
     L_17E8:
         g_last_pc = 0x17E8;
         G_PRE(0x17E8, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x17E9);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x17E9);
         vm.running = false;
         G_POST(0x17E8, 0x00);
         continue;
@@ -3719,7 +3719,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x17ED);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x17ED);  // do_call_jump
               vm.pc = 0x1A1C;
           } else vm.pc = 0x17ED;
         }
@@ -3812,7 +3812,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1808:
         g_last_pc = 0x1808;
         G_PRE(0x1808, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x180B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x180B);
         vm.pc = 0x1493;
         G_POST(0x1808, 0x05);
         continue;
@@ -3856,7 +3856,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
           uint16_t _saved = vm.ds_read(DS_OBJ_COUNT);
           vm.ds_write(DS_OBJ_COUNT, 6);
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip)
               vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
@@ -3869,7 +3869,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1819:
         g_last_pc = 0x1819;
         G_PRE(0x1819, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x181A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x181A);
         vm.running = false;
         G_POST(0x1819, 0x00);
         continue;
@@ -3941,7 +3941,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(0x58)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x58, _di);
           else        v2_vm_probe_left_158aa(vm, 0x58, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -4034,7 +4034,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1847:
         g_last_pc = 0x1847;
         G_PRE(0x1847, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x184A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x184A);
         vm.pc = 0x1493;
         G_POST(0x1847, 0x05);
         continue;
@@ -4078,7 +4078,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
           uint16_t _saved = vm.ds_read(DS_OBJ_COUNT);
           vm.ds_write(DS_OBJ_COUNT, 6);
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (_flip)
               vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
@@ -4091,7 +4091,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1858:
         g_last_pc = 0x1858;
         G_PRE(0x1858, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1859);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1859);
         vm.running = false;
         G_POST(0x1858, 0x00);
         continue;
@@ -4163,7 +4163,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
         // inlined v2_vm_op_20_j_probe_lr: when probe_l/r(0x58)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x58, _di);
           else        v2_vm_probe_right_158b9(vm, 0x58, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -4189,7 +4189,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1873:
         g_last_pc = 0x1873;
         G_PRE(0x1873, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1876);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1876);
         vm.pc = 0x144D;
         G_POST(0x1873, 0x05);
         continue;
@@ -4374,7 +4374,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_18BA:
         g_last_pc = 0x18BA;
         G_PRE(0x18BA, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x18BD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x18BD);
         vm.pc = 0x1493;
         G_POST(0x18BA, 0x05);
         continue;
@@ -4390,7 +4390,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_18BE:
         g_last_pc = 0x18BE;
         G_PRE(0x18BE, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x18BF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x18BF);
         vm.running = false;
         G_POST(0x18BE, 0x00);
         continue;
@@ -4502,7 +4502,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_18DE:
         g_last_pc = 0x18DE;
         G_PRE(0x18DE, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x18E1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x18E1);
         vm.pc = 0x1493;
         G_POST(0x18DE, 0x05);
         continue;
@@ -4518,7 +4518,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_18E2:
         g_last_pc = 0x18E2;
         G_PRE(0x18E2, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x18E3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x18E3);
         vm.running = false;
         G_POST(0x18E2, 0x00);
         continue;
@@ -4630,7 +4630,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1902:
         g_last_pc = 0x1902;
         G_PRE(0x1902, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1905);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1905);
         vm.pc = 0x1493;
         G_POST(0x1902, 0x05);
         continue;
@@ -4646,7 +4646,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1906:
         g_last_pc = 0x1906;
         G_PRE(0x1906, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1907);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1907);
         vm.running = false;
         G_POST(0x1906, 0x00);
         continue;
@@ -4773,7 +4773,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_192B:
         g_last_pc = 0x192B;
         G_PRE(0x192B, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x192E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x192E);
         vm.pc = 0x1493;
         G_POST(0x192B, 0x05);
         continue;
@@ -4789,7 +4789,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_192F:
         g_last_pc = 0x192F;
         G_PRE(0x192F, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1930);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1930);
         vm.running = false;
         G_POST(0x192F, 0x00);
         continue;
@@ -4968,7 +4968,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_196C:
         g_last_pc = 0x196C;
         G_PRE(0x196C, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x196F);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x196F);
         vm.pc = 0x1493;
         G_POST(0x196C, 0x05);
         continue;
@@ -4984,7 +4984,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_1970:
         g_last_pc = 0x1970;
         G_PRE(0x1970, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1971);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1971);
         vm.running = false;
         G_POST(0x1970, 0x00);
         continue;
@@ -5306,7 +5306,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p0(V2VM& vm) {
     L_19D7:
         g_last_pc = 0x19D7;
         G_PRE(0x19D7, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x19D7, 0x06);
         continue;
     L_19D8:
@@ -6079,7 +6079,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1A1B:
         g_last_pc = 0x1A1B;
         G_PRE(0x1A1B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1A1B, 0x06);
         continue;
     L_1A1C:
@@ -6285,7 +6285,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1A54:
         g_last_pc = 0x1A54;
         G_PRE(0x1A54, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1A54, 0x06);
         continue;
     L_1A55:
@@ -6349,7 +6349,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1A65:
         g_last_pc = 0x1A65;
         G_PRE(0x1A65, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1A68);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1A68);
         vm.pc = 0x1A8F;
         G_POST(0x1A65, 0x05);
         continue;
@@ -6413,7 +6413,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1A78:
         g_last_pc = 0x1A78;
         G_PRE(0x1A78, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1A79);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1A79);
         vm.running = false;
         G_POST(0x1A78, 0x00);
         continue;
@@ -6426,7 +6426,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1A7A:
         g_last_pc = 0x1A7A;
         G_PRE(0x1A7A, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1A7D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1A7D);
         vm.pc = 0x1493;
         G_POST(0x1A7A, 0x05);
         continue;
@@ -6453,7 +6453,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1A84:
         g_last_pc = 0x1A84;
         G_PRE(0x1A84, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1A87);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1A87);
         vm.pc = 0x1A8F;
         G_POST(0x1A84, 0x05);
         continue;
@@ -6882,7 +6882,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1B1B:
         g_last_pc = 0x1B1B;
         G_PRE(0x1B1B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1B1B, 0x06);
         continue;
     L_1B1C:
@@ -6936,7 +6936,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1B2B:
         g_last_pc = 0x1B2B;
         G_PRE(0x1B2B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1B2B, 0x06);
         continue;
     L_1B2C:
@@ -6990,7 +6990,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1B3B:
         g_last_pc = 0x1B3B;
         G_PRE(0x1B3B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1B3B, 0x06);
         continue;
     L_1B3C:
@@ -7044,7 +7044,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1B4B:
         g_last_pc = 0x1B4B;
         G_PRE(0x1B4B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1B4B, 0x06);
         continue;
     L_1B4C:
@@ -7098,7 +7098,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1B5B:
         g_last_pc = 0x1B5B;
         G_PRE(0x1B5B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1B5B, 0x06);
         continue;
     L_1B5C:
@@ -7152,7 +7152,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1B6B:
         g_last_pc = 0x1B6B;
         G_PRE(0x1B6B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1B6B, 0x06);
         continue;
     L_1B6C:
@@ -7206,7 +7206,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1B7B:
         g_last_pc = 0x1B7B;
         G_PRE(0x1B7B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1B7B, 0x06);
         continue;
     L_1B7C:
@@ -7260,7 +7260,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1B8B:
         g_last_pc = 0x1B8B;
         G_PRE(0x1B8B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1B8B, 0x06);
         continue;
     L_1B8C:
@@ -7314,7 +7314,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1B9B:
         g_last_pc = 0x1B9B;
         G_PRE(0x1B9B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1B9B, 0x06);
         continue;
     L_1B9C:
@@ -7368,7 +7368,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1BAB:
         g_last_pc = 0x1BAB;
         G_PRE(0x1BAB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1BAB, 0x06);
         continue;
     L_1BAC:
@@ -7422,7 +7422,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1BBB:
         g_last_pc = 0x1BBB;
         G_PRE(0x1BBB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1BBB, 0x06);
         continue;
     L_1BBC:
@@ -7476,7 +7476,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1BCB:
         g_last_pc = 0x1BCB;
         G_PRE(0x1BCB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1BCB, 0x06);
         continue;
     L_1BCC:
@@ -7530,7 +7530,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1BDB:
         g_last_pc = 0x1BDB;
         G_PRE(0x1BDB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1BDB, 0x06);
         continue;
     L_1BDC:
@@ -7584,7 +7584,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1BEB:
         g_last_pc = 0x1BEB;
         G_PRE(0x1BEB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1BEB, 0x06);
         continue;
     L_1BEC:
@@ -7638,7 +7638,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1BFB:
         g_last_pc = 0x1BFB;
         G_PRE(0x1BFB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1BFB, 0x06);
         continue;
     L_1BFC:
@@ -7692,7 +7692,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1C0B:
         g_last_pc = 0x1C0B;
         G_PRE(0x1C0B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1C0B, 0x06);
         continue;
     L_1C0C:
@@ -7746,7 +7746,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1C1B:
         g_last_pc = 0x1C1B;
         G_PRE(0x1C1B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1C1B, 0x06);
         continue;
     L_1C1C:
@@ -7800,7 +7800,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1C2B:
         g_last_pc = 0x1C2B;
         G_PRE(0x1C2B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1C2B, 0x06);
         continue;
     L_1C2C:
@@ -7854,7 +7854,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1C3B:
         g_last_pc = 0x1C3B;
         G_PRE(0x1C3B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1C3B, 0x06);
         continue;
     L_1C3C:
@@ -7908,7 +7908,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1C4B:
         g_last_pc = 0x1C4B;
         G_PRE(0x1C4B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1C4B, 0x06);
         continue;
     L_1C4C:
@@ -7962,7 +7962,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1C5B:
         g_last_pc = 0x1C5B;
         G_PRE(0x1C5B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1C5B, 0x06);
         continue;
     L_1C8E:
@@ -8055,14 +8055,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1CA9:
         g_last_pc = 0x1CA9;
         G_PRE(0x1CA9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CAC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CAC);
         vm.pc = 0x1493;
         G_POST(0x1CA9, 0x05);
         continue;
     L_1CAC:
         g_last_pc = 0x1CAC;
         G_PRE(0x1CAC, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1CAD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1CAD);
         vm.running = false;
         G_POST(0x1CAC, 0x00);
         continue;
@@ -8074,7 +8074,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CB1);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CB1);  // do_call_jump
               vm.pc = 0x140A;
           } else vm.pc = 0x1CB1;
         }
@@ -8120,7 +8120,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CBE);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CBE);  // do_call_jump: return pc
               vm.pc = 0x1D54;
           } else vm.pc = 0x1CBE;
         }
@@ -8129,7 +8129,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1CBE:
         g_last_pc = 0x1CBE;
         G_PRE(0x1CBE, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CC1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CC1);
         vm.pc = 0x14E6;
         G_POST(0x1CBE, 0x05);
         continue;
@@ -8164,7 +8164,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1CC8:
         g_last_pc = 0x1CC8;
         G_PRE(0x1CC8, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CCB);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CCB);
         vm.pc = 0x1493;
         G_POST(0x1CC8, 0x05);
         continue;
@@ -8180,7 +8180,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1CCC:
         g_last_pc = 0x1CCC;
         G_PRE(0x1CCC, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1CCD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1CCD);
         vm.running = false;
         G_POST(0x1CCC, 0x00);
         continue;
@@ -8192,7 +8192,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CD1);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CD1);  // do_call_jump
               vm.pc = 0x140A;
           } else vm.pc = 0x1CD1;
         }
@@ -8238,7 +8238,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CDE);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CDE);  // do_call_jump: return pc
               vm.pc = 0x1D54;
           } else vm.pc = 0x1CDE;
         }
@@ -8247,7 +8247,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1CDE:
         g_last_pc = 0x1CDE;
         G_PRE(0x1CDE, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CE1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CE1);
         vm.pc = 0x14E6;
         G_POST(0x1CDE, 0x05);
         continue;
@@ -8332,7 +8332,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1CF6:
         g_last_pc = 0x1CF6;
         G_PRE(0x1CF6, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1CF7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1CF7);
         vm.running = false;
         G_POST(0x1CF6, 0x00);
         continue;
@@ -8344,7 +8344,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CFB);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CFB);  // do_call_jump
               vm.pc = 0x140A;
           } else vm.pc = 0x1CFB;
         }
@@ -8358,7 +8358,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1CFF);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1CFF);  // do_call_jump
               vm.pc = 0x1D08;
           } else vm.pc = 0x1CFF;
         }
@@ -8516,7 +8516,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1D2C:
         g_last_pc = 0x1D2C;
         G_PRE(0x1D2C, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1D2D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1D2D);
         vm.running = false;
         G_POST(0x1D2C, 0x00);
         continue;
@@ -8528,7 +8528,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1D31);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1D31);  // do_call_jump
               vm.pc = 0x140A;
           } else vm.pc = 0x1D31;
         }
@@ -8542,7 +8542,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1D35);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1D35);  // do_call_jump
               vm.pc = 0x1D3E;
           } else vm.pc = 0x1D35;
         }
@@ -8686,7 +8686,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1D60:
         g_last_pc = 0x1D60;
         G_PRE(0x1D60, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1D60, 0x06);
         continue;
     L_1D6D:
@@ -8822,7 +8822,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1D9A:
         g_last_pc = 0x1D9A;
         G_PRE(0x1D9A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1D9B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1D9B);
         vm.running = false;
         G_POST(0x1D9A, 0x00);
         continue;
@@ -8889,7 +8889,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1DA9:
         g_last_pc = 0x1DA9;
         G_PRE(0x1DA9, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1DAA);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1DAA);
         vm.running = false;
         G_POST(0x1DA9, 0x00);
         continue;
@@ -8901,7 +8901,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1DAE);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1DAE);  // do_call_jump
               vm.pc = 0x1DB7;
           } else vm.pc = 0x1DAE;
         }
@@ -9790,7 +9790,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1F0A:
         g_last_pc = 0x1F0A;
         G_PRE(0x1F0A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x1F0B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x1F0B);
         vm.running = false;
         G_POST(0x1F0A, 0x00);
         continue;
@@ -9859,7 +9859,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1F1E:
         g_last_pc = 0x1F1E;
         G_PRE(0x1F1E, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1F21);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1F21);
         vm.pc = 0x2003;
         G_POST(0x1F1E, 0x05);
         continue;
@@ -9942,7 +9942,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1F3E:
         g_last_pc = 0x1F3E;
         G_PRE(0x1F3E, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x1F41);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x1F41);
         vm.pc = 0x1FD8;
         G_POST(0x1F3E, 0x05);
         continue;
@@ -10161,7 +10161,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1F82:
         g_last_pc = 0x1F82;
         G_PRE(0x1F82, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1F82, 0x06);
         continue;
     L_1F83:
@@ -10211,7 +10211,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1F97:
         g_last_pc = 0x1F97;
         G_PRE(0x1F97, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1F97, 0x06);
         continue;
     L_1F98:
@@ -10261,7 +10261,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1FAC:
         g_last_pc = 0x1FAC;
         G_PRE(0x1FAC, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1FAC, 0x06);
         continue;
     L_1FAD:
@@ -10397,7 +10397,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p1(V2VM& vm) {
     L_1FD7:
         g_last_pc = 0x1FD7;
         G_PRE(0x1FD7, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x1FD7, 0x06);
         continue;
     L_1FD8:
@@ -11056,7 +11056,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2002:
         g_last_pc = 0x2002;
         G_PRE(0x2002, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2002, 0x06);
         continue;
     L_2003:
@@ -11140,7 +11140,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_201F:
         g_last_pc = 0x201F;
         G_PRE(0x201F, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x201F, 0x06);
         continue;
     L_2020:
@@ -11284,7 +11284,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_204E:
         g_last_pc = 0x204E;
         G_PRE(0x204E, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x204E, 0x06);
         continue;
     L_204F:
@@ -11670,7 +11670,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_20D4:
         g_last_pc = 0x20D4;
         G_PRE(0x20D4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x20D4, 0x06);
         continue;
     L_20D5:
@@ -11736,7 +11736,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_20EA:
         g_last_pc = 0x20EA;
         G_PRE(0x20EA, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x20EA, 0x06);
         continue;
     L_20EB:
@@ -11782,7 +11782,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_20F9:
         g_last_pc = 0x20F9;
         G_PRE(0x20F9, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x20F9, 0x06);
         continue;
     L_20FA:
@@ -11828,7 +11828,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2108:
         g_last_pc = 0x2108;
         G_PRE(0x2108, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2108, 0x06);
         continue;
     L_2109:
@@ -11874,7 +11874,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2117:
         g_last_pc = 0x2117;
         G_PRE(0x2117, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2117, 0x06);
         continue;
     L_2118:
@@ -11940,7 +11940,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_212D:
         g_last_pc = 0x212D;
         G_PRE(0x212D, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x212D, 0x06);
         continue;
     L_212E:
@@ -11986,7 +11986,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_213C:
         g_last_pc = 0x213C;
         G_PRE(0x213C, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x213C, 0x06);
         continue;
     L_213D:
@@ -12052,7 +12052,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2152:
         g_last_pc = 0x2152;
         G_PRE(0x2152, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2152, 0x06);
         continue;
     L_2153:
@@ -12098,7 +12098,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2161:
         g_last_pc = 0x2161;
         G_PRE(0x2161, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2161, 0x06);
         continue;
     L_2162:
@@ -12144,7 +12144,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2170:
         g_last_pc = 0x2170;
         G_PRE(0x2170, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2170, 0x06);
         continue;
     L_2171:
@@ -12210,7 +12210,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2186:
         g_last_pc = 0x2186;
         G_PRE(0x2186, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2186, 0x06);
         continue;
     L_2187:
@@ -12256,7 +12256,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2195:
         g_last_pc = 0x2195;
         G_PRE(0x2195, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2195, 0x06);
         continue;
     L_2196:
@@ -12322,7 +12322,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_21AB:
         g_last_pc = 0x21AB;
         G_PRE(0x21AB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x21AB, 0x06);
         continue;
     L_21AC:
@@ -12368,7 +12368,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_21BA:
         g_last_pc = 0x21BA;
         G_PRE(0x21BA, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x21BA, 0x06);
         continue;
     L_21BB:
@@ -12414,7 +12414,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_21C9:
         g_last_pc = 0x21C9;
         G_PRE(0x21C9, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x21C9, 0x06);
         continue;
     L_21CA:
@@ -12460,7 +12460,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_21D8:
         g_last_pc = 0x21D8;
         G_PRE(0x21D8, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x21D8, 0x06);
         continue;
     L_21D9:
@@ -12563,7 +12563,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_21F6:
         g_last_pc = 0x21F6;
         G_PRE(0x21F6, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x21F6, 0x06);
         continue;
     L_21F7:
@@ -12674,7 +12674,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2216:
         g_last_pc = 0x2216;
         G_PRE(0x2216, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2216, 0x06);
         continue;
     L_2217:
@@ -12777,7 +12777,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2234:
         g_last_pc = 0x2234;
         G_PRE(0x2234, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2234, 0x06);
         continue;
     L_2235:
@@ -13175,7 +13175,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_22D2:
         g_last_pc = 0x22D2;
         G_PRE(0x22D2, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x22D3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x22D3);
         vm.running = false;
         G_POST(0x22D2, 0x00);
         continue;
@@ -13275,7 +13275,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_22F0:
         g_last_pc = 0x22F0;
         G_PRE(0x22F0, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x22F1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x22F1);
         vm.running = false;
         G_POST(0x22F0, 0x00);
         continue;
@@ -13302,7 +13302,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x22F9);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x22F9);  // do_call_jump: return pc
               vm.pc = 0x22FC;
           } else vm.pc = 0x22F9;
         }
@@ -13353,7 +13353,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2308:
         g_last_pc = 0x2308;
         G_PRE(0x2308, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2308, 0x06);
         continue;
     L_2309:
@@ -13418,7 +13418,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_231A:
         g_last_pc = 0x231A;
         G_PRE(0x231A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x231B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x231B);
         vm.running = false;
         G_POST(0x231A, 0x00);
         continue;
@@ -13431,7 +13431,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_231C:
         g_last_pc = 0x231C;
         G_PRE(0x231C, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x231D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x231D);
         vm.running = false;
         G_POST(0x231C, 0x00);
         continue;
@@ -13471,7 +13471,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2325:
         g_last_pc = 0x2325;
         G_PRE(0x2325, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2326);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2326);
         vm.running = false;
         G_POST(0x2325, 0x00);
         continue;
@@ -13484,7 +13484,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2327:
         g_last_pc = 0x2327;
         G_PRE(0x2327, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2328);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2328);
         vm.running = false;
         G_POST(0x2327, 0x00);
         continue;
@@ -13671,7 +13671,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2365:
         g_last_pc = 0x2365;
         G_PRE(0x2365, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2366);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2366);
         vm.running = false;
         G_POST(0x2365, 0x00);
         continue;
@@ -13725,7 +13725,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2376:
         g_last_pc = 0x2376;
         G_PRE(0x2376, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2376, 0x06);
         continue;
     L_2377:
@@ -13781,7 +13781,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2385:
         g_last_pc = 0x2385;
         G_PRE(0x2385, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2386);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2386);
         vm.running = false;
         G_POST(0x2385, 0x00);
         continue;
@@ -13817,7 +13817,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_238F:
         g_last_pc = 0x238F;
         G_PRE(0x238F, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2390);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2390);
         vm.running = false;
         G_POST(0x238F, 0x00);
         continue;
@@ -13895,7 +13895,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_23A5:
         g_last_pc = 0x23A5;
         G_PRE(0x23A5, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x23A5, 0x06);
         continue;
     L_23A6:
@@ -14040,7 +14040,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_23CD:
         g_last_pc = 0x23CD;
         G_PRE(0x23CD, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x23CD, 0x06);
         continue;
     L_23CE:
@@ -14161,7 +14161,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_23EF:
         g_last_pc = 0x23EF;
         G_PRE(0x23EF, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x23EF, 0x06);
         continue;
     L_23F0:
@@ -14272,14 +14272,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_242A:
         g_last_pc = 0x242A;
         G_PRE(0x242A, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x242D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x242D);
         vm.pc = 0x1493;
         G_POST(0x242A, 0x05);
         continue;
     L_242D:
         g_last_pc = 0x242D;
         G_PRE(0x242D, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x242E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x242E);
         vm.running = false;
         G_POST(0x242D, 0x00);
         continue;
@@ -14327,7 +14327,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_243C:
         g_last_pc = 0x243C;
         G_PRE(0x243C, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x243C, 0x06);
         continue;
     L_243D:
@@ -14345,7 +14345,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2441:
         g_last_pc = 0x2441;
         G_PRE(0x2441, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2444);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2444);
         vm.pc = 0x1517;
         G_POST(0x2441, 0x05);
         continue;
@@ -14469,7 +14469,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(0x7D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x7D, _di);
           else        v2_vm_probe_left_158aa(vm, 0x7D, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -14495,7 +14495,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           uint16_t _saved = vm.ds_read(DS_OBJ_COUNT);
           vm.ds_write(DS_OBJ_COUNT, 6);
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip)
               vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
@@ -14510,7 +14510,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
         G_PRE(0x2470, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x2471;
         G_POST(0x2470, 0x4B);
         continue;
@@ -14526,7 +14526,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2472:
         g_last_pc = 0x2472;
         G_PRE(0x2472, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2473);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2473);
         vm.running = false;
         G_POST(0x2472, 0x00);
         continue;
@@ -14538,7 +14538,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x7F);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2477);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2477);  // do_call_jump
               vm.pc = 0x1421;
           } else vm.pc = 0x2477;
         }
@@ -14552,7 +14552,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x02);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x247B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x247B);  // do_call_jump
               vm.pc = 0x1528;
           } else vm.pc = 0x247B;
         }
@@ -14603,7 +14603,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2487);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2487);  // do_call_jump: return pc
               vm.pc = 0x256F;
           } else vm.pc = 0x2487;
         }
@@ -14612,7 +14612,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2487:
         g_last_pc = 0x2487;
         G_PRE(0x2487, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x248A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x248A);
         vm.pc = 0x1540;
         G_POST(0x2487, 0x05);
         continue;
@@ -14694,26 +14694,26 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (ObjRef{vm, _si}.u16(OBJ_RES_HANDLE) == 0) continue;
-              int16_t _dx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _si}.u16(OBJ_WORLD_X));
+              if (vm.obj_at(_si).res_handle() == 0) continue;
+              int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
-              int16_t _dy = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _si}.u16(OBJ_WORLD_Y));
+              int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
               if (_dy < 0) _dy = -_dy;
               uint16_t _d = (uint16_t)((uint16_t)_dx + (uint16_t)_dy);
               if (_d < _bd) { _bd = _d; vm.ds_write(DS_SEARCH_BEST, _si); }
           }
           uint16_t _ss = vm.ds_read(DS_SEARCH_BEST);
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, (uint16_t)_rx);
@@ -14825,7 +14825,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(0x7D)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x7D, _di);
           else        v2_vm_probe_left_158aa(vm, 0x7D, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -14851,7 +14851,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           uint16_t _saved = vm.ds_read(DS_OBJ_COUNT);
           vm.ds_write(DS_OBJ_COUNT, 6);
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip)
               vm.carry = v2_vm_obj_search_right_15df2(vm, 0x79, _di);
           else
@@ -14872,7 +14872,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
         G_PRE(0x24CF, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x24D0;
         G_POST(0x24CF, 0x4B);
         continue;
@@ -14888,7 +14888,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_24D1:
         g_last_pc = 0x24D1;
         G_PRE(0x24D1, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x24D2);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x24D2);
         vm.running = false;
         G_POST(0x24D1, 0x00);
         continue;
@@ -14937,7 +14937,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x24DE);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x24DE);  // do_call_jump: return pc
               vm.pc = 0x256F;
           } else vm.pc = 0x24DE;
         }
@@ -15057,7 +15057,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2502);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2502);  // do_call_jump: return pc
               vm.pc = 0x256F;
           } else vm.pc = 0x2502;
         }
@@ -15075,7 +15075,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2503:
         g_last_pc = 0x2503;
         G_PRE(0x2503, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2504);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2504);
         vm.running = false;
         G_POST(0x2503, 0x00);
         continue;
@@ -15243,7 +15243,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           const uint16_t _flr = 0x0000;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x83, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -15251,7 +15251,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -15329,7 +15329,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2551:
         g_last_pc = 0x2551;
         G_PRE(0x2551, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2552);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2552);
         vm.running = false;
         G_POST(0x2551, 0x00);
         continue;
@@ -15341,7 +15341,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x7F);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2556);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2556);  // do_call_jump
               vm.pc = 0x1421;
           } else vm.pc = 0x2556;
         }
@@ -15355,7 +15355,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x255A);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x255A);  // do_call_jump
               vm.pc = 0x2569;
           } else vm.pc = 0x255A;
         }
@@ -15406,7 +15406,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2566);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2566);  // do_call_jump: return pc
               vm.pc = 0x256F;
           } else vm.pc = 0x2566;
         }
@@ -15421,7 +15421,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_2569:
         g_last_pc = 0x2569;
         G_PRE(0x2569, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x256C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x256C);
         vm.pc = 0x1410;
         G_POST(0x2569, 0x05);
         continue;
@@ -15650,20 +15650,20 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_25BA:
         g_last_pc = 0x25BA;
         G_PRE(0x25BA, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x25BA, 0x06);
         continue;
     L_25BB:
         g_last_pc = 0x25BB;
         G_PRE(0x25BB, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x25BE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x25BE);
         vm.pc = 0x1410;
         G_POST(0x25BB, 0x05);
         continue;
     L_25BE:
         g_last_pc = 0x25BE;
         G_PRE(0x25BE, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x25C1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x25C1);
         vm.pc = 0x1655;
         G_POST(0x25BE, 0x05);
         continue;
@@ -15743,7 +15743,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
         G_PRE(0x25D8, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x25D9;
         G_POST(0x25D8, 0x4B);
         continue;
@@ -15759,7 +15759,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
     L_25DA:
         g_last_pc = 0x25DA;
         G_PRE(0x25DA, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x25DB);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x25DB);
         vm.running = false;
         G_POST(0x25DA, 0x00);
         continue;
@@ -15786,7 +15786,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x25E3);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x25E3);  // do_call_jump: return pc
               vm.pc = 0x256F;
           } else vm.pc = 0x25E3;
         }
@@ -15928,7 +15928,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
           const uint16_t _flr = 0x0000;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x83, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -15936,7 +15936,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -16022,7 +16022,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p2(V2VM& vm) {
         G_PRE(0x262F, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x2630;
         G_POST(0x262F, 0x4B);
         continue;
@@ -16561,7 +16561,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2631:
         g_last_pc = 0x2631;
         G_PRE(0x2631, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2632);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2632);
         vm.running = false;
         G_POST(0x2631, 0x00);
         continue;
@@ -16588,7 +16588,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x263A);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x263A);  // do_call_jump: return pc
               vm.pc = 0x256F;
           } else vm.pc = 0x263A;
         }
@@ -16655,7 +16655,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x264B, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x264C;
         G_POST(0x264B, 0x4B);
         continue;
@@ -16671,7 +16671,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_264D:
         g_last_pc = 0x264D;
         G_PRE(0x264D, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x264E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x264E);
         vm.running = false;
         G_POST(0x264D, 0x00);
         continue;
@@ -16698,7 +16698,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2656);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2656);  // do_call_jump: return pc
               vm.pc = 0x256F;
           } else vm.pc = 0x2656;
         }
@@ -16753,7 +16753,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_26B3:
         g_last_pc = 0x26B3;
         G_PRE(0x26B3, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x26B4);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x26B4);
         vm.running = false;
         G_POST(0x26B3, 0x00);
         continue;
@@ -16765,7 +16765,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x26B8);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x26B8);  // do_call_jump
               vm.pc = 0x26D6;
           } else vm.pc = 0x26B8;
         }
@@ -16779,7 +16779,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0008);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x26BD);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x26BD);  // do_call_jump
               vm.pc = 0x26C6;
           } else vm.pc = 0x26BD;
         }
@@ -16793,7 +16793,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0004);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x26C2);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x26C2);  // do_call_jump
               vm.pc = 0x26EF;
           } else vm.pc = 0x26C2;
         }
@@ -16862,7 +16862,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_26D5:
         g_last_pc = 0x26D5;
         G_PRE(0x26D5, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x26D5, 0x06);
         continue;
     L_26D6:
@@ -16926,7 +16926,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_26E7:
         g_last_pc = 0x26E7;
         G_PRE(0x26E7, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x26E8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x26E8);
         vm.running = false;
         G_POST(0x26E7, 0x00);
         continue;
@@ -17037,7 +17037,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -17045,7 +17045,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -17078,7 +17078,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2733:
         g_last_pc = 0x2733;
         G_PRE(0x2733, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2736);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2736);
         vm.pc = 0x1517;
         G_POST(0x2733, 0x05);
         continue;
@@ -17220,7 +17220,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x2762, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x2763;
         G_POST(0x2762, 0x4B);
         continue;
@@ -17236,7 +17236,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2764:
         g_last_pc = 0x2764;
         G_PRE(0x2764, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2765);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2765);
         vm.running = false;
         G_POST(0x2764, 0x00);
         continue;
@@ -17251,7 +17251,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2769);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2769);  // do_call_jump
               vm.pc = 0x28FD;
           } else vm.pc = 0x2769;
         }
@@ -17302,7 +17302,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2775);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2775);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x2775;
         }
@@ -17329,26 +17329,26 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (ObjRef{vm, _si}.u16(OBJ_RES_HANDLE) == 0) continue;
-              int16_t _dx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _si}.u16(OBJ_WORLD_X));
+              if (vm.obj_at(_si).res_handle() == 0) continue;
+              int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
-              int16_t _dy = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _si}.u16(OBJ_WORLD_Y));
+              int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
               if (_dy < 0) _dy = -_dy;
               uint16_t _d = (uint16_t)((uint16_t)_dx + (uint16_t)_dy);
               if (_d < _bd) { _bd = _d; vm.ds_write(DS_SEARCH_BEST, _si); }
           }
           uint16_t _ss = vm.ds_read(DS_SEARCH_BEST);
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, (uint16_t)_rx);
@@ -17441,7 +17441,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_27A1:
         g_last_pc = 0x27A1;
         G_PRE(0x27A1, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x27A1, 0x06);
         continue;
     L_27A2:
@@ -17474,7 +17474,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x27AA, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x27AB;
         G_POST(0x27AA, 0x4B);
         continue;
@@ -17490,7 +17490,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_27AC:
         g_last_pc = 0x27AC;
         G_PRE(0x27AC, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x27AD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x27AD);
         vm.running = false;
         G_POST(0x27AC, 0x00);
         continue;
@@ -17517,7 +17517,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x27B5);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x27B5);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x27B5;
         }
@@ -17567,7 +17567,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x27C3, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x27C4;
         G_POST(0x27C3, 0x4B);
         continue;
@@ -17583,7 +17583,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_27C5:
         g_last_pc = 0x27C5;
         G_PRE(0x27C5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x27C6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x27C6);
         vm.running = false;
         G_POST(0x27C5, 0x00);
         continue;
@@ -17595,7 +17595,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x27CA);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x27CA);  // do_call_jump
               vm.pc = 0x2827;
           } else vm.pc = 0x27CA;
         }
@@ -17609,7 +17609,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0008);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x27CF);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x27CF);  // do_call_jump
               vm.pc = 0x280E;
           } else vm.pc = 0x27CF;
         }
@@ -17623,7 +17623,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0004);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x27D4);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x27D4);  // do_call_jump
               vm.pc = 0x27E5;
           } else vm.pc = 0x27D4;
         }
@@ -17652,7 +17652,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x27DC);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x27DC);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x27DC;
         }
@@ -17661,7 +17661,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_27DC:
         g_last_pc = 0x27DC;
         G_PRE(0x27DC, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x27DF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x27DF);
         vm.pc = 0x1540;
         G_POST(0x27DC, 0x05);
         continue;
@@ -17809,7 +17809,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -17817,7 +17817,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -17884,7 +17884,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_281D:
         g_last_pc = 0x281D;
         G_PRE(0x281D, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x281D, 0x06);
         continue;
     L_281E:
@@ -17958,7 +17958,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2830:
         g_last_pc = 0x2830;
         G_PRE(0x2830, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2831);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2831);
         vm.running = false;
         G_POST(0x2830, 0x00);
         continue;
@@ -18131,7 +18131,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_285E:
         g_last_pc = 0x285E;
         G_PRE(0x285E, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x285F);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x285F);
         vm.running = false;
         G_POST(0x285E, 0x00);
         continue;
@@ -18143,7 +18143,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x7F);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2863);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2863);  // do_call_jump
               vm.pc = 0x1421;
           } else vm.pc = 0x2863;
         }
@@ -18157,7 +18157,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x7F);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2867);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2867);  // do_call_jump
               vm.pc = 0x141B;
           } else vm.pc = 0x2867;
         }
@@ -18171,7 +18171,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0008);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x286C);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x286C);  // do_call_jump
               vm.pc = 0x28DC;
           } else vm.pc = 0x286C;
         }
@@ -18188,7 +18188,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2870);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2870);  // do_call_jump
               vm.pc = 0x28FD;
           } else vm.pc = 0x2870;
         }
@@ -18239,7 +18239,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x287C);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x287C);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x287C;
         }
@@ -18248,7 +18248,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_287C:
         g_last_pc = 0x287C;
         G_PRE(0x287C, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x287F);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x287F);
         vm.pc = 0x1540;
         G_POST(0x287C, 0x05);
         continue;
@@ -18279,7 +18279,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2886:
         g_last_pc = 0x2886;
         G_PRE(0x2886, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2887);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2887);
         vm.running = false;
         G_POST(0x2886, 0x00);
         continue;
@@ -18291,7 +18291,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x7F);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x288B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x288B);  // do_call_jump
               vm.pc = 0x1421;
           } else vm.pc = 0x288B;
         }
@@ -18305,7 +18305,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x288F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x288F);  // do_call_jump
               vm.pc = 0x28AA;
           } else vm.pc = 0x288F;
         }
@@ -18319,7 +18319,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0008);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2894);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2894);  // do_call_jump
               vm.pc = 0x28DC;
           } else vm.pc = 0x2894;
         }
@@ -18336,7 +18336,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2898);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2898);  // do_call_jump
               vm.pc = 0x28FD;
           } else vm.pc = 0x2898;
         }
@@ -18387,7 +18387,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x28A4);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x28A4);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x28A4;
         }
@@ -18396,7 +18396,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_28A4:
         g_last_pc = 0x28A4;
         G_PRE(0x28A4, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x28A7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x28A7);
         vm.pc = 0x1540;
         G_POST(0x28A4, 0x05);
         continue;
@@ -18409,14 +18409,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_28AA:
         g_last_pc = 0x28AA;
         G_PRE(0x28AA, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x28AD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x28AD);
         vm.pc = 0x1410;
         G_POST(0x28AA, 0x05);
         continue;
     L_28AD:
         g_last_pc = 0x28AD;
         G_PRE(0x28AD, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x28B0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x28B0);
         vm.pc = 0x140A;
         G_POST(0x28AD, 0x05);
         continue;
@@ -18441,7 +18441,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_28B4:
         g_last_pc = 0x28B4;
         G_PRE(0x28B4, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x28B5);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x28B5);
         vm.running = false;
         G_POST(0x28B4, 0x00);
         continue;
@@ -18456,7 +18456,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x28B9);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x28B9);  // do_call_jump
               vm.pc = 0x28FD;
           } else vm.pc = 0x28B9;
         }
@@ -18507,7 +18507,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x28C5);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x28C5);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x28C5;
         }
@@ -18564,7 +18564,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_28D6:
         g_last_pc = 0x28D6;
         G_PRE(0x28D6, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x28D9);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x28D9);
         vm.pc = 0x277B;
         G_POST(0x28D6, 0x05);
         continue;
@@ -18623,18 +18623,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x28E8, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -18692,7 +18692,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_28FC:
         g_last_pc = 0x28FC;
         G_PRE(0x28FC, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x28FC, 0x06);
         continue;
     L_28FD:
@@ -18822,7 +18822,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -18830,7 +18830,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -18875,7 +18875,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_292F:
         g_last_pc = 0x292F;
         G_PRE(0x292F, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x292F, 0x06);
         continue;
     L_2930:
@@ -19097,20 +19097,20 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_297B:
         g_last_pc = 0x297B;
         G_PRE(0x297B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x297B, 0x06);
         continue;
     L_297C:
         g_last_pc = 0x297C;
         G_PRE(0x297C, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x297F);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x297F);
         vm.pc = 0x1410;
         G_POST(0x297C, 0x05);
         continue;
     L_297F:
         g_last_pc = 0x297F;
         G_PRE(0x297F, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2982);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2982);
         vm.pc = 0x1655;
         G_POST(0x297F, 0x05);
         continue;
@@ -19159,7 +19159,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x298E, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x298F;
         G_POST(0x298E, 0x4B);
         continue;
@@ -19175,7 +19175,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2990:
         g_last_pc = 0x2990;
         G_PRE(0x2990, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2991);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2991);
         vm.running = false;
         G_POST(0x2990, 0x00);
         continue;
@@ -19202,7 +19202,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2999);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2999);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x2999;
         }
@@ -19260,7 +19260,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x29A9, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x29AA;
         G_POST(0x29A9, 0x4B);
         continue;
@@ -19276,7 +19276,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_29AB:
         g_last_pc = 0x29AB;
         G_PRE(0x29AB, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x29AC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x29AC);
         vm.running = false;
         G_POST(0x29AB, 0x00);
         continue;
@@ -19303,7 +19303,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x29B4);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x29B4);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x29B4;
         }
@@ -19353,7 +19353,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x29C2, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x29C3;
         G_POST(0x29C2, 0x4B);
         continue;
@@ -19369,7 +19369,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_29C4:
         g_last_pc = 0x29C4;
         G_PRE(0x29C4, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x29C5);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x29C5);
         vm.running = false;
         G_POST(0x29C4, 0x00);
         continue;
@@ -19396,7 +19396,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x29CD);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x29CD);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x29CD;
         }
@@ -19454,7 +19454,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x29DD, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x29DE;
         G_POST(0x29DD, 0x4B);
         continue;
@@ -19470,7 +19470,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_29DF:
         g_last_pc = 0x29DF;
         G_PRE(0x29DF, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x29E0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x29E0);
         vm.running = false;
         G_POST(0x29DF, 0x00);
         continue;
@@ -19497,7 +19497,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x29E8);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x29E8);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x29E8;
         }
@@ -19564,7 +19564,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
         G_PRE(0x29F9, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x29FA;
         G_POST(0x29F9, 0x4B);
         continue;
@@ -19580,7 +19580,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_29FB:
         g_last_pc = 0x29FB;
         G_PRE(0x29FB, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x29FC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x29FC);
         vm.running = false;
         G_POST(0x29FB, 0x00);
         continue;
@@ -19607,7 +19607,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2A04);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2A04);  // do_call_jump: return pc
               vm.pc = 0x2930;
           } else vm.pc = 0x2A04;
         }
@@ -19991,7 +19991,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2AFE:
         g_last_pc = 0x2AFE;
         G_PRE(0x2AFE, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2AFF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2AFF);
         vm.running = false;
         G_POST(0x2AFE, 0x00);
         continue;
@@ -20030,7 +20030,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2B0A:
         g_last_pc = 0x2B0A;
         G_PRE(0x2B0A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2B0B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2B0B);
         vm.running = false;
         G_POST(0x2B0A, 0x00);
         continue;
@@ -20160,7 +20160,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2B35:
         g_last_pc = 0x2B35;
         G_PRE(0x2B35, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2B35, 0x06);
         continue;
     L_2B36:
@@ -20352,7 +20352,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2B71:
         g_last_pc = 0x2B71;
         G_PRE(0x2B71, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2B72);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2B72);
         vm.running = false;
         G_POST(0x2B71, 0x00);
         continue;
@@ -20391,7 +20391,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2B7D:
         g_last_pc = 0x2B7D;
         G_PRE(0x2B7D, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2B7E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2B7E);
         vm.running = false;
         G_POST(0x2B7D, 0x00);
         continue;
@@ -20543,7 +20543,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2BAB:
         g_last_pc = 0x2BAB;
         G_PRE(0x2BAB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2BAB, 0x06);
         continue;
     L_2BAC:
@@ -20571,7 +20571,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2BB1:
         g_last_pc = 0x2BB1;
         G_PRE(0x2BB1, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2BB1, 0x06);
         continue;
     L_2BC7:
@@ -20803,7 +20803,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2C0C:
         g_last_pc = 0x2C0C;
         G_PRE(0x2C0C, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2C0D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2C0D);
         vm.running = false;
         G_POST(0x2C0C, 0x00);
         continue;
@@ -20942,7 +20942,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2C34:
         g_last_pc = 0x2C34;
         G_PRE(0x2C34, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2C35);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2C35);
         vm.running = false;
         G_POST(0x2C34, 0x00);
         continue;
@@ -20954,7 +20954,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x8D);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2C39);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2C39);  // do_call_jump
               vm.pc = 0x2C57;
           } else vm.pc = 0x2C39;
         }
@@ -20999,7 +20999,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2C43:
         g_last_pc = 0x2C43;
         G_PRE(0x2C43, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2C44);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2C44);
         vm.running = false;
         G_POST(0x2C43, 0x00);
         continue;
@@ -21011,7 +21011,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x58);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2C48);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2C48);  // do_call_jump
               vm.pc = 0x2C51;
           } else vm.pc = 0x2C48;
         }
@@ -21126,7 +21126,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
     L_2C66:
         g_last_pc = 0x2C66;
         G_PRE(0x2C66, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2C67);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2C67);
         vm.running = false;
         G_POST(0x2C66, 0x00);
         continue;
@@ -21138,7 +21138,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p3(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x55);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2C6B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2C6B);  // do_call_jump
               vm.pc = 0x2C11;
           } else vm.pc = 0x2C6B;
         }
@@ -21857,7 +21857,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2CD4:
         g_last_pc = 0x2CD4;
         G_PRE(0x2CD4, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2CD7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2CD7);
         vm.pc = 0x2DE4;
         G_POST(0x2CD4, 0x05);
         continue;
@@ -21880,7 +21880,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2CDB:
         g_last_pc = 0x2CDB;
         G_PRE(0x2CDB, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2CDE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2CDE);
         vm.pc = 0x2DE4;
         G_POST(0x2CDB, 0x05);
         continue;
@@ -21903,7 +21903,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2CE2:
         g_last_pc = 0x2CE2;
         G_PRE(0x2CE2, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2CE5);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2CE5);
         vm.pc = 0x2DE4;
         G_POST(0x2CE2, 0x05);
         continue;
@@ -21919,7 +21919,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2CE6:
         g_last_pc = 0x2CE6;
         G_PRE(0x2CE6, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2CE7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2CE7);
         vm.running = false;
         G_POST(0x2CE6, 0x00);
         continue;
@@ -22075,7 +22075,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2D16:
         g_last_pc = 0x2D16;
         G_PRE(0x2D16, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2D17);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2D17);
         vm.running = false;
         G_POST(0x2D16, 0x00);
         continue;
@@ -22272,7 +22272,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2D52:
         g_last_pc = 0x2D52;
         G_PRE(0x2D52, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2D55);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2D55);
         vm.pc = 0x2D9B;
         G_POST(0x2D52, 0x05);
         continue;
@@ -22295,7 +22295,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2D59:
         g_last_pc = 0x2D59;
         G_PRE(0x2D59, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2D5C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2D5C);
         vm.pc = 0x2D9B;
         G_POST(0x2D59, 0x05);
         continue;
@@ -22318,7 +22318,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2D60:
         g_last_pc = 0x2D60;
         G_PRE(0x2D60, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2D63);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2D63);
         vm.pc = 0x2D9B;
         G_POST(0x2D60, 0x05);
         continue;
@@ -22334,7 +22334,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2D64:
         g_last_pc = 0x2D64;
         G_PRE(0x2D64, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2D65);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2D65);
         vm.running = false;
         G_POST(0x2D64, 0x00);
         continue;
@@ -22444,7 +22444,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2D84:
         g_last_pc = 0x2D84;
         G_PRE(0x2D84, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2D85);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2D85);
         vm.running = false;
         G_POST(0x2D84, 0x00);
         continue;
@@ -22568,18 +22568,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
         G_PRE(0x2DA7, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -22718,7 +22718,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2DD6:
         g_last_pc = 0x2DD6;
         G_PRE(0x2DD6, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2DD6, 0x06);
         continue;
     L_2DD7:
@@ -22766,7 +22766,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2DE3:
         g_last_pc = 0x2DE3;
         G_PRE(0x2DE3, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2DE3, 0x06);
         continue;
     L_2DE4:
@@ -22881,18 +22881,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
         G_PRE(0x2E05, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -23031,7 +23031,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2E34:
         g_last_pc = 0x2E34;
         G_PRE(0x2E34, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2E34, 0x06);
         continue;
     L_2E35:
@@ -23079,13 +23079,13 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2E41:
         g_last_pc = 0x2E41;
         G_PRE(0x2E41, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2E41, 0x06);
         continue;
     L_2E42:
         g_last_pc = 0x2E42;
         G_PRE(0x2E42, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2E42, 0x06);
         continue;
     L_2F0D:
@@ -23097,7 +23097,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2F10:
         g_last_pc = 0x2F10;
         G_PRE(0x2F10, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2F11);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2F11);
         vm.running = false;
         G_POST(0x2F10, 0x00);
         continue;
@@ -23124,7 +23124,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2F19);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2F19);  // do_call_jump: return pc
               vm.pc = 0x2F38;
           } else vm.pc = 0x2F19;
         }
@@ -23335,7 +23335,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2F59:
         g_last_pc = 0x2F59;
         G_PRE(0x2F59, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x2F59, 0x06);
         continue;
     L_2F5A:
@@ -23572,7 +23572,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2FA9:
         g_last_pc = 0x2FA9;
         G_PRE(0x2FA9, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2FAA);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2FAA);
         vm.running = false;
         G_POST(0x2FA9, 0x00);
         continue;
@@ -23587,7 +23587,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x2FAE);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x2FAE);  // do_call_jump
               vm.pc = 0x3004;
           } else vm.pc = 0x2FAE;
         }
@@ -23788,7 +23788,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_2FED:
         g_last_pc = 0x2FED;
         G_PRE(0x2FED, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x2FEE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x2FEE);
         vm.running = false;
         G_POST(0x2FED, 0x00);
         continue;
@@ -23899,7 +23899,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_300E:
         g_last_pc = 0x300E;
         G_PRE(0x300E, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x300E, 0x06);
         continue;
     L_300F:
@@ -24014,7 +24014,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3058:
         g_last_pc = 0x3058;
         G_PRE(0x3058, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3059);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3059);
         vm.running = false;
         G_POST(0x3058, 0x00);
         continue;
@@ -24041,7 +24041,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3061);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3061);  // do_call_jump: return pc
               vm.pc = 0x30BF;
           } else vm.pc = 0x3061;
         }
@@ -24096,7 +24096,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3070:
         g_last_pc = 0x3070;
         G_PRE(0x3070, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3071);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3071);
         vm.running = false;
         G_POST(0x3070, 0x00);
         continue;
@@ -24181,7 +24181,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3088:
         g_last_pc = 0x3088;
         G_PRE(0x3088, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3089);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3089);
         vm.running = false;
         G_POST(0x3088, 0x00);
         continue;
@@ -24350,7 +24350,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_30B7:
         g_last_pc = 0x30B7;
         G_PRE(0x30B7, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x30B8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x30B8);
         vm.running = false;
         G_POST(0x30B7, 0x00);
         continue;
@@ -24413,7 +24413,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_30CB:
         g_last_pc = 0x30CB;
         G_PRE(0x30CB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x30CB, 0x06);
         continue;
     L_30EA:
@@ -24650,7 +24650,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_312B:
         g_last_pc = 0x312B;
         G_PRE(0x312B, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x312E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x312E);
         vm.pc = 0x1493;
         G_POST(0x312B, 0x05);
         continue;
@@ -24666,7 +24666,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_312F:
         g_last_pc = 0x312F;
         G_PRE(0x312F, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3130);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3130);
         vm.running = false;
         G_POST(0x312F, 0x00);
         continue;
@@ -24744,7 +24744,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3146:
         g_last_pc = 0x3146;
         G_PRE(0x3146, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3147);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3147);
         vm.running = false;
         G_POST(0x3146, 0x00);
         continue;
@@ -24952,7 +24952,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3181:
         g_last_pc = 0x3181;
         G_PRE(0x3181, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3184);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3184);
         vm.pc = 0x1493;
         G_POST(0x3181, 0x05);
         continue;
@@ -24968,7 +24968,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3185:
         g_last_pc = 0x3185;
         G_PRE(0x3185, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3186);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3186);
         vm.running = false;
         G_POST(0x3185, 0x00);
         continue;
@@ -25112,7 +25112,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_31A8:
         g_last_pc = 0x31A8;
         G_PRE(0x31A8, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x31A8, 0x06);
         continue;
     L_31A9:
@@ -25344,7 +25344,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_31E7:
         g_last_pc = 0x31E7;
         G_PRE(0x31E7, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x31E7, 0x06);
         continue;
     L_320D:
@@ -25437,7 +25437,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3228:
         g_last_pc = 0x3228;
         G_PRE(0x3228, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3229);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3229);
         vm.running = false;
         G_POST(0x3228, 0x00);
         continue;
@@ -25536,7 +25536,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3252:
         g_last_pc = 0x3252;
         G_PRE(0x3252, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3255);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3255);
         vm.pc = 0x1517;
         G_POST(0x3252, 0x05);
         continue;
@@ -25598,7 +25598,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3268:
         g_last_pc = 0x3268;
         G_PRE(0x3268, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3269);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3269);
         vm.running = false;
         G_POST(0x3268, 0x00);
         continue;
@@ -25610,7 +25610,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x01);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x326D);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x326D);  // do_call_jump
               vm.pc = 0x32C0;
           } else vm.pc = 0x326D;
         }
@@ -25652,7 +25652,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
         G_PRE(0x3276, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x3277;
         G_POST(0x3276, 0x4B);
         continue;
@@ -25668,7 +25668,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3278:
         g_last_pc = 0x3278;
         G_PRE(0x3278, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3279);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3279);
         vm.running = false;
         G_POST(0x3278, 0x00);
         continue;
@@ -25680,7 +25680,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x7F);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x327D);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x327D);  // do_call_jump
               vm.pc = 0x1421;
           } else vm.pc = 0x327D;
         }
@@ -25694,7 +25694,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x01);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3281);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3281);  // do_call_jump
               vm.pc = 0x32C0;
           } else vm.pc = 0x3281;
         }
@@ -25745,7 +25745,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x328D);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x328D);  // do_call_jump: return pc
               vm.pc = 0x3439;
           } else vm.pc = 0x328D;
         }
@@ -25754,7 +25754,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_328D:
         g_last_pc = 0x328D;
         G_PRE(0x328D, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3290);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3290);
         vm.pc = 0x1540;
         G_POST(0x328D, 0x05);
         continue;
@@ -25836,26 +25836,26 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (ObjRef{vm, _si}.u16(OBJ_RES_HANDLE) == 0) continue;
-              int16_t _dx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _si}.u16(OBJ_WORLD_X));
+              if (vm.obj_at(_si).res_handle() == 0) continue;
+              int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
-              int16_t _dy = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _si}.u16(OBJ_WORLD_Y));
+              int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
               if (_dy < 0) _dy = -_dy;
               uint16_t _d = (uint16_t)((uint16_t)_dx + (uint16_t)_dy);
               if (_d < _bd) { _bd = _d; vm.ds_write(DS_SEARCH_BEST, _si); }
           }
           uint16_t _ss = vm.ds_read(DS_SEARCH_BEST);
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, (uint16_t)_rx);
@@ -25934,18 +25934,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
         G_PRE(0x32C0, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -26003,7 +26003,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_32D9:
         g_last_pc = 0x32D9;
         G_PRE(0x32D9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x32DC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x32DC);
         vm.pc = 0x15F0;
         G_POST(0x32D9, 0x05);
         continue;
@@ -26057,7 +26057,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_32ED:
         g_last_pc = 0x32ED;
         G_PRE(0x32ED, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x32F0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x32F0);
         vm.pc = 0x3362;
         G_POST(0x32ED, 0x05);
         continue;
@@ -26114,7 +26114,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_32FE:
         g_last_pc = 0x32FE;
         G_PRE(0x32FE, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x32FF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x32FF);
         vm.running = false;
         G_POST(0x32FE, 0x00);
         continue;
@@ -26126,7 +26126,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x01);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3303);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3303);  // do_call_jump
               vm.pc = 0x335C;
           } else vm.pc = 0x3303;
         }
@@ -26185,18 +26185,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
         G_PRE(0x330F, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -26254,7 +26254,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3328:
         g_last_pc = 0x3328;
         G_PRE(0x3328, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x332B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x332B);
         vm.pc = 0x15F0;
         G_POST(0x3328, 0x05);
         continue;
@@ -26352,7 +26352,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x334A);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x334A);  // do_call_jump: return pc
               vm.pc = 0x3439;
           } else vm.pc = 0x334A;
         }
@@ -26425,7 +26425,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3361:
         g_last_pc = 0x3361;
         G_PRE(0x3361, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3361, 0x06);
         continue;
     L_3362:
@@ -26491,7 +26491,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3379:
         g_last_pc = 0x3379;
         G_PRE(0x3379, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3379, 0x06);
         continue;
     L_337A:
@@ -26505,7 +26505,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_337D:
         g_last_pc = 0x337D;
         G_PRE(0x337D, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x337D, 0x06);
         continue;
     L_337E:
@@ -26519,7 +26519,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p4(V2VM& vm) {
     L_3381:
         g_last_pc = 0x3381;
         G_PRE(0x3381, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3381, 0x06);
         continue;
     L_3382:
@@ -27216,7 +27216,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -27224,7 +27224,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -27277,7 +27277,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_33C7:
         g_last_pc = 0x33C7;
         G_PRE(0x33C7, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x33C8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x33C8);
         vm.running = false;
         G_POST(0x33C7, 0x00);
         continue;
@@ -27326,7 +27326,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x33D4);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x33D4);  // do_call_jump: return pc
               vm.pc = 0x3439;
           } else vm.pc = 0x33D4;
         }
@@ -27401,7 +27401,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           const uint16_t _flr = 0x0000;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0xC8, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -27409,7 +27409,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -27448,7 +27448,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_33F7:
         g_last_pc = 0x33F7;
         G_PRE(0x33F7, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x33F8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x33F8);
         vm.running = false;
         G_POST(0x33F7, 0x00);
         continue;
@@ -27505,7 +27505,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3407);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3407);  // do_call_jump: return pc
               vm.pc = 0x3439;
           } else vm.pc = 0x3407;
         }
@@ -27577,7 +27577,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_341B:
         g_last_pc = 0x341B;
         G_PRE(0x341B, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x341C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x341C);
         vm.running = false;
         G_POST(0x341B, 0x00);
         continue;
@@ -27589,7 +27589,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x7F);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3420);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3420);  // do_call_jump
               vm.pc = 0x140A;
           } else vm.pc = 0x3420;
         }
@@ -27603,7 +27603,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3424);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3424);  // do_call_jump
               vm.pc = 0x3433;
           } else vm.pc = 0x3424;
         }
@@ -27654,7 +27654,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3430);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3430);  // do_call_jump: return pc
               vm.pc = 0x3439;
           } else vm.pc = 0x3430;
         }
@@ -27669,7 +27669,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3433:
         g_last_pc = 0x3433;
         G_PRE(0x3433, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3436);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3436);
         vm.pc = 0x1410;
         G_POST(0x3433, 0x05);
         continue;
@@ -27898,13 +27898,13 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3484:
         g_last_pc = 0x3484;
         G_PRE(0x3484, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3484, 0x06);
         continue;
     L_3485:
         g_last_pc = 0x3485;
         G_PRE(0x3485, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3488);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3488);
         vm.pc = 0x1410;
         G_POST(0x3485, 0x05);
         continue;
@@ -27920,7 +27920,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_348B:
         g_last_pc = 0x348B;
         G_PRE(0x348B, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x348E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x348E);
         vm.pc = 0x1658;
         G_POST(0x348B, 0x05);
         continue;
@@ -27983,7 +27983,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_349F:
         g_last_pc = 0x349F;
         G_PRE(0x349F, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x34A0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x34A0);
         vm.running = false;
         G_POST(0x349F, 0x00);
         continue;
@@ -28010,7 +28010,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x34A8);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x34A8);  // do_call_jump: return pc
               vm.pc = 0x3439;
           } else vm.pc = 0x34A8;
         }
@@ -28076,7 +28076,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x34BB, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x34BC;
         G_POST(0x34BB, 0x4B);
         continue;
@@ -28092,7 +28092,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_34BD:
         g_last_pc = 0x34BD;
         G_PRE(0x34BD, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x34BE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x34BE);
         vm.running = false;
         G_POST(0x34BD, 0x00);
         continue;
@@ -28119,7 +28119,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x34C6);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x34C6);  // do_call_jump: return pc
               vm.pc = 0x3439;
           } else vm.pc = 0x34C6;
         }
@@ -28186,7 +28186,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x34D7, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x34D8;
         G_POST(0x34D7, 0x4B);
         continue;
@@ -28202,7 +28202,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_34D9:
         g_last_pc = 0x34D9;
         G_PRE(0x34D9, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x34DA);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x34DA);
         vm.running = false;
         G_POST(0x34D9, 0x00);
         continue;
@@ -28229,7 +28229,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x34E2);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x34E2);  // do_call_jump: return pc
               vm.pc = 0x3439;
           } else vm.pc = 0x34E2;
         }
@@ -28271,12 +28271,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x35C0, 0x40);
         // inlined v2_vm_op_40_sprites_show: subsprites: fl&=0x9FFF, dirty=2
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) & 0x9FFF));
-              _sub.w16(OBJ_DIRTY_MODE, 2);
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x35C1;
@@ -28303,7 +28303,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_35C5:
         g_last_pc = 0x35C5;
         G_PRE(0x35C5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x35C6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x35C6);
         vm.running = false;
         G_POST(0x35C5, 0x00);
         continue;
@@ -28324,12 +28324,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x35CA, 0x3F);
         // inlined v2_vm_op_3F_sprites_hide: subsprites: fl|=0x4000, dirty|=0x200
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) | 0x4000));
-              _sub.w16(OBJ_DIRTY_MODE, (uint16_t)(_sub.u16(OBJ_DIRTY_MODE) | 0x0200));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x35CB;
@@ -28338,7 +28338,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_35CB:
         g_last_pc = 0x35CB;
         G_PRE(0x35CB, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x35CC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x35CC);
         vm.running = false;
         G_POST(0x35CB, 0x00);
         continue;
@@ -28403,12 +28403,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x3608, 0x40);
         // inlined v2_vm_op_40_sprites_show: subsprites: fl&=0x9FFF, dirty=2
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) & 0x9FFF));
-              _sub.w16(OBJ_DIRTY_MODE, 2);
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x3609;
@@ -28435,7 +28435,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_360D:
         g_last_pc = 0x360D;
         G_PRE(0x360D, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x360E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x360E);
         vm.running = false;
         G_POST(0x360D, 0x00);
         continue;
@@ -28456,12 +28456,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x3612, 0x3F);
         // inlined v2_vm_op_3F_sprites_hide: subsprites: fl|=0x4000, dirty|=0x200
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) | 0x4000));
-              _sub.w16(OBJ_DIRTY_MODE, (uint16_t)(_sub.u16(OBJ_DIRTY_MODE) | 0x0200));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x3613;
@@ -28470,7 +28470,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3613:
         g_last_pc = 0x3613;
         G_PRE(0x3613, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3614);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3614);
         vm.running = false;
         G_POST(0x3613, 0x00);
         continue;
@@ -28535,12 +28535,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x3650, 0x40);
         // inlined v2_vm_op_40_sprites_show: subsprites: fl&=0x9FFF, dirty=2
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) & 0x9FFF));
-              _sub.w16(OBJ_DIRTY_MODE, 2);
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x3651;
@@ -28567,7 +28567,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3655:
         g_last_pc = 0x3655;
         G_PRE(0x3655, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3656);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3656);
         vm.running = false;
         G_POST(0x3655, 0x00);
         continue;
@@ -28588,12 +28588,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x365A, 0x3F);
         // inlined v2_vm_op_3F_sprites_hide: subsprites: fl|=0x4000, dirty|=0x200
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) | 0x4000));
-              _sub.w16(OBJ_DIRTY_MODE, (uint16_t)(_sub.u16(OBJ_DIRTY_MODE) | 0x0200));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x365B;
@@ -28602,7 +28602,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_365B:
         g_last_pc = 0x365B;
         G_PRE(0x365B, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x365C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x365C);
         vm.running = false;
         G_POST(0x365B, 0x00);
         continue;
@@ -28920,7 +28920,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_36ED:
         g_last_pc = 0x36ED;
         G_PRE(0x36ED, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x36EE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x36EE);
         vm.running = false;
         G_POST(0x36ED, 0x00);
         continue;
@@ -29043,7 +29043,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3742:
         g_last_pc = 0x3742;
         G_PRE(0x3742, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3743);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3743);
         vm.running = false;
         G_POST(0x3742, 0x00);
         continue;
@@ -29192,7 +29192,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3780:
         g_last_pc = 0x3780;
         G_PRE(0x3780, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3783);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3783);
         vm.pc = 0x3960;
         G_POST(0x3780, 0x05);
         continue;
@@ -29302,14 +29302,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_37A3:
         g_last_pc = 0x37A3;
         G_PRE(0x37A3, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x37A6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x37A6);
         vm.pc = 0x3876;
         G_POST(0x37A3, 0x05);
         continue;
     L_37A6:
         g_last_pc = 0x37A6;
         G_PRE(0x37A6, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x37A7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x37A7);
         vm.running = false;
         G_POST(0x37A6, 0x00);
         continue;
@@ -29590,7 +29590,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3817:
         g_last_pc = 0x3817;
         G_PRE(0x3817, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x381A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x381A);
         vm.pc = 0x3960;
         G_POST(0x3817, 0x05);
         continue;
@@ -29640,7 +29640,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3828:
         g_last_pc = 0x3828;
         G_PRE(0x3828, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3829);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3829);
         vm.running = false;
         G_POST(0x3828, 0x00);
         continue;
@@ -29758,7 +29758,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3856:
         g_last_pc = 0x3856;
         G_PRE(0x3856, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3857);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3857);
         vm.running = false;
         G_POST(0x3856, 0x00);
         continue;
@@ -29771,7 +29771,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3858:
         g_last_pc = 0x3858;
         G_PRE(0x3858, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3858, 0x06);
         continue;
     L_3859:
@@ -29788,7 +29788,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_385A:
         g_last_pc = 0x385A;
         G_PRE(0x385A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x385B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x385B);
         vm.running = false;
         G_POST(0x385A, 0x00);
         continue;
@@ -29963,7 +29963,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3896:
         g_last_pc = 0x3896;
         G_PRE(0x3896, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3896, 0x06);
         continue;
     L_3897:
@@ -30082,7 +30082,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_38BC:
         g_last_pc = 0x38BC;
         G_PRE(0x38BC, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x38BC, 0x06);
         continue;
     L_38BD:
@@ -30196,7 +30196,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_38E6:
         g_last_pc = 0x38E6;
         G_PRE(0x38E6, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x38E9);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x38E9);
         vm.pc = 0x39CE;
         G_POST(0x38E6, 0x05);
         continue;
@@ -30235,7 +30235,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_38F0:
         g_last_pc = 0x38F0;
         G_PRE(0x38F0, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x38F1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x38F1);
         vm.running = false;
         G_POST(0x38F0, 0x00);
         continue;
@@ -30296,7 +30296,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3902:
         g_last_pc = 0x3902;
         G_PRE(0x3902, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3903);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3903);
         vm.running = false;
         G_POST(0x3902, 0x00);
         continue;
@@ -30347,7 +30347,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3911:
         g_last_pc = 0x3911;
         G_PRE(0x3911, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3912);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3912);
         vm.running = false;
         G_POST(0x3911, 0x00);
         continue;
@@ -30408,7 +30408,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3923:
         g_last_pc = 0x3923;
         G_PRE(0x3923, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3924);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3924);
         vm.running = false;
         G_POST(0x3923, 0x00);
         continue;
@@ -30459,7 +30459,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3932:
         g_last_pc = 0x3932;
         G_PRE(0x3932, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3933);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3933);
         vm.running = false;
         G_POST(0x3932, 0x00);
         continue;
@@ -30520,7 +30520,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3944:
         g_last_pc = 0x3944;
         G_PRE(0x3944, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3945);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3945);
         vm.running = false;
         G_POST(0x3944, 0x00);
         continue;
@@ -30569,7 +30569,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3954:
         g_last_pc = 0x3954;
         G_PRE(0x3954, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3955);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3955);
         vm.running = false;
         G_POST(0x3954, 0x00);
         continue;
@@ -30619,7 +30619,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3961:
         g_last_pc = 0x3961;
         G_PRE(0x3961, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3962);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3962);
         vm.running = false;
         G_POST(0x3961, 0x00);
         continue;
@@ -30830,7 +30830,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_39A5:
         g_last_pc = 0x39A5;
         G_PRE(0x39A5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x39A6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x39A6);
         vm.running = false;
         G_POST(0x39A5, 0x00);
         continue;
@@ -31147,7 +31147,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3A16:
         g_last_pc = 0x3A16;
         G_PRE(0x3A16, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3A16, 0x06);
         continue;
     L_3AA3:
@@ -31332,7 +31332,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3AE0:
         g_last_pc = 0x3AE0;
         G_PRE(0x3AE0, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3AE1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3AE1);
         vm.running = false;
         G_POST(0x3AE0, 0x00);
         continue;
@@ -31399,7 +31399,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3AF5:
         g_last_pc = 0x3AF5;
         G_PRE(0x3AF5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3AF6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3AF6);
         vm.running = false;
         G_POST(0x3AF5, 0x00);
         continue;
@@ -31489,7 +31489,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3B0E:
         g_last_pc = 0x3B0E;
         G_PRE(0x3B0E, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3B0F);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3B0F);
         vm.running = false;
         G_POST(0x3B0E, 0x00);
         continue;
@@ -31550,7 +31550,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3B20:
         g_last_pc = 0x3B20;
         G_PRE(0x3B20, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3B23);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3B23);
         vm.pc = 0xAB38;
         G_POST(0x3B20, 0x05);
         continue;
@@ -31571,7 +31571,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3B29:
         g_last_pc = 0x3B29;
         G_PRE(0x3B29, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3B2A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3B2A);
         vm.running = false;
         G_POST(0x3B29, 0x00);
         continue;
@@ -31639,7 +31639,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x3B69, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x3B6A;
         G_POST(0x3B69, 0x4B);
         continue;
@@ -31674,7 +31674,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3B73:
         g_last_pc = 0x3B73;
         G_PRE(0x3B73, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3B74);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3B74);
         vm.running = false;
         G_POST(0x3B73, 0x00);
         continue;
@@ -31706,7 +31706,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3B7D:
         g_last_pc = 0x3B7D;
         G_PRE(0x3B7D, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3B7E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3B7E);
         vm.running = false;
         G_POST(0x3B7D, 0x00);
         continue;
@@ -31745,7 +31745,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         G_PRE(0x3B88, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x3B89;
         G_POST(0x3B88, 0x4B);
         continue;
@@ -31761,7 +31761,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
     L_3B8A:
         g_last_pc = 0x3B8A;
         G_PRE(0x3B8A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3B8B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3B8B);
         vm.running = false;
         G_POST(0x3B8A, 0x00);
         continue;
@@ -31773,7 +31773,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3B8F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3B8F);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x3B8F;
         }
@@ -31787,7 +31787,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3B93);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3B93);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3B93;
         }
@@ -31816,7 +31816,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p5(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3B9B);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3B9B);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3B9B;
         }
@@ -32519,7 +32519,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3BE1);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3BE1);
               vm.pc = 0x60C5;
           } else vm.pc = 0x3BE1;
         }
@@ -32550,7 +32550,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3BEB:
         g_last_pc = 0x3BEB;
         G_PRE(0x3BEB, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3BEE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3BEE);
         vm.pc = 0x76C8;
         G_POST(0x3BEB, 0x05);
         continue;
@@ -32816,7 +32816,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3C4A);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3C4A);
               vm.pc = 0x5F91;
           } else vm.pc = 0x3C4A;
         }
@@ -32827,7 +32827,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         G_PRE(0x3C4A, 0x07);
         // inlined v2_vm_op_07_hflip_if_clear: hflip if !(self.flags&0x40)
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if (!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if (!(vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x3C4B;
         G_POST(0x3C4A, 0x07);
         continue;
@@ -32986,7 +32986,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3C83);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3C83);
               vm.pc = 0x5F91;
           } else vm.pc = 0x3C83;
         }
@@ -32997,7 +32997,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         G_PRE(0x3C83, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x3C84;
         G_POST(0x3C83, 0x08);
         continue;
@@ -33446,7 +33446,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3D1E:
         g_last_pc = 0x3D1E;
         G_PRE(0x3D1E, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3D1E, 0x06);
         continue;
     L_3D1F:
@@ -33469,7 +33469,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3D24:
         g_last_pc = 0x3D24;
         G_PRE(0x3D24, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3D24, 0x06);
         continue;
     L_3D25:
@@ -33492,7 +33492,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3D2A:
         g_last_pc = 0x3D2A;
         G_PRE(0x3D2A, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x3D2A, 0x06);
         continue;
     L_3D2B:
@@ -33743,7 +33743,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3D83);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3D83);
               vm.pc = 0x60C5;
           } else vm.pc = 0x3D83;
         }
@@ -33774,7 +33774,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3D8D:
         g_last_pc = 0x3D8D;
         G_PRE(0x3D8D, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3D90);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3D90);
         vm.pc = 0x76C8;
         G_POST(0x3D8D, 0x05);
         continue;
@@ -33893,7 +33893,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3DB8);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3DB8);
               vm.pc = 0x5F91;
           } else vm.pc = 0x3DB8;
         }
@@ -33904,14 +33904,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         G_PRE(0x3DB8, 0x07);
         // inlined v2_vm_op_07_hflip_if_clear: hflip if !(self.flags&0x40)
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if (!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if (!(vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x3DB9;
         G_POST(0x3DB8, 0x07);
         continue;
     L_3DB9:
         g_last_pc = 0x3DB9;
         G_PRE(0x3DB9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3DBC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3DBC);
         vm.pc = 0x3D04;
         G_POST(0x3DB9, 0x05);
         continue;
@@ -33962,7 +33962,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3DD2);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3DD2);
               vm.pc = 0x5F91;
           } else vm.pc = 0x3DD2;
         }
@@ -33973,14 +33973,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         G_PRE(0x3DD2, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x3DD3;
         G_POST(0x3DD2, 0x08);
         continue;
     L_3DD3:
         g_last_pc = 0x3DD3;
         G_PRE(0x3DD3, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3DD6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3DD6);
         vm.pc = 0x3D04;
         G_POST(0x3DD3, 0x05);
         continue;
@@ -34007,7 +34007,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3DE0);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3DE0);  // do_call_jump: return pc
               vm.pc = 0x6007;
           } else vm.pc = 0x3DE0;
         }
@@ -34045,7 +34045,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3DE8:
         g_last_pc = 0x3DE8;
         G_PRE(0x3DE8, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3DE9);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3DE9);
         vm.running = false;
         G_POST(0x3DE8, 0x00);
         continue;
@@ -34057,7 +34057,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3DED);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3DED);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x3DED;
         }
@@ -34071,7 +34071,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3DF1);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3DF1);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x3DF1;
         }
@@ -34085,7 +34085,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3DF5);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3DF5);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3DF5;
         }
@@ -34114,7 +34114,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3DFD);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3DFD);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3DFD;
         }
@@ -34138,7 +34138,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3E01:
         g_last_pc = 0x3E01;
         G_PRE(0x3E01, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3E02);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3E02);
         vm.running = false;
         G_POST(0x3E01, 0x00);
         continue;
@@ -34150,7 +34150,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3E06);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3E06);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x3E06;
         }
@@ -34164,7 +34164,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3E0A);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3E0A);  // do_call_jump
               vm.pc = 0x3E19;
           } else vm.pc = 0x3E0A;
         }
@@ -34178,7 +34178,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3E0E);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3E0E);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3E0E;
         }
@@ -34207,7 +34207,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3E16);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3E16);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3E16;
         }
@@ -34278,7 +34278,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3E2B);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3E2B);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3E2B;
         }
@@ -34439,7 +34439,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3E59:
         g_last_pc = 0x3E59;
         G_PRE(0x3E59, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3E5A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3E5A);
         vm.running = false;
         G_POST(0x3E59, 0x00);
         continue;
@@ -34451,7 +34451,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3E5E);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3E5E);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3E5E;
         }
@@ -34502,7 +34502,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3E6A);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3E6A);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3E6A;
         }
@@ -34534,7 +34534,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3E71:
         g_last_pc = 0x3E71;
         G_PRE(0x3E71, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3E72);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3E72);
         vm.running = false;
         G_POST(0x3E71, 0x00);
         continue;
@@ -34546,7 +34546,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3E76);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3E76);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3E76;
         }
@@ -34597,7 +34597,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3E82);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3E82);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3E82;
         }
@@ -34719,7 +34719,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           const uint16_t _flr = 0x0000;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x07, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -34727,7 +34727,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -34772,7 +34772,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           const uint16_t _flr = 0x0000;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x08, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -34780,7 +34780,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -34802,7 +34802,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3EC3:
         g_last_pc = 0x3EC3;
         G_PRE(0x3EC3, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3EC4);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3EC4);
         vm.running = false;
         G_POST(0x3EC3, 0x00);
         continue;
@@ -34814,7 +34814,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3EC8);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3EC8);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3EC8;
         }
@@ -34865,7 +34865,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3ED4);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3ED4);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3ED4;
         }
@@ -34994,7 +34994,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x06, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -35002,7 +35002,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -35024,7 +35024,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3F04:
         g_last_pc = 0x3F04;
         G_PRE(0x3F04, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3F05);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3F05);
         vm.running = false;
         G_POST(0x3F04, 0x00);
         continue;
@@ -35036,7 +35036,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3F09);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3F09);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3F09;
         }
@@ -35087,7 +35087,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3F15);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3F15);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3F15;
         }
@@ -35128,7 +35128,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3F1F:
         g_last_pc = 0x3F1F;
         G_PRE(0x3F1F, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3F20);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3F20);
         vm.running = false;
         G_POST(0x3F1F, 0x00);
         continue;
@@ -35140,7 +35140,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3F24);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3F24);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3F24;
         }
@@ -35191,7 +35191,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3F30);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3F30);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3F30;
         }
@@ -35245,7 +35245,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3F41:
         g_last_pc = 0x3F41;
         G_PRE(0x3F41, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3F44);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3F44);
         vm.pc = 0x5FA1;
         G_POST(0x3F41, 0x05);
         continue;
@@ -35302,7 +35302,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x06, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -35310,7 +35310,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -35332,7 +35332,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3F5B:
         g_last_pc = 0x3F5B;
         G_PRE(0x3F5B, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3F5C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3F5C);
         vm.running = false;
         G_POST(0x3F5B, 0x00);
         continue;
@@ -35344,7 +35344,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3F60);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3F60);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3F60;
         }
@@ -35395,7 +35395,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3F6C);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3F6C);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3F6C;
         }
@@ -35436,7 +35436,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3F76:
         g_last_pc = 0x3F76;
         G_PRE(0x3F76, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x3F77);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x3F77);
         vm.running = false;
         G_POST(0x3F76, 0x00);
         continue;
@@ -35448,7 +35448,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3F7B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3F7B);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x3F7B;
         }
@@ -35499,7 +35499,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3F87);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3F87);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x3F87;
         }
@@ -35745,7 +35745,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3FDF:
         g_last_pc = 0x3FDF;
         G_PRE(0x3FDF, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3FE2);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3FE2);
         vm.pc = 0x6068;
         G_POST(0x3FDF, 0x05);
         continue;
@@ -35758,7 +35758,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_3FE5:
         g_last_pc = 0x3FE5;
         G_PRE(0x3FE5, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x3FE8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x3FE8);
         vm.pc = 0x6031;
         G_POST(0x3FE5, 0x05);
         continue;
@@ -35965,7 +35965,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_4030:
         g_last_pc = 0x4030;
         G_PRE(0x4030, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4033);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4033);
         vm.pc = 0x6068;
         G_POST(0x4030, 0x05);
         continue;
@@ -35978,7 +35978,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_4036:
         g_last_pc = 0x4036;
         G_PRE(0x4036, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4039);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4039);
         vm.pc = 0x6031;
         G_POST(0x4036, 0x05);
         continue;
@@ -36009,7 +36009,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_4040:
         g_last_pc = 0x4040;
         G_PRE(0x4040, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4041);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4041);
         vm.running = false;
         G_POST(0x4040, 0x00);
         continue;
@@ -36021,7 +36021,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4045);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4045);  // do_call_jump
               vm.pc = 0x5FB9;
           } else vm.pc = 0x4045;
         }
@@ -36035,7 +36035,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4049);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4049);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x4049;
         }
@@ -36064,7 +36064,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4051);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4051);  // do_call_jump: return pc
               vm.pc = 0x4282;
           } else vm.pc = 0x4051;
         }
@@ -36115,7 +36115,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_4063:
         g_last_pc = 0x4063;
         G_PRE(0x4063, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4066);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4066);
         vm.pc = 0x76C8;
         G_POST(0x4063, 0x05);
         continue;
@@ -37141,7 +37141,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_41E0:
         g_last_pc = 0x41E0;
         G_PRE(0x41E0, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x41E3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x41E3);
         vm.pc = 0x6AE5;
         G_POST(0x41E0, 0x05);
         continue;
@@ -37555,7 +37555,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
         G_PRE(0x4273, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x4274;
         G_POST(0x4273, 0x4B);
         continue;
@@ -37571,7 +37571,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p6(V2VM& vm) {
     L_4275:
         g_last_pc = 0x4275;
         G_PRE(0x4275, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4276);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4276);
         vm.running = false;
         G_POST(0x4275, 0x00);
         continue;
@@ -38568,7 +38568,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_431A:
         g_last_pc = 0x431A;
         G_PRE(0x431A, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x431A, 0x06);
         continue;
     L_431B:
@@ -38745,7 +38745,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         G_PRE(0x4582, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x4583;
         G_POST(0x4582, 0x4B);
         continue;
@@ -38780,7 +38780,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_458C:
         g_last_pc = 0x458C;
         G_PRE(0x458C, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x458D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x458D);
         vm.running = false;
         G_POST(0x458C, 0x00);
         continue;
@@ -38821,7 +38821,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4599:
         g_last_pc = 0x4599;
         G_PRE(0x4599, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x459A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x459A);
         vm.running = false;
         G_POST(0x4599, 0x00);
         continue;
@@ -38859,7 +38859,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         G_PRE(0x45A4, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x45A5;
         G_POST(0x45A4, 0x4B);
         continue;
@@ -38875,7 +38875,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_45A6:
         g_last_pc = 0x45A6;
         G_PRE(0x45A6, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x45A7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x45A7);
         vm.running = false;
         G_POST(0x45A6, 0x00);
         continue;
@@ -38887,7 +38887,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x45AB);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x45AB);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x45AB;
         }
@@ -38901,7 +38901,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x45AF);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x45AF);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x45AF;
         }
@@ -38930,7 +38930,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x45B7);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x45B7);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x45B7;
         }
@@ -39231,7 +39231,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4625);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4625);
               vm.pc = 0x60C5;
           } else vm.pc = 0x4625;
         }
@@ -39262,7 +39262,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_462F:
         g_last_pc = 0x462F;
         G_PRE(0x462F, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4632);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4632);
         vm.pc = 0x76C8;
         G_POST(0x462F, 0x05);
         continue;
@@ -39500,7 +39500,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4681);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4681);
               vm.pc = 0x470B;
           } else vm.pc = 0x4681;
         }
@@ -39511,7 +39511,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         G_PRE(0x4681, 0x07);
         // inlined v2_vm_op_07_hflip_if_clear: hflip if !(self.flags&0x40)
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if (!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if (!(vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x4682;
         G_POST(0x4681, 0x07);
         continue;
@@ -39670,7 +39670,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x46BA);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x46BA);
               vm.pc = 0x470B;
           } else vm.pc = 0x46BA;
         }
@@ -39681,7 +39681,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         G_PRE(0x46BA, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x46BB;
         G_POST(0x46BA, 0x08);
         continue;
@@ -39977,7 +39977,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         G_PRE(0x471D, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x471E;
         G_POST(0x471D, 0x4B);
         continue;
@@ -39993,7 +39993,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_471F:
         g_last_pc = 0x471F;
         G_PRE(0x471F, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4720);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4720);
         vm.running = false;
         G_POST(0x471F, 0x00);
         continue;
@@ -40005,7 +40005,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0080);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4725);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4725);  // do_call_jump
               vm.pc = 0x477A;
           } else vm.pc = 0x4725;
         }
@@ -40019,7 +40019,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x04);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4729);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4729);  // do_call_jump
               vm.pc = 0x47BB;
           } else vm.pc = 0x4729;
         }
@@ -40033,7 +40033,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x472D);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x472D);  // do_call_jump
               vm.pc = 0x47DC;
           } else vm.pc = 0x472D;
         }
@@ -40047,7 +40047,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4731);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4731);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x4731;
         }
@@ -40098,7 +40098,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x473D);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x473D);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x473D;
         }
@@ -40123,7 +40123,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4747);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4747);
               vm.pc = 0x60C5;
           } else vm.pc = 0x4747;
         }
@@ -40154,7 +40154,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4751:
         g_last_pc = 0x4751;
         G_PRE(0x4751, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4754);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4754);
         vm.pc = 0x76C8;
         G_POST(0x4751, 0x05);
         continue;
@@ -40431,7 +40431,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -40439,7 +40439,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -40529,7 +40529,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           const uint16_t _flr = 0x0000;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x10, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -40537,7 +40537,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -40624,7 +40624,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_47F3:
         g_last_pc = 0x47F3;
         G_PRE(0x47F3, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x47F4);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x47F4);
         vm.running = false;
         G_POST(0x47F3, 0x00);
         continue;
@@ -40636,7 +40636,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x47F8);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x47F8);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x47F8;
         }
@@ -40687,7 +40687,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4804);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4804);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x4804;
         }
@@ -40712,7 +40712,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x480E);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x480E);
               vm.pc = 0x60C5;
           } else vm.pc = 0x480E;
         }
@@ -40743,7 +40743,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4818:
         g_last_pc = 0x4818;
         G_PRE(0x4818, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x481B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x481B);
         vm.pc = 0x76C8;
         G_POST(0x4818, 0x05);
         continue;
@@ -40908,7 +40908,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_484C:
         g_last_pc = 0x484C;
         G_PRE(0x484C, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x484D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x484D);
         vm.running = false;
         G_POST(0x484C, 0x00);
         continue;
@@ -40920,7 +40920,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4851);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4851);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x4851;
         }
@@ -40934,7 +40934,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4855);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4855);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x4855;
         }
@@ -40948,7 +40948,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4859);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4859);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x4859;
         }
@@ -40977,7 +40977,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4861);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4861);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x4861;
         }
@@ -41002,7 +41002,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x486B);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x486B);
               vm.pc = 0x60C5;
           } else vm.pc = 0x486B;
         }
@@ -41033,7 +41033,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4875:
         g_last_pc = 0x4875;
         G_PRE(0x4875, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4878);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4878);
         vm.pc = 0x76C8;
         G_POST(0x4875, 0x05);
         continue;
@@ -41046,7 +41046,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_487B:
         g_last_pc = 0x487B;
         G_PRE(0x487B, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x487C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x487C);
         vm.running = false;
         G_POST(0x487B, 0x00);
         continue;
@@ -41058,7 +41058,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4880);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4880);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x4880;
         }
@@ -41072,7 +41072,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4884);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4884);  // do_call_jump
               vm.pc = 0x48AA;
           } else vm.pc = 0x4884;
         }
@@ -41086,7 +41086,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4888);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4888);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x4888;
         }
@@ -41115,7 +41115,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4890);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4890);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x4890;
         }
@@ -41140,7 +41140,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x489A);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x489A);
               vm.pc = 0x60C5;
           } else vm.pc = 0x489A;
         }
@@ -41171,7 +41171,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_48A4:
         g_last_pc = 0x48A4;
         G_PRE(0x48A4, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x48A7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x48A7);
         vm.pc = 0x76C8;
         G_POST(0x48A4, 0x05);
         continue;
@@ -41332,7 +41332,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_48D7:
         g_last_pc = 0x48D7;
         G_PRE(0x48D7, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x48D8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x48D8);
         vm.running = false;
         G_POST(0x48D7, 0x00);
         continue;
@@ -41344,7 +41344,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x48DC);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x48DC);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x48DC;
         }
@@ -41358,7 +41358,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x48E0);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x48E0);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x48E0;
         }
@@ -41372,7 +41372,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x48E4);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x48E4);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x48E4;
         }
@@ -41401,7 +41401,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x48EC);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x48EC);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x48EC;
         }
@@ -41426,7 +41426,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x48F6);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x48F6);
               vm.pc = 0x60C5;
           } else vm.pc = 0x48F6;
         }
@@ -41457,7 +41457,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4900:
         g_last_pc = 0x4900;
         G_PRE(0x4900, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4903);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4903);
         vm.pc = 0x76C8;
         G_POST(0x4900, 0x05);
         continue;
@@ -41470,7 +41470,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4906:
         g_last_pc = 0x4906;
         G_PRE(0x4906, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4907);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4907);
         vm.running = false;
         G_POST(0x4906, 0x00);
         continue;
@@ -41482,7 +41482,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x490B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x490B);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x490B;
         }
@@ -41496,7 +41496,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x490F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x490F);  // do_call_jump
               vm.pc = 0x4935;
           } else vm.pc = 0x490F;
         }
@@ -41510,7 +41510,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4913);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4913);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x4913;
         }
@@ -41539,7 +41539,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x491B);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x491B);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x491B;
         }
@@ -41564,7 +41564,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4925);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4925);
               vm.pc = 0x60C5;
           } else vm.pc = 0x4925;
         }
@@ -41595,7 +41595,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_492F:
         g_last_pc = 0x492F;
         G_PRE(0x492F, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4932);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4932);
         vm.pc = 0x76C8;
         G_POST(0x492F, 0x05);
         continue;
@@ -41699,7 +41699,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         G_PRE(0x4951, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x4952;
         G_POST(0x4951, 0x4B);
         continue;
@@ -41715,7 +41715,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4953:
         g_last_pc = 0x4953;
         G_PRE(0x4953, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4954);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4954);
         vm.running = false;
         G_POST(0x4953, 0x00);
         continue;
@@ -41727,7 +41727,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4958);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4958);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x4958;
         }
@@ -41741,7 +41741,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x495C);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x495C);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x495C;
         }
@@ -41792,7 +41792,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4968);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4968);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x4968;
         }
@@ -41825,7 +41825,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4975);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4975);
               vm.pc = 0x60C5;
           } else vm.pc = 0x4975;
         }
@@ -41856,7 +41856,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_497F:
         g_last_pc = 0x497F;
         G_PRE(0x497F, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4982);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4982);
         vm.pc = 0x76C8;
         G_POST(0x497F, 0x05);
         continue;
@@ -41902,7 +41902,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         G_PRE(0x4990, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x4991;
         G_POST(0x4990, 0x4B);
         continue;
@@ -41918,7 +41918,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4992:
         g_last_pc = 0x4992;
         G_PRE(0x4992, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4993);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4993);
         vm.running = false;
         G_POST(0x4992, 0x00);
         continue;
@@ -41930,7 +41930,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4997);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4997);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x4997;
         }
@@ -41944,7 +41944,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x499B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x499B);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x499B;
         }
@@ -41995,7 +41995,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x49A7);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x49A7);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x49A7;
         }
@@ -42028,7 +42028,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x49B4);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x49B4);
               vm.pc = 0x60C5;
           } else vm.pc = 0x49B4;
         }
@@ -42059,7 +42059,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_49BE:
         g_last_pc = 0x49BE;
         G_PRE(0x49BE, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x49C1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x49C1);
         vm.pc = 0x76C8;
         G_POST(0x49BE, 0x05);
         continue;
@@ -42277,7 +42277,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4A0B:
         g_last_pc = 0x4A0B;
         G_PRE(0x4A0B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x4A0B, 0x06);
         continue;
     L_4A0C:
@@ -42300,7 +42300,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4A11:
         g_last_pc = 0x4A11;
         G_PRE(0x4A11, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x4A11, 0x06);
         continue;
     L_4A12:
@@ -42323,7 +42323,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4A17:
         g_last_pc = 0x4A17;
         G_PRE(0x4A17, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x4A17, 0x06);
         continue;
     L_4A18:
@@ -42803,7 +42803,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4ABD);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4ABD);
               vm.pc = 0x60C5;
           } else vm.pc = 0x4ABD;
         }
@@ -42834,7 +42834,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4AC7:
         g_last_pc = 0x4AC7;
         G_PRE(0x4AC7, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4ACA);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4ACA);
         vm.pc = 0x76C8;
         G_POST(0x4AC7, 0x05);
         continue;
@@ -42953,7 +42953,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4AF2);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4AF2);
               vm.pc = 0x5F91;
           } else vm.pc = 0x4AF2;
         }
@@ -42964,14 +42964,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         G_PRE(0x4AF2, 0x07);
         // inlined v2_vm_op_07_hflip_if_clear: hflip if !(self.flags&0x40)
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if (!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if (!(vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x4AF3;
         G_POST(0x4AF2, 0x07);
         continue;
     L_4AF3:
         g_last_pc = 0x4AF3;
         G_PRE(0x4AF3, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4AF6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4AF6);
         vm.pc = 0x49F1;
         G_POST(0x4AF3, 0x05);
         continue;
@@ -43022,7 +43022,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B0C);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B0C);
               vm.pc = 0x5F91;
           } else vm.pc = 0x4B0C;
         }
@@ -43033,14 +43033,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         G_PRE(0x4B0C, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x4B0D;
         G_POST(0x4B0C, 0x08);
         continue;
     L_4B0D:
         g_last_pc = 0x4B0D;
         G_PRE(0x4B0D, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B10);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B10);
         vm.pc = 0x49F1;
         G_POST(0x4B0D, 0x05);
         continue;
@@ -43067,7 +43067,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B1A);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B1A);  // do_call_jump: return pc
               vm.pc = 0x6007;
           } else vm.pc = 0x4B1A;
         }
@@ -43105,7 +43105,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4B22:
         g_last_pc = 0x4B22;
         G_PRE(0x4B22, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4B23);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4B23);
         vm.running = false;
         G_POST(0x4B22, 0x00);
         continue;
@@ -43117,7 +43117,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B27);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B27);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x4B27;
         }
@@ -43131,7 +43131,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B2B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B2B);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x4B2B;
         }
@@ -43145,7 +43145,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B2F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B2F);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x4B2F;
         }
@@ -43174,7 +43174,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B37);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B37);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x4B37;
         }
@@ -43228,7 +43228,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
     L_4B49:
         g_last_pc = 0x4B49;
         G_PRE(0x4B49, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4B4A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4B4A);
         vm.running = false;
         G_POST(0x4B49, 0x00);
         continue;
@@ -43240,7 +43240,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B4E);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B4E);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x4B4E;
         }
@@ -43254,7 +43254,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B52);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B52);  // do_call_jump
               vm.pc = 0x4B61;
           } else vm.pc = 0x4B52;
         }
@@ -43268,7 +43268,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B56);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B56);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x4B56;
         }
@@ -43297,7 +43297,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B5E);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B5E);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x4B5E;
         }
@@ -43368,7 +43368,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p7(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4B73);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4B73);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x4B73;
         }
@@ -44185,7 +44185,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_4BD9:
         g_last_pc = 0x4BD9;
         G_PRE(0x4BD9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4BDC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4BDC);
         vm.pc = 0x6068;
         G_POST(0x4BD9, 0x05);
         continue;
@@ -44198,7 +44198,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_4BDF:
         g_last_pc = 0x4BDF;
         G_PRE(0x4BDF, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4BE2);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4BE2);
         vm.pc = 0x6031;
         G_POST(0x4BDF, 0x05);
         continue;
@@ -44405,7 +44405,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_4C2A:
         g_last_pc = 0x4C2A;
         G_PRE(0x4C2A, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4C2D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4C2D);
         vm.pc = 0x6068;
         G_POST(0x4C2A, 0x05);
         continue;
@@ -44418,7 +44418,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_4C30:
         g_last_pc = 0x4C30;
         G_PRE(0x4C30, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4C33);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4C33);
         vm.pc = 0x6031;
         G_POST(0x4C30, 0x05);
         continue;
@@ -44449,7 +44449,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_4C3A:
         g_last_pc = 0x4C3A;
         G_PRE(0x4C3A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4C3B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4C3B);
         vm.running = false;
         G_POST(0x4C3A, 0x00);
         continue;
@@ -44461,7 +44461,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4C3F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4C3F);  // do_call_jump
               vm.pc = 0x5FB9;
           } else vm.pc = 0x4C3F;
         }
@@ -44475,7 +44475,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4C43);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4C43);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x4C43;
         }
@@ -44504,7 +44504,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4C4B);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4C4B);  // do_call_jump: return pc
               vm.pc = 0x4EDA;
           } else vm.pc = 0x4C4B;
         }
@@ -44555,7 +44555,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_4C5D:
         g_last_pc = 0x4C5D;
         G_PRE(0x4C5D, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4C60);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4C60);
         vm.pc = 0x76C8;
         G_POST(0x4C5D, 0x05);
         continue;
@@ -45603,7 +45603,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_4DE4:
         g_last_pc = 0x4DE4;
         G_PRE(0x4DE4, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x4DE7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x4DE7);
         vm.pc = 0x6AE5;
         G_POST(0x4DE4, 0x05);
         continue;
@@ -46257,7 +46257,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
         G_PRE(0x4ECB, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x4ECC;
         G_POST(0x4ECB, 0x4B);
         continue;
@@ -46273,7 +46273,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_4ECD:
         g_last_pc = 0x4ECD;
         G_PRE(0x4ECD, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x4ECE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x4ECE);
         vm.running = false;
         G_POST(0x4ECD, 0x00);
         continue;
@@ -46747,7 +46747,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_4F72:
         g_last_pc = 0x4F72;
         G_PRE(0x4F72, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x4F72, 0x06);
         continue;
     L_4F73:
@@ -46890,7 +46890,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x03, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -46898,7 +46898,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -46938,7 +46938,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
         G_PRE(0x51EB, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x51EC;
         G_POST(0x51EB, 0x4B);
         continue;
@@ -46954,7 +46954,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_51ED:
         g_last_pc = 0x51ED;
         G_PRE(0x51ED, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x51EE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x51EE);
         vm.running = false;
         G_POST(0x51ED, 0x00);
         continue;
@@ -46986,7 +46986,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_51F7:
         g_last_pc = 0x51F7;
         G_PRE(0x51F7, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x51F8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x51F8);
         vm.running = false;
         G_POST(0x51F7, 0x00);
         continue;
@@ -47062,7 +47062,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
         G_PRE(0x5211, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x5212;
         G_POST(0x5211, 0x4B);
         continue;
@@ -47078,7 +47078,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_5213:
         g_last_pc = 0x5213;
         G_PRE(0x5213, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x5214);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x5214);
         vm.running = false;
         G_POST(0x5213, 0x00);
         continue;
@@ -47090,7 +47090,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5218);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5218);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x5218;
         }
@@ -47104,7 +47104,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x521C);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x521C);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x521C;
         }
@@ -47133,7 +47133,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5224);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5224);  // do_call_jump: return pc
               vm.pc = 0x5A7A;
           } else vm.pc = 0x5224;
         }
@@ -47302,7 +47302,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5265);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5265);
               vm.pc = 0x60C5;
           } else vm.pc = 0x5265;
         }
@@ -47333,7 +47333,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
     L_526F:
         g_last_pc = 0x526F;
         G_PRE(0x526F, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5272);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5272);
         vm.pc = 0x76C8;
         G_POST(0x526F, 0x05);
         continue;
@@ -47571,7 +47571,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x52C1);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x52C1);
               vm.pc = 0x5F91;
           } else vm.pc = 0x52C1;
         }
@@ -47582,7 +47582,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
         G_PRE(0x52C1, 0x07);
         // inlined v2_vm_op_07_hflip_if_clear: hflip if !(self.flags&0x40)
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if (!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if (!(vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x52C2;
         G_POST(0x52C1, 0x07);
         continue;
@@ -47802,7 +47802,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5310);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5310);
               vm.pc = 0x5F91;
           } else vm.pc = 0x5310;
         }
@@ -47813,7 +47813,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p8(V2VM& vm) {
         G_PRE(0x5310, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x5311;
         G_POST(0x5310, 0x08);
         continue;
@@ -49615,7 +49615,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_54D8:
         g_last_pc = 0x54D8;
         G_PRE(0x54D8, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x54D8, 0x06);
         continue;
     L_54D9:
@@ -49638,7 +49638,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_54DE:
         g_last_pc = 0x54DE;
         G_PRE(0x54DE, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x54DE, 0x06);
         continue;
     L_54DF:
@@ -49661,7 +49661,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_54E4:
         g_last_pc = 0x54E4;
         G_PRE(0x54E4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x54E4, 0x06);
         continue;
     L_54E5:
@@ -50082,7 +50082,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5579);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5579);
               vm.pc = 0x60C5;
           } else vm.pc = 0x5579;
         }
@@ -50113,7 +50113,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_5583:
         g_last_pc = 0x5583;
         G_PRE(0x5583, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5586);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5586);
         vm.pc = 0x76C8;
         G_POST(0x5583, 0x05);
         continue;
@@ -50232,7 +50232,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x55AE);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x55AE);
               vm.pc = 0x5F91;
           } else vm.pc = 0x55AE;
         }
@@ -50243,14 +50243,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         G_PRE(0x55AE, 0x07);
         // inlined v2_vm_op_07_hflip_if_clear: hflip if !(self.flags&0x40)
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if (!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if (!(vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x55AF;
         G_POST(0x55AE, 0x07);
         continue;
     L_55AF:
         g_last_pc = 0x55AF;
         G_PRE(0x55AF, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x55B2);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x55B2);
         vm.pc = 0x54BE;
         G_POST(0x55AF, 0x05);
         continue;
@@ -50301,7 +50301,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x55C8);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x55C8);
               vm.pc = 0x5F91;
           } else vm.pc = 0x55C8;
         }
@@ -50312,14 +50312,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         G_PRE(0x55C8, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x55C9;
         G_POST(0x55C8, 0x08);
         continue;
     L_55C9:
         g_last_pc = 0x55C9;
         G_PRE(0x55C9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x55CC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x55CC);
         vm.pc = 0x54BE;
         G_POST(0x55C9, 0x05);
         continue;
@@ -50346,7 +50346,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x55D6);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x55D6);  // do_call_jump: return pc
               vm.pc = 0x6007;
           } else vm.pc = 0x55D6;
         }
@@ -50684,7 +50684,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_564A:
         g_last_pc = 0x564A;
         G_PRE(0x564A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x564B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x564B);
         vm.running = false;
         G_POST(0x564A, 0x00);
         continue;
@@ -50696,7 +50696,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x564F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x564F);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x564F;
         }
@@ -50710,7 +50710,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5653);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5653);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x5653;
         }
@@ -50724,7 +50724,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5657);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5657);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x5657;
         }
@@ -50753,7 +50753,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x565F);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x565F);  // do_call_jump: return pc
               vm.pc = 0x5A7A;
           } else vm.pc = 0x565F;
         }
@@ -50826,7 +50826,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_5677:
         g_last_pc = 0x5677;
         G_PRE(0x5677, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x5678);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x5678);
         vm.running = false;
         G_POST(0x5677, 0x00);
         continue;
@@ -50838,7 +50838,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x567C);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x567C);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x567C;
         }
@@ -50852,7 +50852,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x44);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5680);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5680);  // do_call_jump
               vm.pc = 0x568F;
           } else vm.pc = 0x5680;
         }
@@ -50866,7 +50866,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5684);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5684);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x5684;
         }
@@ -50895,7 +50895,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x568C);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x568C);  // do_call_jump: return pc
               vm.pc = 0x5A7A;
           } else vm.pc = 0x568C;
         }
@@ -50966,7 +50966,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x56A1);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x56A1);  // do_call_jump: return pc
               vm.pc = 0x5A7A;
           } else vm.pc = 0x56A1;
         }
@@ -51077,7 +51077,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_56C1:
         g_last_pc = 0x56C1;
         G_PRE(0x56C1, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x56C4);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x56C4);
         vm.pc = 0x5FA1;
         G_POST(0x56C1, 0x05);
         continue;
@@ -51235,7 +51235,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_5700:
         g_last_pc = 0x5700;
         G_PRE(0x5700, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5703);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5703);
         vm.pc = 0x6068;
         G_POST(0x5700, 0x05);
         continue;
@@ -51248,7 +51248,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_5706:
         g_last_pc = 0x5706;
         G_PRE(0x5706, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5709);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5709);
         vm.pc = 0x6031;
         G_POST(0x5706, 0x05);
         continue;
@@ -51479,7 +51479,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_5758:
         g_last_pc = 0x5758;
         G_PRE(0x5758, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x575B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x575B);
         vm.pc = 0x6068;
         G_POST(0x5758, 0x05);
         continue;
@@ -51492,7 +51492,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_575E:
         g_last_pc = 0x575E;
         G_PRE(0x575E, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5761);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5761);
         vm.pc = 0x6031;
         G_POST(0x575E, 0x05);
         continue;
@@ -51560,7 +51560,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_5777:
         g_last_pc = 0x5777;
         G_PRE(0x5777, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x5778);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x5778);
         vm.running = false;
         G_POST(0x5777, 0x00);
         continue;
@@ -51572,7 +51572,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x577C);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x577C);  // do_call_jump
               vm.pc = 0x5FB9;
           } else vm.pc = 0x577C;
         }
@@ -51586,7 +51586,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5780);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5780);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x5780;
         }
@@ -51615,7 +51615,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5788);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5788);  // do_call_jump: return pc
               vm.pc = 0x5A7A;
           } else vm.pc = 0x5788;
         }
@@ -51666,7 +51666,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_579A:
         g_last_pc = 0x579A;
         G_PRE(0x579A, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x579D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x579D);
         vm.pc = 0x76C8;
         G_POST(0x579A, 0x05);
         continue;
@@ -52864,7 +52864,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_595A:
         g_last_pc = 0x595A;
         G_PRE(0x595A, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x595D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x595D);
         vm.pc = 0x6AE5;
         G_POST(0x595A, 0x05);
         continue;
@@ -52927,7 +52927,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_596E:
         g_last_pc = 0x596E;
         G_PRE(0x596E, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x596F);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x596F);
         vm.running = false;
         G_POST(0x596E, 0x00);
         continue;
@@ -52939,7 +52939,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5973);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5973);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x5973;
         }
@@ -52968,7 +52968,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x597B);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x597B);  // do_call_jump: return pc
               vm.pc = 0x5A7A;
           } else vm.pc = 0x597B;
         }
@@ -53085,7 +53085,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_59A9:
         g_last_pc = 0x59A9;
         G_PRE(0x59A9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x59AC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x59AC);
         vm.pc = 0x76C8;
         G_POST(0x59A9, 0x05);
         continue;
@@ -53116,7 +53116,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         G_PRE(0x59B6, 0x07);
         // inlined v2_vm_op_07_hflip_if_clear: hflip if !(self.flags&0x40)
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if (!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if (!(vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x59B7;
         G_POST(0x59B6, 0x07);
         continue;
@@ -53153,7 +53153,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         G_PRE(0x59C4, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x59C5;
         G_POST(0x59C4, 0x08);
         continue;
@@ -53629,7 +53629,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         G_PRE(0x5A6B, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x5A6C;
         G_POST(0x5A6B, 0x4B);
         continue;
@@ -53645,7 +53645,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_5A6D:
         g_last_pc = 0x5A6D;
         G_PRE(0x5A6D, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x5A6E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x5A6E);
         vm.running = false;
         G_POST(0x5A6D, 0x00);
         continue;
@@ -54179,7 +54179,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_5B27:
         g_last_pc = 0x5B27;
         G_PRE(0x5B27, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5B27, 0x06);
         continue;
     L_5B28:
@@ -54301,7 +54301,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
         G_PRE(0x5B4C, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x5B4D;
         G_POST(0x5B4C, 0x4B);
         continue;
@@ -54317,7 +54317,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
     L_5B4E:
         g_last_pc = 0x5B4E;
         G_PRE(0x5B4E, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x5B4F);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x5B4F);
         vm.running = false;
         G_POST(0x5B4E, 0x00);
         continue;
@@ -54329,7 +54329,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p9(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5B53);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5B53);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x5B53;
         }
@@ -55028,14 +55028,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5DCA:
         g_last_pc = 0x5DCA;
         G_PRE(0x5DCA, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5DCD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5DCD);
         vm.pc = 0x5ECC;
         G_POST(0x5DCA, 0x05);
         continue;
     L_5DCD:
         g_last_pc = 0x5DCD;
         G_PRE(0x5DCD, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x5DCE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x5DCE);
         vm.running = false;
         G_POST(0x5DCD, 0x00);
         continue;
@@ -55251,7 +55251,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           uint16_t _fv = vm.g.obj_state_18f5_at((uint16_t)(_pp));
           vm.si_track = 0x0018;  // 15445 tail: POP si = first byte
           if (((_fv & 0x1000) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5E17);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5E17);
               vm.pc = 0x5E8A;
           } else vm.pc = 0x5E17;
         }
@@ -55281,7 +55281,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           uint16_t _fv = vm.g.obj_state_18f5_at((uint16_t)(_pp));
           vm.si_track = 0x0018;  // 15445 tail: POP si = first byte
           if (((_fv & 0x1000) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5E20);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5E20);
               vm.pc = 0x5ECC;
           } else vm.pc = 0x5E20;
         }
@@ -55296,7 +55296,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5E23:
         g_last_pc = 0x5E23;
         G_PRE(0x5E23, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5E26);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5E26);
         vm.pc = 0x5F2A;
         G_POST(0x5E23, 0x05);
         continue;
@@ -55317,7 +55317,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         {
           const uint16_t _v = 0x0000;
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5E2D);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5E2D);  // do_call_jump: return pc
               vm.pc = 0x5E77;
           } else vm.pc = 0x5E2D;
         }
@@ -55442,7 +55442,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           vm.si_track = _si; vm.di_track = _di;
           const uint16_t _v = vm.g.obj_res_handle_at((uint16_t)(_pp));
           if (_v == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5E5A);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5E5A);  // do_call_jump: return pc
               vm.pc = 0x5E71;
           } else vm.pc = 0x5E5A;
         }
@@ -55484,7 +55484,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           vm.si_track = _si; vm.di_track = _di;
           const uint16_t _v = vm.g.obj_res_handle_at((uint16_t)(_pp));
           if (_v == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5E65);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5E65);  // do_call_jump: return pc
               vm.pc = 0x5E71;
           } else vm.pc = 0x5E65;
         }
@@ -55526,7 +55526,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           vm.si_track = _si; vm.di_track = _di;
           const uint16_t _v = vm.g.obj_res_handle_at((uint16_t)(_pp));
           if (_v == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5E70);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5E70);  // do_call_jump: return pc
               vm.pc = 0x5E71;
           } else vm.pc = 0x5E70;
         }
@@ -55559,7 +55559,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5E76:
         g_last_pc = 0x5E76;
         G_PRE(0x5E76, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5E76, 0x06);
         continue;
     L_5E77:
@@ -55637,7 +55637,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5E89:
         g_last_pc = 0x5E89;
         G_PRE(0x5E89, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5E89, 0x06);
         continue;
     L_5E8A:
@@ -55879,7 +55879,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5ECB:
         g_last_pc = 0x5ECB;
         G_PRE(0x5ECB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5ECB, 0x06);
         continue;
     L_5ECC:
@@ -56143,7 +56143,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5F16:
         g_last_pc = 0x5F16;
         G_PRE(0x5F16, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5F16, 0x06);
         continue;
     L_5F17:
@@ -56219,7 +56219,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5F29:
         g_last_pc = 0x5F29;
         G_PRE(0x5F29, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5F29, 0x06);
         continue;
     L_5F2A:
@@ -56297,7 +56297,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5F40:
         g_last_pc = 0x5F40;
         G_PRE(0x5F40, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5F40, 0x06);
         continue;
     L_5F41:
@@ -56322,14 +56322,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5F49:
         g_last_pc = 0x5F49;
         G_PRE(0x5F49, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5F4C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5F4C);
         vm.pc = 0x5F2A;
         G_POST(0x5F49, 0x05);
         continue;
     L_5F4C:
         g_last_pc = 0x5F4C;
         G_PRE(0x5F4C, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x5F4D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x5F4D);
         vm.running = false;
         G_POST(0x5F4C, 0x00);
         continue;
@@ -56441,7 +56441,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5F89:
         g_last_pc = 0x5F89;
         G_PRE(0x5F89, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5F89, 0x06);
         continue;
     L_5F8A:
@@ -56464,7 +56464,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5F8F:
         g_last_pc = 0x5F8F;
         G_PRE(0x5F8F, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5F8F, 0x06);
         continue;
     L_5F90:
@@ -56528,7 +56528,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5FA0:
         g_last_pc = 0x5FA0;
         G_PRE(0x5FA0, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5FA0, 0x06);
         continue;
     L_5FA1:
@@ -56590,7 +56590,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5FB2:
         g_last_pc = 0x5FB2;
         G_PRE(0x5FB2, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5FB2, 0x06);
         continue;
     L_5FB3:
@@ -56612,7 +56612,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5FB8:
         g_last_pc = 0x5FB8;
         G_PRE(0x5FB8, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5FB8, 0x06);
         continue;
     L_5FB9:
@@ -56658,7 +56658,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5FC5:
         g_last_pc = 0x5FC5;
         G_PRE(0x5FC5, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5FC5, 0x06);
         continue;
     L_5FC6:
@@ -56680,7 +56680,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5FCB:
         g_last_pc = 0x5FCB;
         G_PRE(0x5FCB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5FCB, 0x06);
         continue;
     L_5FCC:
@@ -56695,7 +56695,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5FCD:
         g_last_pc = 0x5FCD;
         G_PRE(0x5FCD, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5FCD, 0x06);
         continue;
     L_5FCE:
@@ -56718,7 +56718,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5FD2:
         g_last_pc = 0x5FD2;
         G_PRE(0x5FD2, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x5FD3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x5FD3);
         vm.running = false;
         G_POST(0x5FD2, 0x00);
         continue;
@@ -56743,7 +56743,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5FE6:
         g_last_pc = 0x5FE6;
         G_PRE(0x5FE6, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x5FE6, 0x06);
         continue;
     L_5FE7:
@@ -56782,7 +56782,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_5FEF:
         g_last_pc = 0x5FEF;
         G_PRE(0x5FEF, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x5FF0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x5FF0);
         vm.running = false;
         G_POST(0x5FEF, 0x00);
         continue;
@@ -56794,7 +56794,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x44);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x5FF4);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5FF4);  // do_call_jump
               vm.pc = 0x5FF8;
           } else vm.pc = 0x5FF4;
         }
@@ -56914,7 +56914,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_601A:
         g_last_pc = 0x601A;
         G_PRE(0x601A, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x601A, 0x06);
         continue;
     L_601B:
@@ -56937,7 +56937,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6020:
         g_last_pc = 0x6020;
         G_PRE(0x6020, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6020, 0x06);
         continue;
     L_6021:
@@ -56959,7 +56959,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6026:
         g_last_pc = 0x6026;
         G_PRE(0x6026, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6026, 0x06);
         continue;
     L_6027:
@@ -56999,7 +56999,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6030:
         g_last_pc = 0x6030;
         G_PRE(0x6030, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6030, 0x06);
         continue;
     L_6031:
@@ -57179,7 +57179,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6065:
         g_last_pc = 0x6065;
         G_PRE(0x6065, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6066);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6066);
         vm.running = false;
         G_POST(0x6065, 0x00);
         continue;
@@ -57192,7 +57192,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6067:
         g_last_pc = 0x6067;
         G_PRE(0x6067, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6067, 0x06);
         continue;
     L_6068:
@@ -57356,7 +57356,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6096:
         g_last_pc = 0x6096;
         G_PRE(0x6096, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6097);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6097);
         vm.running = false;
         G_POST(0x6096, 0x00);
         continue;
@@ -57369,7 +57369,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6098:
         g_last_pc = 0x6098;
         G_PRE(0x6098, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6098, 0x06);
         continue;
     L_6099:
@@ -57457,7 +57457,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_60B1:
         g_last_pc = 0x60B1;
         G_PRE(0x60B1, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x60B1, 0x06);
         continue;
     L_60B2:
@@ -57506,7 +57506,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_60BD:
         g_last_pc = 0x60BD;
         G_PRE(0x60BD, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x60BD, 0x06);
         continue;
     L_60BE:
@@ -57530,12 +57530,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         G_PRE(0x60C3, 0x40);
         // inlined v2_vm_op_40_sprites_show: subsprites: fl&=0x9FFF, dirty=2
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) & 0x9FFF));
-              _sub.w16(OBJ_DIRTY_MODE, 2);
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x60C4;
@@ -57544,7 +57544,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_60C4:
         g_last_pc = 0x60C4;
         G_PRE(0x60C4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x60C4, 0x06);
         continue;
     L_60C5:
@@ -57553,7 +57553,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(0x75)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x75, _di);
           else        v2_vm_probe_left_158aa(vm, 0x75, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -57576,7 +57576,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         // inlined v2_vm_op_20_j_probe_lr: when probe_l/r(0x75)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x75, _di);
           else        v2_vm_probe_right_158b9(vm, 0x75, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -57656,7 +57656,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_60DB:
         g_last_pc = 0x60DB;
         G_PRE(0x60DB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x60DB, 0x06);
         continue;
     L_60DC:
@@ -57686,7 +57686,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         G_PRE(0x60E5, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x60E6;
         G_POST(0x60E5, 0x4B);
         continue;
@@ -57702,7 +57702,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_60E7:
         g_last_pc = 0x60E7;
         G_PRE(0x60E7, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x60E8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x60E8);
         vm.running = false;
         G_POST(0x60E7, 0x00);
         continue;
@@ -57714,7 +57714,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x60EC);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x60EC);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x60EC;
         }
@@ -57728,7 +57728,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x60F0);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x60F0);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x60F0;
         }
@@ -57742,7 +57742,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0040);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x60F5);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x60F5);  // do_call_jump
               vm.pc = 0x612A;
           } else vm.pc = 0x60F5;
         }
@@ -57786,7 +57786,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_60FE:
         g_last_pc = 0x60FE;
         G_PRE(0x60FE, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x60FF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x60FF);
         vm.running = false;
         G_POST(0x60FE, 0x00);
         continue;
@@ -57798,7 +57798,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6103);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6103);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x6103;
         }
@@ -57812,7 +57812,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6107);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6107);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x6107;
         }
@@ -57826,7 +57826,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x610B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x610B);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x610B;
         }
@@ -57840,7 +57840,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0040);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6110);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6110);  // do_call_jump
               vm.pc = 0x612A;
           } else vm.pc = 0x6110;
         }
@@ -57861,7 +57861,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6114:
         g_last_pc = 0x6114;
         G_PRE(0x6114, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6115);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6115);
         vm.running = false;
         G_POST(0x6114, 0x00);
         continue;
@@ -57873,7 +57873,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6119);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6119);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x6119;
         }
@@ -57887,7 +57887,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x611D);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x611D);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x611D;
         }
@@ -57901,7 +57901,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6121);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6121);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x6121;
         }
@@ -57915,7 +57915,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0040);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6126);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6126);  // do_call_jump
               vm.pc = 0x612A;
           } else vm.pc = 0x6126;
         }
@@ -58434,7 +58434,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         G_PRE(0x61C5, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x61C6;
         G_POST(0x61C5, 0x4B);
         continue;
@@ -58450,7 +58450,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_61C7:
         g_last_pc = 0x61C7;
         G_PRE(0x61C7, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x61C8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x61C8);
         vm.running = false;
         G_POST(0x61C7, 0x00);
         continue;
@@ -58532,13 +58532,13 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           vm.si_track = 0x022A;
           const uint16_t _x = vm.g.script_vars(19);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-            ObjRef{vm, _o}.w16(OBJ_VEL_X, (uint16_t)(_x - ObjRef{vm, _o}.u16(OBJ_WORLD_X))); }
+            vm.obj_at(_o).vel_x((uint16_t)(_x - vm.obj_at(_o).world_x())); }
           vm.ch4_mul_clobber = false;
           vm.si_track = 0x022C;
           const uint16_t _y = vm.g.script_vars(20);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-            ObjRef{vm, _o}.w16(OBJ_VEL_Y, (uint16_t)(_y - ObjRef{vm, _o}.u16(OBJ_WORLD_Y)));
-            ObjRef{vm, _o}.w16(OBJ_ANIM_TABLE, 0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
+            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0x61E6;
         G_POST(0x61E0, 0x48);
@@ -58567,13 +58567,13 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           vm.si_track = 0x0222;
           const uint16_t _x = vm.g.script_vars(15);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-            ObjRef{vm, _o}.w16(OBJ_VEL_X, (uint16_t)(_x - ObjRef{vm, _o}.u16(OBJ_WORLD_X))); }
+            vm.obj_at(_o).vel_x((uint16_t)(_x - vm.obj_at(_o).world_x())); }
           vm.ch4_mul_clobber = false;
           vm.si_track = 0x0224;
           const uint16_t _y = vm.g.script_vars(16);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-            ObjRef{vm, _o}.w16(OBJ_VEL_Y, (uint16_t)(_y - ObjRef{vm, _o}.u16(OBJ_WORLD_Y)));
-            ObjRef{vm, _o}.w16(OBJ_ANIM_TABLE, 0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
+            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0x61F2;
         G_POST(0x61EC, 0x48);
@@ -58602,13 +58602,13 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           vm.si_track = 0x0226;
           const uint16_t _x = vm.g.script_vars(17);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-            ObjRef{vm, _o}.w16(OBJ_VEL_X, (uint16_t)(_x - ObjRef{vm, _o}.u16(OBJ_WORLD_X))); }
+            vm.obj_at(_o).vel_x((uint16_t)(_x - vm.obj_at(_o).world_x())); }
           vm.ch4_mul_clobber = false;
           vm.si_track = 0x0228;
           const uint16_t _y = vm.g.script_vars(18);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-            ObjRef{vm, _o}.w16(OBJ_VEL_Y, (uint16_t)(_y - ObjRef{vm, _o}.u16(OBJ_WORLD_Y)));
-            ObjRef{vm, _o}.w16(OBJ_ANIM_TABLE, 0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
+            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0x61FE;
         G_POST(0x61F8, 0x48);
@@ -58616,7 +58616,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_61FE:
         g_last_pc = 0x61FE;
         G_PRE(0x61FE, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x61FF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x61FF);
         vm.running = false;
         G_POST(0x61FE, 0x00);
         continue;
@@ -58697,7 +58697,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         G_PRE(0x621B, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x621C;
         G_POST(0x621B, 0x4B);
         continue;
@@ -58713,7 +58713,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_621D:
         g_last_pc = 0x621D;
         G_PRE(0x621D, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x621E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x621E);
         vm.running = false;
         G_POST(0x621D, 0x00);
         continue;
@@ -58826,7 +58826,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6240:
         g_last_pc = 0x6240;
         G_PRE(0x6240, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6243);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6243);
         vm.pc = 0x6685;
         G_POST(0x6240, 0x05);
         continue;
@@ -59139,7 +59139,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         G_PRE(0x62A6, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x62A7;
         G_POST(0x62A6, 0x4B);
         continue;
@@ -59191,7 +59191,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_62B4:
         g_last_pc = 0x62B4;
         G_PRE(0x62B4, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x62B5);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x62B5);
         vm.running = false;
         G_POST(0x62B4, 0x00);
         continue;
@@ -59203,7 +59203,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x62B9);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x62B9);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x62B9;
         }
@@ -59217,7 +59217,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x62BD);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x62BD);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x62BD;
         }
@@ -59231,7 +59231,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x62C1);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x62C1);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x62C1;
         }
@@ -59260,7 +59260,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x62C9);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x62C9);  // do_call_jump: return pc
               vm.pc = 0x632F;
           } else vm.pc = 0x62C9;
         }
@@ -59285,7 +59285,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x62D3);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x62D3);
               vm.pc = 0x60C5;
           } else vm.pc = 0x62D3;
         }
@@ -59316,7 +59316,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_62DD:
         g_last_pc = 0x62DD;
         G_PRE(0x62DD, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x62E0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x62E0);
         vm.pc = 0x76C8;
         G_POST(0x62DD, 0x05);
         continue;
@@ -59353,7 +59353,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_62EB:
         g_last_pc = 0x62EB;
         G_PRE(0x62EB, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x62EC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x62EC);
         vm.running = false;
         G_POST(0x62EB, 0x00);
         continue;
@@ -59365,7 +59365,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x62F0);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x62F0);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x62F0;
         }
@@ -59379,7 +59379,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x62F4);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x62F4);  // do_call_jump
               vm.pc = 0x5FB9;
           } else vm.pc = 0x62F4;
         }
@@ -59393,7 +59393,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x62F8);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x62F8);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x62F8;
         }
@@ -59422,7 +59422,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6300);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6300);  // do_call_jump: return pc
               vm.pc = 0x632F;
           } else vm.pc = 0x6300;
         }
@@ -59447,7 +59447,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x630A);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x630A);
               vm.pc = 0x60C5;
           } else vm.pc = 0x630A;
         }
@@ -59478,7 +59478,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6314:
         g_last_pc = 0x6314;
         G_PRE(0x6314, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6317);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6317);
         vm.pc = 0x76C8;
         G_POST(0x6314, 0x05);
         continue;
@@ -59649,7 +59649,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6350:
         g_last_pc = 0x6350;
         G_PRE(0x6350, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6350, 0x06);
         continue;
     L_6351:
@@ -59715,7 +59715,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p10(V2VM& vm) {
     L_6364:
         g_last_pc = 0x6364;
         G_PRE(0x6364, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6364, 0x06);
         continue;
     L_6365:
@@ -60345,7 +60345,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6386:
         g_last_pc = 0x6386;
         G_PRE(0x6386, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6389);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6389);
         vm.pc = 0x6685;
         G_POST(0x6386, 0x05);
         continue;
@@ -60499,7 +60499,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
         G_PRE(0x63B9, 0x4B);
         // inlined v2_vm_op_4B_set_flags_2000h: self.flags |= 0x2000
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }
+          vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }
         vm.pc = 0x63BA;
         G_POST(0x63B9, 0x4B);
         continue;
@@ -60515,7 +60515,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_63BB:
         g_last_pc = 0x63BB;
         G_PRE(0x63BB, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x63BC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x63BC);
         vm.running = false;
         G_POST(0x63BB, 0x00);
         continue;
@@ -60527,7 +60527,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x63C0);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x63C0);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x63C0;
         }
@@ -60541,7 +60541,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x63C4);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x63C4);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x63C4;
         }
@@ -60572,7 +60572,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x63CF);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x63CF);
               vm.pc = 0x60C5;
           } else vm.pc = 0x63CF;
         }
@@ -60603,7 +60603,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_63D9:
         g_last_pc = 0x63D9;
         G_PRE(0x63D9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x63DC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x63DC);
         vm.pc = 0x76C8;
         G_POST(0x63D9, 0x05);
         continue;
@@ -60624,7 +60624,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x63E3);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x63E3);  // do_call_jump: return pc
               vm.pc = 0x648B;
           } else vm.pc = 0x63E3;
         }
@@ -60716,7 +60716,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_63FD:
         g_last_pc = 0x63FD;
         G_PRE(0x63FD, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x63FE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x63FE);
         vm.running = false;
         G_POST(0x63FD, 0x00);
         continue;
@@ -60728,7 +60728,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6402);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6402);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x6402;
         }
@@ -60742,7 +60742,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6406);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6406);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x6406;
         }
@@ -60756,7 +60756,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x640A);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x640A);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x640A;
         }
@@ -60787,7 +60787,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6415);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6415);
               vm.pc = 0x60C5;
           } else vm.pc = 0x6415;
         }
@@ -60818,7 +60818,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_641F:
         g_last_pc = 0x641F;
         G_PRE(0x641F, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6422);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6422);
         vm.pc = 0x76C8;
         G_POST(0x641F, 0x05);
         continue;
@@ -60875,7 +60875,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6434:
         g_last_pc = 0x6434;
         G_PRE(0x6434, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6435);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6435);
         vm.running = false;
         G_POST(0x6434, 0x00);
         continue;
@@ -60887,7 +60887,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6439);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6439);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x6439;
         }
@@ -60901,7 +60901,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x643D);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x643D);  // do_call_jump
               vm.pc = 0x647C;
           } else vm.pc = 0x643D;
         }
@@ -60915,7 +60915,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6441);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6441);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x6441;
         }
@@ -60946,7 +60946,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x644C);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x644C);
               vm.pc = 0x60C5;
           } else vm.pc = 0x644C;
         }
@@ -60977,7 +60977,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6456:
         g_last_pc = 0x6456;
         G_PRE(0x6456, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6459);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6459);
         vm.pc = 0x76C8;
         G_POST(0x6456, 0x05);
         continue;
@@ -61220,7 +61220,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_64AC:
         g_last_pc = 0x64AC;
         G_PRE(0x64AC, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x64AC, 0x06);
         continue;
     L_64AD:
@@ -61264,7 +61264,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_64B6:
         g_last_pc = 0x64B6;
         G_PRE(0x64B6, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x64B6, 0x06);
         continue;
     L_64B7:
@@ -61461,7 +61461,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_64FA:
         g_last_pc = 0x64FA;
         G_PRE(0x64FA, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x64FD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x64FD);
         vm.pc = 0x691D;
         G_POST(0x64FA, 0x05);
         continue;
@@ -61591,7 +61591,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6526:
         g_last_pc = 0x6526;
         G_PRE(0x6526, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6529);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6529);
         vm.pc = 0x691D;
         G_POST(0x6526, 0x05);
         continue;
@@ -62038,7 +62038,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           vm.di_track = _di;   // orig: MOV di,ds:42h
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x09, _di);
           else        v2_vm_probe_right_158b9(vm, 0x09, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(1);
@@ -62090,7 +62090,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           vm.di_track = _di;   // orig: MOV di,ds:42h
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x09, _di);
           else        v2_vm_probe_right_158b9(vm, 0x09, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(1);
@@ -62120,7 +62120,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
           vm.di_track = _di;   // orig: MOV di,ds:42h
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x09, _di);
           else        v2_vm_probe_left_158aa(vm, 0x09, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(1);
@@ -62140,7 +62140,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_65DD:
         g_last_pc = 0x65DD;
         G_PRE(0x65DD, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x65E0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x65E0);
         vm.pc = 0x691D;
         G_POST(0x65DD, 0x05);
         continue;
@@ -62312,7 +62312,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6619:
         g_last_pc = 0x6619;
         G_PRE(0x6619, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6619, 0x06);
         continue;
     L_661A:
@@ -62340,7 +62340,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
         G_PRE(0x6621, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x6622;
         G_POST(0x6621, 0x08);
         continue;
@@ -62355,7 +62355,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
         G_PRE(0x6625, 0x07);
         // inlined v2_vm_op_07_hflip_if_clear: hflip if !(self.flags&0x40)
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if (!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if (!(vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x6626;
         G_POST(0x6625, 0x07);
         continue;
@@ -62371,7 +62371,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6627:
         g_last_pc = 0x6627;
         G_PRE(0x6627, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6628);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6628);
         vm.running = false;
         G_POST(0x6627, 0x00);
         continue;
@@ -62407,7 +62407,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6630:
         g_last_pc = 0x6630;
         G_PRE(0x6630, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6631);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6631);
         vm.running = false;
         G_POST(0x6630, 0x00);
         continue;
@@ -62443,7 +62443,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6639:
         g_last_pc = 0x6639;
         G_PRE(0x6639, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x663A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x663A);
         vm.running = false;
         G_POST(0x6639, 0x00);
         continue;
@@ -62479,7 +62479,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6642:
         g_last_pc = 0x6642;
         G_PRE(0x6642, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6643);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6643);
         vm.running = false;
         G_POST(0x6642, 0x00);
         continue;
@@ -62514,7 +62514,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_664D:
         g_last_pc = 0x664D;
         G_PRE(0x664D, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6650);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6650);
         vm.pc = 0x691D;
         G_POST(0x664D, 0x05);
         continue;
@@ -62987,13 +62987,13 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_66F3:
         g_last_pc = 0x66F3;
         G_PRE(0x66F3, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x66F3, 0x06);
         continue;
     L_66F4:
         g_last_pc = 0x66F4;
         G_PRE(0x66F4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x66F4, 0x06);
         continue;
     L_66F5:
@@ -63289,7 +63289,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6734:
         g_last_pc = 0x6734;
         G_PRE(0x6734, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6737);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6737);
         vm.pc = 0x691D;
         G_POST(0x6734, 0x05);
         continue;
@@ -63389,7 +63389,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_675A:
         g_last_pc = 0x675A;
         G_PRE(0x675A, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x675D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x675D);
         vm.pc = 0x691D;
         G_POST(0x675A, 0x05);
         continue;
@@ -63545,7 +63545,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6791:
         g_last_pc = 0x6791;
         G_PRE(0x6791, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6794);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6794);
         vm.pc = 0x691D;
         G_POST(0x6791, 0x05);
         continue;
@@ -63757,7 +63757,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_67D9:
         g_last_pc = 0x67D9;
         G_PRE(0x67D9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x67DC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x67DC);
         vm.pc = 0x691D;
         G_POST(0x67D9, 0x05);
         continue;
@@ -63929,7 +63929,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6815:
         g_last_pc = 0x6815;
         G_PRE(0x6815, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6818);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6818);
         vm.pc = 0x691D;
         G_POST(0x6815, 0x05);
         continue;
@@ -64037,7 +64037,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_683D:
         g_last_pc = 0x683D;
         G_PRE(0x683D, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6840);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6840);
         vm.pc = 0x691D;
         G_POST(0x683D, 0x05);
         continue;
@@ -64156,7 +64156,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6866:
         g_last_pc = 0x6866;
         G_PRE(0x6866, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6867);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6867);
         vm.running = false;
         G_POST(0x6866, 0x00);
         continue;
@@ -64203,7 +64203,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6872:
         g_last_pc = 0x6872;
         G_PRE(0x6872, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6875);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6875);
         vm.pc = 0x691D;
         G_POST(0x6872, 0x05);
         continue;
@@ -64367,7 +64367,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_68AB:
         g_last_pc = 0x68AB;
         G_PRE(0x68AB, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x68AE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x68AE);
         vm.pc = 0x691D;
         G_POST(0x68AB, 0x05);
         continue;
@@ -64531,7 +64531,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_68E4:
         g_last_pc = 0x68E4;
         G_PRE(0x68E4, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x68E7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x68E7);
         vm.pc = 0x691D;
         G_POST(0x68E4, 0x05);
         continue;
@@ -64799,7 +64799,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6940:
         g_last_pc = 0x6940;
         G_PRE(0x6940, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6940, 0x06);
         continue;
     L_6941:
@@ -64821,7 +64821,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6947:
         g_last_pc = 0x6947;
         G_PRE(0x6947, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6947, 0x06);
         continue;
     L_6948:
@@ -64867,7 +64867,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6955:
         g_last_pc = 0x6955;
         G_PRE(0x6955, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6955, 0x06);
         continue;
     L_6956:
@@ -65041,7 +65041,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p11(V2VM& vm) {
     L_6992:
         g_last_pc = 0x6992;
         G_PRE(0x6992, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6992, 0x06);
         continue;
     L_6993:
@@ -65682,7 +65682,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_69BC:
         g_last_pc = 0x69BC;
         G_PRE(0x69BC, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x69BC, 0x06);
         continue;
     L_69BD:
@@ -65800,7 +65800,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_69E6:
         g_last_pc = 0x69E6;
         G_PRE(0x69E6, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x69E6, 0x06);
         continue;
     L_69E7:
@@ -66315,7 +66315,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_6A96:
         g_last_pc = 0x6A96;
         G_PRE(0x6A96, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6A97);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6A97);
         vm.running = false;
         G_POST(0x6A96, 0x00);
         continue;
@@ -66351,7 +66351,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_6A9F:
         g_last_pc = 0x6A9F;
         G_PRE(0x6A9F, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6AA0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6AA0);
         vm.running = false;
         G_POST(0x6A9F, 0x00);
         continue;
@@ -66453,7 +66453,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_6ABA:
         g_last_pc = 0x6ABA;
         G_PRE(0x6ABA, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6ABB);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6ABB);
         vm.running = false;
         G_POST(0x6ABA, 0x00);
         continue;
@@ -66465,7 +66465,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6ABF);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6ABF);  // do_call_jump
               vm.pc = 0x6ACD;
           } else vm.pc = 0x6ABF;
         }
@@ -66495,7 +66495,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_6AC4:
         g_last_pc = 0x6AC4;
         G_PRE(0x6AC4, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6AC5);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6AC5);
         vm.running = false;
         G_POST(0x6AC4, 0x00);
         continue;
@@ -66507,7 +66507,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6AC9);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6AC9);  // do_call_jump
               vm.pc = 0x6ACD;
           } else vm.pc = 0x6AC9;
         }
@@ -66574,7 +66574,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_6ADC:
         g_last_pc = 0x6ADC;
         G_PRE(0x6ADC, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x6ADF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x6ADF);
         vm.pc = 0x6956;
         G_POST(0x6ADC, 0x05);
         continue;
@@ -66583,12 +66583,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
         G_PRE(0x6ADF, 0x3F);
         // inlined v2_vm_op_3F_sprites_hide: subsprites: fl|=0x4000, dirty|=0x200
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) | 0x4000));
-              _sub.w16(OBJ_DIRTY_MODE, (uint16_t)(_sub.u16(OBJ_DIRTY_MODE) | 0x0200));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x6AE0;
@@ -66597,7 +66597,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_6AE0:
         g_last_pc = 0x6AE0;
         G_PRE(0x6AE0, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x6AE1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x6AE1);
         vm.running = false;
         G_POST(0x6AE0, 0x00);
         continue;
@@ -66762,7 +66762,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_6B12:
         g_last_pc = 0x6B12;
         G_PRE(0x6B12, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x6B12, 0x06);
         continue;
     L_70E8:
@@ -67066,7 +67066,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_7148:
         g_last_pc = 0x7148;
         G_PRE(0x7148, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7149);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7149);
         vm.running = false;
         G_POST(0x7148, 0x00);
         continue;
@@ -67226,7 +67226,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_717B:
         g_last_pc = 0x717B;
         G_PRE(0x717B, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x717C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x717C);
         vm.running = false;
         G_POST(0x717B, 0x00);
         continue;
@@ -67238,7 +67238,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7180);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7180);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x7180;
         }
@@ -67252,7 +67252,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7184);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7184);  // do_call_jump
               vm.pc = 0x5FE6;
           } else vm.pc = 0x7184;
         }
@@ -67266,7 +67266,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7188);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7188);  // do_call_jump
               vm.pc = 0x7261;
           } else vm.pc = 0x7188;
         }
@@ -67295,7 +67295,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7190);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7190);  // do_call_jump: return pc
               vm.pc = 0x7297;
           } else vm.pc = 0x7190;
         }
@@ -67324,7 +67324,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_7197:
         g_last_pc = 0x7197;
         G_PRE(0x7197, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x719A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x719A);
         vm.pc = 0x73E2;
         G_POST(0x7197, 0x05);
         continue;
@@ -67411,7 +67411,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
         {
           vm.si_track = 0x0000;  // 153ea tail: POP si = mask byte
           if (((0x0001 & 0x0001) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x71C0);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x71C0);
               vm.pc = 0x60C5;
           } else vm.pc = 0x71C0;
         }
@@ -67442,7 +67442,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_71CA:
         g_last_pc = 0x71CA;
         G_PRE(0x71CA, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x71CD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x71CD);
         vm.pc = 0x76C8;
         G_POST(0x71CA, 0x05);
         continue;
@@ -67487,7 +67487,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x71E0);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x71E0);
               vm.pc = 0x5F91;
           } else vm.pc = 0x71E0;
         }
@@ -67498,7 +67498,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
         G_PRE(0x71E0, 0x07);
         // inlined v2_vm_op_07_hflip_if_clear: hflip if !(self.flags&0x40)
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if (!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if (!(vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x71E1;
         G_POST(0x71E0, 0x07);
         continue;
@@ -67585,7 +67585,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7203);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7203);
               vm.pc = 0x5F91;
           } else vm.pc = 0x7203;
         }
@@ -67596,7 +67596,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
         G_PRE(0x7203, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x7204;
         G_POST(0x7203, 0x08);
         continue;
@@ -68119,7 +68119,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_7296:
         g_last_pc = 0x7296;
         G_PRE(0x7296, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7296, 0x06);
         continue;
     L_7297:
@@ -68381,7 +68381,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_72F0:
         g_last_pc = 0x72F0;
         G_PRE(0x72F0, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x72F0, 0x06);
         continue;
     L_72F1:
@@ -68403,7 +68403,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_72F6:
         g_last_pc = 0x72F6;
         G_PRE(0x72F6, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x72F9);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x72F9);
         vm.pc = 0x6685;
         G_POST(0x72F6, 0x05);
         continue;
@@ -68580,7 +68580,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_7332:
         g_last_pc = 0x7332;
         G_PRE(0x7332, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7333);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7333);
         vm.running = false;
         G_POST(0x7332, 0x00);
         continue;
@@ -68592,7 +68592,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7337);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7337);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x7337;
         }
@@ -68606,7 +68606,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x733B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x733B);  // do_call_jump
               vm.pc = 0x5FE6;
           } else vm.pc = 0x733B;
         }
@@ -68620,7 +68620,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x733F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x733F);  // do_call_jump
               vm.pc = 0x7261;
           } else vm.pc = 0x733F;
         }
@@ -68649,7 +68649,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7347);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7347);  // do_call_jump: return pc
               vm.pc = 0x7297;
           } else vm.pc = 0x7347;
         }
@@ -68658,7 +68658,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_7347:
         g_last_pc = 0x7347;
         G_PRE(0x7347, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x734A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x734A);
         vm.pc = 0x73E2;
         G_POST(0x7347, 0x05);
         continue;
@@ -68885,7 +68885,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_739B:
         g_last_pc = 0x739B;
         G_PRE(0x739B, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x739C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x739C);
         vm.running = false;
         G_POST(0x739B, 0x00);
         continue;
@@ -68897,7 +68897,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x73A0);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x73A0);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x73A0;
         }
@@ -68911,7 +68911,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x73A4);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x73A4);  // do_call_jump
               vm.pc = 0x5FE6;
           } else vm.pc = 0x73A4;
         }
@@ -68925,7 +68925,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x73A8);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x73A8);  // do_call_jump
               vm.pc = 0x7261;
           } else vm.pc = 0x73A8;
         }
@@ -68954,7 +68954,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x73B0);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x73B0);  // do_call_jump: return pc
               vm.pc = 0x7297;
           } else vm.pc = 0x73B0;
         }
@@ -68963,7 +68963,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_73B0:
         g_last_pc = 0x73B0;
         G_PRE(0x73B0, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x73B3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x73B3);
         vm.pc = 0x73E2;
         G_POST(0x73B0, 0x05);
         continue;
@@ -69171,7 +69171,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_73F5:
         g_last_pc = 0x73F5;
         G_PRE(0x73F5, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x73F5, 0x06);
         continue;
     L_73F6:
@@ -69194,7 +69194,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_73FB:
         g_last_pc = 0x73FB;
         G_PRE(0x73FB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x73FB, 0x06);
         continue;
     L_73FC:
@@ -69208,7 +69208,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_73FF:
         g_last_pc = 0x73FF;
         G_PRE(0x73FF, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7402);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7402);
         vm.pc = 0x691D;
         G_POST(0x73FF, 0x05);
         continue;
@@ -69310,7 +69310,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_750B:
         g_last_pc = 0x750B;
         G_PRE(0x750B, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x750C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x750C);
         vm.running = false;
         G_POST(0x750B, 0x00);
         continue;
@@ -69322,7 +69322,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0001);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7511);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7511);  // do_call_jump
               vm.pc = 0x753A;
           } else vm.pc = 0x7511;
         }
@@ -69336,7 +69336,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0002);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7516);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7516);  // do_call_jump
               vm.pc = 0x751E;
           } else vm.pc = 0x7516;
         }
@@ -69350,7 +69350,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x751A);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x751A);  // do_call_jump
               vm.pc = 0x751E;
           } else vm.pc = 0x751A;
         }
@@ -69628,7 +69628,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -69636,7 +69636,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -69822,7 +69822,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -69830,7 +69830,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -69867,7 +69867,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_75AD:
         g_last_pc = 0x75AD;
         G_PRE(0x75AD, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x75AE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x75AE);
         vm.running = false;
         G_POST(0x75AD, 0x00);
         continue;
@@ -69879,7 +69879,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x75B2);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x75B2);  // do_call_jump
               vm.pc = 0x751E;
           } else vm.pc = 0x75B2;
         }
@@ -69893,7 +69893,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0008);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x75B7);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x75B7);  // do_call_jump
               vm.pc = 0x751E;
           } else vm.pc = 0x75B7;
         }
@@ -69907,7 +69907,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0004);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x75BC);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x75BC);  // do_call_jump
               vm.pc = 0x757F;
           } else vm.pc = 0x75BC;
         }
@@ -69968,7 +69968,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_75CC:
         g_last_pc = 0x75CC;
         G_PRE(0x75CC, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x75CD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x75CD);
         vm.running = false;
         G_POST(0x75CC, 0x00);
         continue;
@@ -69980,7 +69980,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x1000);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x75D2);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x75D2);  // do_call_jump
               vm.pc = 0x75DF;
           } else vm.pc = 0x75D2;
         }
@@ -69994,7 +69994,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x2000);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x75D7);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x75D7);  // do_call_jump
               vm.pc = 0x7527;
           } else vm.pc = 0x75D7;
         }
@@ -70008,7 +70008,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x75DB);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x75DB);  // do_call_jump
               vm.pc = 0x7527;
           } else vm.pc = 0x75DB;
         }
@@ -70162,7 +70162,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -70170,7 +70170,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -70235,7 +70235,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
     L_7676:
         g_last_pc = 0x7676;
         G_PRE(0x7676, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7677);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7677);
         vm.running = false;
         G_POST(0x7676, 0x00);
         continue;
@@ -70247,7 +70247,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0100);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x767C);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x767C);  // do_call_jump
               vm.pc = 0x768A;
           } else vm.pc = 0x767C;
         }
@@ -70261,7 +70261,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x4000);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7681);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7681);  // do_call_jump
               vm.pc = 0x76B6;
           } else vm.pc = 0x7681;
         }
@@ -70435,7 +70435,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -70443,7 +70443,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p12(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -71893,13 +71893,13 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_781D:
         g_last_pc = 0x781D;
         G_PRE(0x781D, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x781D, 0x06);
         continue;
     L_781E:
         g_last_pc = 0x781E;
         G_PRE(0x781E, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7821);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7821);
         vm.pc = 0x7A08;
         G_POST(0x781E, 0x05);
         continue;
@@ -71975,7 +71975,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7838:
         g_last_pc = 0x7838;
         G_PRE(0x7838, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x783B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x783B);
         vm.pc = 0x7A08;
         G_POST(0x7838, 0x05);
         continue;
@@ -72054,7 +72054,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(0x85)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x85, _di);
           else        v2_vm_probe_left_158aa(vm, 0x85, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -72077,7 +72077,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
         // inlined v2_vm_op_20_j_probe_lr: when probe_l/r(0x85)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x85, _di);
           else        v2_vm_probe_right_158b9(vm, 0x85, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -72192,7 +72192,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7873:
         g_last_pc = 0x7873;
         G_PRE(0x7873, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7874);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7874);
         vm.running = false;
         G_POST(0x7873, 0x00);
         continue;
@@ -72204,7 +72204,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7878);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7878);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x7878;
         }
@@ -72218,7 +72218,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x787C);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x787C);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x787C;
         }
@@ -72232,7 +72232,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7880);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7880);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x7880;
         }
@@ -72246,7 +72246,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x07);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7884);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7884);  // do_call_jump
               vm.pc = 0x79FD;
           } else vm.pc = 0x7884;
         }
@@ -72267,7 +72267,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7888:
         g_last_pc = 0x7888;
         G_PRE(0x7888, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7889);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7889);
         vm.running = false;
         G_POST(0x7888, 0x00);
         continue;
@@ -72279,7 +72279,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x788D);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x788D);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x788D;
         }
@@ -72293,7 +72293,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7891);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7891);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x7891;
         }
@@ -72307,7 +72307,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7895);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7895);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x7895;
         }
@@ -72321,7 +72321,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x07);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7899);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7899);  // do_call_jump
               vm.pc = 0x79FD;
           } else vm.pc = 0x7899;
         }
@@ -72345,7 +72345,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(0x85)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x85, _di);
           else        v2_vm_probe_left_158aa(vm, 0x85, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -72368,7 +72368,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
         // inlined v2_vm_op_20_j_probe_lr: when probe_l/r(0x85)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x85, _di);
           else        v2_vm_probe_right_158b9(vm, 0x85, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -72483,7 +72483,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_78BE:
         g_last_pc = 0x78BE;
         G_PRE(0x78BE, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x78BF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x78BF);
         vm.running = false;
         G_POST(0x78BE, 0x00);
         continue;
@@ -72495,7 +72495,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x78C3);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x78C3);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x78C3;
         }
@@ -72509,7 +72509,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x78C7);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x78C7);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x78C7;
         }
@@ -72523,7 +72523,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x78CB);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x78CB);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x78CB;
         }
@@ -72537,7 +72537,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x08);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x78CF);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x78CF);  // do_call_jump
               vm.pc = 0x79FD;
           } else vm.pc = 0x78CF;
         }
@@ -72558,7 +72558,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_78D3:
         g_last_pc = 0x78D3;
         G_PRE(0x78D3, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x78D4);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x78D4);
         vm.running = false;
         G_POST(0x78D3, 0x00);
         continue;
@@ -72570,7 +72570,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x78D8);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x78D8);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x78D8;
         }
@@ -72584,7 +72584,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x78DC);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x78DC);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x78DC;
         }
@@ -72598,7 +72598,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x78E0);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x78E0);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x78E0;
         }
@@ -72612,7 +72612,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x08);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x78E4);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x78E4);  // do_call_jump
               vm.pc = 0x79FD;
           } else vm.pc = 0x78E4;
         }
@@ -72636,7 +72636,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
         // inlined v2_vm_op_21_j_probe_rl: when probe_r/l(0x85)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_right_158b9(vm, 0x85, _di);
           else        v2_vm_probe_left_158aa(vm, 0x85, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -72659,7 +72659,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
         // inlined v2_vm_op_20_j_probe_lr: when probe_l/r(0x85)
         {
           uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;
+          bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;
           if (!_flip) v2_vm_probe_left_158aa(vm, 0x85, _di);
           else        v2_vm_probe_right_158b9(vm, 0x85, _di);
           uint16_t _cs = vm.g.vm_subdispatch_tbl(0);
@@ -72774,7 +72774,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7909:
         g_last_pc = 0x7909;
         G_PRE(0x7909, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x790A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x790A);
         vm.running = false;
         G_POST(0x7909, 0x00);
         continue;
@@ -72786,7 +72786,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x790E);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x790E);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x790E;
         }
@@ -72800,7 +72800,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7912);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7912);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x7912;
         }
@@ -72814,7 +72814,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7916);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7916);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x7916;
         }
@@ -72828,7 +72828,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x791A);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x791A);  // do_call_jump
               vm.pc = 0x79FD;
           } else vm.pc = 0x791A;
         }
@@ -72849,7 +72849,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_791E:
         g_last_pc = 0x791E;
         G_PRE(0x791E, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x791F);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x791F);
         vm.running = false;
         G_POST(0x791E, 0x00);
         continue;
@@ -72861,7 +72861,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7923);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7923);  // do_call_jump
               vm.pc = 0x5FB3;
           } else vm.pc = 0x7923;
         }
@@ -72875,7 +72875,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7927);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7927);  // do_call_jump
               vm.pc = 0x5FC6;
           } else vm.pc = 0x7927;
         }
@@ -72889,7 +72889,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_157eb_f(vm, 0x5C);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x792B);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x792B);  // do_call_jump
               vm.pc = 0x66F5;
           } else vm.pc = 0x792B;
         }
@@ -72903,7 +72903,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x792F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x792F);  // do_call_jump
               vm.pc = 0x79FD;
           } else vm.pc = 0x792F;
         }
@@ -73235,7 +73235,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x21, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -73243,7 +73243,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -73289,7 +73289,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           const uint16_t _flr = 0x0000;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x22, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -73297,7 +73297,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -73436,7 +73436,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_79DF:
         g_last_pc = 0x79DF;
         G_PRE(0x79DF, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x79E0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x79E0);
         vm.running = false;
         G_POST(0x79DF, 0x00);
         continue;
@@ -73448,7 +73448,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
           bool _c = v2_vm_collision_155d6_f(vm, 0x0B);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x79E4);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x79E4);  // do_call_jump
               vm.pc = 0x79E8;
           } else vm.pc = 0x79E4;
         }
@@ -73469,7 +73469,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_79E8:
         g_last_pc = 0x79E8;
         G_PRE(0x79E8, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x79EB);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x79EB);
         vm.pc = 0x7CA3;
         G_POST(0x79E8, 0x05);
         continue;
@@ -73704,7 +73704,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7A3B:
         g_last_pc = 0x7A3B;
         G_PRE(0x7A3B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7A3B, 0x06);
         continue;
     L_7A3C:
@@ -73732,7 +73732,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7A45:
         g_last_pc = 0x7A45;
         G_PRE(0x7A45, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7A45, 0x06);
         continue;
     L_7A46:
@@ -75329,7 +75329,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7CCF:
         g_last_pc = 0x7CCF;
         G_PRE(0x7CCF, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7CCF, 0x06);
         continue;
     L_7CD0:
@@ -75352,7 +75352,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7CD6:
         g_last_pc = 0x7CD6;
         G_PRE(0x7CD6, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7CD6, 0x06);
         continue;
     L_7CD7:
@@ -75375,7 +75375,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7CDD:
         g_last_pc = 0x7CDD;
         G_PRE(0x7CDD, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7CDD, 0x06);
         continue;
     L_7CDE:
@@ -75398,7 +75398,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7CE4:
         g_last_pc = 0x7CE4;
         G_PRE(0x7CE4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7CE4, 0x06);
         continue;
     L_7CE5:
@@ -75478,7 +75478,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7D03:
         g_last_pc = 0x7D03;
         G_PRE(0x7D03, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7D03, 0x06);
         continue;
     L_7D04:
@@ -75501,7 +75501,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7D0A:
         g_last_pc = 0x7D0A;
         G_PRE(0x7D0A, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7D0A, 0x06);
         continue;
     L_7D0B:
@@ -75524,7 +75524,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7D11:
         g_last_pc = 0x7D11;
         G_PRE(0x7D11, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7D11, 0x06);
         continue;
     L_7D12:
@@ -75547,7 +75547,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7D18:
         g_last_pc = 0x7D18;
         G_PRE(0x7D18, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7D18, 0x06);
         continue;
     L_7D19:
@@ -75627,7 +75627,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7D37:
         g_last_pc = 0x7D37;
         G_PRE(0x7D37, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7D37, 0x06);
         continue;
     L_7D38:
@@ -75650,7 +75650,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7D3E:
         g_last_pc = 0x7D3E;
         G_PRE(0x7D3E, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7D3E, 0x06);
         continue;
     L_7D3F:
@@ -75673,7 +75673,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7D45:
         g_last_pc = 0x7D45;
         G_PRE(0x7D45, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7D45, 0x06);
         continue;
     L_7D46:
@@ -75696,7 +75696,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7D4C:
         g_last_pc = 0x7D4C;
         G_PRE(0x7D4C, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7D4C, 0x06);
         continue;
     L_7D4D:
@@ -75761,7 +75761,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
     L_7D61:
         g_last_pc = 0x7D61;
         G_PRE(0x7D61, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7D62);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7D62);
         vm.running = false;
         G_POST(0x7D61, 0x00);
         continue;
@@ -75913,7 +75913,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p13(V2VM& vm) {
         G_PRE(0x7DB2, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x7DB3;
         G_POST(0x7DB2, 0x08);
         continue;
@@ -76460,7 +76460,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
         G_PRE(0x7DB9, 0x08);
         // inlined v2_vm_op_08_hflip_if_set: hflip if self.flags&0x40
         { uint16_t _o = vm.global_r(DS_CUR_OBJ);
-          if ((ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
+          if ((vm.obj_at(_o).flags() & 0x40)) v2_vm_hflip_body_136a0(vm, _o); }
         vm.pc = 0x7DBA;
         G_POST(0x7DB9, 0x08);
         continue;
@@ -76482,7 +76482,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7DBE:
         g_last_pc = 0x7DBE;
         G_PRE(0x7DBE, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7DBF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7DBF);
         vm.running = false;
         G_POST(0x7DBE, 0x00);
         continue;
@@ -76705,7 +76705,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7E80:
         g_last_pc = 0x7E80;
         G_PRE(0x7E80, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7E81);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7E81);
         vm.running = false;
         G_POST(0x7E80, 0x00);
         continue;
@@ -76732,7 +76732,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7E89);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7E89);  // do_call_jump: return pc
               vm.pc = 0x7EE0;
           } else vm.pc = 0x7E89;
         }
@@ -76971,7 +76971,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7ED9:
         g_last_pc = 0x7ED9;
         G_PRE(0x7ED9, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7ED9, 0x06);
         continue;
     L_7EDA:
@@ -76995,7 +76995,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7EDF:
         g_last_pc = 0x7EDF;
         G_PRE(0x7EDF, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7EDF, 0x06);
         continue;
     L_7EE0:
@@ -77041,7 +77041,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7EEE:
         g_last_pc = 0x7EEE;
         G_PRE(0x7EEE, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x7EEE, 0x06);
         continue;
     L_7EEF:
@@ -77169,7 +77169,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7F4A:
         g_last_pc = 0x7F4A;
         G_PRE(0x7F4A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7F4B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7F4B);
         vm.running = false;
         G_POST(0x7F4A, 0x00);
         continue;
@@ -77196,7 +77196,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x7F53);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x7F53);  // do_call_jump: return pc
               vm.pc = 0x7FF8;
           } else vm.pc = 0x7F53;
         }
@@ -77327,7 +77327,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7F7A:
         g_last_pc = 0x7F7A;
         G_PRE(0x7F7A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7F7B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7F7B);
         vm.running = false;
         G_POST(0x7F7A, 0x00);
         continue;
@@ -77367,7 +77367,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7F82:
         g_last_pc = 0x7F82;
         G_PRE(0x7F82, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7F83);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7F83);
         vm.running = false;
         G_POST(0x7F82, 0x00);
         continue;
@@ -77483,7 +77483,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7FA5:
         g_last_pc = 0x7FA5;
         G_PRE(0x7FA5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7FA6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7FA6);
         vm.running = false;
         G_POST(0x7FA5, 0x00);
         continue;
@@ -77602,7 +77602,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7FC6:
         g_last_pc = 0x7FC6;
         G_PRE(0x7FC6, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7FC7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7FC7);
         vm.running = false;
         G_POST(0x7FC6, 0x00);
         continue;
@@ -77629,7 +77629,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_7FCE:
         g_last_pc = 0x7FCE;
         G_PRE(0x7FCE, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x7FCF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x7FCF);
         vm.running = false;
         G_POST(0x7FCE, 0x00);
         continue;
@@ -77807,7 +77807,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_8006:
         g_last_pc = 0x8006;
         G_PRE(0x8006, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8006, 0x06);
         continue;
     L_801C:
@@ -78005,7 +78005,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_8055:
         g_last_pc = 0x8055;
         G_PRE(0x8055, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8056);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8056);
         vm.running = false;
         G_POST(0x8055, 0x00);
         continue;
@@ -78032,7 +78032,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x805E);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x805E);  // do_call_jump: return pc
               vm.pc = 0x806B;
           } else vm.pc = 0x805E;
         }
@@ -78134,7 +78134,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_8077:
         g_last_pc = 0x8077;
         G_PRE(0x8077, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8077, 0x06);
         continue;
     L_8096:
@@ -78326,7 +78326,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_80CB:
         g_last_pc = 0x80CB;
         G_PRE(0x80CB, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x80CC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x80CC);
         vm.running = false;
         G_POST(0x80CB, 0x00);
         continue;
@@ -78348,7 +78348,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_80CE:
         g_last_pc = 0x80CE;
         G_PRE(0x80CE, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x80CF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x80CF);
         vm.running = false;
         G_POST(0x80CE, 0x00);
         continue;
@@ -78860,7 +78860,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_816F:
         g_last_pc = 0x816F;
         G_PRE(0x816F, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8170);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8170);
         vm.running = false;
         G_POST(0x816F, 0x00);
         continue;
@@ -78997,7 +78997,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_81B3:
         g_last_pc = 0x81B3;
         G_PRE(0x81B3, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x81B4);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x81B4);
         vm.running = false;
         G_POST(0x81B3, 0x00);
         continue;
@@ -79130,7 +79130,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_81D8:
         g_last_pc = 0x81D8;
         G_PRE(0x81D8, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x81D9);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x81D9);
         vm.running = false;
         G_POST(0x81D8, 0x00);
         continue;
@@ -79669,7 +79669,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_8282:
         g_last_pc = 0x8282;
         G_PRE(0x8282, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8283);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8283);
         vm.running = false;
         G_POST(0x8282, 0x00);
         continue;
@@ -79810,7 +79810,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_82AA:
         g_last_pc = 0x82AA;
         G_PRE(0x82AA, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x82AB);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x82AB);
         vm.running = false;
         G_POST(0x82AA, 0x00);
         continue;
@@ -81057,7 +81057,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_8452:
         g_last_pc = 0x8452;
         G_PRE(0x8452, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8453);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8453);
         vm.running = false;
         G_POST(0x8452, 0x00);
         continue;
@@ -81072,7 +81072,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8457);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8457);  // do_call_jump
               vm.pc = 0x848C;
           } else vm.pc = 0x8457;
         }
@@ -81093,7 +81093,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
     L_845B:
         g_last_pc = 0x845B;
         G_PRE(0x845B, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x845C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x845C);
         vm.running = false;
         G_POST(0x845B, 0x00);
         continue;
@@ -81108,7 +81108,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p14(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8460);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8460);  // do_call_jump
               vm.pc = 0x848C;
           } else vm.pc = 0x8460;
         }
@@ -81707,7 +81707,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8470:
         g_last_pc = 0x8470;
         G_PRE(0x8470, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8471);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8471);
         vm.running = false;
         G_POST(0x8470, 0x00);
         continue;
@@ -81719,7 +81719,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8475);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8475);  // do_call_jump
               vm.pc = 0x847D;
           } else vm.pc = 0x8475;
         }
@@ -81736,7 +81736,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8479);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8479);  // do_call_jump
               vm.pc = 0x848C;
           } else vm.pc = 0x8479;
         }
@@ -82887,7 +82887,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_85F4:
         g_last_pc = 0x85F4;
         G_PRE(0x85F4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x85F4, 0x06);
         continue;
     L_85F5:
@@ -82901,7 +82901,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_85F8:
         g_last_pc = 0x85F8;
         G_PRE(0x85F8, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x85F9);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x85F9);
         vm.running = false;
         G_POST(0x85F8, 0x00);
         continue;
@@ -83726,7 +83726,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8794:
         g_last_pc = 0x8794;
         G_PRE(0x8794, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8795);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8795);
         vm.running = false;
         G_POST(0x8794, 0x00);
         continue;
@@ -83739,7 +83739,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8796:
         g_last_pc = 0x8796;
         G_PRE(0x8796, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8799);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8799);
         vm.pc = 0x8800;
         G_POST(0x8796, 0x05);
         continue;
@@ -83860,7 +83860,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_87BC:
         g_last_pc = 0x87BC;
         G_PRE(0x87BC, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x87BD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x87BD);
         vm.running = false;
         G_POST(0x87BC, 0x00);
         continue;
@@ -83875,7 +83875,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x87C1);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x87C1);  // do_call_jump
               vm.pc = 0x87C8;
           } else vm.pc = 0x87C1;
         }
@@ -83890,7 +83890,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_87C2:
         g_last_pc = 0x87C2;
         G_PRE(0x87C2, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x87C5);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x87C5);
         vm.pc = 0x8800;
         G_POST(0x87C2, 0x05);
         continue;
@@ -83903,7 +83903,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_87C8:
         g_last_pc = 0x87C8;
         G_PRE(0x87C8, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x87CB);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x87CB);
         vm.pc = 0x8FF5;
         G_POST(0x87C8, 0x05);
         continue;
@@ -84012,7 +84012,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
           const uint16_t _px = 0x0000;
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -84025,7 +84025,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
           const uint16_t _py = 0xFFE8;
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -84144,7 +84144,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8807:
         g_last_pc = 0x8807;
         G_PRE(0x8807, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8807, 0x06);
         continue;
     L_8808:
@@ -84186,7 +84186,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8814:
         g_last_pc = 0x8814;
         G_PRE(0x8814, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8814, 0x06);
         continue;
     L_8815:
@@ -84435,7 +84435,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_886C:
         g_last_pc = 0x886C;
         G_PRE(0x886C, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x886D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x886D);
         vm.running = false;
         G_POST(0x886C, 0x00);
         continue;
@@ -84579,7 +84579,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8898:
         g_last_pc = 0x8898;
         G_PRE(0x8898, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8899);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8899);
         vm.running = false;
         G_POST(0x8898, 0x00);
         continue;
@@ -84737,7 +84737,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_88C8:
         g_last_pc = 0x88C8;
         G_PRE(0x88C8, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x88C9);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x88C9);
         vm.running = false;
         G_POST(0x88C8, 0x00);
         continue;
@@ -84849,7 +84849,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_88E9:
         g_last_pc = 0x88E9;
         G_PRE(0x88E9, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x88EA);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x88EA);
         vm.running = false;
         G_POST(0x88E9, 0x00);
         continue;
@@ -84993,7 +84993,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8914:
         g_last_pc = 0x8914;
         G_PRE(0x8914, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8915);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8915);
         vm.running = false;
         G_POST(0x8914, 0x00);
         continue;
@@ -85037,18 +85037,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
         G_PRE(0x8921, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -85081,7 +85081,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_892F:
         g_last_pc = 0x892F;
         G_PRE(0x892F, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x892F, 0x06);
         continue;
     L_8930:
@@ -85135,7 +85135,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_893B:
         g_last_pc = 0x893B;
         G_PRE(0x893B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x893B, 0x06);
         continue;
     L_893C:
@@ -85289,7 +85289,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8969:
         g_last_pc = 0x8969;
         G_PRE(0x8969, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x896A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x896A);
         vm.running = false;
         G_POST(0x8969, 0x00);
         continue;
@@ -85370,7 +85370,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8980:
         g_last_pc = 0x8980;
         G_PRE(0x8980, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8981);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8981);
         vm.running = false;
         G_POST(0x8980, 0x00);
         continue;
@@ -85545,7 +85545,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_89B5:
         g_last_pc = 0x89B5;
         G_PRE(0x89B5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x89B6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x89B6);
         vm.running = false;
         G_POST(0x89B5, 0x00);
         continue;
@@ -85626,7 +85626,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_89CC:
         g_last_pc = 0x89CC;
         G_PRE(0x89CC, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x89CD);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x89CD);
         vm.running = false;
         G_POST(0x89CC, 0x00);
         continue;
@@ -85848,7 +85848,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8AA8:
         g_last_pc = 0x8AA8;
         G_PRE(0x8AA8, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8AA9);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8AA9);
         vm.running = false;
         G_POST(0x8AA8, 0x00);
         continue;
@@ -86007,7 +86007,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8AE5:
         g_last_pc = 0x8AE5;
         G_PRE(0x8AE5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8AE6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8AE6);
         vm.running = false;
         G_POST(0x8AE5, 0x00);
         continue;
@@ -86199,14 +86199,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8B40:
         g_last_pc = 0x8B40;
         G_PRE(0x8B40, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8B43);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8B43);
         vm.pc = 0x5F77;
         G_POST(0x8B40, 0x05);
         continue;
     L_8B43:
         g_last_pc = 0x8B43;
         G_PRE(0x8B43, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8B44);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8B44);
         vm.running = false;
         G_POST(0x8B43, 0x00);
         continue;
@@ -86275,14 +86275,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p15(V2VM& vm) {
     L_8B57:
         g_last_pc = 0x8B57;
         G_PRE(0x8B57, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8B5A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8B5A);
         vm.pc = 0x5F77;
         G_POST(0x8B57, 0x05);
         continue;
     L_8B5A:
         g_last_pc = 0x8B5A;
         G_PRE(0x8B5A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8B5B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8B5B);
         vm.running = false;
         G_POST(0x8B5A, 0x00);
         continue;
@@ -87008,7 +87008,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8B93:
         g_last_pc = 0x8B93;
         G_PRE(0x8B93, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8B94);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8B94);
         vm.running = false;
         G_POST(0x8B93, 0x00);
         continue;
@@ -87109,7 +87109,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8BC4:
         g_last_pc = 0x8BC4;
         G_PRE(0x8BC4, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8BC5);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8BC5);
         vm.running = false;
         G_POST(0x8BC4, 0x00);
         continue;
@@ -87136,7 +87136,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8BCD);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8BCD);  // do_call_jump: return pc
               vm.pc = 0x8BE1;
           } else vm.pc = 0x8BCD;
         }
@@ -87246,7 +87246,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8BE8:
         g_last_pc = 0x8BE8;
         G_PRE(0x8BE8, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8BE8, 0x06);
         continue;
     L_8BE9:
@@ -87347,7 +87347,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           uint16_t _fv = vm.g.obj_flags_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x000C;  // 15403 tail: POP si = mask byte
           if (((_fv & 0x0040) ? 1 : 0) == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8C0B);
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8C0B);
               vm.pc = 0x5FCC;
           } else vm.pc = 0x8C0B;
         }
@@ -87365,7 +87365,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8C0C:
         g_last_pc = 0x8C0C;
         G_PRE(0x8C0C, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8C0D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8C0D);
         vm.running = false;
         G_POST(0x8C0C, 0x00);
         continue;
@@ -87377,7 +87377,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0200);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8C12);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8C12);  // do_call_jump
               vm.pc = 0x8C21;
           } else vm.pc = 0x8C12;
         }
@@ -87500,7 +87500,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8C31:
         g_last_pc = 0x8C31;
         G_PRE(0x8C31, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8C31, 0x06);
         continue;
     L_8C32:
@@ -87539,7 +87539,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8C3A:
         g_last_pc = 0x8C3A;
         G_PRE(0x8C3A, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8C3B);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8C3B);
         vm.running = false;
         G_POST(0x8C3A, 0x00);
         continue;
@@ -87551,7 +87551,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           bool _c = v2_vm_collision_1584e_f(vm, 0x17);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8C3F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8C3F);  // do_call_jump
               vm.pc = 0x8C43;
           } else vm.pc = 0x8C3F;
         }
@@ -87778,7 +87778,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8C81:
         g_last_pc = 0x8C81;
         G_PRE(0x8C81, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8C82);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8C82);
         vm.running = false;
         G_POST(0x8C81, 0x00);
         continue;
@@ -87790,7 +87790,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0200);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8C87);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8C87);  // do_call_jump
               vm.pc = 0x8DE5;
           } else vm.pc = 0x8C87;
         }
@@ -87931,7 +87931,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8CB2:
         g_last_pc = 0x8CB2;
         G_PRE(0x8CB2, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8CB5);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8CB5);
         vm.pc = 0x8CC9;
         G_POST(0x8CB2, 0x05);
         continue;
@@ -87954,7 +87954,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8CB9:
         g_last_pc = 0x8CB9;
         G_PRE(0x8CB9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8CBC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8CBC);
         vm.pc = 0x8CC9;
         G_POST(0x8CB9, 0x05);
         continue;
@@ -87977,14 +87977,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8CC0:
         g_last_pc = 0x8CC0;
         G_PRE(0x8CC0, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8CC3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8CC3);
         vm.pc = 0x8CC9;
         G_POST(0x8CC0, 0x05);
         continue;
     L_8CC3:
         g_last_pc = 0x8CC3;
         G_PRE(0x8CC3, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8CC6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8CC6);
         vm.pc = 0x8CFA;
         G_POST(0x8CC3, 0x05);
         continue;
@@ -88022,18 +88022,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x8CD0, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -88129,7 +88129,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8CF9:
         g_last_pc = 0x8CF9;
         G_PRE(0x8CF9, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8CF9, 0x06);
         continue;
     L_8CFA:
@@ -88836,7 +88836,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _flr = 0x0000;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x10, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -88844,7 +88844,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -88873,7 +88873,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8DE4:
         g_last_pc = 0x8DE4;
         G_PRE(0x8DE4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8DE4, 0x06);
         continue;
     L_8DE5:
@@ -88964,7 +88964,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8DFC:
         g_last_pc = 0x8DFC;
         G_PRE(0x8DFC, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8DFC, 0x06);
         continue;
     L_8DFD:
@@ -89135,7 +89135,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8E50:
         g_last_pc = 0x8E50;
         G_PRE(0x8E50, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8E51);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8E51);
         vm.running = false;
         G_POST(0x8E50, 0x00);
         continue;
@@ -89163,7 +89163,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8E56:
         g_last_pc = 0x8E56;
         G_PRE(0x8E56, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8E57);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8E57);
         vm.running = false;
         G_POST(0x8E56, 0x00);
         continue;
@@ -89191,7 +89191,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8E5C:
         g_last_pc = 0x8E5C;
         G_PRE(0x8E5C, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8E5D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8E5D);
         vm.running = false;
         G_POST(0x8E5C, 0x00);
         continue;
@@ -89219,7 +89219,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8E62:
         g_last_pc = 0x8E62;
         G_PRE(0x8E62, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8E63);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8E63);
         vm.running = false;
         G_POST(0x8E62, 0x00);
         continue;
@@ -89247,7 +89247,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8E68:
         g_last_pc = 0x8E68;
         G_PRE(0x8E68, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8E69);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8E69);
         vm.running = false;
         G_POST(0x8E68, 0x00);
         continue;
@@ -89285,7 +89285,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8E71:
         g_last_pc = 0x8E71;
         G_PRE(0x8E71, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8E72);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8E72);
         vm.running = false;
         G_POST(0x8E71, 0x00);
         continue;
@@ -89314,7 +89314,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8E78:
         g_last_pc = 0x8E78;
         G_PRE(0x8E78, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8E79);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8E79);
         vm.running = false;
         G_POST(0x8E78, 0x00);
         continue;
@@ -89327,7 +89327,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8E7A:
         g_last_pc = 0x8E7A;
         G_PRE(0x8E7A, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8E7D);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8E7D);
         vm.pc = 0x8E8F;
         G_POST(0x8E7A, 0x05);
         continue;
@@ -89418,7 +89418,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8E99:
         g_last_pc = 0x8E99;
         G_PRE(0x8E99, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8E99, 0x06);
         continue;
     L_8E9A:
@@ -89460,13 +89460,13 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8EA4:
         g_last_pc = 0x8EA4;
         G_PRE(0x8EA4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8EA4, 0x06);
         continue;
     L_8EA5:
         g_last_pc = 0x8EA5;
         G_PRE(0x8EA5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8EA6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8EA6);
         vm.running = false;
         G_POST(0x8EA5, 0x00);
         continue;
@@ -89479,7 +89479,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8EA7:
         g_last_pc = 0x8EA7;
         G_PRE(0x8EA7, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8EA8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8EA8);
         vm.running = false;
         G_POST(0x8EA7, 0x00);
         continue;
@@ -89569,7 +89569,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8EBF:
         g_last_pc = 0x8EBF;
         G_PRE(0x8EBF, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8EC0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8EC0);
         vm.running = false;
         G_POST(0x8EBF, 0x00);
         continue;
@@ -89598,7 +89598,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8EC5:
         g_last_pc = 0x8EC5;
         G_PRE(0x8EC5, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8EC8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8EC8);
         vm.pc = 0x8ED9;
         G_POST(0x8EC5, 0x05);
         continue;
@@ -89621,7 +89621,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8ECC:
         g_last_pc = 0x8ECC;
         G_PRE(0x8ECC, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8ECF);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8ECF);
         vm.pc = 0x8ED9;
         G_POST(0x8ECC, 0x05);
         continue;
@@ -89644,7 +89644,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8ED3:
         g_last_pc = 0x8ED3;
         G_PRE(0x8ED3, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8ED6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8ED6);
         vm.pc = 0x8ED9;
         G_POST(0x8ED3, 0x05);
         continue;
@@ -89679,18 +89679,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x8EE0, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -89780,7 +89780,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8F06:
         g_last_pc = 0x8F06;
         G_PRE(0x8F06, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8F06, 0x06);
         continue;
     L_8F07:
@@ -89802,7 +89802,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8F0C:
         g_last_pc = 0x8F0C;
         G_PRE(0x8F0C, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8F0C, 0x06);
         continue;
     L_8F0D:
@@ -89853,7 +89853,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8F1F:
         g_last_pc = 0x8F1F;
         G_PRE(0x8F1F, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x8F22);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x8F22);
         vm.pc = 0x8FD7;
         G_POST(0x8F1F, 0x05);
         continue;
@@ -89886,18 +89886,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x8F29, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -89968,7 +89968,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -89982,7 +89982,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -90049,18 +90049,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x8F49, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -90131,7 +90131,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -90145,7 +90145,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -90212,18 +90212,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x8F69, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -90294,7 +90294,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -90308,7 +90308,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -90363,7 +90363,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8F88:
         g_last_pc = 0x8F88;
         G_PRE(0x8F88, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8F89);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8F89);
         vm.running = false;
         G_POST(0x8F88, 0x00);
         continue;
@@ -90527,7 +90527,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8FF2:
         g_last_pc = 0x8FF2;
         G_PRE(0x8FF2, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x8FF3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x8FF3);
         vm.running = false;
         G_POST(0x8FF2, 0x00);
         continue;
@@ -90540,7 +90540,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_8FF4:
         g_last_pc = 0x8FF4;
         G_PRE(0x8FF4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x8FF4, 0x06);
         continue;
     L_8FF5:
@@ -90649,7 +90649,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_901C:
         g_last_pc = 0x901C;
         G_PRE(0x901C, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x901C, 0x06);
         continue;
     L_901D:
@@ -90671,7 +90671,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_9023:
         g_last_pc = 0x9023;
         G_PRE(0x9023, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x9023, 0x06);
         continue;
     L_9024:
@@ -90683,7 +90683,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_9027:
         g_last_pc = 0x9027;
         G_PRE(0x9027, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x9028);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x9028);
         vm.running = false;
         G_POST(0x9027, 0x00);
         continue;
@@ -90712,7 +90712,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_902D:
         g_last_pc = 0x902D;
         G_PRE(0x902D, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9030);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9030);
         vm.pc = 0x9041;
         G_POST(0x902D, 0x05);
         continue;
@@ -90735,7 +90735,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_9034:
         g_last_pc = 0x9034;
         G_PRE(0x9034, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9037);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9037);
         vm.pc = 0x9041;
         G_POST(0x9034, 0x05);
         continue;
@@ -90758,7 +90758,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_903B:
         g_last_pc = 0x903B;
         G_PRE(0x903B, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x903E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x903E);
         vm.pc = 0x9041;
         G_POST(0x903B, 0x05);
         continue;
@@ -90793,18 +90793,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x9048, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -90894,7 +90894,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_906E:
         g_last_pc = 0x906E;
         G_PRE(0x906E, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x906E, 0x06);
         continue;
     L_906F:
@@ -90916,7 +90916,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_9074:
         g_last_pc = 0x9074;
         G_PRE(0x9074, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x9074, 0x06);
         continue;
     L_9075:
@@ -91081,7 +91081,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_90B7:
         g_last_pc = 0x90B7;
         G_PRE(0x90B7, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x90BA);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x90BA);
         vm.pc = 0x8FD7;
         G_POST(0x90B7, 0x05);
         continue;
@@ -91114,18 +91114,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x90C1, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -91196,7 +91196,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -91210,7 +91210,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -91277,18 +91277,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x90E1, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -91359,7 +91359,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -91373,7 +91373,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -91440,18 +91440,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x9101, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -91522,7 +91522,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -91536,7 +91536,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -91591,7 +91591,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_9120:
         g_last_pc = 0x9120;
         G_PRE(0x9120, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9123);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9123);
         vm.pc = 0x8FD7;
         G_POST(0x9120, 0x05);
         continue;
@@ -91624,18 +91624,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x912A, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -91706,7 +91706,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -91720,7 +91720,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -91787,18 +91787,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x914A, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -91869,7 +91869,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -91883,7 +91883,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -91950,18 +91950,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x916A, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -92032,7 +92032,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -92046,7 +92046,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -92113,18 +92113,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x918A, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -92195,7 +92195,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -92209,7 +92209,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -92264,7 +92264,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_91A9:
         g_last_pc = 0x91A9;
         G_PRE(0x91A9, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x91AC);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x91AC);
         vm.pc = 0x8FD7;
         G_POST(0x91A9, 0x05);
         continue;
@@ -92297,18 +92297,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x91B3, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -92379,7 +92379,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -92393,7 +92393,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -92460,18 +92460,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x91D3, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -92542,7 +92542,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -92556,7 +92556,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -92623,18 +92623,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
         G_PRE(0x91F3, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -92705,7 +92705,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -92719,7 +92719,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -92774,7 +92774,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p16(V2VM& vm) {
     L_9212:
         g_last_pc = 0x9212;
         G_PRE(0x9212, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9215);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9215);
         vm.pc = 0x8FD7;
         G_POST(0x9212, 0x05);
         continue;
@@ -93330,18 +93330,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x921C, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -93412,7 +93412,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -93426,7 +93426,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -93493,18 +93493,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x923C, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -93575,7 +93575,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -93589,7 +93589,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -93656,18 +93656,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x925C, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -93738,7 +93738,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -93752,7 +93752,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -93807,7 +93807,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_927B:
         g_last_pc = 0x927B;
         G_PRE(0x927B, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x927E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x927E);
         vm.pc = 0x8FD7;
         G_POST(0x927B, 0x05);
         continue;
@@ -93840,18 +93840,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x9285, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -93922,7 +93922,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -93936,7 +93936,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -94003,18 +94003,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x92A5, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -94085,7 +94085,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -94099,7 +94099,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -94166,18 +94166,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x92C5, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -94248,7 +94248,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -94262,7 +94262,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -94317,7 +94317,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_92E4:
         g_last_pc = 0x92E4;
         G_PRE(0x92E4, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x92E7);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x92E7);
         vm.pc = 0x8FD7;
         G_POST(0x92E4, 0x05);
         continue;
@@ -94350,18 +94350,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x92EE, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -94432,7 +94432,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -94446,7 +94446,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -94513,18 +94513,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x930E, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -94595,7 +94595,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -94609,7 +94609,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -94676,18 +94676,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x932E, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -94758,7 +94758,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -94772,7 +94772,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -94827,7 +94827,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_934D:
         g_last_pc = 0x934D;
         G_PRE(0x934D, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9350);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9350);
         vm.pc = 0x8FD7;
         G_POST(0x934D, 0x05);
         continue;
@@ -94860,18 +94860,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x9357, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -94942,7 +94942,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -94956,7 +94956,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -95023,18 +95023,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x9377, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -95105,7 +95105,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -95119,7 +95119,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -95186,18 +95186,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x9397, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -95268,7 +95268,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -95282,7 +95282,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -95360,7 +95360,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -95374,7 +95374,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -95429,7 +95429,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_93C3:
         g_last_pc = 0x93C3;
         G_PRE(0x93C3, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x93C4);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x93C4);
         vm.running = false;
         G_POST(0x93C3, 0x00);
         continue;
@@ -95586,7 +95586,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_93F2:
         g_last_pc = 0x93F2;
         G_PRE(0x93F2, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x93F3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x93F3);
         vm.running = false;
         G_POST(0x93F2, 0x00);
         continue;
@@ -95598,7 +95598,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0400);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x93F8);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x93F8);  // do_call_jump
               vm.pc = 0x94CB;
           } else vm.pc = 0x93F8;
         }
@@ -95787,7 +95787,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_942F:
         g_last_pc = 0x942F;
         G_PRE(0x942F, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x9430);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x9430);
         vm.running = false;
         G_POST(0x942F, 0x00);
         continue;
@@ -95802,7 +95802,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9435);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9435);  // do_call_jump
               vm.pc = 0x94CB;
           } else vm.pc = 0x9435;
         }
@@ -95975,7 +95975,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_9469:
         g_last_pc = 0x9469;
         G_PRE(0x9469, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x946A);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x946A);
         vm.running = false;
         G_POST(0x9469, 0x00);
         continue;
@@ -95990,7 +95990,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x946F);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x946F);  // do_call_jump
               vm.pc = 0x94CB;
           } else vm.pc = 0x946F;
         }
@@ -96298,7 +96298,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_94D0:
         g_last_pc = 0x94D0;
         G_PRE(0x94D0, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0x94D0, 0x06);
         continue;
     L_94D1:
@@ -96313,7 +96313,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_94D2:
         g_last_pc = 0x94D2;
         G_PRE(0x94D2, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x94D3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x94D3);
         vm.running = false;
         G_POST(0x94D2, 0x00);
         continue;
@@ -96639,12 +96639,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x9533, 0x40);
         // inlined v2_vm_op_40_sprites_show: subsprites: fl&=0x9FFF, dirty=2
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) & 0x9FFF));
-              _sub.w16(OBJ_DIRTY_MODE, 2);
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x9534;
@@ -96687,7 +96687,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_953D:
         g_last_pc = 0x953D;
         G_PRE(0x953D, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x953E);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x953E);
         vm.running = false;
         G_POST(0x953D, 0x00);
         continue;
@@ -96699,7 +96699,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0400);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9543);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9543);  // do_call_jump
               vm.pc = 0x94CB;
           } else vm.pc = 0x9543;
         }
@@ -96794,12 +96794,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x955E, 0x3F);
         // inlined v2_vm_op_3F_sprites_hide: subsprites: fl|=0x4000, dirty|=0x200
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) | 0x4000));
-              _sub.w16(OBJ_DIRTY_MODE, (uint16_t)(_sub.u16(OBJ_DIRTY_MODE) | 0x0200));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x955F;
@@ -96817,7 +96817,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_9560:
         g_last_pc = 0x9560;
         G_PRE(0x9560, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x9561);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x9561);
         vm.running = false;
         G_POST(0x9560, 0x00);
         continue;
@@ -96910,7 +96910,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_957B:
         g_last_pc = 0x957B;
         G_PRE(0x957B, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x957C);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x957C);
         vm.running = false;
         G_POST(0x957B, 0x00);
         continue;
@@ -97001,12 +97001,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x9598, 0x40);
         // inlined v2_vm_op_40_sprites_show: subsprites: fl&=0x9FFF, dirty=2
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) & 0x9FFF));
-              _sub.w16(OBJ_DIRTY_MODE, 2);
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x9599;
@@ -97049,7 +97049,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_95A2:
         g_last_pc = 0x95A2;
         G_PRE(0x95A2, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x95A3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x95A3);
         vm.running = false;
         G_POST(0x95A2, 0x00);
         continue;
@@ -97064,7 +97064,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           vm.ds_write(DS_OBJ_COUNT, _saved);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x95A8);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x95A8);  // do_call_jump
               vm.pc = 0x94CB;
           } else vm.pc = 0x95A8;
         }
@@ -97159,12 +97159,12 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x95C3, 0x3F);
         // inlined v2_vm_op_3F_sprites_hide: subsprites: fl|=0x4000, dirty|=0x200
         { ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};
-          uint16_t _cx = _self.u16(OBJ_SUB_END);
-          uint16_t _si = _self.u16(OBJ_SUB_SLOT);
+          uint16_t _cx = _self.sub_end();
+          uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) | 0x4000));
-              _sub.w16(OBJ_DIRTY_MODE, (uint16_t)(_sub.u16(OBJ_DIRTY_MODE) | 0x0200));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
         vm.pc = 0x95C4;
@@ -97182,7 +97182,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_95C5:
         g_last_pc = 0x95C5;
         G_PRE(0x95C5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x95C6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x95C6);
         vm.running = false;
         G_POST(0x95C5, 0x00);
         continue;
@@ -97275,7 +97275,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_95E0:
         g_last_pc = 0x95E0;
         G_PRE(0x95E0, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x95E1);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x95E1);
         vm.running = false;
         G_POST(0x95E0, 0x00);
         continue;
@@ -98428,7 +98428,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_9852:
         g_last_pc = 0x9852;
         G_PRE(0x9852, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9855);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9855);
         vm.pc = 0xA14C;
         G_POST(0x9852, 0x05);
         continue;
@@ -98470,7 +98470,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_9863:
         g_last_pc = 0x9863;
         G_PRE(0x9863, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x9864);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x9864);
         vm.running = false;
         G_POST(0x9863, 0x00);
         continue;
@@ -98508,7 +98508,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_9870:
         g_last_pc = 0x9870;
         G_PRE(0x9870, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0x9871);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0x9871);
         vm.running = false;
         G_POST(0x9870, 0x00);
         continue;
@@ -98679,7 +98679,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_98B5:
         g_last_pc = 0x98B5;
         G_PRE(0x98B5, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x98B8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x98B8);
         vm.pc = 0x8FD7;
         G_POST(0x98B5, 0x05);
         continue;
@@ -98712,18 +98712,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x98BF, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -98794,7 +98794,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -98808,7 +98808,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -98875,18 +98875,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x98DF, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -98957,7 +98957,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -98971,7 +98971,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -99038,18 +99038,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
         G_PRE(0x98FF, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -99120,7 +99120,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -99134,7 +99134,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -99214,7 +99214,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p17(V2VM& vm) {
     L_9920:
         g_last_pc = 0x9920;
         G_PRE(0x9920, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9923);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9923);
         vm.pc = 0x8FD7;
         G_POST(0x9920, 0x05);
         continue;
@@ -99917,18 +99917,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9966, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -99999,7 +99999,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -100013,7 +100013,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -100080,18 +100080,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9986, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -100164,7 +100164,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -100178,7 +100178,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -100258,7 +100258,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -100272,7 +100272,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -100339,18 +100339,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x99B1, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -100423,7 +100423,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -100437,7 +100437,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -100510,18 +100510,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x99D3, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -100592,7 +100592,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -100606,7 +100606,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -100673,18 +100673,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x99F3, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -100757,7 +100757,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -100771,7 +100771,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -100838,18 +100838,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9A12, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -100922,7 +100922,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -100936,7 +100936,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -101009,18 +101009,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9A34, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -101093,7 +101093,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -101107,7 +101107,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -101174,18 +101174,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9A53, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -101258,7 +101258,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -101272,7 +101272,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -101339,18 +101339,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9A72, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -101421,7 +101421,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -101435,7 +101435,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -101502,18 +101502,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9A92, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -101586,7 +101586,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -101600,7 +101600,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -101673,18 +101673,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9AB4, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -101755,7 +101755,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -101769,7 +101769,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -101836,18 +101836,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9AD4, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -101920,7 +101920,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -101934,7 +101934,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -102001,18 +102001,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9AF3, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -102085,7 +102085,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -102099,7 +102099,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -102166,18 +102166,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9B12, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -102248,7 +102248,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -102262,7 +102262,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -102335,18 +102335,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9B35, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -102419,7 +102419,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -102433,7 +102433,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -102500,18 +102500,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9B54, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -102582,7 +102582,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -102596,7 +102596,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -102663,18 +102663,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9B74, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -102747,7 +102747,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -102761,7 +102761,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -102834,18 +102834,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9B96, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -102918,7 +102918,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -102932,7 +102932,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -102999,18 +102999,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9BB5, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -103081,7 +103081,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -103095,7 +103095,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -103162,18 +103162,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9BD5, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -103246,7 +103246,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -103260,7 +103260,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -103333,18 +103333,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9BF7, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -103415,7 +103415,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -103429,7 +103429,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -103496,18 +103496,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9C17, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -103580,7 +103580,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -103594,7 +103594,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -103667,18 +103667,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9C39, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -103749,7 +103749,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -103763,7 +103763,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -103830,18 +103830,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9C59, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -103914,7 +103914,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -103928,7 +103928,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -103995,18 +103995,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9C78, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -104079,7 +104079,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -104093,7 +104093,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -104148,7 +104148,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
     L_9C96:
         g_last_pc = 0x9C96;
         G_PRE(0x9C96, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9C99);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9C99);
         vm.pc = 0x8FD7;
         G_POST(0x9C96, 0x05);
         continue;
@@ -104233,18 +104233,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9CB4, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -104315,7 +104315,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -104329,7 +104329,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -104396,18 +104396,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9CD4, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -104480,7 +104480,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -104494,7 +104494,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -104561,18 +104561,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9CF3, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -104645,7 +104645,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -104659,7 +104659,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -104732,18 +104732,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9D15, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -104814,7 +104814,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -104828,7 +104828,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -104895,18 +104895,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9D35, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -104979,7 +104979,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -104993,7 +104993,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -105060,18 +105060,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9D54, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -105142,7 +105142,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -105156,7 +105156,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -105223,18 +105223,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9D74, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -105307,7 +105307,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -105321,7 +105321,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -105388,18 +105388,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9D93, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -105470,7 +105470,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -105484,7 +105484,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -105557,18 +105557,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9DB6, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -105641,7 +105641,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -105655,7 +105655,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -105722,18 +105722,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9DD5, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -105806,7 +105806,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -105820,7 +105820,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -105887,18 +105887,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9DF4, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -105969,7 +105969,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -105983,7 +105983,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -106050,18 +106050,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9E14, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -106134,7 +106134,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -106148,7 +106148,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -106203,7 +106203,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
     L_9E32:
         g_last_pc = 0x9E32;
         G_PRE(0x9E32, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9E35);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9E35);
         vm.pc = 0x8FD7;
         G_POST(0x9E32, 0x05);
         continue;
@@ -106269,18 +106269,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9E48, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -106353,7 +106353,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -106367,7 +106367,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -106434,18 +106434,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9E67, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -106518,7 +106518,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -106532,7 +106532,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -106599,18 +106599,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9E86, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -106681,7 +106681,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -106695,7 +106695,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -106773,7 +106773,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -106787,7 +106787,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -106854,18 +106854,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9EB3, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -106938,7 +106938,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -106952,7 +106952,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -107025,18 +107025,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9ED5, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -107109,7 +107109,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -107123,7 +107123,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -107190,18 +107190,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9EF4, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -107272,7 +107272,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -107286,7 +107286,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -107353,18 +107353,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9F14, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -107437,7 +107437,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -107451,7 +107451,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -107518,18 +107518,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9F33, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -107600,7 +107600,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -107614,7 +107614,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -107669,7 +107669,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
     L_9F52:
         g_last_pc = 0x9F52;
         G_PRE(0x9F52, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0x9F55);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x9F55);
         vm.pc = 0x8FD7;
         G_POST(0x9F52, 0x05);
         continue;
@@ -107832,18 +107832,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9F79, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -107914,7 +107914,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -107928,7 +107928,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -107995,18 +107995,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9F99, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -108079,7 +108079,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -108093,7 +108093,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -108231,18 +108231,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9FC8, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -108313,7 +108313,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -108327,7 +108327,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -108465,18 +108465,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0x9FF8, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -108549,7 +108549,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -108563,7 +108563,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -108689,7 +108689,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
     L_A026:
         g_last_pc = 0xA026;
         G_PRE(0xA026, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xA029);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xA029);
         vm.pc = 0x8FD7;
         G_POST(0xA026, 0x05);
         continue;
@@ -108722,18 +108722,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
         G_PRE(0xA030, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -108806,7 +108806,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -108820,7 +108820,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p18(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -109410,18 +109410,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
         G_PRE(0xA04F, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -109494,7 +109494,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -109508,7 +109508,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -109588,7 +109588,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -109602,7 +109602,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -109669,18 +109669,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
         G_PRE(0xA07A, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -109751,7 +109751,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -109765,7 +109765,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -109843,7 +109843,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -109857,7 +109857,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -109924,18 +109924,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
         G_PRE(0xA0A7, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -110008,7 +110008,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -110022,7 +110022,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -110089,18 +110089,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
         G_PRE(0xA0C6, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -110171,7 +110171,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -110185,7 +110185,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -110240,7 +110240,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A0E5:
         g_last_pc = 0xA0E5;
         G_PRE(0xA0E5, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xA0E8);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xA0E8);
         vm.pc = 0x8FD7;
         G_POST(0xA0E5, 0x05);
         continue;
@@ -110273,18 +110273,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
         G_PRE(0xA0EF, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -110355,7 +110355,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -110369,7 +110369,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -110436,18 +110436,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
         G_PRE(0xA10F, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -110520,7 +110520,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -110534,7 +110534,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -110601,18 +110601,18 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
         G_PRE(0xA12E, 0x16);
         // inlined v2_vm_op_16_delta_partner: [0206], [0208] = delta(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
-          uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);
+          uint16_t _ss = vm.obj_at(_di).partner();
           int16_t _rx;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)
-              _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));
+          if (vm.obj_at(_di).flags() & 0x40)
+              _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());
           else
-              _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));
+              _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());
           vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);
           int16_t _ry;
-          if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)
-              _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));
+          if (vm.obj_at(_di).flags() & 0x80)
+              _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());
           else
-              _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));
+              _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());
           vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);
           vm.si_track = 0x0206;
           vm.g.script_vars(1, vm.ds_read(DS_TEXT_COL));
@@ -110685,7 +110685,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _px = vm.g.script_vars(1);
           uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);
           vm.si_track = _sobj;                 // orig 0x25AB
-          { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+          { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));
             if (_ax < 0) { _ax = 2; }
             else {
                 _ax = (int16_t)((uint16_t)_ax >> 3);
@@ -110699,7 +110699,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _py = vm.g.script_vars(2);
           vm.si_track = _sobj;                 // orig 0x25D4
           uint16_t _dp;
-          { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+          { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
             if (_ay < 0) { _ay = 2; }
             else {
                 _ay = (int16_t)((uint16_t)_ay >> 3);
@@ -110813,7 +110813,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A15E:
         g_last_pc = 0xA15E;
         G_PRE(0xA15E, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA15E, 0x06);
         continue;
     L_A15F:
@@ -110835,7 +110835,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A164:
         g_last_pc = 0xA164;
         G_PRE(0xA164, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA164, 0x06);
         continue;
     L_A263:
@@ -110881,14 +110881,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A26F:
         g_last_pc = 0xA26F;
         G_PRE(0xA26F, 0x05);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xA272);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xA272);
         vm.pc = 0xA277;
         G_POST(0xA26F, 0x05);
         continue;
     L_A272:
         g_last_pc = 0xA272;
         G_PRE(0xA272, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA273);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA273);
         vm.running = false;
         G_POST(0xA272, 0x00);
         continue;
@@ -111761,7 +111761,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A3A1:
         g_last_pc = 0xA3A1;
         G_PRE(0xA3A1, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA3A1, 0x06);
         continue;
     L_A3A2:
@@ -111799,7 +111799,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A3AC:
         g_last_pc = 0xA3AC;
         G_PRE(0xA3AC, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA3AC, 0x06);
         continue;
     L_A3AD:
@@ -111837,7 +111837,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A3B7:
         g_last_pc = 0xA3B7;
         G_PRE(0xA3B7, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA3B7, 0x06);
         continue;
     L_A3B8:
@@ -111875,7 +111875,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A3C2:
         g_last_pc = 0xA3C2;
         G_PRE(0xA3C2, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA3C2, 0x06);
         continue;
     L_A3C3:
@@ -111913,7 +111913,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A3CD:
         g_last_pc = 0xA3CD;
         G_PRE(0xA3CD, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA3CD, 0x06);
         continue;
     L_A3CE:
@@ -111951,7 +111951,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A3D8:
         g_last_pc = 0xA3D8;
         G_PRE(0xA3D8, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA3D8, 0x06);
         continue;
     L_A3D9:
@@ -111989,7 +111989,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A3E3:
         g_last_pc = 0xA3E3;
         G_PRE(0xA3E3, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA3E3, 0x06);
         continue;
     L_A3E4:
@@ -112027,7 +112027,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A3EE:
         g_last_pc = 0xA3EE;
         G_PRE(0xA3EE, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA3EE, 0x06);
         continue;
     L_A3EF:
@@ -112065,7 +112065,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A3F9:
         g_last_pc = 0xA3F9;
         G_PRE(0xA3F9, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA3F9, 0x06);
         continue;
     L_A3FA:
@@ -112103,7 +112103,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A404:
         g_last_pc = 0xA404;
         G_PRE(0xA404, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA404, 0x06);
         continue;
     L_A405:
@@ -112141,7 +112141,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A40F:
         g_last_pc = 0xA40F;
         G_PRE(0xA40F, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA40F, 0x06);
         continue;
     L_A410:
@@ -112179,7 +112179,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A41A:
         g_last_pc = 0xA41A;
         G_PRE(0xA41A, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA41A, 0x06);
         continue;
     L_A41B:
@@ -112217,7 +112217,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A425:
         g_last_pc = 0xA425;
         G_PRE(0xA425, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA425, 0x06);
         continue;
     L_A426:
@@ -112255,7 +112255,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A430:
         g_last_pc = 0xA430;
         G_PRE(0xA430, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA430, 0x06);
         continue;
     L_A431:
@@ -112293,7 +112293,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A43B:
         g_last_pc = 0xA43B;
         G_PRE(0xA43B, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA43B, 0x06);
         continue;
     L_A43C:
@@ -112331,7 +112331,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A446:
         g_last_pc = 0xA446;
         G_PRE(0xA446, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA446, 0x06);
         continue;
     L_A447:
@@ -112369,7 +112369,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A451:
         g_last_pc = 0xA451;
         G_PRE(0xA451, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA451, 0x06);
         continue;
     L_A452:
@@ -112407,7 +112407,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A45C:
         g_last_pc = 0xA45C;
         G_PRE(0xA45C, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA45C, 0x06);
         continue;
     L_A45D:
@@ -112445,7 +112445,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A467:
         g_last_pc = 0xA467;
         G_PRE(0xA467, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA467, 0x06);
         continue;
     L_A468:
@@ -112483,7 +112483,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A472:
         g_last_pc = 0xA472;
         G_PRE(0xA472, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA472, 0x06);
         continue;
     L_A473:
@@ -112521,7 +112521,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A47D:
         g_last_pc = 0xA47D;
         G_PRE(0xA47D, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA47D, 0x06);
         continue;
     L_A47E:
@@ -112559,7 +112559,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A488:
         g_last_pc = 0xA488;
         G_PRE(0xA488, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA488, 0x06);
         continue;
     L_A489:
@@ -112597,7 +112597,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A493:
         g_last_pc = 0xA493;
         G_PRE(0xA493, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA493, 0x06);
         continue;
     L_A494:
@@ -112635,7 +112635,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A49E:
         g_last_pc = 0xA49E;
         G_PRE(0xA49E, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA49E, 0x06);
         continue;
     L_A49F:
@@ -112673,7 +112673,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A4A9:
         g_last_pc = 0xA4A9;
         G_PRE(0xA4A9, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA4A9, 0x06);
         continue;
     L_A4AA:
@@ -112711,7 +112711,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A4B4:
         g_last_pc = 0xA4B4;
         G_PRE(0xA4B4, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA4B4, 0x06);
         continue;
     L_A4B5:
@@ -112749,7 +112749,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A4BF:
         g_last_pc = 0xA4BF;
         G_PRE(0xA4BF, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA4BF, 0x06);
         continue;
     L_A4C0:
@@ -112787,7 +112787,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A4CA:
         g_last_pc = 0xA4CA;
         G_PRE(0xA4CA, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA4CA, 0x06);
         continue;
     L_A4CB:
@@ -112825,7 +112825,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A4D5:
         g_last_pc = 0xA4D5;
         G_PRE(0xA4D5, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA4D5, 0x06);
         continue;
     L_A4D6:
@@ -112863,7 +112863,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A4E0:
         g_last_pc = 0xA4E0;
         G_PRE(0xA4E0, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA4E0, 0x06);
         continue;
     L_A4E1:
@@ -112901,7 +112901,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A4EB:
         g_last_pc = 0xA4EB;
         G_PRE(0xA4EB, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA4EB, 0x06);
         continue;
     L_A4EC:
@@ -112939,7 +112939,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A4F6:
         g_last_pc = 0xA4F6;
         G_PRE(0xA4F6, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA4F6, 0x06);
         continue;
     L_A4F7:
@@ -112977,7 +112977,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A501:
         g_last_pc = 0xA501;
         G_PRE(0xA501, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA501, 0x06);
         continue;
     L_A502:
@@ -113015,7 +113015,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A50C:
         g_last_pc = 0xA50C;
         G_PRE(0xA50C, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA50C, 0x06);
         continue;
     L_A50D:
@@ -113053,7 +113053,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A517:
         g_last_pc = 0xA517;
         G_PRE(0xA517, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA517, 0x06);
         continue;
     L_A518:
@@ -113091,7 +113091,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A522:
         g_last_pc = 0xA522;
         G_PRE(0xA522, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA522, 0x06);
         continue;
     L_A523:
@@ -113129,7 +113129,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A52D:
         g_last_pc = 0xA52D;
         G_PRE(0xA52D, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA52D, 0x06);
         continue;
     L_A52E:
@@ -113167,7 +113167,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A538:
         g_last_pc = 0xA538;
         G_PRE(0xA538, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA538, 0x06);
         continue;
     L_A539:
@@ -113205,7 +113205,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A543:
         g_last_pc = 0xA543;
         G_PRE(0xA543, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA543, 0x06);
         continue;
     L_A544:
@@ -113243,7 +113243,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A54E:
         g_last_pc = 0xA54E;
         G_PRE(0xA54E, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA54E, 0x06);
         continue;
     L_A553:
@@ -113317,7 +113317,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A568:
         g_last_pc = 0xA568;
         G_PRE(0xA568, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA569);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA569);
         vm.running = false;
         G_POST(0xA568, 0x00);
         continue;
@@ -113757,7 +113757,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0800;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0xAC, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -113765,7 +113765,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -113856,7 +113856,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0800;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0xAC, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -113864,7 +113864,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -113892,7 +113892,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0800;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0xAC, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -113900,7 +113900,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -113967,7 +113967,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0800;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0xAC, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -113975,7 +113975,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -114041,7 +114041,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x25, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -114049,7 +114049,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -114116,7 +114116,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x25, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -114124,7 +114124,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -114190,7 +114190,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x25, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -114198,7 +114198,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -114265,7 +114265,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x25, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -114273,7 +114273,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -114340,7 +114340,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x25, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -114348,7 +114348,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -114415,7 +114415,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x25, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -114423,7 +114423,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -114749,7 +114749,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p19(V2VM& vm) {
     L_A7BF:
         g_last_pc = 0xA7BF;
         G_PRE(0xA7BF, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA7C0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA7C0);
         vm.running = false;
         G_POST(0xA7BF, 0x00);
         continue;
@@ -115218,7 +115218,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A816:
         g_last_pc = 0xA816;
         G_PRE(0xA816, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA817);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA817);
         vm.running = false;
         G_POST(0xA816, 0x00);
         continue;
@@ -115342,7 +115342,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A840:
         g_last_pc = 0xA840;
         G_PRE(0xA840, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA841);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA841);
         vm.running = false;
         G_POST(0xA840, 0x00);
         continue;
@@ -115369,7 +115369,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xA849);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xA849);  // do_call_jump: return pc
               vm.pc = 0xA868;
           } else vm.pc = 0xA849;
         }
@@ -115520,7 +115520,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A874:
         g_last_pc = 0xA874;
         G_PRE(0xA874, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA874, 0x06);
         continue;
     L_A875:
@@ -115566,7 +115566,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A881:
         g_last_pc = 0xA881;
         G_PRE(0xA881, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA882);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA882);
         vm.running = false;
         G_POST(0xA881, 0x00);
         continue;
@@ -115694,7 +115694,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A8A2:
         g_last_pc = 0xA8A2;
         G_PRE(0xA8A2, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA8A3);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA8A3);
         vm.running = false;
         G_POST(0xA8A2, 0x00);
         continue;
@@ -115745,7 +115745,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A8B1:
         g_last_pc = 0xA8B1;
         G_PRE(0xA8B1, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA8B2);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA8B2);
         vm.running = false;
         G_POST(0xA8B1, 0x00);
         continue;
@@ -115966,7 +115966,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A8F4:
         g_last_pc = 0xA8F4;
         G_PRE(0xA8F4, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA8F5);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA8F5);
         vm.running = false;
         G_POST(0xA8F4, 0x00);
         continue;
@@ -116097,7 +116097,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A9AF:
         g_last_pc = 0xA9AF;
         G_PRE(0xA9AF, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA9B0);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA9B0);
         vm.running = false;
         G_POST(0xA9AF, 0x00);
         continue;
@@ -116109,7 +116109,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xA9B4);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xA9B4);  // do_call_jump
               vm.pc = 0xA9D9;
           } else vm.pc = 0xA9B4;
         }
@@ -116123,7 +116123,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0008);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xA9B9);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xA9B9);  // do_call_jump
               vm.pc = 0xA9C9;
           } else vm.pc = 0xA9B9;
         }
@@ -116137,7 +116137,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0004);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xA9BE);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xA9BE);  // do_call_jump
               vm.pc = 0xA9F3;
           } else vm.pc = 0xA9BE;
         }
@@ -116226,7 +116226,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A9D8:
         g_last_pc = 0xA9D8;
         G_PRE(0xA9D8, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xA9D8, 0x06);
         continue;
     L_A9D9:
@@ -116274,7 +116274,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_A9E5:
         g_last_pc = 0xA9E5;
         G_PRE(0xA9E5, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xA9E6);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xA9E6);
         vm.running = false;
         G_POST(0xA9E5, 0x00);
         continue;
@@ -116400,7 +116400,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -116408,7 +116408,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -116450,7 +116450,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_AA45:
         g_last_pc = 0xAA45;
         G_PRE(0xAA45, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xAA46);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xAA46);
         vm.running = false;
         G_POST(0xAA45, 0x00);
         continue;
@@ -116533,7 +116533,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v == vm.acc) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xAA60);  // do_call_jump: return pc
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xAA60);  // do_call_jump: return pc
               vm.pc = 0xAA63;
           } else vm.pc = 0xAA60;
         }
@@ -116598,7 +116598,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           const uint16_t _flr = 0x0000;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0xC5, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -116606,7 +116606,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -116643,7 +116643,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_AA81:
         g_last_pc = 0xAA81;
         G_PRE(0xAA81, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xAA81, 0x06);
         continue;
     L_AA82:
@@ -116689,7 +116689,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_AA8E:
         g_last_pc = 0xAA8E;
         G_PRE(0xAA8E, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xAA8F);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xAA8F);
         vm.running = false;
         G_POST(0xAA8E, 0x00);
         continue;
@@ -116701,7 +116701,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           bool _c = v2_vm_collision_15788_f(vm, 0x09);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xAA93);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xAA93);  // do_call_jump
               vm.pc = 0xAAB1;
           } else vm.pc = 0xAA93;
         }
@@ -116715,7 +116715,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0008);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xAA98);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xAA98);  // do_call_jump
               vm.pc = 0xAAA1;
           } else vm.pc = 0xAA98;
         }
@@ -116729,7 +116729,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           bool _c = v2_vm_collision_156c0_f(vm, 0x0004);
           vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS
           if (_c) {
-              ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_ALT_PC, 0xAA9D);  // do_call_jump
+              vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0xAA9D);  // do_call_jump
               vm.pc = 0xAAC5;
           } else vm.pc = 0xAA9D;
         }
@@ -116798,7 +116798,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_AAB0:
         g_last_pc = 0xAAB0;
         G_PRE(0xAAB0, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xAAB0, 0x06);
         continue;
     L_AAB1:
@@ -116846,7 +116846,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_AABD:
         g_last_pc = 0xAABD;
         G_PRE(0xAABD, 0x00);
-        ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.w16(OBJ_PC, 0xAABE);
+        vm.obj_at(vm.global_r(DS_CUR_OBJ)).pc(0xAABE);
         vm.running = false;
         G_POST(0xAABD, 0x00);
         continue;
@@ -117006,7 +117006,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
           const uint16_t _flr = 0x0001;
           vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));
           uint16_t _cur = vm.global_r(DS_CUR_OBJ);
-          uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));
+          uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));
           vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);
           int32_t _slot = v2_spawn_object_13809(vm.g, 0x0C, 0xFFFF, _sf);
           if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0
@@ -117014,7 +117014,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
               uint16_t _dn = (uint16_t)_slot;
               vm.di_track = _dn;   // orig loc_1385C: MOV di,si
               uint16_t _obj = vm.global_r(DS_CUR_OBJ);
-              ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);
+              vm.obj_at(_obj).child(_dn);
               if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {
                   uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);
                   vm.g.rt_0378_at((uint16_t)(_ix), _dn);
@@ -117079,7 +117079,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c5_p20(V2VM& vm) {
     L_AB44:
         g_last_pc = 0xAB44;
         G_PRE(0xAB44, 0x06);
-        vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);
+        vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();
         G_POST(0xAB44, 0x06);
         continue;
     }

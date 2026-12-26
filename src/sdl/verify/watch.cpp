@@ -524,7 +524,7 @@ void v2_watch_vm_object_entry(GameState& g, uint16_t obj_idx) {
     // Debug: verify shadow vs real DS for animation update flag
     if (v2_vm_real_ds_ptr) {
         uint8_t* real = v2_vm_real_ds_ptr;
-        uint16_t shadow_flags = ObjMem{g, obj_idx}.u16(OBJ_FLAGS);
+        uint16_t shadow_flags = g.obj_at(obj_idx).flags();
         uint16_t real_flags = ld16u(real + obj_idx + OBJ_FLAGS);
         uint16_t shadow_32F = g.transition();
         uint16_t real_32F = v2gs(real).transition();

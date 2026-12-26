@@ -251,11 +251,11 @@ void v2_smooth_capture(void) {
     { static FILE* ff = nullptr; static int init = 0; static int nflip = 0;
       if (!init) { init = 1; const char* dd = dbg::var("V2_SMOOTH_DUMP");
           if (dd && *dd) { char path[512]; snprintf(path, sizeof path, "%s/flip_log.txt", dd); ff = fopen(path, "w"); } }
-      if (ff) { const uint16_t vk = g_game.word(DS_ACTIVE_VIKING); const uint16_t sub = ObjView{g_game, (uint16_t)vk}.u16(OBJ_SUB_SLOT);
+      if (ff) { const uint16_t vk = g_game.word(DS_ACTIVE_VIKING); const uint16_t sub = g_game.obj_at((uint16_t)vk).sub_slot();
           fprintf(ff, "FLIP #%d f%d t=%.1fms vp %d,%d | vik %02X obj %d,%d | sub %02X %d,%d\n", nflip++, v2_dbg_pre_vm_iter,
                   (double)SDL_GetPerformanceCounter() / (double)SDL_GetPerformanceFrequency() * 1000.0, (int16_t)g_game.word(DS_VIEWPORT_X), (int16_t)g_game.word(DS_VIEWPORT_Y),
-                  vk, ObjView{g_game, (uint16_t)vk}.i16(OBJ_WORLD_X), ObjView{g_game, (uint16_t)vk}.i16(OBJ_WORLD_Y), sub,
-                  sub <= 0xFE ? ObjView{g_game, sub}.i16(OBJ_SPRITE_X) : 0, sub <= 0xFE ? ObjView{g_game, sub}.i16(OBJ_SPRITE_Y) : 0); } }
+                  vk, (int16_t)g_game.obj_at((uint16_t)vk).world_x(), (int16_t)g_game.obj_at((uint16_t)vk).world_y(), sub,
+                  sub <= 0xFE ? (int16_t)g_game.obj_at(sub).spr_x() : 0, sub <= 0xFE ? (int16_t)g_game.obj_at(sub).spr_y() : 0); } }
     const uint64_t now = SDL_GetPerformanceCounter();
     const Snap* cur = (g_cur_i >= 0 && g_pool[g_cur_i].valid) ? &g_pool[g_cur_i] : nullptr;
     const double since_cur_ms = cur ? (double)(now - cur->t) / (double)SDL_GetPerformanceFrequency() * 1000.0 : 1e9;
@@ -623,9 +623,9 @@ inline double exact_delta(int r, int d, int F, int Fprev) {
 int owner_of(const GameState& g, uint16_t slot) {
     const uint16_t n = g.word(DS_OBJ_COUNT);
     for (uint16_t di = 0; di < n && di < 0x100; di += 2) {
-        if (ObjView{g, di}.i16(OBJ_CODE_SEG) == 0) continue;
-        if (ObjView{g, di}.i16(OBJ_SUB_COUNT) == 0) continue;
-        const uint16_t s0 = ObjView{g, di}.u16(OBJ_SUB_SLOT), s1 = ObjView{g, di}.u16(OBJ_SUB_END);
+        if ((int16_t)g.obj_at(di).code_seg() == 0) continue;
+        if ((int16_t)g.obj_at(di).sub_count() == 0) continue;
+        const uint16_t s0 = g.obj_at(di).sub_slot(), s1 = g.obj_at(di).sub_end();
         if (slot >= s0 && slot < s1) return (int)di;
     }
     return -1;
@@ -644,9 +644,9 @@ MotionHist* mhist_touch(int own, const GameState& g, int frame) {
     MotionHist* h = &g_mhist[(own >> 1) & 0x7F];
     if (h->stamp == g_mhist_comp) return h;
     h->stamp = g_mhist_comp;
-    const int16_t W[2] = { ObjView{g, (uint16_t)own}.i16(OBJ_WORLD_X), ObjView{g, (uint16_t)own}.i16(OBJ_WORLD_Y) };
-    const int16_t XP[2] = { ObjView{g, (uint16_t)own}.i16(OBJ_X_PREV), ObjView{g, (uint16_t)own}.i16(OBJ_Y_PREV) };
-    const int F[2] = { ObjView{g, (uint16_t)own}.u8(OBJ_FRAC_X), ObjView{g, (uint16_t)own}.u8(OBJ_FRAC_Y) };   // the byte the integrator adds to
+    const int16_t W[2] = { (int16_t)g.obj_at((uint16_t)own).world_x(), (int16_t)g.obj_at((uint16_t)own).world_y() };
+    const int16_t XP[2] = { (int16_t)g.obj_at((uint16_t)own).x_prev(), (int16_t)g.obj_at((uint16_t)own).y_prev() };
+    const int F[2] = { g.obj_at((uint16_t)own).frac_x_lob(), g.obj_at((uint16_t)own).frac_y_lob() };   // the byte the integrator adds to
     if (h->n > 0 && frame == h->f[0].frame) {
         if (g_mtrace > 0) {
             const MotionFrame& e = h->f[0];
@@ -885,7 +885,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
     }
     if (g_mtrace.load() < 0) g_mtrace = dbg::is_set("V2_MOTION_TRACE") ? 1 : 0;   // debug: the active viking's first sub-sprite per composition
     const int mtrace = g_mtrace.load();
-    const uint16_t trace_slot = mtrace ? ObjView{cur.state, cur.state.word(DS_ACTIVE_VIKING)}.u16(OBJ_SUB_SLOT) : 0xFFFF;
+    const uint16_t trace_slot = mtrace ? cur.state.obj_at(cur.state.word(DS_ACTIVE_VIKING)).sub_slot() : 0xFFFF;
     // the records of the flip's list, then (the layers only) the strip sprites past the engine's
     // window (v2_render_funcs.h, the strip sprites) — the same motion treatment, so a sprite half inside the
     // window (the record) and half outside (the strip) is one picture
@@ -965,7 +965,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             pos_x[i] = (int16_t)(vx + lround(xf - camx_f));
             pos_y[i] = (int16_t)(vy + lround(yf - camy_f));
             // the DS copy carries the same position (the V2_SMOOTH_DUMP lines read it)
-            if (!in_strip) { ObjMem{work, (uint16_t)(c.slot)}.w16(OBJ_SPRITE_X, pos_x[i]); ObjMem{work, (uint16_t)(c.slot)}.w16(OBJ_SPRITE_Y, pos_y[i]); }
+            if (!in_strip) { work.obj_at((uint16_t)(c.slot)).spr_x(pos_x[i]); work.obj_at((uint16_t)(c.slot)).spr_y(pos_y[i]); }
         }
         xfa[i] = xf; yfa[i] = yf;   // the layers place the command by this (below, once the presentation camera is known)
     }
@@ -989,14 +989,14 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             const double freq = (double)SDL_GetPerformanceFrequency();
             const double period = (double)(cur.t - prev->t) / freq;
             const uint16_t vk = cur.state.word(DS_ACTIVE_VIKING);
-            const uint16_t sub = ObjView{cur.state, (uint16_t)vk}.u16(OBJ_SUB_SLOT);
+            const uint16_t sub = cur.state.obj_at((uint16_t)vk).sub_slot();
             fprintf(lf, "f%d t=%.3f period=%.1fms since=%.1fms vp %d,%d -> %d,%d = %d,%d | vik %02X obj %d,%d -> %d,%d | sub %02X x %d -> %d = %d y %d -> %d = %d\n",
                     v2_frame_now(), t, period * 1000.0, (double)(SDL_GetPerformanceCounter() - cur.t) / freq * 1000.0,
                     px, py, cx, cy, (int16_t)work.word(DS_VIEWPORT_X), (int16_t)work.word(DS_VIEWPORT_Y),
-                    vk, ObjView{prev->state, (uint16_t)vk}.i16(OBJ_WORLD_X), ObjView{prev->state, (uint16_t)vk}.i16(OBJ_WORLD_Y), ObjView{cur.state, (uint16_t)vk}.i16(OBJ_WORLD_X), ObjView{cur.state, (uint16_t)vk}.i16(OBJ_WORLD_Y),
+                    vk, (int16_t)prev->state.obj_at((uint16_t)vk).world_x(), (int16_t)prev->state.obj_at((uint16_t)vk).world_y(), (int16_t)cur.state.obj_at((uint16_t)vk).world_x(), (int16_t)cur.state.obj_at((uint16_t)vk).world_y(),
                     sub,
-                    sub <= 0xFE ? ObjView{prev->state, sub}.i16(OBJ_SPRITE_X) : 0, sub <= 0xFE ? ObjView{cur.state, sub}.i16(OBJ_SPRITE_X) : 0, sub <= 0xFE ? ObjMem{work, sub}.i16(OBJ_SPRITE_X) : 0,
-                    sub <= 0xFE ? ObjView{prev->state, sub}.i16(OBJ_SPRITE_Y) : 0, sub <= 0xFE ? ObjView{cur.state, sub}.i16(OBJ_SPRITE_Y) : 0, sub <= 0xFE ? ObjMem{work, sub}.i16(OBJ_SPRITE_Y) : 0);
+                    sub <= 0xFE ? (int16_t)prev->state.obj_at(sub).spr_x() : 0, sub <= 0xFE ? (int16_t)cur.state.obj_at(sub).spr_x() : 0, sub <= 0xFE ? (int16_t)work.obj_at(sub).spr_x() : 0,
+                    sub <= 0xFE ? (int16_t)prev->state.obj_at(sub).spr_y() : 0, sub <= 0xFE ? (int16_t)cur.state.obj_at(sub).spr_y() : 0, sub <= 0xFE ? (int16_t)work.obj_at(sub).spr_y() : 0);
         }
     }
     if (!layers || out_too) {
@@ -1027,7 +1027,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             // logical camera itself when it is locked or there is no viking; inside the level's limits
             const uint16_t vk = own_cam ? cur.coop_active[local] : cur.state.word(DS_ACTIVE_VIKING);
             double T[2] = { Lt[0], Lt[1] };
-            const bool has_vk = vk <= 0xFE && (vk & 1) == 0 && ObjView{cur.state, (uint16_t)vk}.i16(OBJ_CODE_SEG) != 0;
+            const bool has_vk = vk <= 0xFE && (vk & 1) == 0 && (int16_t)cur.state.obj_at((uint16_t)vk).code_seg() != 0;
             // Interactive play only: the camera the presenter leads and leashes is the player's.
             // A scene — the attract / intro / transition mode word 0x8000 (the vikings walk on a
             // demo stream), an LVX scene slot (the Genesis interludes: pinned camera, full screen,

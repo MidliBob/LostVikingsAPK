@@ -384,11 +384,11 @@ void v2_chunk_trace_note(char kind, uint16_t chunk_id,
 void v2_pl_trace_ds(const char* where, const GameState& g, int slot) {
     if (!v2_pl_trace_on(slot)) return;
     v2_log(Log::Probe, "V2-PL f%d %s slot=%02X 114D=%02X 114E=%02X fl=%04X cur=(%d,%d) old=(%d,%d) off=%04X force=%02X pages=%02X/%02X/%02X\n",
-            v2_dbg_pre_vm_iter, where, slot, g.byte((uint16_t)(slot + OBJ_DIRTY_MODE)), g.byte((uint16_t)(slot + OBJ_DIRTY_CNT)),
-            g.word((uint16_t)(slot + OBJ_SPRITE_FLAGS)),
-            (int16_t)g.word((uint16_t)(slot + OBJ_SPRITE_CUR_X)), (int16_t)g.word((uint16_t)(slot + OBJ_SPRITE_CUR_Y)),
-            (int16_t)g.word((uint16_t)(slot + OBJ_SPRITE_OLD_X)), (int16_t)g.word((uint16_t)(slot + OBJ_SPRITE_OLD_Y)),
-            g.word((uint16_t)(slot + OBJ_SPRITE_OFF)), g.byte(0x9568),
+            v2_dbg_pre_vm_iter, where, slot, g.obj_at(slot).spr_dirty_lob(), g.obj_at(slot).spr_dirty_hib(),
+            g.obj_at(slot).spr_flags(),
+            (int16_t)g.obj_at(slot).spr_cur_x(), (int16_t)g.obj_at(slot).spr_cur_y(),
+            (int16_t)g.obj_at(slot).spr_old_x(), (int16_t)g.obj_at(slot).spr_old_y(),
+            g.obj_at(slot).spr_off(), g.byte(0x9568),
             g.word(0x92F7), g.word(0x92F9), g.word(0x92FB));
 }
 
@@ -481,8 +481,8 @@ void v2_content_sweep_tick(GameState& g) {
     if (idx < 0 || g.transition() != 0) return;
     // the previous frame's object of this sweep, when its first tick left it alive
     if (mine_slot >= 0) {
-        if (ObjMem{g, (uint16_t)mine_slot}.u16(OBJ_CODE_SEG) != 0 &&
-            ObjMem{g, (uint16_t)mine_slot}.u16(OBJ_ANIM_SUB) == (uint16_t)mine_idx) {
+        if (g.obj_at((uint16_t)mine_slot).code_seg() != 0 &&
+            g.obj_at((uint16_t)mine_slot).anim_sub() == (uint16_t)mine_idx) {
             uint16_t save_32 = g.mode_word(), save_34 = g.scratch_34(), save_36 = g.scratch_36(),
                      save_38 = g.scratch_38(), save_3a = g.scratch_3a(), save_42 = g.cur_obj();
             V2VM vm{g};
@@ -507,7 +507,7 @@ void v2_content_sweep_tick(GameState& g) {
     uint16_t cls = g.word((uint16_t)(DS_SPAWN_TABLE + off + 8));
     bool pre_live = false;   // the level spawned this entry itself (sub_13ae0's own dedup would refuse it)
     for (uint16_t si = 0; (int16_t)si < (int16_t)g.obj_count(); si += 2)
-        if (ObjMem{g, si}.u16(OBJ_CODE_SEG) != 0 && ObjMem{g, si}.u16(OBJ_ANIM_SUB) == (uint16_t)idx) { pre_live = true; break; }
+        if (g.obj_at(si).code_seg() != 0 && g.obj_at(si).anim_sub() == (uint16_t)idx) { pre_live = true; break; }
     bool denied = !pre_live && v2_spawn_gate_13d30(g, (uint16_t)idx);
     bool full = !pre_live && !denied && v2_spawn_slot_13d52(g) < 0;
     if (full && retry < SWEEP_RETRY) { retry++; return; }
@@ -522,7 +522,7 @@ void v2_content_sweep_tick(GameState& g) {
         g.cur_obj(save_42); g.scratch_3a(save_3a); g.scratch_38(save_38);
         g.scratch_36(save_36); g.scratch_34(save_34); g.mode_word(save_32);
         for (uint16_t si = 0; (int16_t)si < (int16_t)g.obj_count(); si += 2)
-            if (ObjMem{g, si}.u16(OBJ_CODE_SEG) != 0 && ObjMem{g, si}.u16(OBJ_ANIM_SUB) == (uint16_t)idx) { slot = si; break; }
+            if (g.obj_at(si).code_seg() != 0 && g.obj_at(si).anim_sub() == (uint16_t)idx) { slot = si; break; }
     }
     if (pre_live || slot >= 0) n_spawned++;
     else if (denied) n_denied++;

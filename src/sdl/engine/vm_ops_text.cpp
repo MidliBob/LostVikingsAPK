@@ -190,7 +190,7 @@ static bool v2_vm_ch_escape_125a3(V2VM& vm, uint16_t& out_si, uint16_t& out_di) 
     if (ch_intr) { v2_vm_ch67_ub_guard(vm, "125a3/X@0x25A8: RETN onto PUSHed mode word (orig-UB)"); return true; }
     uint16_t si_obj = vm.ds_read(DS_CUR_OBJ);  // word_28522 = ds:0x42 (current obj from sub_1250b context)
     vm.si_track = si_obj;                // orig 0x25AB: MOV si, word_28522
-    int16_t ax = (int16_t)(x_raw + ObjRef{vm, si_obj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));
+    int16_t ax = (int16_t)(x_raw + vm.obj_at(si_obj).world_x() - vm.ds_read(DS_VIEWPORT_X));
     if (ax < 0) { ax = 2; }
     else {
         ax = (uint16_t)ax >> 3;
@@ -207,7 +207,7 @@ static bool v2_vm_ch_escape_125a3(V2VM& vm, uint16_t& out_si, uint16_t& out_di) 
     uint16_t y_raw = v2_vm_dispatch_30c98(vm, mode >> 3, 0x25D1, &ch_intr);
     if (ch_intr) return true;            // live escape — caller stores si/di_track
     vm.si_track = si_obj;                // orig 0x25D4: MOV si, word_28522
-    int16_t ay = (int16_t)(y_raw + ObjRef{vm, si_obj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));
+    int16_t ay = (int16_t)(y_raw + vm.obj_at(si_obj).world_y() - vm.ds_read(DS_VIEWPORT_Y));
     if (ay < 0) { ay = 2; }
     else {
         ay = (uint16_t)ay >> 3;

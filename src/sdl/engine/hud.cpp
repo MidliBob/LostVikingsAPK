@@ -115,14 +115,14 @@ static void v2_vga_selector_118ad(GameState& g, uint16_t di_in) {
 // returned a negative si at once.
 static uint16_t v2_viking_death_scan_12e2d(GameState& g, uint16_t si) {
     if ((int16_t)si >= 6) return si;                                                   // 2E2D CMP si,6 / JGE
-    if ((int16_t)ObjMem{g, si}.u16(OBJ_ANIM_IDX) >= 0) return si;                      // 2E32 CMP [si+16ED],0 / JNS
+    if ((int16_t)g.obj_at(si).anim_idx() >= 0) return si;                      // 2E32 CMP [si+16ED],0 / JNS
     g.scroll_delta_x(5);
     g.scroll_delta_y(5);
     uint16_t start = g.active_viking();
     si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E45 ADD si,2; CMP si,6; JL
-    if (si != start && (int16_t)ObjMem{g, si}.u16(OBJ_ANIM_IDX) >= 0) return si;
+    if (si != start && (int16_t)g.obj_at(si).anim_idx() >= 0) return si;
     si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E5D ADD si,2; CMP si,6; JL
-    if (si != start && (int16_t)ObjMem{g, si}.u16(OBJ_ANIM_IDX) >= 0) return si;
+    if (si != start && (int16_t)g.obj_at(si).anim_idx() >= 0) return si;
     return 0xFFFF;
 }
 
@@ -155,9 +155,9 @@ static void v2_viking_cycle_12e84(GameState& g) {
         } while (g.word((uint16_t)((uint16_t)si_v + VIK_PORTRAIT)) == 0);
     }
     if (si_v >= 0) {
-        uint16_t di_v = ObjMem{g, (uint16_t)si_v}.sub_slot();
-        ObjMem{g, (uint16_t)(di_v)}.w16(OBJ_SPRITE_FLAGS, (uint16_t)(ObjMem{g, (uint16_t)(di_v)}.u16(OBJ_SPRITE_FLAGS) & (0xDFFF)));
-        ObjMem{g, di_v}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));
+        uint16_t di_v = g.obj_at((uint16_t)si_v).sub_slot();
+        g.obj_at((uint16_t)(di_v)).spr_flags((uint16_t)(g.obj_at((uint16_t)(di_v)).spr_flags() & (0xDFFF)));
+        g.obj_at(di_v).spr_dirty_lob((uint8_t)(2));
         g.active_viking((uint16_t)si_v);
         g.scroll_delta_x(5);
         g.scroll_delta_y(5);
@@ -182,12 +182,12 @@ void v2_viking_proximity_11f47(GameState& g) {
     g.hud_force_b(0xFF);                          // byte_2892B
     uint16_t di = g.active_viking();
     for (uint16_t si = 0; si < 6; si += 2) {
-        if (ObjMem{g, si}.u16(OBJ_RES_HANDLE) == 0) continue;
-        int16_t ax_d = (int16_t)ObjMem{g, si}.u16(OBJ_WORLD_X)
-                     - (int16_t)ObjMem{g, di}.u16(OBJ_WORLD_X);   // sub ax, [di+173Dh]: the address 16 bits wide (di is FFFFh once no viking is left)
+        if (g.obj_at(si).res_handle() == 0) continue;
+        int16_t ax_d = (int16_t)g.obj_at(si).world_x()
+                     - (int16_t)g.obj_at(di).world_x();   // sub ax, [di+173Dh]: the address 16 bits wide (di is FFFFh once no viking is left)
         if (ax_d < 0) ax_d = -ax_d;
-        int16_t dx_d = (int16_t)ObjMem{g, si}.u16(OBJ_WORLD_Y)
-                     - (int16_t)ObjMem{g, di}.u16(OBJ_WORLD_Y);   // sub dx, [di+1765h]
+        int16_t dx_d = (int16_t)g.obj_at(si).world_y()
+                     - (int16_t)g.obj_at(di).world_y();   // sub dx, [di+1765h]
         if (dx_d < 0) dx_d = -dx_d;
         uint16_t dist = (uint16_t)ax_d + (uint16_t)dx_d;
         if ((int16_t)dist < 0x40) g.byte((uint16_t)((si >> 1) + 0x449), 0);
@@ -286,7 +286,7 @@ static void v2_hud_health_120ff(GameState& g) {
     for (int vk = 0; vk < 3; vk++) {
         uint16_t prev = g.hud_health(vk);
         g.hud_health_prev(vk, prev);
-        int16_t hv = ObjMem{g, (uint16_t)(vk * 2)}.i16(OBJ_ANIM_IDX);
+        int16_t hv = (int16_t)g.obj_at((uint16_t)(vk * 2)).anim_idx();
         uint16_t ax = (hv < 0) ? 2 : (g.active_viking() != (uint16_t)(vk * 2)) ? 1 : 0;
         // UX stage 8 step 2 (co-op): a viking any player controls shows as the active one
         if (g_v2_coop_players > 1 && hv >= 0) ax = (v2_coop_owner((uint16_t)(vk * 2)) >= 0) ? 0 : 1;
@@ -367,14 +367,14 @@ void v2_viking_blink_10813(GameState& g) {
     bool on_screen = false;
     if ((int16_t)active < 6) {
         ObjMem av{g, active};                      // active viking object
-        int16_t vx = (int16_t)av.u16(OBJ_WORLD_X); // world X (64K wrap)
+        int16_t vx = (int16_t)av.world_x(); // world X (64K wrap)
         int16_t wx = (int16_t)g.viewport_x();                       // word_28524
         if ((int16_t)(vx - wx + 0x0C) >= 0 && (int16_t)(wx + (v2_view_w + 0x0C) - vx) >= 0) {   // 0x14C = W + 0x0C
             uint16_t wy = g.viewport_y(); // word_28526
             if (wy == 0) {
                 on_screen = true; // CMP,0; JZ loc_1085F
             } else {
-                int16_t vy = (int16_t)av.u16(OBJ_WORLD_Y); // 64K wrap
+                int16_t vy = (int16_t)av.world_y(); // 64K wrap
                 if ((int16_t)(vy - (int16_t)wy + 0x0C) >= 0 && (int16_t)((int16_t)wy + 0x0B0 - vy) >= 0)
                     on_screen = true;
             }
@@ -407,12 +407,12 @@ void v2_viking_blink_10813(GameState& g) {
     // loc_107A2: if active changed, clear previous viking's blink + reset counter
     if (active != prev) {
         if ((int16_t)prev < 6) { // SIGNED compare: CMP ax,6; JGE (0xFFFF=-1 < 6 -> enters)
-            int16_t p_anim = ObjMem{g, prev}.i16(OBJ_ANIM_IDX);
+            int16_t p_anim = (int16_t)g.obj_at(prev).anim_idx();
             if (p_anim >= 0) {
-                uint16_t p_di = ObjMem{g, prev}.sub_slot();
+                uint16_t p_di = g.obj_at(prev).sub_slot();
                 ObjMem psub{g, p_di};        // previous viking's sub-sprite slot
-                psub.w16(OBJ_SPRITE_FLAGS, psub.u16(OBJ_SPRITE_FLAGS) & 0xDFFF);
-                psub.w16(OBJ_DIRTY_MODE, 2); // word write
+                psub.spr_flags(psub.spr_flags() & 0xDFFF);
+                psub.spr_dirty(2); // word write
             }
         }
         // loc_107c9: update prev + reset counter
@@ -430,18 +430,18 @@ void v2_viking_blink_10813(GameState& g) {
             // Bit 1 set after decrement: extra DEC + hide sprite
             blink -= 1;
             g.blink_counter(blink);
-            uint16_t sub_di = ObjMem{g, di}.sub_slot();
+            uint16_t sub_di = g.obj_at(di).sub_slot();
             ObjMem sub{g, sub_di};                          // hidden sub-sprite slot
             v2_probe_blink_hide(g, sub_di);
-            sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) | 0x2000);
-            sub.w16(OBJ_DIRTY_MODE, 0x200);
+            sub.spr_flags(sub.spr_flags() | 0x2000);
+            sub.spr_dirty(0x200);
         } else {
             // Bit 1 clear: show sprite
-            uint16_t sub_di = ObjMem{g, di}.sub_slot();
+            uint16_t sub_di = g.obj_at(di).sub_slot();
             ObjMem sub{g, sub_di};                          // shown sub-sprite slot
             v2_probe_blink_show(g, sub_di);
-            sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) & 0xDFFF);
-            sub.w16(OBJ_DIRTY_MODE, 2);
+            sub.spr_flags(sub.spr_flags() & 0xDFFF);
+            sub.spr_dirty(2);
         }
     }
 }
@@ -572,17 +572,17 @@ void v2_portrait_sync_11b0b_per_frame(GameState& g) {
 // itself: a caller with another si gets the original's answer, not a compare with its own si.
 uint16_t v2_viking_pick_next_12e2d(GameState& g, uint16_t si) {
     if ((int16_t)si >= 6) return si;                                 // 6065-6066 (JGE: signed)
-    if ((int16_t)ObjMem{g, si}.u16(OBJ_ANIM_IDX) >= 0) return si; // 6067-6068
+    if ((int16_t)g.obj_at(si).anim_idx() >= 0) return si; // 6067-6068
     uint16_t start = g.active_viking();                              // ds:3C2 (6077, 6089)
     g.scroll_delta_x(5);                                             // 6069
     g.scroll_delta_y(5);                                             // 6070
     si += 2; if ((int16_t)si >= 6) si = 0;                           // 6071-6074 (JL: signed)
     if (si != start &&                                               // 6077-6078
-        (int16_t)ObjMem{g, si}.u16(OBJ_ANIM_IDX) >= 0) // 6079-6080
+        (int16_t)g.obj_at(si).anim_idx() >= 0) // 6079-6080
         return si;
     si += 2; if ((int16_t)si >= 6) si = 0;                           // 6083-6086 (JL: signed)
     if (si != start &&                                               // 6089-6090
-        (int16_t)ObjMem{g, si}.u16(OBJ_ANIM_IDX) >= 0) // 6091-6092
+        (int16_t)g.obj_at(si).anim_idx() >= 0) // 6091-6092
         return si;
     return 0xFFFF;                                                   // 6095
 }
@@ -800,7 +800,7 @@ bool v2_pause_items_11cbb(GameState& g) {
             for (;;) {
                 viking = (uint16_t)(viking - 2);                         // 3833 sub di, 2
                 if ((int16_t)viking < 0) viking = 4;                     // 3834-3835 jns / mov di, 4
-                if (ObjMem{g, viking}.u16(OBJ_RES_HANDLE) != 0) // 3838-3839 test [di+15ADh], 0FFFFh / jz loc_11D8A
+                if (g.obj_at(viking).res_handle() != 0) // 3838-3839 test [di+15ADh], 0FFFFh / jz loc_11D8A
                     break;
             }
             if (viking != g.active_viking())       // 3840-3841
@@ -814,7 +814,7 @@ bool v2_pause_items_11cbb(GameState& g) {
             for (;;) {
                 viking = (uint16_t)(viking + 2);                         // 3863 add di, 2
                 if ((int16_t)viking >= 6) viking = 0;                    // 3864-3866 cmp di, 6 / jl / mov di, 0
-                if (ObjMem{g, viking}.u16(OBJ_RES_HANDLE) != 0) // 3869-3870 test [di+15ADh], 0FFFFh / jz loc_11DD7
+                if (g.obj_at(viking).res_handle() != 0) // 3869-3870 test [di+15ADh], 0FFFFh / jz loc_11DD7
                     break;
             }
             if (viking != g.active_viking())       // 3871-3872

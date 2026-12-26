@@ -85,12 +85,12 @@ void v2_despawn_bounds_13c0c(GameState& g) {
     // SIGNED COMPARE of the wrapped sum against the bound read from memory.
     uint16_t te = g.obj_count();
     for (uint16_t si = 6; (int16_t)si < (int16_t)te; si += 2) {
-        if (ObjMem{g, si}.u16(OBJ_CODE_SEG) == 0) continue;        // dead slot
-        if (ObjMem{g, si}.u16(OBJ_FLAGS) & 0x800) continue;        // permanent object
-        uint16_t x  = ObjMem{g, si}.u16(OBJ_WORLD_X);
-        uint16_t hw = ObjMem{g, si}.u16(OBJ_HALF_W);
-        uint16_t y  = ObjMem{g, si}.u16(OBJ_WORLD_Y);
-        uint16_t hh = ObjMem{g, si}.u16(OBJ_HALF_H);
+        if (g.obj_at(si).code_seg() == 0) continue;        // dead slot
+        if (g.obj_at(si).flags() & 0x800) continue;        // permanent object
+        uint16_t x  = g.obj_at(si).world_x();
+        uint16_t hw = g.obj_at(si).half_w();
+        uint16_t y  = g.obj_at(si).world_y();
+        uint16_t hh = g.obj_at(si).half_h();
         bool outside = false;
         if      ((int16_t)(uint16_t)(x + hw) <  (int16_t)g.scratch_34()) outside = true;
         else if ((int16_t)(uint16_t)(x - hw) >= (int16_t)g.scratch_36()) outside = true;
@@ -98,7 +98,7 @@ void v2_despawn_bounds_13c0c(GameState& g) {
         else if ((int16_t)(uint16_t)(y - hh) >= (int16_t)g.scratch_3a()) outside = true;
         // UX stage 8 step 2 (co-op): the object stays while any other player's camera window holds it
         if (outside && g_v2_coop_players > 1 && !v2_coop_outside_all(g, si)) outside = false;
-        if (outside) ObjMem{g, (uint16_t)(si)}.w16(OBJ_FLAGS, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_FLAGS) | (0x200)));        // mark for despawn
+        if (outside) g.obj_at((uint16_t)(si)).flags((uint16_t)(g.obj_at((uint16_t)(si)).flags() | (0x200)));        // mark for despawn
     }
 }
 
@@ -128,7 +128,7 @@ bool v2_spawn_visible_entry_13ae0(GameState& g, uint16_t si_idx, uint16_t di_off
     do {
         ObjMem o{g, si2};                            // scanned object slot (cursor)
         if (o.code_seg() != 0 &&
-            o.u16(OBJ_ANIM_SUB) == g.mode_word())
+            o.anim_sub() == g.mode_word())
             return false;                            // 0x3b41 -> loc_13ba0 CLC (already spawned)
         si2 += 2;                                    // loc_13b43
     } while ((int16_t)si2 < (int16_t)g.obj_count());
@@ -234,14 +234,14 @@ static bool v2_slot_alloc_13d68(GameState& g, uint16_t si) {
     for (;;) {
         // loc_13d95: slot check runs BEFORE the limit compare (orig order:
         // test slot, advance, JL back) — the start slot is always tested.
-        while ((ObjMem{g, di}.u16(OBJ_SPRITE_FLAGS) |
-                ObjMem{g, di}.u16(OBJ_DIRTY_MODE)) != 0) {
+        while ((g.obj_at(di).spr_flags() |
+                g.obj_at(di).spr_dirty()) != 0) {
             di += 2;
             if ((int16_t)di >= (int16_t)lim) return true;   // loc_13da8: STC
         }
         // loc_13daa: record candidate start/end unconditionally.
         g.scratch_3a(di);
-        uint16_t end = (uint16_t)(ObjMem{g, si}.sub_count() * 2 + di);
+        uint16_t end = (uint16_t)(g.obj_at(si).sub_count() * 2 + di);
         g.scratch_38(end);
         // loc_13db9: verify the run is contiguous. Both exits compare for
         // EQUALITY (JZ), exactly like orig — not >=.
@@ -249,8 +249,8 @@ static bool v2_slot_alloc_13d68(GameState& g, uint16_t si) {
             di += 2;
             if (di == end) return false;                    // loc_13dd4: CLC
             if (di == g.mode_word()) return true;  // loc_13da8: STC
-            if ((ObjMem{g, di}.u16(OBJ_SPRITE_FLAGS) |
-                 ObjMem{g, di}.u16(OBJ_DIRTY_MODE)) == 0) continue;
+            if ((g.obj_at(di).spr_flags() |
+                 g.obj_at(di).spr_dirty()) == 0) continue;
             break;   // occupied -> jmp loc_13d95 (restart full scan from here)
         }
     }
@@ -268,11 +268,11 @@ static void v2_slot_init_13dd6(GameState& g, uint16_t si) {
     uint16_t di = self.sub_slot();
     do {
         ObjMem sub{g, di};                       // sub-sprite slot (cursor, re-created per iter)
-        sub.w16(OBJ_SPRITE_FLAGS, ax);
-        sub.w16(OBJ_SUB_CLASS, 0);
-        sub.w16(OBJ_DIRTY_MODE, 0x204);
-        sub.w16(OBJ_SPRITE_SEG, g.seg_sprite());
-        sub.w16(OBJ_SPRITE_OFF, self.u16(OBJ_SPRITE_BASE));
+        sub.spr_flags(ax);
+        sub.spr_class(0);
+        sub.spr_dirty(0x204);
+        sub.spr_seg(g.seg_sprite());
+        sub.spr_off(self.sprite_base());
         di += 2;
     } while ((int16_t)di < (int16_t)cx);
 }
@@ -288,11 +288,11 @@ static void v2_slot_size_init_13e15(GameState& g, uint16_t si) {
     do {
         ObjMem sub{g, di};       // sub-sprite slot (cursor)
         if (bp != 0) {           // loc_13e26 taken path: 16x16
-            sub.w16(OBJ_STRIP_COUNT, 0x20);
-            sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) | 2);
+            sub.spr_strips(0x20);
+            sub.spr_flags(sub.spr_flags() | 2);
         } else {                 // loc_13e3f: 8x8
-            sub.w16(OBJ_STRIP_COUNT, 8);
-            sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) | 1);
+            sub.spr_strips(8);
+            sub.spr_flags(sub.spr_flags() | 1);
         }
         di += 2;
     } while ((int16_t)di < (int16_t)cx);
@@ -315,7 +315,7 @@ bool v2_spawn_gate_13d30(GameState& g, uint16_t di_spawn) {
 // Returns si with CLC, or -1 for the STC full-table exit.
 int32_t v2_spawn_slot_13d52(GameState& g) {
     for (uint16_t s2 = 0; s2 < 0x28; s2 += 2)
-        if (ObjMem{g, s2}.u16(OBJ_CODE_SEG) == 0) return (int32_t)s2;
+        if (g.obj_at(s2).code_seg() == 0) return (int32_t)s2;
     return -1;
 }
 
@@ -351,10 +351,10 @@ static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
     if (!v2_replay_verify_active && !v2_animdata_shadow_valid) return true;
     uint8_t* aes = v2_resolve_segment(g.seg_anim(), g); // 0x3e52 mov es, ds:2E67h
     ObjMem obj{g, si};   // spawned object slot view
-    obj.w16(OBJ_ANIM_IDX, g.scratch_34());            // 0x3e56 [si+16ED] = ds:34
-    obj.w16(OBJ_ANIM_SUB, g.scratch_36());            // 0x3e5d [si+16C5] = ds:36
-    obj.w16(OBJ_FLAGS,    g.scratch_38());            // 0x3e64 [si+1585] = ds:38
-    obj.w16(OBJ_SPAWN_POOL, g.spawn_pool_sel());      // 0x3e6b [si+169D] = ds:374
+    obj.anim_idx(g.scratch_34());            // 0x3e56 [si+16ED] = ds:34
+    obj.anim_sub(g.scratch_36());            // 0x3e5d [si+16C5] = ds:36
+    obj.flags(g.scratch_38());            // 0x3e64 [si+1585] = ds:38
+    obj.spawn_pool(g.spawn_pool_sel());      // 0x3e6b [si+169D] = ds:374
     g.spawn_pool_sel(0);                              // 0x3e72 ds:374 = 0
     uint16_t sprite_base = 0;
     if (v2_sprite_res_lookup_12f82(g, ld16u(aes + bx), &sprite_base)) {
@@ -364,66 +364,66 @@ static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
         v2_content_miss_report("V2-SPAWN-FAIL", g, g.scratch_34(), ld16u(aes + bx), g.scratch_36());
         return true;                                                   // 0x3e7e JC -> RETN (CF=1)
     }
-    obj.w16(OBJ_SPRITE_BASE, sprite_base);                             // loc_13e81 [si+1855] = ax
+    obj.sprite_base(sprite_base);                             // loc_13e81 [si+1855] = ax
     // 0x3e85: orig reads WORD es:[bx+2]; TEST ax,80h and AND ax,7Fh only see
     // the low byte, so a byte read is bit-identical.
     uint8_t ss_byte = aes[(uint16_t)(bx + 2)];
     if (ss_byte & 0x80) g.spawn_pool_sel((uint16_t)(g.spawn_pool_sel() + 2)); // 0x3e8e ds:374 += 2
-    obj.w16(OBJ_SUB_COUNT, (uint16_t)(ss_byte & 0x7F));                // loc_13e93 [si+1AD5]
-    obj.w16(OBJ_PC, (uint16_t)(ld16u(aes + (uint16_t)(bx + 3)) + 3)); // 0x3e9a [si+132D]
-    obj.w16(OBJ_CODE_SEG, g.seg_anim());                        // 0x3ea5 [si+1355] = ds:2E67
-    obj.w16(OBJ_RES_HANDLE, ld16u(aes + (uint16_t)(bx + 7)));   // 0x3eac [si+15AD]
-    obj.w16(OBJ_WIDTH,  (uint16_t)aes[(uint16_t)(bx + 9)]);            // 0x3eb4 ah=0; al=es:[bx+9]
-    obj.w16(OBJ_HEIGHT, (uint16_t)aes[(uint16_t)(bx + 0xA)]);          // 0x3ebe (ah still 0)
-    obj.w16(OBJ_RES_COST,   ld16u(aes + (uint16_t)(bx + 0xB))); // 0x3ec6 [si+15D5]
-    obj.w16(OBJ_STATE_IDX,  ld16u(aes + (uint16_t)(bx + 0xD))); // 0x3ece [si+15FD]
-    obj.w16(OBJ_CLASS_BITS, ld16u(aes + (uint16_t)(bx + 0xF))); // 0x3ed6 [si+1625]
-    obj.w16(OBJ_VEL_X_MAX,  ld16u(aes + (uint16_t)(bx + 0x11)));// 0x3ede [si+178D]
-    obj.w16(OBJ_VEL_Y_MAX,  ld16u(aes + (uint16_t)(bx + 0x13)));// 0x3ee6 [si+17B5]
+    obj.sub_count((uint16_t)(ss_byte & 0x7F));                // loc_13e93 [si+1AD5]
+    obj.pc((uint16_t)(ld16u(aes + (uint16_t)(bx + 3)) + 3)); // 0x3e9a [si+132D]
+    obj.code_seg(g.seg_anim());                        // 0x3ea5 [si+1355] = ds:2E67
+    obj.res_handle(ld16u(aes + (uint16_t)(bx + 7)));   // 0x3eac [si+15AD]
+    obj.width((uint16_t)aes[(uint16_t)(bx + 9)]);            // 0x3eb4 ah=0; al=es:[bx+9]
+    obj.height((uint16_t)aes[(uint16_t)(bx + 0xA)]);          // 0x3ebe (ah still 0)
+    obj.res_cost(ld16u(aes + (uint16_t)(bx + 0xB))); // 0x3ec6 [si+15D5]
+    obj.state_idx(ld16u(aes + (uint16_t)(bx + 0xD))); // 0x3ece [si+15FD]
+    obj.class_bits(ld16u(aes + (uint16_t)(bx + 0xF))); // 0x3ed6 [si+1625]
+    obj.vel_x_max(ld16u(aes + (uint16_t)(bx + 0x11)));// 0x3ede [si+178D]
+    obj.vel_y_max(ld16u(aes + (uint16_t)(bx + 0x13)));// 0x3ee6 [si+17B5]
     uint16_t pos_x = g.text_col();                                     // 0x3eee ax = ds:6C
-    obj.w16(OBJ_WORLD_X, pos_x);                                       //        [si+173D] = ax
-    obj.w16(OBJ_X_PREV,  pos_x);                                       //        [si+13A5] = ax
+    obj.world_x(pos_x);                                       //        [si+173D] = ax
+    obj.x_prev(pos_x);                                       //        [si+13A5] = ax
     uint16_t pos_y = g.text_row();                                     // 0x3ef9 ax = ds:6E
-    obj.w16(OBJ_WORLD_Y, pos_y);                                       //        [si+1765] = ax
-    obj.w16(OBJ_Y_PREV,  pos_y);                                       //        [si+13CD] = ax
-    obj.w16(OBJ_PARENT, g.cur_obj());                                  // 0x3f04 [si+1805] = ds:42
-    obj.w16(OBJ_FRAC_X, 0);                                            // 0x3f0b [si+19BD]
-    obj.w16(OBJ_FRAC_Y, 0);                                            // 0x3f11 [si+19E5]
-    obj.w16(OBJ_TIMER, 0);                                             // 0x3f17 [si+1715]
-    obj.w16(OBJ_ANIM_DX, 0);                                           // 0x3f1d [si+164D]
-    obj.w16(OBJ_ANIM_DY, 0);                                           // 0x3f23 [si+1675]
-    obj.w16(OBJ_VEL_X, 0);                                             // 0x3f29 [si+1945]
-    obj.w16(OBJ_VEL_Y, 0);                                             // 0x3f2f [si+196D]
-    obj.w16(OBJ_TYPE_ID, 0);                                           // 0x3f35 [si+17DD]
-    obj.w16(OBJ_STATE_18A5, 0);                                        // 0x3f3b [si+18A5]
-    obj.w16(OBJ_STATE_18CD, 0);                                        // 0x3f41 [si+18CD]
-    obj.w16(OBJ_CUR_SPRITE_IDX, 0xFFFF);                               // 0x3f47 [si+191D]
-    obj.w16(OBJ_STATE_187D, 0);                                        // 0x3f4d [si+187D]
-    obj.w16(OBJ_STATE_18F5, 0);                                        // 0x3f53 [si+18F5]
-    obj.w16(OBJ_CHILD, 0xFFFF);                                        // 0x3f59 [si+182D]
-    obj.w16(OBJ_ANIM_PC, 0xFFFF);                                      // 0x3f5f [si+1A0D]
-    obj.w16(OBJ_ANIM_TABLE, 0xFFFF);                                   // 0x3f65 [si+141D]
+    obj.world_y(pos_y);                                       //        [si+1765] = ax
+    obj.y_prev(pos_y);                                       //        [si+13CD] = ax
+    obj.parent(g.cur_obj());                                  // 0x3f04 [si+1805] = ds:42
+    obj.frac_x(0);                                            // 0x3f0b [si+19BD]
+    obj.frac_y(0);                                            // 0x3f11 [si+19E5]
+    obj.timer(0);                                             // 0x3f17 [si+1715]
+    obj.anim_dx(0);                                           // 0x3f1d [si+164D]
+    obj.anim_dy(0);                                           // 0x3f23 [si+1675]
+    obj.vel_x(0);                                             // 0x3f29 [si+1945]
+    obj.vel_y(0);                                             // 0x3f2f [si+196D]
+    obj.type_id(0);                                           // 0x3f35 [si+17DD]
+    obj.state_18a5(0);                                        // 0x3f3b [si+18A5]
+    obj.state_18cd(0);                                        // 0x3f41 [si+18CD]
+    obj.cur_sprite(0xFFFF);                               // 0x3f47 [si+191D]
+    obj.state_187d(0);                                        // 0x3f4d [si+187D]
+    obj.state_18f5(0);                                        // 0x3f53 [si+18F5]
+    obj.child(0xFFFF);                                        // 0x3f59 [si+182D]
+    obj.anim_pc(0xFFFF);                                      // 0x3f5f [si+1A0D]
+    obj.anim_table(0xFFFF);                                   // 0x3f65 [si+141D]
     // 0x3f6b..0x3f99: bbox from the world pos and w/h fields just stored.
     {
-        uint16_t ax = (uint16_t)(obj.u16(OBJ_WIDTH) >> 1);             // 0x3f6b/0x3f6f
-        uint16_t dx = (uint16_t)(obj.u16(OBJ_WORLD_X) - ax);           // 0x3f71/0x3f75
-        obj.w16(OBJ_BBOX_X0, dx);                                      // 0x3f77 [si+1535]
-        dx = (uint16_t)(dx + obj.u16(OBJ_WIDTH) - 1);                  // 0x3f7b/0x3f7f
-        obj.w16(OBJ_BBOX_X1, dx);                                      // 0x3f80 [si+155D]
-        ax = (uint16_t)(obj.u16(OBJ_HEIGHT) >> 1);                     // 0x3f84/0x3f88
-        dx = (uint16_t)(obj.u16(OBJ_WORLD_Y) - ax);                    // 0x3f8a/0x3f8e
-        obj.w16(OBJ_BBOX_Y0, dx);                                      // 0x3f90 [si+14E5]
-        dx = (uint16_t)(dx + obj.u16(OBJ_HEIGHT) - 1);                 // 0x3f94/0x3f98
-        obj.w16(OBJ_BBOX_Y1, dx);                                      // 0x3f99 [si+150D]
+        uint16_t ax = (uint16_t)(obj.width() >> 1);             // 0x3f6b/0x3f6f
+        uint16_t dx = (uint16_t)(obj.world_x() - ax);           // 0x3f71/0x3f75
+        obj.bbox_x0(dx);                                      // 0x3f77 [si+1535]
+        dx = (uint16_t)(dx + obj.width() - 1);                  // 0x3f7b/0x3f7f
+        obj.bbox_x1(dx);                                      // 0x3f80 [si+155D]
+        ax = (uint16_t)(obj.height() >> 1);                     // 0x3f84/0x3f88
+        dx = (uint16_t)(obj.world_y() - ax);                    // 0x3f8a/0x3f8e
+        obj.bbox_y0(dx);                                      // 0x3f90 [si+14E5]
+        dx = (uint16_t)(dx + obj.height() - 1);                 // 0x3f94/0x3f98
+        obj.bbox_y1(dx);                                      // 0x3f99 [si+150D]
     }
     // 0x3f9d: ds:3E0 signed<0 -> derive half sizes from the h/w fields.
     uint16_t half_ax = g.spawn_tbl_lo();                               // 0x3f9d ax = ds:3E0
     if ((int16_t)half_ax < 0) {                                        // 0x3fa3 JGE loc_13fb4
-        g.spawn_tbl_hi((uint16_t)(obj.u16(OBJ_HEIGHT) >> 1));          // 0x3fa5..0x3fab ds:3E2
-        half_ax = (uint16_t)(obj.u16(OBJ_WIDTH) >> 1);                 // 0x3fae/0x3fb2
+        g.spawn_tbl_hi((uint16_t)(obj.height() >> 1));          // 0x3fa5..0x3fab ds:3E2
+        half_ax = (uint16_t)(obj.width() >> 1);                 // 0x3fae/0x3fb2
     }
-    obj.w16(OBJ_HALF_W, half_ax);                                      // loc_13fb4 [si+14BD]
-    obj.w16(OBJ_HALF_H, g.spawn_tbl_hi());                             // 0x3fb8 [si+1495] = ds:3E2
+    obj.half_w(half_ax);                                      // loc_13fb4 [si+14BD]
+    obj.half_h(g.spawn_tbl_hi());                             // 0x3fb8 [si+1495] = ds:3E2
     return false;                                                      // 0x3fbf CLC
 }
 
@@ -455,7 +455,7 @@ int32_t v2_spawn_object_13809(GameState& g, uint16_t code_seg_idx, uint16_t di_s
     if (v2_obj_template_init_13e52(g, new_si, bx)) {   // 0x3828 call sub_13E52
         // 0x382b JC loc_13860: free the slot, creation fails.
         v2_probe_vik_spawn_failed(code_seg_idx, "TEMPLATE-FAIL");
-        ObjMem{g, (uint16_t)(new_si)}.w16(OBJ_CODE_SEG, 0);       // [si+1355] = 0
+        g.obj_at((uint16_t)(new_si)).code_seg(0);       // [si+1355] = 0
         return -1;                                     // loc_13866: DI=0, STC
     }
     ObjMem obj{g, new_si};
@@ -463,16 +463,16 @@ int32_t v2_spawn_object_13809(GameState& g, uint16_t code_seg_idx, uint16_t di_s
     // Extracted shared functions (see definitions above) — this used to be an
     // inline copy that drifted from the op_14 one: pre-tested
     // loops instead of orig's do-while, hoisted per-iteration reads.
-    if (obj.u16(OBJ_SUB_COUNT) != 0) {                 // 0x382d CMP [si+1AD5],0
+    if (obj.sub_count() != 0) {                 // 0x382d CMP [si+1AD5],0
         if (v2_slot_alloc_13d68(g, new_si)) {          // 0x3834 call sub_13D68
             // 0x3837 JC loc_13860: no space — clear slot, creation fails.
             v2_probe_vik_spawn_failed(code_seg_idx, "SUBALLOC-FAIL");
-            obj.w16(OBJ_CODE_SEG, 0);
+            obj.code_seg(0);
             return -1;
         }
         // orig sub_13809 eips 0x3839-0x3843: ds:0x3A/0x38 -> [si+1A85]/[si+1AAD]
-        obj.w16(OBJ_SUB_SLOT, g.scratch_3a());
-        obj.w16(OBJ_SUB_END, g.scratch_38());
+        obj.sub_slot(g.scratch_3a());
+        obj.sub_end(g.scratch_38());
         v2_slot_init_13dd6(g, new_si);                 // 0x3847
         v2_slot_size_init_13e15(g, new_si);            // 0x384a
     }
@@ -498,9 +498,9 @@ static void v2_subsprite_delta_apply(GameState& g, uint16_t di, uint16_t tx, uin
     uint16_t si = self.sub_slot();
     do {
         ObjMem sub{g, si};                                        // sub-sprite slot (cursor)
-        sub.w16(OBJ_SPRITE_X, sub.u16(OBJ_SPRITE_X) + tx);        // ADD [si+64Dh], ax
-        sub.w16(OBJ_SPRITE_Y, sub.u16(OBJ_SPRITE_Y) + ty);        // ADD [si+74Dh], dx
-        sub.w16(OBJ_DIRTY_MODE, 0x202);                           // MOV [si+114Dh], 202h
+        sub.spr_x(sub.spr_x() + tx);        // ADD [si+64Dh], ax
+        sub.spr_y(sub.spr_y() + ty);        // ADD [si+74Dh], dx
+        sub.spr_dirty(0x202);                           // MOV [si+114Dh], 202h
         si += 2;
     } while ((int16_t)si < (int16_t)cx);                     // CMP si,cx / JL
 }
@@ -564,8 +564,8 @@ static void v2_subsprite_catchup_12fe5(GameState& g, uint16_t di, int type) {
     ObjMem o{g, di};
     if (o.code_seg() == 0) return;
     if (o.sub_count() == 0) return;
-    int16_t dy = (int16_t)(o.u16(OBJ_WORLD_Y) - o.u16(OBJ_Y_PREV));
-    int16_t dx = (int16_t)(o.u16(OBJ_WORLD_X) - o.u16(OBJ_X_PREV));
+    int16_t dy = (int16_t)(o.world_y() - o.y_prev());
+    int16_t dx = (int16_t)(o.world_x() - o.x_prev());
     int16_t ty, tx;
     switch (type) {
     case 0:  ty = v2_delta_1227e(dy); tx = v2_delta_1227e(dx); break;
@@ -600,8 +600,8 @@ void v2_subsprite_walk_12fd0(GameState& g) { v2_subsprite_walk_12fc6_family(g, 2
 void v2_clear_velocities_15517(GameState& g) {
     uint16_t si = (uint16_t)(g.obj_count() - 2);
     do {
-        ObjMem{g, (uint16_t)(si)}.w16(OBJ_VEL_X, 0);
-        ObjMem{g, (uint16_t)(si)}.w16(OBJ_VEL_Y, 0);
+        g.obj_at((uint16_t)(si)).vel_x(0);
+        g.obj_at((uint16_t)(si)).vel_y(0);
         si = (uint16_t)(si - 2);
     } while (!(si & 0x8000));   // JNS: repeat while the new si has bit 15 clear
 }
@@ -612,17 +612,17 @@ void v2_clear_velocities_15517(GameState& g) {
 void v2_apply_velocity_1386b(GameState& g) {
         uint16_t table_end = g.obj_count();
         for (uint16_t di = 0; di == 0 || (int16_t)di < (int16_t)table_end; di += 2) {   // orig do-while (ADD di,2; CMP di,[372]; JL)
-            if (ObjMem{g, (uint16_t)di}.u16(OBJ_CODE_SEG) == 0) continue;
+            if (g.obj_at((uint16_t)di).code_seg() == 0) continue;
             // Backup current X/Y
-            ObjMem{g, (uint16_t)(di)}.w16(OBJ_X_PREV, ObjMem{g, (uint16_t)di}.u16(OBJ_WORLD_X));
-            ObjMem{g, (uint16_t)(di)}.w16(OBJ_Y_PREV, ObjMem{g, (uint16_t)di}.u16(OBJ_WORLD_Y));
+            g.obj_at((uint16_t)(di)).x_prev(g.obj_at((uint16_t)di).world_x());
+            g.obj_at((uint16_t)(di)).y_prev(g.obj_at((uint16_t)di).world_y());
             // If collision state == 0xFFFF → apply velocity
-            if (ObjMem{g, (uint16_t)di}.u16(OBJ_ANIM_TABLE) != 0xFFFF) continue;
+            if (g.obj_at((uint16_t)di).anim_table() != 0xFFFF) continue;
 
             // X velocity: clamp to max, apply fractional accumulator, add to position
             {
-                int16_t vel = (int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_VEL_X);
-                int16_t max_vel = (int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_VEL_X_MAX);
+                int16_t vel = (int16_t)g.obj_at((uint16_t)di).vel_x();
+                int16_t max_vel = (int16_t)g.obj_at((uint16_t)di).vel_x_max();
                 if (vel >= 0) {
                     if (vel >= max_vel) vel = max_vel;
                 } else {
@@ -634,21 +634,21 @@ void v2_apply_velocity_1386b(GameState& g) {
                 int16_t ax = vel;
                 uint8_t al = ax & 0xFF;
                 uint8_t ah = (ax >> 8) & 0xFF;
-                uint16_t add_result = (uint16_t)ObjMem{g, (uint16_t)di}.u8(OBJ_FRAC_X) + al;
-                ObjMem{g, (uint16_t)di}.w8(OBJ_FRAC_X, (uint8_t)((uint8_t)add_result));
+                uint16_t add_result = (uint16_t)g.obj_at((uint16_t)di).frac_x_lob() + al;
+                g.obj_at((uint16_t)di).frac_x_lob((uint8_t)((uint8_t)add_result));
                 uint8_t cf = (add_result >> 8) & 1;
                 ah += cf;
                 ax = sext8(ah); // SAR ax, 8
-                ObjMem{g, (uint16_t)(di)}.w16(OBJ_VEL_X, (uint16_t)ax);
-                ObjMem{g, (uint16_t)(di)}.w16(OBJ_WORLD_X, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_WORLD_X) + ((uint16_t)ax))); // X world
-                ObjMem{g, (uint16_t)(di)}.w16(OBJ_BBOX_X0, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_BBOX_X0) + ((uint16_t)ax))); // X start
-                ObjMem{g, (uint16_t)(di)}.w16(OBJ_BBOX_X1, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_BBOX_X1) + ((uint16_t)ax))); // X end
+                g.obj_at((uint16_t)(di)).vel_x((uint16_t)ax);
+                g.obj_at((uint16_t)(di)).world_x((uint16_t)(g.obj_at((uint16_t)(di)).world_x() + ((uint16_t)ax))); // X world
+                g.obj_at((uint16_t)(di)).bbox_x0((uint16_t)(g.obj_at((uint16_t)(di)).bbox_x0() + ((uint16_t)ax))); // X start
+                g.obj_at((uint16_t)(di)).bbox_x1((uint16_t)(g.obj_at((uint16_t)(di)).bbox_x1() + ((uint16_t)ax))); // X end
             }
 
             // Y velocity: same pattern
             {
-                int16_t vel = (int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_VEL_Y);
-                int16_t max_vel = (int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_VEL_Y_MAX);
+                int16_t vel = (int16_t)g.obj_at((uint16_t)di).vel_y();
+                int16_t max_vel = (int16_t)g.obj_at((uint16_t)di).vel_y_max();
                 if (vel >= 0) {
                     if (vel >= max_vel) vel = max_vel;
                 } else {
@@ -659,15 +659,15 @@ void v2_apply_velocity_1386b(GameState& g) {
                 int16_t ax = vel;
                 uint8_t al = ax & 0xFF;
                 uint8_t ah = (ax >> 8) & 0xFF;
-                uint16_t add_result = (uint16_t)ObjMem{g, (uint16_t)di}.u8(OBJ_FRAC_Y) + al;
-                ObjMem{g, (uint16_t)di}.w8(OBJ_FRAC_Y, (uint8_t)((uint8_t)add_result));
+                uint16_t add_result = (uint16_t)g.obj_at((uint16_t)di).frac_y_lob() + al;
+                g.obj_at((uint16_t)di).frac_y_lob((uint8_t)((uint8_t)add_result));
                 uint8_t cf = (add_result >> 8) & 1;
                 ah += cf;
                 ax = sext8(ah); // SAR ax, 8
-                ObjMem{g, (uint16_t)(di)}.w16(OBJ_VEL_Y, (uint16_t)ax);
-                ObjMem{g, (uint16_t)(di)}.w16(OBJ_WORLD_Y, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_WORLD_Y) + ((uint16_t)ax))); // Y world
-                ObjMem{g, (uint16_t)(di)}.w16(OBJ_BBOX_Y0, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_BBOX_Y0) + ((uint16_t)ax))); // Y start
-                ObjMem{g, (uint16_t)(di)}.w16(OBJ_BBOX_Y1, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_BBOX_Y1) + ((uint16_t)ax))); // Y end
+                g.obj_at((uint16_t)(di)).vel_y((uint16_t)ax);
+                g.obj_at((uint16_t)(di)).world_y((uint16_t)(g.obj_at((uint16_t)(di)).world_y() + ((uint16_t)ax))); // Y world
+                g.obj_at((uint16_t)(di)).bbox_y0((uint16_t)(g.obj_at((uint16_t)(di)).bbox_y0() + ((uint16_t)ax))); // Y start
+                g.obj_at((uint16_t)(di)).bbox_y1((uint16_t)(g.obj_at((uint16_t)(di)).bbox_y1() + ((uint16_t)ax))); // Y end
             }
         }
 }
@@ -692,14 +692,14 @@ void v2_ground_snap_1625d(GameState& g) {
         uint16_t table_end = g.obj_count();
         for (uint16_t di = 0; di == 0 || (int16_t)di < (int16_t)table_end; di += 2) {   // orig do-while (ADD di,2; CMP di,[372]; JL)
             g.cur_obj(di);
-            if (ObjMem{g, (uint16_t)di}.u16(OBJ_CODE_SEG) == 0) continue;       // loc_16260
-            if (!(ObjMem{g, (uint16_t)di}.u16(OBJ_FLAGS) & 0x2000)) continue; // loc_1626e
-            ObjMem{g, (uint16_t)(di)}.w16(OBJ_FLAGS, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_FLAGS) & (0xDFFF)));                // loc_16279: clear 0x2000
-            if ((int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_ANIM_DY) < 0) continue; // JNS check
+            if (g.obj_at((uint16_t)di).code_seg() == 0) continue;       // loc_16260
+            if (!(g.obj_at((uint16_t)di).flags() & 0x2000)) continue; // loc_1626e
+            g.obj_at((uint16_t)(di)).flags((uint16_t)(g.obj_at((uint16_t)(di)).flags() & (0xDFFF)));                // loc_16279: clear 0x2000
+            if ((int16_t)g.obj_at((uint16_t)di).anim_dy() < 0) continue; // JNS check
 
             // loc_16289: tile type at (obj_X, obj_Y_end)
-            uint16_t obj_x = ObjMem{g, (uint16_t)di}.u16(OBJ_WORLD_X);
-            uint16_t obj_y_end = ObjMem{g, (uint16_t)di}.u16(OBJ_BBOX_Y1);
+            uint16_t obj_x = g.obj_at((uint16_t)di).world_x();
+            uint16_t obj_y_end = g.obj_at((uint16_t)di).bbox_y1();
             uint16_t tile_type = v2_tile_type_at_14199(g, obj_x, obj_y_end);
 
             int16_t y_adjust;
@@ -762,10 +762,10 @@ void v2_ground_snap_1625d(GameState& g) {
 
             // loc_1636d: apply Y adjustment
             di = g.cur_obj(); // reload di from ds:42h
-            ObjMem{g, (uint16_t)(di)}.w16(OBJ_BBOX_Y0, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_BBOX_Y0) - ((uint16_t)y_adjust)));
-            ObjMem{g, (uint16_t)(di)}.w16(OBJ_WORLD_Y, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_WORLD_Y) - ((uint16_t)y_adjust)));
-            ObjMem{g, (uint16_t)(di)}.w16(OBJ_BBOX_Y1, (uint16_t)(ObjMem{g, (uint16_t)(di)}.u16(OBJ_BBOX_Y1) - ((uint16_t)y_adjust)));
-            ObjMem{g, (uint16_t)(di)}.w16(OBJ_VEL_Y, 0);
+            g.obj_at((uint16_t)(di)).bbox_y0((uint16_t)(g.obj_at((uint16_t)(di)).bbox_y0() - ((uint16_t)y_adjust)));
+            g.obj_at((uint16_t)(di)).world_y((uint16_t)(g.obj_at((uint16_t)(di)).world_y() - ((uint16_t)y_adjust)));
+            g.obj_at((uint16_t)(di)).bbox_y1((uint16_t)(g.obj_at((uint16_t)(di)).bbox_y1() - ((uint16_t)y_adjust)));
+            g.obj_at((uint16_t)(di)).vel_y(0);
         }
 }
 
@@ -773,20 +773,20 @@ void v2_ground_snap_1625d(GameState& g) {
 void v2_collision_resolve_13916(GameState& g) {
         uint16_t table_end = g.obj_count();
         for (uint16_t si = 0; si == 0 || (int16_t)si < (int16_t)table_end; si += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
-            if (ObjMem{g, si}.u16(OBJ_CODE_SEG) == 0) continue;
-            uint16_t coll_state = ObjMem{g, si}.u16(OBJ_ANIM_TABLE);
+            if (g.obj_at(si).code_seg() == 0) continue;
+            uint16_t coll_state = g.obj_at(si).anim_table();
             if (coll_state == 0xFFFF) continue; // no collision
             if ((int16_t)coll_state >= 0x100) {
                 // Simple case: apply stored velocity to position
-                int16_t vx = (int16_t)ObjMem{g, si}.u16(OBJ_VEL_X);
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_WORLD_X, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_WORLD_X) + ((uint16_t)vx)));
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_BBOX_X0, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_BBOX_X0) + ((uint16_t)vx)));
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_BBOX_X1, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_BBOX_X1) + ((uint16_t)vx)));
-                int16_t vy = (int16_t)ObjMem{g, si}.u16(OBJ_VEL_Y);
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_WORLD_Y, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_WORLD_Y) + ((uint16_t)vy)));
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_BBOX_Y0, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_BBOX_Y0) + ((uint16_t)vy)));
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_BBOX_Y1, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_BBOX_Y1) + ((uint16_t)vy)));
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_ANIM_TABLE, 0xFFFF); // clear collision
+                int16_t vx = (int16_t)g.obj_at(si).vel_x();
+                g.obj_at((uint16_t)(si)).world_x((uint16_t)(g.obj_at((uint16_t)(si)).world_x() + ((uint16_t)vx)));
+                g.obj_at((uint16_t)(si)).bbox_x0((uint16_t)(g.obj_at((uint16_t)(si)).bbox_x0() + ((uint16_t)vx)));
+                g.obj_at((uint16_t)(si)).bbox_x1((uint16_t)(g.obj_at((uint16_t)(si)).bbox_x1() + ((uint16_t)vx)));
+                int16_t vy = (int16_t)g.obj_at(si).vel_y();
+                g.obj_at((uint16_t)(si)).world_y((uint16_t)(g.obj_at((uint16_t)(si)).world_y() + ((uint16_t)vy)));
+                g.obj_at((uint16_t)(si)).bbox_y0((uint16_t)(g.obj_at((uint16_t)(si)).bbox_y0() + ((uint16_t)vy)));
+                g.obj_at((uint16_t)(si)).bbox_y1((uint16_t)(g.obj_at((uint16_t)(si)).bbox_y1() + ((uint16_t)vy)));
+                g.obj_at((uint16_t)(si)).anim_table(0xFFFF); // clear collision
             }
             else {
                 // Complex case (< 0x100): collision push with flip detection
@@ -794,8 +794,8 @@ void v2_collision_resolve_13916(GameState& g) {
                 g.text_row(di_coll);
                 g.text_col(si);
                 // Check flip flags XOR between objects
-                uint16_t flags_xor = ObjMem{g, di_coll}.u16(OBJ_FLAGS) ^
-                                     ObjMem{g, si}.u16(OBJ_FLAGS);
+                uint16_t flags_xor = g.obj_at(di_coll).flags() ^
+                                     g.obj_at(si).flags();
                 // Flag 0x40 differs → CALL sub_136a0; 0x80 → CALL sub_13757.
                 // Divergence #32: the old inlines duplicated the flip bodies
                 // with PRE-TEST sub-sprite loops — orig calls the do-while
@@ -803,34 +803,34 @@ void v2_collision_resolve_13916(GameState& g) {
                 v2_flip_pair_for_resolve(g, si, flags_xor);
 
                 // Position delta: bx = partner.X - self.X, cx = partner.Y - self.Y
-                int16_t bx_delta = (int16_t)ObjMem{g, di_coll}.u16(OBJ_WORLD_X) -
-                                   (int16_t)ObjMem{g, si}.u16(OBJ_WORLD_X);
-                int16_t cx_delta = (int16_t)ObjMem{g, di_coll}.u16(OBJ_WORLD_Y) -
-                                   (int16_t)ObjMem{g, si}.u16(OBJ_WORLD_Y);
+                int16_t bx_delta = (int16_t)g.obj_at(di_coll).world_x() -
+                                   (int16_t)g.obj_at(si).world_x();
+                int16_t cx_delta = (int16_t)g.obj_at(di_coll).world_y() -
+                                   (int16_t)g.obj_at(si).world_y();
 
                 // X: if flag 0x40 set → bx -= velocity, else bx += velocity
-                if (ObjMem{g, si}.u16(OBJ_FLAGS) & OBJF_HFLIP) {
-                    bx_delta -= (int16_t)ObjMem{g, si}.u16(OBJ_VEL_X);
+                if (g.obj_at(si).flags() & OBJF_HFLIP) {
+                    bx_delta -= (int16_t)g.obj_at(si).vel_x();
                 } else {
-                    bx_delta += (int16_t)ObjMem{g, si}.u16(OBJ_VEL_X);
+                    bx_delta += (int16_t)g.obj_at(si).vel_x();
                 }
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_VEL_X, (uint16_t)bx_delta);
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_WORLD_X, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_WORLD_X) + ((uint16_t)bx_delta)));
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_BBOX_X0, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_BBOX_X0) + ((uint16_t)bx_delta)));
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_BBOX_X1, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_BBOX_X1) + ((uint16_t)bx_delta)));
+                g.obj_at((uint16_t)(si)).vel_x((uint16_t)bx_delta);
+                g.obj_at((uint16_t)(si)).world_x((uint16_t)(g.obj_at((uint16_t)(si)).world_x() + ((uint16_t)bx_delta)));
+                g.obj_at((uint16_t)(si)).bbox_x0((uint16_t)(g.obj_at((uint16_t)(si)).bbox_x0() + ((uint16_t)bx_delta)));
+                g.obj_at((uint16_t)(si)).bbox_x1((uint16_t)(g.obj_at((uint16_t)(si)).bbox_x1() + ((uint16_t)bx_delta)));
 
                 // Y: if flag 0x80 set → cx -= velocity, else cx += velocity
-                if (ObjMem{g, si}.u16(OBJ_FLAGS) & OBJF_VFLIP) {
-                    cx_delta -= (int16_t)ObjMem{g, si}.u16(OBJ_VEL_Y);
+                if (g.obj_at(si).flags() & OBJF_VFLIP) {
+                    cx_delta -= (int16_t)g.obj_at(si).vel_y();
                 } else {
-                    cx_delta += (int16_t)ObjMem{g, si}.u16(OBJ_VEL_Y);
+                    cx_delta += (int16_t)g.obj_at(si).vel_y();
                 }
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_VEL_Y, (uint16_t)cx_delta);
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_WORLD_Y, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_WORLD_Y) + ((uint16_t)cx_delta)));
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_BBOX_Y0, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_BBOX_Y0) + ((uint16_t)cx_delta)));
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_BBOX_Y1, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_BBOX_Y1) + ((uint16_t)cx_delta)));
+                g.obj_at((uint16_t)(si)).vel_y((uint16_t)cx_delta);
+                g.obj_at((uint16_t)(si)).world_y((uint16_t)(g.obj_at((uint16_t)(si)).world_y() + ((uint16_t)cx_delta)));
+                g.obj_at((uint16_t)(si)).bbox_y0((uint16_t)(g.obj_at((uint16_t)(si)).bbox_y0() + ((uint16_t)cx_delta)));
+                g.obj_at((uint16_t)(si)).bbox_y1((uint16_t)(g.obj_at((uint16_t)(si)).bbox_y1() + ((uint16_t)cx_delta)));
 
-                ObjMem{g, (uint16_t)(si)}.w16(OBJ_ANIM_TABLE, 0xFFFF); // clear collision
+                g.obj_at((uint16_t)(si)).anim_table(0xFFFF); // clear collision
             }
         }
 }

@@ -702,12 +702,12 @@ void v2_swap_render_buf() {
                                         FILE* fd = fopen(p2, "wb"); if (fd) { static uint8_t held[0x10000]; fwrite(v2_game_segment(held), 1, 0x10000, fd); fclose(fd); } } }
                       for (int k = 0; k < nfo; k++) { const int o = fo[k]; if (o < 0) continue;
                           v2_log(Log::Render, "V2-FLIPOBJ n=%d f%d obj=%02X flags=%04X dirty=%02X erase=%02X xy=(%d,%d) cur=(%d,%d) old=(%d,%d) strips=%u spr=%04X:%04X\n", n, v2_dbg_pre_vm_iter, o,
-                                  ObjView{g_game, (uint16_t)o}.u16(OBJ_SPRITE_FLAGS), ObjView{g_game, (uint16_t)o}.u8(OBJ_DIRTY_MODE), g_game.byte((uint16_t)(o + 0x114E)),
-                                  ObjView{g_game, (uint16_t)o}.i16(OBJ_SPRITE_X), ObjView{g_game, (uint16_t)o}.i16(OBJ_SPRITE_Y),
+                                  g_game.obj_at((uint16_t)o).spr_flags(), g_game.obj_at((uint16_t)o).spr_dirty_lob(), g_game.byte((uint16_t)(o + 0x114E)),
+                                  (int16_t)g_game.obj_at((uint16_t)o).spr_x(), (int16_t)g_game.obj_at((uint16_t)o).spr_y(),
                                   (int16_t)g_game.word((uint16_t)(o + 0xD4D)), (int16_t)g_game.word((uint16_t)(o + 0xE4D)),
                                   (int16_t)g_game.word((uint16_t)(o + 0xF4D)), (int16_t)g_game.word((uint16_t)(o + 0x104D)),
-                                  ObjView{g_game, (uint16_t)o}.u16(OBJ_STRIP_COUNT),
-                                  ObjView{g_game, (uint16_t)o}.u16(OBJ_SPRITE_SEG), ObjView{g_game, (uint16_t)o}.u16(OBJ_SPRITE_OFF)); } } }
+                                  g_game.obj_at((uint16_t)o).spr_strips(),
+                                  g_game.obj_at((uint16_t)o).spr_seg(), g_game.obj_at((uint16_t)o).spr_off()); } } }
             char path[560]; snprintf(path, sizeof path, "%s/flip_%04d_f%d.ppm", dir, n, v2_dbg_pre_vm_iter);
             FILE* f = fopen(path, "wb");
             if (f) {
@@ -1512,7 +1512,7 @@ static SpriteDraw v2_record_draw(const V2DrawCmd& c, int sx0, int sy0, const uin
 // world - camera. late = which layer draws it (the record's tag, the trace's label).
 static void v2_draw_sprite_obj(uint8_t* buf, const GameState& g,
                                int viewport_x, int viewport_y, int obj, int late) {
-    uint16_t flags = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_FLAGS);
+    uint16_t flags = g.obj_at((uint16_t)obj).spr_flags();
     int type = flags & 7;
     // debug: V2_SPR_TRACE=<from>-<to> — every sprite draw of the game-frame range with its
     // pass (early = the sub_1de05 point, late = the sub_1dd9c repaint), in draw order
@@ -1521,8 +1521,8 @@ static void v2_draw_sprite_obj(uint8_t* buf, const GameState& g,
       if (tr && !v2_tls_presenter && v2_dbg_pre_vm_iter >= f0 && v2_dbg_pre_vm_iter <= f1)
           v2_log(Log::Render, "V2-SPRDRAW f%d %s obj=%02X fl=%04X t=%d xy=(%d,%d) seg=%04X off=%04X\n", v2_dbg_pre_vm_iter,
                   late ? "late " : "early", obj, flags, type,
-                  ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_X), ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_Y),
-                  ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_SEG), ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_OFF)); }
+                  (int16_t)g.obj_at((uint16_t)obj).spr_x(), (int16_t)g.obj_at((uint16_t)obj).spr_y(),
+                  g.obj_at((uint16_t)obj).spr_seg(), g.obj_at((uint16_t)obj).spr_off()); }
 
     {
         static int spr_printed = 0;
@@ -1531,10 +1531,10 @@ static void v2_draw_sprite_obj(uint8_t* buf, const GameState& g,
             spr_printed++;
             v2_log_out(Log::Render, "V2-SPR[l%d]: obj=%02x fl=%04x t=%d xy=(%d,%d) seg=%04x off=%04x scr=(%d,%d)\n",
                    cur_lvl, obj, flags, type,
-                   ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_X),
-                   ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_Y),
-                   ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_SEG),
-                   ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_OFF),
+                   (int16_t)g.obj_at((uint16_t)obj).spr_x(),
+                   (int16_t)g.obj_at((uint16_t)obj).spr_y(),
+                   g.obj_at((uint16_t)obj).spr_seg(),
+                   g.obj_at((uint16_t)obj).spr_off(),
                    viewport_x, viewport_y);
         }
     }
@@ -1546,12 +1546,12 @@ static void v2_draw_sprite_obj(uint8_t* buf, const GameState& g,
     // Types 0,3,5,6,7 → cs:0x0000 (not used)
     if (type != 1 && type != 2 && type != 4) return;
 
-    int16_t world_x = ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_X);
-    int16_t world_y = ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_Y);
-    uint16_t sprite_off = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_OFF);
-    uint16_t sprite_seg = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_SEG);
+    int16_t world_x = (int16_t)g.obj_at((uint16_t)obj).spr_x();
+    int16_t world_y = (int16_t)g.obj_at((uint16_t)obj).spr_y();
+    uint16_t sprite_off = g.obj_at((uint16_t)obj).spr_off();
+    uint16_t sprite_seg = g.obj_at((uint16_t)obj).spr_seg();
     if (!sprite_seg) return;
-    uint16_t strips = ObjView{g, (uint16_t)obj}.u16(OBJ_STRIP_COUNT);
+    uint16_t strips = g.obj_at((uint16_t)obj).spr_strips();
     if (type == 2 && (int)strips <= 0) return;
 
     // the display list: the game thread's layers record what they draw
@@ -2170,9 +2170,9 @@ static void v2_page_list_bake(uint16_t page, const GameState& g) {
         // own geometry, whatever the view), with the slot's current position in the DS
         { static int wd = -1, wd_f = 0; if (wd < 0) { const char* e = dbg::var("V2_PL_WINGDUMP"); wd = 0; if (e && *e) { wd = 1; wd_f = atoi(e); } }
           if (wd == 1 && v2_dbg_pre_vm_iter == wd_f && (cx0 + ncols > win_c0 + 0x2B || cy0 + nrows > win_r0 + 0x19)) {
-              const int sx = c.slot <= 0xFE ? (int)(int16_t)ObjView{g, (uint16_t)(c.slot)}.u16(OBJ_SPRITE_X) : -1;
-              const int sy = c.slot <= 0xFE ? (int)(int16_t)ObjView{g, (uint16_t)(c.slot)}.u16(OBJ_SPRITE_Y) : -1;
-              const int sfl = c.slot <= 0xFE ? (int)ObjView{g, (uint16_t)(c.slot)}.u16(OBJ_SPRITE_FLAGS) : -1;
+              const int sx = c.slot <= 0xFE ? (int)(int16_t)g.obj_at((uint16_t)(c.slot)).spr_x() : -1;
+              const int sy = c.slot <= 0xFE ? (int)(int16_t)g.obj_at((uint16_t)(c.slot)).spr_y() : -1;
+              const int sfl = c.slot <= 0xFE ? (int)g.obj_at((uint16_t)(c.slot)).spr_flags() : -1;
               v2_log(Log::Render, "V2-PLW f%d page=%02X i=%d slot=%02X type=%d xy=(%d,%d) off=%04X strips=%d epoch=%u newest=%d alive=%d ds_xy=(%d,%d) ds_fl=%04X win=[%d..%d)x[%d..%d)\n",
                       v2_dbg_pre_vm_iter, page, i, c.slot, (int)c.type, c.x, c.y, c.off, (int)c.strips, c.epoch, newest, alive, sx, sy, sfl, win_c0, win_c1, win_r0, win_r1);
           } }
@@ -2182,12 +2182,12 @@ static void v2_page_list_bake(uint16_t page, const GameState& g) {
         // longer there, which the view shows — with the slot's DS fields; at most 200 lines
         { static int lines = 0; static const bool ws = dbg::is_one("V2_PL_WINGSTALE");
           if (ws && v2_view_w > 0x140 && wing_vis && c.slot <= 0xFE && lines < 200) {
-              const int sfl = (int)ObjView{g, (uint16_t)(c.slot)}.u16(OBJ_SPRITE_FLAGS);
-              if (!(sfl & 0x8000) && ObjView{g, (uint16_t)(c.slot)}.u8(OBJ_DIRTY_CNT) == 0) {
+              const int sfl = (int)g.obj_at((uint16_t)(c.slot)).spr_flags();
+              if (!(sfl & 0x8000) && g.obj_at((uint16_t)(c.slot)).spr_dirty_hib() == 0) {
                   lines++;
                   v2_log(Log::Render, "V2-PLWS f%d page=%02X slot=%02X type=%d xy=(%d,%d) off=%04X epoch=%u alive=%d wing_vis=%d cells=%dx%d ds_fl=%04X 114D=%02X newest=%d win=[%d..%d)x[%d..%d) view=[%d..%d)x[%d..%d) view_w=%d\n",
                           v2_dbg_pre_vm_iter, page, c.slot, (int)c.type, c.x, c.y, c.off, c.epoch, alive, wing_vis, ncols, nrows, sfl,
-                          ObjView{g, (uint16_t)(c.slot)}.u8(OBJ_DIRTY_MODE), newest, win_c0, win_c1, win_r0, win_r1, win_c0, view_c1, win_r0, view_r1, v2_view_w);
+                          g.obj_at((uint16_t)(c.slot)).spr_dirty_lob(), newest, win_c0, win_c1, win_r0, win_r1, win_c0, view_c1, win_r0, view_r1, v2_view_w);
               }
           } }
         if (alive == 0) continue;
@@ -2451,19 +2451,19 @@ void v2_strip_record(const GameState& g) {
     const int vx = (int)(int16_t)g.viewport_x(), vy = (int)(int16_t)g.viewport_y();
     const int W = v2_view_w, H = v2_view_h_cur, R = 64;
     for (int obj = 0xFE; obj >= 0; obj -= 2) {
-        const uint16_t flags = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_FLAGS);
+        const uint16_t flags = g.obj_at((uint16_t)obj).spr_flags();
         if (!(flags & 0x8000) || (flags & 0x6000)) continue;
         const int type = flags & 7;
         if (type != 1 && type != 2 && type != 4) continue;
-        const uint16_t seg = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_SEG);
+        const uint16_t seg = g.obj_at((uint16_t)obj).spr_seg();
         if (!seg) continue;
-        const uint16_t strips = ObjView{g, (uint16_t)obj}.u16(OBJ_STRIP_COUNT);
+        const uint16_t strips = g.obj_at((uint16_t)obj).spr_strips();
         if (type == 2 && (int)strips <= 0) continue;
         V2DrawCmd c;
         memset(&c, 0, sizeof c);
         c.slot = (uint16_t)obj; c.flags = flags;
-        c.x = ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_X); c.y = ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_Y);
-        c.seg = seg; c.off = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_OFF); c.strips = strips; c.type = (uint8_t)type;
+        c.x = (int16_t)g.obj_at((uint16_t)obj).spr_x(); c.y = (int16_t)g.obj_at((uint16_t)obj).spr_y();
+        c.seg = seg; c.off = g.obj_at((uint16_t)obj).spr_off(); c.strips = strips; c.type = (uint8_t)type;
         c.mand = 0xFF; c.clip_top = 0; c.clip_bot = 0; c.epoch = 0;
         memset(c.keep, 0xFF, sizeof c.keep);
         int ew = 0, eh = 0; v2_cmd_extent(c, ew, eh);
@@ -2529,7 +2529,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
     }
     for (int obj = 0xFE; obj >= 0; obj -= 2) {
         if (only_obj >= 0 && obj != only_obj) continue;
-        uint16_t flags = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_FLAGS);
+        uint16_t flags = g.obj_at((uint16_t)obj).spr_flags();
 
         // Must be active (bit 15) with bits 13-14 clear
         if (!(flags & 0x8000) || (flags & 0x6000)) continue;
@@ -2540,9 +2540,9 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             if (_sts < 0) { const char* e = dbg::var("V2_SPRITE_TRACE");
                 _sts = (e && *e) ? 1 : 0; if (_sts) _st = fopen(e, "a"); }
             if (_sts && _st) {
-                uint16_t t_off = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_OFF);
+                uint16_t t_off = g.obj_at((uint16_t)obj).spr_off();
                 int t_type = flags & 7;
-                uint16_t t_strips = ObjView{g, (uint16_t)obj}.u16(OBJ_STRIP_COUNT);
+                uint16_t t_strips = g.obj_at((uint16_t)obj).spr_strips();
                 fprintf(_st, "S %04X %d %u\n", t_off, t_type, t_strips);
             }
         }
@@ -2551,11 +2551,11 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
         // of the FULL sprite data as THIS side reads them (shadow) — same size
         // formula as the orig-side probe in sub_1dd9c.
         if (obj == v2_objtrace_di) {
-            uint16_t t_seg = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_SEG);
-            uint16_t t_off = ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_OFF);
+            uint16_t t_seg = g.obj_at((uint16_t)obj).spr_seg();
+            uint16_t t_off = g.obj_at((uint16_t)obj).spr_off();
             int t_type = flags & 7;
             int t_sz = (t_type == 1) ? 72 : (t_type == 4) ? 288
-                       : 4 * (int)ObjView{g, (uint16_t)obj}.u16(OBJ_STRIP_COUNT) * 9;
+                       : 4 * (int)g.obj_at((uint16_t)obj).spr_strips() * 9;
             if (t_sz < 1) t_sz = 1;
             if (t_sz > 4096) t_sz = 4096;
             uint8_t* t_base = v2_resolve_segment(t_seg);
@@ -2564,9 +2564,9 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             for (int t_i = 0; t_i < t_sz; t_i++) t_h += t_base[(uint16_t)(t_off - 1 + t_i)];
             int t_slot = 9;   // 9 = display buffer
             v2_objtrace(late_gate ? "v:late" : "v:early",
-                        ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_X),
-                        ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_Y),
-                        t_slot * 256 + ObjView{g, (uint16_t)obj}.u8(OBJ_DIRTY_MODE), t_h);
+                        (int16_t)g.obj_at((uint16_t)obj).spr_x(),
+                        (int16_t)g.obj_at((uint16_t)obj).spr_y(),
+                        t_slot * 256 + g.obj_at((uint16_t)obj).spr_dirty_lob(), t_h);
         }
 
         if (late_gate) {
@@ -2575,15 +2575,15 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             bool draw_it = false;
             int gate_code = 0;   // 1=force 2=rd 3=scan-hit (trace aid)
             if (g.sprite_force_b() != 0) { draw_it = true; gate_code = 1; }  // TEST ds:9568h
-            else if (ObjView{g, (uint16_t)obj}.u8(OBJ_DIRTY_MODE) != 0) { draw_it = true; gate_code = 2; } // TEST byte [di+114Dh]
+            else if (g.obj_at((uint16_t)obj).spr_dirty_lob() != 0) { draw_it = true; gate_code = 2; } // TEST byte [di+114Dh]
             else {
                 // sub_1cdef: clip object's tile bbox to viewport, scan cells
                 // in the render map (FS) for bit0. Exact replica (seg003
                 // eips 0x5BF..0x647); the v2_late_sprites_1dd9c bounds mirror carries
                 // the same math for its DS effects.
-                int16_t cx = (int16_t)ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_X);
-                int16_t dxv = (int16_t)ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_Y);
-                int16_t si_h = (int16_t)((ObjView{g, (uint16_t)obj}.u16(OBJ_STRIP_COUNT) >> 3) + 1);
+                int16_t cx = (int16_t)g.obj_at((uint16_t)obj).spr_x();
+                int16_t dxv = (int16_t)g.obj_at((uint16_t)obj).spr_y();
+                int16_t si_h = (int16_t)((g.obj_at((uint16_t)obj).spr_strips() >> 3) + 1);
                 int16_t bp_w = si_h;
                 if (!(cx & 7)) bp_w--;
                 if (!(dxv & 7)) si_h--;
@@ -2648,17 +2648,17 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                     uint16_t fs_seg2 = g.seg_fs();
                     uint8_t* fsb2 = v2_resolve_segment(fs_seg2);
                     if (!fsb2) fsb2 = v2_m2c_base + ((uint32_t)fs_seg2 << 4);
-                    int16_t oy2 = (int16_t)ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_Y);
-                    int16_t ox2 = (int16_t)ObjView{g, (uint16_t)obj}.u16(OBJ_SPRITE_X);
+                    int16_t oy2 = (int16_t)g.obj_at((uint16_t)obj).spr_y();
+                    int16_t ox2 = (int16_t)g.obj_at((uint16_t)obj).spr_x();
                     uint16_t row2 = (uint16_t)((oy2 + 8) >> 3);
                     uint16_t rb2 = g.word((uint16_t)(row2 * 2 - LUT_ROW_BASE));
                     uint16_t moff2 = (uint16_t)((rb2 + (uint16_t)((ox2 + 8) >> 3)) * 2u);
                     fs_word = ld16u(fsb2 + moff2);
                 }
                 v2_objtrace("v:gate",
-                            ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_X),
-                            ObjView{g, (uint16_t)obj}.i16(OBJ_SPRITE_Y),
-                            t_slot * 4096 + gate_code * 256 + ObjView{g, (uint16_t)obj}.u8(OBJ_DIRTY_MODE),
+                            (int16_t)g.obj_at((uint16_t)obj).spr_x(),
+                            (int16_t)g.obj_at((uint16_t)obj).spr_y(),
+                            t_slot * 4096 + gate_code * 256 + g.obj_at((uint16_t)obj).spr_dirty_lob(),
                             fs_word);
             }
             if (!draw_it) continue;

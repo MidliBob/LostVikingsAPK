@@ -120,20 +120,20 @@ void v2_probe_y_snap_obj(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t
         static int _s15da8 = 0; if (++_s15da8 <= 30)
             v2_log(Log::Probe, "V2-15DA8[%d]: di=0 ax_dir=%d si=%04X Y=%04X Y_end=%04X p_Y_end=%04X p_Y_start=%04X\n",
                 _s15da8, ax_dir, si_partner, vm.ds_read(OBJ_WORLD_Y), vm.ds_read(OBJ_BBOX_Y1),
-                ObjRef{vm, si_partner}.u16(OBJ_BBOX_Y1), ObjRef{vm, si_partner}.u16(OBJ_BBOX_Y0));
+                vm.obj_at(si_partner).bbox_y1(), vm.obj_at(si_partner).bbox_y0());
     }
 }
 
 // The collision VM (sub_15569): an instruction of object 0 — its world Y before, and the line when it moved
 // (the first 30).
 uint16_t v2_probe_coll_step_begin(GameState& g, uint16_t obj_si) {
-    uint16_t y_pre = (obj_si == 0) ? ObjMem{g, 0}.u16(OBJ_WORLD_Y) : 0;
+    uint16_t y_pre = (obj_si == 0) ? g.obj_at(0).world_y() : 0;
     return y_pre;
 }
 void v2_probe_coll_step_end(uint16_t y_pre, GameState& g, uint16_t obj_si, uint8_t opcode, uint16_t pc_before) {
     static int _coll0_trace = 0;
     if (obj_si == 0) {
-        uint16_t y_post = ObjMem{g, 0}.u16(OBJ_WORLD_Y);
+        uint16_t y_post = g.obj_at(0).world_y();
         if (y_post != y_pre && _coll0_trace < 30) {
             _coll0_trace++;
             v2_log(Log::Probe, "V2-COLL-VM-Y[%d]: obj0 op=%02X pc=%04X Y %04X->%04X\n",
@@ -147,7 +147,7 @@ void v2_probe_coll_step_end(uint16_t y_pre, GameState& g, uint16_t obj_si, uint8
 void v2_probe_obj_trace(V2VM& vm, uint8_t opcode, uint16_t pc_before, uint16_t acc_before) {
     v2_log(Log::Probe, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X→%04X acc=%04X→%04X es=%04X\n",
         vm.obj, opcode, pc_before, vm.pc, acc_before, (uint16_t)vm.acc,
-        ObjMem{vm.g, vm.obj}.u16(OBJ_CODE_SEG));
+        vm.g.obj_at(vm.obj).code_seg());
 }
 
 // The anim frame runner at its entry (the object's anim pc is read): object 0 entering a frame whose first byte is
@@ -160,9 +160,9 @@ void v2_probe_anim_frame_entry(V2VM& vm, uint16_t anim_bx, uint16_t di) {
         if (first_byte > 0x1A) {
             anim_debug = true;
             v2_log_out(Log::Probe, "V2-VM: anim frame entry: obj=%d anim_bx=0x%04X first_byte=0x%02X timer(0x78)=0x%04X timer_saved(OBJ_ANIM_TIMER)=0x%04X\n",
-                   vm.obj, anim_bx, first_byte, vm.ds_read(DS_ANIM_TIMER), ObjRef{vm, di}.u16(OBJ_ANIM_TIMER));
+                   vm.obj, anim_bx, first_byte, vm.ds_read(DS_ANIM_TIMER), vm.obj_at(di).anim_timer());
             v2_log_out(Log::Probe, "  es=%p code_seg=0x%04X\n", (void*)vm.es,
-                   ObjRef{vm, di}.u16(OBJ_CODE_SEG));
+                   vm.obj_at(di).code_seg());
         }
     }
 }

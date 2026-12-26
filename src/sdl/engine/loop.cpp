@@ -1425,9 +1425,9 @@ void v2_run_pause_entry(GameState& g) {
     // Viking sprite flags update: di = word_288A2, sprite_di = ds:[di+0x1A85].
     {
         uint16_t di = g.active_viking();                  // word_288A2
-        uint16_t sprite_di = ObjMem{g, di}.u16(OBJ_SUB_SLOT);
-        ObjMem{g, (uint16_t)(sprite_di)}.w16(OBJ_SPRITE_FLAGS, (uint16_t)(ObjMem{g, (uint16_t)(sprite_di)}.u16(OBJ_SPRITE_FLAGS) & (0xDFFF)));          // clear bit 13
-        ObjMem{g, (uint16_t)(sprite_di)}.w16(OBJ_DIRTY_MODE, 2);                // sprite mode = 2
+        uint16_t sprite_di = g.obj_at(di).sub_slot();
+        g.obj_at((uint16_t)(sprite_di)).spr_flags((uint16_t)(g.obj_at((uint16_t)(sprite_di)).spr_flags() & (0xDFFF)));          // clear bit 13
+        g.obj_at((uint16_t)(sprite_di)).spr_dirty(2);                // sprite mode = 2
     }
     // Mirror orig pause-entry render block (eip 0x1bdd..0x1c00) — full set:
     //   sub_10130, [v2_draw_tiles + v2_draw_sprites + v2_draw_ui +] sub_1de05,

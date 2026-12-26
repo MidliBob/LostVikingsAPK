@@ -204,8 +204,7 @@ UNIT_TEST(state_a_state_of_its_own_fields_is_read_and_stored_like_one_of_an_imag
     CHECK_EQ(g.word((uint16_t)(DS_HUD_HEALTH + 10)), 0xC0DE);
     g.obj_world_x(0x7462, 0x1357);                     // one that leaves the segment: 173Dh + 2 * 7462h = 10001h, the word at 0001h
     CHECK_EQ(g.word(0x0001), 0x1357);
-    const ObjMem obj{g, 0x0006};                       // an object's column
-    obj.w16(OBJ_WORLD_X, 0x0102);
+    g.obj_at(0x0006).world_x(0x0102);                  // an object's column
     CHECK_EQ(g.obj_world_x(3), 0x0102);
     g.word(0xFFFF, 0xA55A);                            // the low byte in the segment, the high one behind it
     CHECK_EQ(g.byte(0xFFFF), 0x5A);
@@ -292,35 +291,99 @@ UNIT_TEST(state_a_run_of_bytes_filled_or_stored_reaches_the_members_under_it) {
 UNIT_TEST(state_an_object_s_columns_of_a_game_state) {
     World w;
     GameState g{w.img};
-    const ObjMem of_state{g, 6}, of_image{w.img, 6};   // the fourth object, as [si + ...] with si = 6
-    of_state.w16(OBJ_WORLD_X, 0x0155);
+    const ObjMem of_state = g.obj_at(6), of_image{w.img, 6};   // the fourth object, as [si + ...] with si = 6
+    of_state.world_x(0x0155);
     CHECK_EQ(g.obj_world_x(3), 0x0155);
-    CHECK_EQ(of_state.u16(OBJ_WORLD_X), 0x0155);
-    CHECK_EQ(of_image.u16(OBJ_WORLD_X), 0x0155);       // the same view by the image's pointer
-    of_state.w8(OBJ_DIRTY_MODE, 2);                    // a column's byte: [si + 114Dh]
+    CHECK_EQ(of_state.world_x(), 0x0155);
+    CHECK_EQ(of_state.u16(OBJ_WORLD_X), 0x0155);       // the column by its address
+    CHECK_EQ(of_image.world_x(), 0x0155);              // the same view by the image's pointer
+    of_state.spr_dirty_lob(2);                         // a column's byte: [si + 114Dh]
     CHECK_EQ(w.img[OBJ_DIRTY_MODE + 6], 2);
-    CHECK_EQ(of_image.u8(OBJ_DIRTY_MODE), 2);
-    const ObjMem at_the_end{g, 0xF000};                // a slot that carries the column past FFFFh: the address wraps
-    at_the_end.w8(OBJ_DIRTY_MODE, 0x5C);
+    CHECK_EQ(of_image.spr_dirty_lob(), 2);
+    of_state.spr_dirty_hib(3);                         // and the byte behind it, [si + 114Eh]: the count of pending redraws
+    CHECK_EQ(w.img[OBJ_DIRTY_CNT + 6], 3);
+    CHECK_EQ(of_state.spr_dirty(), 0x0302);
+    of_state.frac_x_lob(0x7F);                         // the low byte of a sub-pixel accumulator
+    CHECK_EQ(w.img[OBJ_FRAC_X + 6], 0x7F);
+    CHECK_EQ((uint8_t)of_state.frac_x(), 0x7F);
+    const ObjMem at_the_end = g.obj_at(0xF000);        // a slot that carries the column past FFFFh: the address wraps
+    at_the_end.spr_dirty_lob(0x5C);
     CHECK_EQ(w.img[(uint16_t)(0xF000 + OBJ_DIRTY_MODE)], 0x5C);
-    CHECK_EQ(at_the_end.u16(OBJ_SUB_SLOT), ld16u(w.img + (uint16_t)(0xF000 + OBJ_SUB_SLOT)));
+    CHECK_EQ(at_the_end.sub_slot(), ld16u(w.img + (uint16_t)(0xF000 + OBJ_SUB_SLOT)));
     CHECK_EQ(w.differ(), 0);
 }
 
 UNIT_TEST(state_an_object_s_columns_read_only) {
     World w;
     GameState g{w.img};
-    ObjMem{g, 6}.w16(OBJ_WORLD_X, 0x0155);
-    ObjMem{g, 6}.w8(OBJ_DIRTY_MODE, 2);
+    g.obj_at(6).world_x(0x0155);
+    g.obj_at(6).spr_dirty_lob(2);
     const GameState& shown = g;                        // a state that is only read: a render pass's
-    const ObjView seen{shown, 6};
+    const ObjView seen = shown.obj_at(6);
     CHECK_EQ(seen.u16(OBJ_WORLD_X), 0x0155);
     CHECK_EQ(seen.world_x(), 0x0155);                  // the named columns are the same list
-    CHECK_EQ(seen.i16(OBJ_WORLD_X), 0x0155);
-    CHECK_EQ(seen.u8(OBJ_DIRTY_MODE), 2);
-    const ObjView at_the_end{shown, 0xF000};           // the address wraps as ObjMem's does
-    const ObjMem stored_there{g, 0xF000};
-    CHECK_EQ(at_the_end.u16(OBJ_SUB_SLOT), stored_there.u16(OBJ_SUB_SLOT));
-    CHECK_EQ(at_the_end.u8(OBJ_DIRTY_MODE), w.img[(uint16_t)(0xF000 + OBJ_DIRTY_MODE)]);
+    CHECK_EQ((int16_t)seen.world_x(), 0x0155);         // a signed read is the site's cast
+    CHECK_EQ(seen.spr_dirty_lob(), 2);
+    const ObjView at_the_end = shown.obj_at(0xF000);   // the address wraps as ObjMem's does
+    const ObjMem stored_there = g.obj_at(0xF000);
+    CHECK_EQ(at_the_end.sub_slot(), stored_there.sub_slot());
+    CHECK_EQ(at_the_end.spr_dirty_lob(), w.img[(uint16_t)(0xF000 + OBJ_DIRTY_MODE)]);
     CHECK_EQ(w.differ(), 0);
 }
+
+// Every column a view names is the word at slot + column, the address 16 bits wide — whatever the slot: one of the
+// object table, one of the sprite table past it, an odd one, one behind both tables, one that carries the column
+// past FFFFh, FFFFh itself (an object's partner that is none). Read by the view that stores, by the one that only
+// reads and by a view of an image alone; stored by name and found at the address, in the image and in the carrier.
+// The list of the columns is the state's own (the FR(...) lines of v2_gamestate.h), expanded here as the views
+// expand it.
+#define COL_NONE1(name, off)
+#define COL_NONEN(name, off, n)
+#define COL_NAME_obj_rec(name, fld) fld
+#define COL_NAME_spr_rec(name, fld) name
+UNIT_TEST(state_every_named_column_is_the_word_at_slot_plus_column) {
+    World w;
+    GameState g{w.img};
+    const GameState& shown = g;
+    static uint8_t other[V2_DS_IMAGE_SIZE];            // an image alone: no carrier
+    for (uint32_t a = 0; a < sizeof other; a++) other[a] = (uint8_t)(a * 13 + (a >> 7) + 5);
+    static const uint16_t SLOTS[] = { 0x0000, 0x0006, 0x0026, 0x0007, 0x0027, 0x0028, 0x00FE, 0x00FF, 0x0100, 0x1234,
+                                      0xF000, 0xFFFE, 0xFFFF };
+    int columns = 0;
+    for (uint16_t slot : SLOTS) {
+        const ObjMem m = g.obj_at(slot);
+        const ObjView v = shown.obj_at(slot);
+        const ObjMem i{other, slot};
+#define COL_READ(name, off, n, rec, fld) { \
+        const uint16_t at = (uint16_t)(slot + (off)); \
+        CHECK_EQ(m.COL_NAME_##rec(name, fld)(), ld16u(w.img + at)); \
+        CHECK_EQ(v.COL_NAME_##rec(name, fld)(), ld16u(w.img + at)); \
+        CHECK_EQ(i.COL_NAME_##rec(name, fld)(), ld16u(other + at)); \
+        CHECK_EQ(m.COL_NAME_##rec(name, fld)(), m.u16(off)); \
+        columns++; }
+        V2_GS_FIELDS_EVAC(COL_NONE1, COL_NONEN, COL_READ)
+#undef COL_READ
+    }
+    CHECK_EQ(columns, 65 * (int)(sizeof SLOTS / sizeof SLOTS[0]));   // 51 object columns and 14 sprite columns
+    uint16_t value = 0xA001;
+    for (uint16_t slot : SLOTS) {
+        const ObjMem m = g.obj_at(slot);
+        const ObjMem i{other, slot};
+#define COL_STORE(name, off, n, rec, fld) { \
+        const uint16_t at = (uint16_t)(slot + (off)); \
+        value = (uint16_t)(value * 31 + 7); \
+        m.COL_NAME_##rec(name, fld)(value); \
+        CHECK_EQ(ld16u(w.img + at), value); \
+        CHECK_EQ(g.word(at), value); \
+        CHECK_EQ(shown.obj_at(slot).COL_NAME_##rec(name, fld)(), value); \
+        i.COL_NAME_##rec(name, fld)((uint16_t)~value); \
+        CHECK_EQ(ld16u(other + at), (uint16_t)~value); }
+        V2_GS_FIELDS_EVAC(COL_NONE1, COL_NONEN, COL_STORE)
+#undef COL_STORE
+        CHECK_EQ(w.differ(), 0);                       // the carrier's members and the image hold the same bytes
+    }
+}
+#undef COL_NAME_spr_rec
+#undef COL_NAME_obj_rec
+#undef COL_NONEN
+#undef COL_NONE1

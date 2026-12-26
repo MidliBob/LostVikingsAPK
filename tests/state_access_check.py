@@ -2,7 +2,7 @@
 """The engine's functions reach the game's state through GameState.
 
 A function of the engine takes the state as `GameState& g` (src/sdl/v2_gamestate.h) and names what it reads and
-stores — g.level(), g.obj_world_x(i), g.word(addr), ObjMem{g, slot}.u16(col) — so that the typed carrier follows
+stores — g.level(), g.obj_world_x(i), g.word(addr), g.obj_at(slot).world_x() — so that the typed carrier follows
 every store. This check keeps the files that have been moved to it so. They are MOVED below, by their place under
 src/sdl: the engine's files with the script VM's, the debug probes and the watch points' listeners, the co-op, the
 application's services, the sound bridge, the render passes and the presenter's compositor. (The function tests'

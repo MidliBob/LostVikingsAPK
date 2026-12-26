@@ -70,7 +70,7 @@ void v2_probe_render_count(void) {
     if (dbg_cnt <= 5 || (dbg_cnt % 120 == 0 && dbg_cnt <= 3600)) {
         int active = 0;
         for (int di = 0xFE; di >= 0; di -= 2) {
-            uint16_t f = ObjMem{g_game, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS);
+            uint16_t f = g_game.obj_at((uint16_t)di).spr_flags();
             if (f & 0x8000) active++;
         }
         v2_log_out(Log::Probe, "V2-RENDER[%d]: lvl=%d spr=%d vp=(%d,%d) scr=(%d,%d)\n",

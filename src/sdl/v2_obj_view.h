@@ -1,19 +1,20 @@
-// v2_obj_view.h — object-slot views over the flat shadow DS (phase B).
+// v2_obj_view.h — an object's and a sprite slot's columns by name.
 //
-// Two backends, one vocabulary:
-//   ObjMem — of a GameState, or of a raw uint8_t* DS (unit runners). A
-//            column is the state's word or byte at slot + column, the
-//            address 16 bits wide like the `[si + COL]` it stands for.
-//   ObjView — ObjMem's reads alone, of a state that is not to be changed
-//            (`const GameState&`: a render pass's state, the presenter's
-//            snapshot).
-//   ObjRef — V2VM-backed (opcode handlers). Reads/writes go through
-//            vm.ds_read/ds_write so every existing diagnostic trap
-//            (V2-DS302, PWWRITE, 0x117C window, ...) keeps firing.
+// The original keeps its objects as parallel columns of words indexed by a slot — `[si + COL]`, si even: the twenty
+// object slots (0..26h) and the 128 sprite slots (the objects' own first, the sub-sprites' above them). The state
+// has them as records (v2_gamestate.h: V2ObjRec, V2SprRec); a view names the columns of one slot:
+//   g.obj_at(si)    of a GameState: ObjMem, which reads and stores; of a `const GameState&` — a render pass's
+//                   state, the presenter's snapshot — ObjView, which reads
+//   vm.obj_at(si)   of the script VM: ObjRef. Its reads and stores go through vm.ds_read / vm.ds_write, so every
+//   vm.self()       diagnostic channel of the VM's operand path keeps firing; self() is the object the VM runs
+//   ObjMem{s, si}   of a raw image of the DS (the unit runners)
+// A column is read as `o.world_x()` and stored as `o.world_x(v)`. The names are the records' fields — the sprite
+// columns carry `spr_` — and are written once, in the state's lists (the FR(...) lines of v2_gamestate.h): a view
+// has an accessor for every column the records have. A read gives the column's word as it stands; where the
+// original compares it signed the site says so: `(int16_t)o.vel_x()`.
 //
-// Views carry {base, slot}; slot is the object column index (obj = slot
-// value used by the orig: even 0..0x26 for main slots, sub-sprite slots
-// above). Memory layout is untouched — this is naming/roles only.
+// The slot is the original's register, whatever it holds: a column of a view is the word at slot + column, the
+// address 16 bits wide like the `[si + COL]` it stands for. Memory layout is untouched — this is naming only.
 
 #ifndef V2_OBJ_VIEW_H
 #define V2_OBJ_VIEW_H
@@ -21,37 +22,37 @@
 #include <cstdint>
 #include "engine/words.h"
 #include "v2_ds_layout.h"
-#include "v2_gamestate.h"   // the state the views are of
+#include "v2_gamestate.h"   // the state the views are of, and the lists of its records' columns
 
-// An object's columns by name — the accessors of the views, written once. A view gives the two accesses of a
-// column, u16(col) and w16(col, v); the lists below are expanded inside each: the reads in every view, the two
-// named stores in the views that store. The views are built as `ObjMem{s, slot}` — `ObjMem{g, slot}` of a
-// GameState — `ObjView{g, slot}` of a state that is only read, and `ObjRef{vm, slot}`.
+// The accessors of a view, expanded inside each from the state's record lists: FR(name, column, count, record,
+// field) gives `field()` for an object column and `name()` — spr_... — for a sprite column, over the two accesses
+// a view has, u16(col) and w16(col, v). The reads stand in every view, the stores in the views that store.
+#define V2_OBJ_COL_NONE1(name, off)
+#define V2_OBJ_COL_NONEN(name, off, n)
+#define V2_OBJ_COL_NAME_obj_rec(name, fld) fld
+#define V2_OBJ_COL_NAME_spr_rec(name, fld) name
+#define V2_OBJ_COL_READ(name, off, n, rec, fld) \
+    uint16_t V2_OBJ_COL_NAME_##rec(name, fld)() const { return u16(off); }
+#define V2_OBJ_COL_STORE(name, off, n, rec, fld) \
+    void     V2_OBJ_COL_NAME_##rec(name, fld)(uint16_t v) const { w16(off, v); }
 #define V2_OBJ_COLUMNS_READ \
-    int16_t  i16(uint16_t col) const { return (int16_t)u16(col); } \
-    \
-    uint16_t flags()      const { return u16(OBJ_FLAGS); } \
-    uint16_t code_seg()   const { return u16(OBJ_CODE_SEG); } \
-    uint16_t pc()         const { return u16(OBJ_PC); } \
-    int16_t  world_x()    const { return i16(OBJ_WORLD_X); } \
-    int16_t  world_y()    const { return i16(OBJ_WORLD_Y); } \
-    int16_t  y_prev()     const { return i16(OBJ_Y_PREV); } \
-    int16_t  vel_x()      const { return i16(OBJ_VEL_X); } \
-    int16_t  vel_y()      const { return i16(OBJ_VEL_Y); } \
-    uint16_t anim_idx()   const { return u16(OBJ_ANIM_IDX); } \
-    int16_t  bbox_x0()    const { return i16(OBJ_BBOX_X0); } \
-    int16_t  bbox_x1()    const { return i16(OBJ_BBOX_X1); } \
-    int16_t  bbox_y0()    const { return i16(OBJ_BBOX_Y0); } \
-    int16_t  bbox_y1()    const { return i16(OBJ_BBOX_Y1); } \
-    uint16_t type_id()    const { return u16(OBJ_TYPE_ID); } \
-    uint16_t partner()    const { return u16(OBJ_PARTNER); } \
-    uint16_t sub_slot()   const { return u16(OBJ_SUB_SLOT); } \
-    uint16_t sub_end()    const { return u16(OBJ_SUB_END); } \
-    uint16_t sub_count()  const { return u16(OBJ_SUB_COUNT); }
+    V2_GS_FIELDS_EVAC(V2_OBJ_COL_NONE1, V2_OBJ_COL_NONEN, V2_OBJ_COL_READ)
 #define V2_OBJ_COLUMNS \
     V2_OBJ_COLUMNS_READ \
-    void set_partner(uint16_t v)  const { w16(OBJ_PARTNER, v); } \
-    void set_alt_pc(uint16_t v)   const { w16(OBJ_ALT_PC, v); }
+    V2_GS_FIELDS_EVAC(V2_OBJ_COL_NONE1, V2_OBJ_COL_NONEN, V2_OBJ_COL_STORE)
+// The columns the original also takes by the byte: the low byte of the redraw word [slot+114Dh] — the mode — and
+// its high byte [slot+114Eh], the count of pending redraws; the low bytes of the two sub-pixel accumulators.
+#define V2_OBJ_BYTES_READ \
+    uint8_t  spr_dirty_lob() const { return u8(OBJ_DIRTY_MODE); } \
+    uint8_t  spr_dirty_hib() const { return u8(OBJ_DIRTY_CNT); } \
+    uint8_t  frac_x_lob()    const { return u8(OBJ_FRAC_X); } \
+    uint8_t  frac_y_lob()    const { return u8(OBJ_FRAC_Y); }
+#define V2_OBJ_BYTES \
+    V2_OBJ_BYTES_READ \
+    void     spr_dirty_lob(uint8_t v) const { w8(OBJ_DIRTY_MODE, v); } \
+    void     spr_dirty_hib(uint8_t v) const { w8(OBJ_DIRTY_CNT, v); } \
+    void     frac_x_lob(uint8_t v)    const { w8(OBJ_FRAC_X, v); } \
+    void     frac_y_lob(uint8_t v)    const { w8(OBJ_FRAC_Y, v); }
 
 struct ObjMem {
     V2StateView st;      // the state the object is of (a GameState is one; an image's view)
@@ -66,6 +67,7 @@ struct ObjMem {
     void     w8(uint16_t col, uint8_t v) const { V2StateView(st).byte((uint16_t)(slot + col), v); }
 
     V2_OBJ_COLUMNS
+    V2_OBJ_BYTES
 };
 
 // The columns of an object of a state that is only read: ObjMem's reads, at the same 16-bit addresses.
@@ -78,6 +80,7 @@ struct ObjView {
     uint8_t  u8(uint16_t col) const { return g.byte((uint16_t)(slot + col)); }
 
     V2_OBJ_COLUMNS_READ
+    V2_OBJ_BYTES_READ
 };
 
 // Defined in engine/vm_core.cpp where struct V2VM is visible; declared here so both
@@ -94,7 +97,19 @@ struct ObjRef {
     V2_OBJ_COLUMNS
 };
 
+// The views of a state's slot (declared in v2_gamestate.h's GameState).
+inline ObjMem  GameState::obj_at(uint16_t slot)       { return ObjMem{*this, slot}; }
+inline ObjView GameState::obj_at(uint16_t slot) const { return ObjView{*this, slot}; }
+
+#undef V2_OBJ_BYTES
+#undef V2_OBJ_BYTES_READ
 #undef V2_OBJ_COLUMNS
 #undef V2_OBJ_COLUMNS_READ
+#undef V2_OBJ_COL_STORE
+#undef V2_OBJ_COL_READ
+#undef V2_OBJ_COL_NAME_spr_rec
+#undef V2_OBJ_COL_NAME_obj_rec
+#undef V2_OBJ_COL_NONEN
+#undef V2_OBJ_COL_NONE1
 
 #endif // V2_OBJ_VIEW_H

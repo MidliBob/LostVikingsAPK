@@ -452,8 +452,8 @@ def inline_wave2(op, body, tgt, nxt):
         L.append(f'  vm.pc = ({cond}) ? 0x{tgt:04X} : 0x{nxt:04X};')
     else:
         L.append(f'  if ({cond}) {{')
-        L.append('      ObjRef{vm, vm.global_r(DS_CUR_OBJ)}'
-                 f'.w16(OBJ_ALT_PC, 0x{nxt:04X});  // do_call_jump: return pc')
+        L.append('      vm.obj_at(vm.global_r(DS_CUR_OBJ))'
+                 f'.alt_pc(0x{nxt:04X});  // do_call_jump: return pc')
         L.append(f'      vm.pc = 0x{tgt:04X};')
         L.append(f'  }} else vm.pc = 0x{nxt:04X};')
     L.append('}')
@@ -538,31 +538,31 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
     def jump_or(cond_expr, call):
         if call:
             L.append(f'  if ({cond_expr}) {{')
-            L.append('      ObjRef{vm, vm.global_r(DS_CUR_OBJ)}'
-                     f'.w16(OBJ_ALT_PC, 0x{nxt:04X});')
+            L.append('      vm.obj_at(vm.global_r(DS_CUR_OBJ))'
+                     f'.alt_pc(0x{nxt:04X});')
             L.append(f'      vm.pc = 0x{tgt:04X};')
             L.append(f'  }} else vm.pc = 0x{nxt:04X};')
         else:
             L.append(f'  vm.pc = ({cond_expr}) ? 0x{tgt:04X} : 0x{nxt:04X};')
     # --- control flow ---
     if op == 0x00:   # yield: OBJ_PC = pc (already PC+1), stop
-        return ['ObjRef{vm, vm.global_r(DS_CUR_OBJ)}'
-                f'.w16(OBJ_PC, 0x{pc + 1:04X});',
+        return ['vm.obj_at(vm.global_r(DS_CUR_OBJ))'
+                f'.pc(0x{pc + 1:04X});',
                 'vm.running = false;']
     if op == 0x01:
         return [f'vm.pc = 0x{nxt:04X};']
     if op == 0x03 and tgt is not None:
         return [f'vm.pc = 0x{tgt:04X};']
     if op == 0x05 and tgt is not None:   # save_alt_pc = do_call_jump
-        return ['ObjRef{vm, vm.global_r(DS_CUR_OBJ)}'
-                f'.w16(OBJ_ALT_PC, 0x{pc + 3:04X});',
+        return ['vm.obj_at(vm.global_r(DS_CUR_OBJ))'
+                f'.alt_pc(0x{pc + 3:04X});',
                 f'vm.pc = 0x{tgt:04X};']
     if op == 0x06:   # ret: dynamic pc from ALT_PC — dispatch re-enters
-        return ['vm.pc = ObjRef{vm, vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ALT_PC);']
+        return ['vm.pc = vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc();']
     # --- fixed-effect simple ops ---
     if op == 0x4B:
         return ['{ uint16_t _o = vm.global_r(DS_CUR_OBJ);',
-                '  ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }',
+                '  vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x96:
         return ['vm.field_w(OBJ_PARTNER, vm.acc);',
@@ -583,40 +583,40 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
         vx = body[0] - 256 if body[0] >= 128 else body[0]
         vy = body[1] - 256 if body[1] >= 128 else body[1]
         return ['{ uint16_t _o = vm.global_r(DS_CUR_OBJ);',
-                '  ObjRef{vm, _o}.w16(OBJ_ANIM_TABLE, 0);',
-                f'  ObjRef{{vm, _o}}.w16(OBJ_VEL_X, (uint16_t)(int16_t){vx});',
-                f'  ObjRef{{vm, _o}}.w16(OBJ_VEL_Y, (uint16_t)(int16_t){vy}); }}',
+                '  vm.obj_at(_o).anim_table(0);',
+                f'  vm.obj_at(_o).vel_x((uint16_t)(int16_t){vx});',
+                f'  vm.obj_at(_o).vel_y((uint16_t)(int16_t){vy}); }}',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x1B:   # obj0: [OBJ_ANIM_TABLE global] = cur; obj0.vel
         vx = body[0] - 256 if body[0] >= 128 else body[0]
         vy = body[1] - 256 if body[1] >= 128 else body[1]
         return ['vm.ds_write(OBJ_ANIM_TABLE, vm.global_r(DS_CUR_OBJ));',
-                f'ObjRef{{vm, 0}}.w16(OBJ_VEL_X, (uint16_t)(int16_t){vx});',
-                f'ObjRef{{vm, 0}}.w16(OBJ_VEL_Y, (uint16_t)(int16_t){vy});',
+                f'vm.obj_at(0).vel_x((uint16_t)(int16_t){vx});',
+                f'vm.obj_at(0).vel_y((uint16_t)(int16_t){vy});',
                 f'vm.pc = 0x{nxt:04X};']
     if op in (0x07, 0x08, 0x0B):   # hflip variants (primitive call)
-        cond = {0x07: '!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)',
-                0x08: '(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)',
+        cond = {0x07: '!(vm.obj_at(_o).flags() & 0x40)',
+                0x08: '(vm.obj_at(_o).flags() & 0x40)',
                 0x0B: 'true'}[op]
         return ['{ uint16_t _o = vm.global_r(DS_CUR_OBJ);',
                 f'  if ({cond}) v2_vm_hflip_body_136a0(vm, _o); }}',
                 f'vm.pc = 0x{nxt:04X};']
     if op in (0x09, 0x0A, 0x0C):   # vflip variants
-        cond = {0x09: '!(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x80)',
-                0x0A: '(ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x80)',
+        cond = {0x09: '!(vm.obj_at(_o).flags() & 0x80)',
+                0x0A: '(vm.obj_at(_o).flags() & 0x80)',
                 0x0C: 'true'}[op]
         return ['{ uint16_t _o = vm.global_r(DS_CUR_OBJ);',
                 f'  if ({cond}) v2_vm_vflip_body_13757(vm, _o); }}',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x11:   # res_deduct: si=CUR, di=PARTNER (roles differ from 12/3A!)
         return ['{ uint16_t _si = vm.global_r(DS_CUR_OBJ);',
-                '  uint16_t _di = ObjRef{vm, _si}.u16(OBJ_PARTNER);',
+                '  uint16_t _di = vm.obj_at(_si).partner();',
                 '  vm.si_track = _si; vm.di_track = _di;   // orig regs at RETN',
                 '  v2_vm_res_deduct_15505(vm, _si, _di); }',
                 f'vm.pc = 0x{nxt:04X};']
     if op in (0x12, 0x3A):   # res_deduct: di=CUR, si=PARTNER
         return ['{ uint16_t _di = vm.global_r(DS_CUR_OBJ);',
-                '  uint16_t _si = ObjRef{vm, _di}.u16(OBJ_PARTNER);',
+                '  uint16_t _si = vm.obj_at(_di).partner();',
                 '  vm.si_track = _si; vm.di_track = _di;   // orig regs at RETN',
                 '  v2_vm_res_deduct_15505(vm, _si, _di); }',
                 f'vm.pc = 0x{nxt:04X};']
@@ -767,8 +767,8 @@ def inline_wave4(op, body, kind, tgt, nxt, pc):
             L.append('  vm.ds_write(DS_OBJ_COUNT, _saved);')
         L.append('  vm.ds_write(DS_COLL_BIT_IDX, (uint16_t)(vm.ds_read(DS_COLL_BIT_IDX) + 2));  // ALWAYS')
         L.append('  if (_c) {')
-        L.append('      ObjRef{vm, vm.global_r(DS_CUR_OBJ)}'
-                 f'.w16(OBJ_ALT_PC, 0x{nxt:04X});  // do_call_jump')
+        L.append('      vm.obj_at(vm.global_r(DS_CUR_OBJ))'
+                 f'.alt_pc(0x{nxt:04X});  // do_call_jump')
         L.append(f'      vm.pc = 0x{tgt:04X};')
         L.append(f'  }} else vm.pc = 0x{nxt:04X};')
         L.append('}')
@@ -810,7 +810,7 @@ def inline_wave4(op, body, kind, tgt, nxt, pc):
         L.append('  uint16_t _saved = vm.ds_read(DS_OBJ_COUNT);')
         L.append('  vm.ds_write(DS_OBJ_COUNT, 6);')
         L.append('  uint16_t _di = vm.global_r(DS_CUR_OBJ);')
-        L.append('  bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;')
+        L.append('  bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;')
         cond = '_flip' if right_on_flip else '!_flip'
         L.append(f'  if ({cond})')
         L.append(f'      vm.carry = v2_vm_obj_search_right_15df2(vm, 0x{f:02X}, _di);')
@@ -831,7 +831,7 @@ def inline_wave4(op, body, kind, tgt, nxt, pc):
         if op in (0x1E, 0x1F, 0x22, 0x23, 0x24, 0x25, 0x31):
             L.append('  vm.di_track = _di;   // orig: MOV di,ds:42h')
         if op in (0x20, 0x21, 0x24, 0x25):
-            L.append('  bool _flip = (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40) != 0;')
+            L.append('  bool _flip = (vm.obj_at(_di).flags() & 0x40) != 0;')
             first_left = op in (0x20, 0x24)   # !flip -> left for 20/24
             a, b = ('v2_vm_probe_left_158aa', 'v2_vm_probe_right_158b9')
             if not first_left:
@@ -947,7 +947,7 @@ def inline_wave5(op, body, kind, tgt, nxt, pc):
         return [f'{h}(vm);   // open search continuation (no stream reads)']
     if op == 0xD0 and tgt is not None:
         return ['{ uint16_t _si = vm.global_r(DS_CUR_OBJ);',
-                '  vm.ds_write(DS_SEARCH_Y, (uint16_t)(ObjRef{vm, _si}.u16(OBJ_BBOX_Y1) + 1));',
+                '  vm.ds_write(DS_SEARCH_Y, (uint16_t)(vm.obj_at(_si).bbox_y1() + 1));',
                 f'  vm.ds_write(DS_SEARCH_FILTER, 0x{body[0]:02X});',
                 f'  vm.ds_write(DS_SEARCH_JUMP, 0x{tgt:04X});',
                 f'  vm.pc = 0x{pc + 4:04X};  // post-operand position for the loop',
@@ -964,12 +964,12 @@ def inline_wave5(op, body, kind, tgt, nxt, pc):
         if used is None: return None
         o += used
         L.append('  { uint16_t _o = vm.global_r(DS_CUR_OBJ);')
-        L.append('    ObjRef{vm, _o}.w16(OBJ_VEL_X, (uint16_t)(_x - ObjRef{vm, _o}.u16(OBJ_WORLD_X))); }')
+        L.append('    vm.obj_at(_o).vel_x((uint16_t)(_x - vm.obj_at(_o).world_x())); }')
         used = _ch_get(L, '_y', cb, body, o)
         if used is None: return None
         L.append('  { uint16_t _o = vm.global_r(DS_CUR_OBJ);')
-        L.append('    ObjRef{vm, _o}.w16(OBJ_VEL_Y, (uint16_t)(_y - ObjRef{vm, _o}.u16(OBJ_WORLD_Y)));')
-        L.append('    ObjRef{vm, _o}.w16(OBJ_ANIM_TABLE, 0x100); }   // MOV [si+141D],100h')
+        L.append('    vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));')
+        L.append('    vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h')
         L.append('}')
         L.append(f'vm.pc = 0x{nxt:04X};')
         return L
@@ -986,30 +986,30 @@ def inline_wave5(op, body, kind, tgt, nxt, pc):
         if op == 0x15:
             L.append('  uint16_t _ss = vm.ds_read(DS_ACTIVE_VIKING);')
         elif op == 0x16:
-            L.append('  uint16_t _ss = ObjRef{vm, _di}.u16(OBJ_PARTNER);')
+            L.append('  uint16_t _ss = vm.obj_at(_di).partner();')
         else:   # 0x34: nearest-viking scan (exact semantics)
             L.append('  uint16_t _bd = 0xFFFF;')
             L.append('  for (uint16_t _si = 0; _si < 6; _si += 2) {')
-            L.append('      if (ObjRef{vm, _si}.u16(OBJ_RES_HANDLE) == 0) continue;')
-            L.append('      int16_t _dx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _si}.u16(OBJ_WORLD_X));')
+            L.append('      if (vm.obj_at(_si).res_handle() == 0) continue;')
+            L.append('      int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());')
             L.append('      if (_dx < 0) _dx = -_dx;')
-            L.append('      int16_t _dy = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _si}.u16(OBJ_WORLD_Y));')
+            L.append('      int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());')
             L.append('      if (_dy < 0) _dy = -_dy;')
             L.append('      uint16_t _d = (uint16_t)((uint16_t)_dx + (uint16_t)_dy);')
             L.append('      if (_d < _bd) { _bd = _d; vm.ds_write(DS_SEARCH_BEST, _si); }')
             L.append('  }')
             L.append('  uint16_t _ss = vm.ds_read(DS_SEARCH_BEST);')
         L.append('  int16_t _rx;')
-        L.append('  if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x40)')
-        L.append('      _rx = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_X) - ObjRef{vm, _ss}.u16(OBJ_WORLD_X));')
+        L.append('  if (vm.obj_at(_di).flags() & 0x40)')
+        L.append('      _rx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_ss).world_x());')
         L.append('  else')
-        L.append('      _rx = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_X) - ObjRef{vm, _di}.u16(OBJ_WORLD_X));')
+        L.append('      _rx = (int16_t)(vm.obj_at(_ss).world_x() - vm.obj_at(_di).world_x());')
         L.append('  vm.ds_write(DS_TEXT_COL, (uint16_t)_rx);')
         L.append('  int16_t _ry;')
-        L.append('  if (ObjRef{vm, _di}.u16(OBJ_FLAGS) & 0x80)')
-        L.append('      _ry = (int16_t)(ObjRef{vm, _di}.u16(OBJ_WORLD_Y) - ObjRef{vm, _ss}.u16(OBJ_WORLD_Y));')
+        L.append('  if (vm.obj_at(_di).flags() & 0x80)')
+        L.append('      _ry = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_ss).world_y());')
         L.append('  else')
-        L.append('      _ry = (int16_t)(ObjRef{vm, _ss}.u16(OBJ_WORLD_Y) - ObjRef{vm, _di}.u16(OBJ_WORLD_Y));')
+        L.append('      _ry = (int16_t)(vm.obj_at(_ss).world_y() - vm.obj_at(_di).world_y());')
         L.append('  vm.ds_write(DS_TEXT_ROW, (uint16_t)_ry);')
         o = 1
         # 16 re-reads the freshly written 6C/6E for the setters; 15/34
@@ -1097,16 +1097,16 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
     if op in (0x3F, 0x40):
         or_flags = op == 0x3F
         L.append('{ ObjRef _self{vm, vm.global_r(DS_CUR_OBJ)};')
-        L.append('  uint16_t _cx = _self.u16(OBJ_SUB_END);')
-        L.append('  uint16_t _si = _self.u16(OBJ_SUB_SLOT);')
+        L.append('  uint16_t _cx = _self.sub_end();')
+        L.append('  uint16_t _si = _self.sub_slot();')
         L.append('  do {')
         L.append('      ObjRef _sub{vm, _si};')
         if or_flags:
-            L.append('      _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) | 0x4000));')
-            L.append('      _sub.w16(OBJ_DIRTY_MODE, (uint16_t)(_sub.u16(OBJ_DIRTY_MODE) | 0x0200));')
+            L.append('      _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));')
+            L.append('      _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));')
         else:
-            L.append('      _sub.w16(OBJ_SPRITE_FLAGS, (uint16_t)(_sub.u16(OBJ_SPRITE_FLAGS) & 0x9FFF));')
-            L.append('      _sub.w16(OBJ_DIRTY_MODE, 2);')
+            L.append('      _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));')
+            L.append('      _sub.spr_dirty(2);')
         L.append('      _si += 2;')
         L.append('  } while ((int16_t)_si < (int16_t)_cx); }')
         L.append(f'vm.pc = 0x{nxt:04X};')
@@ -1185,14 +1185,14 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         if u is None: return None
         o += u
         L.append('  { uint16_t _o = vm.global_r(DS_CUR_OBJ);')
-        L.append('    int16_t _dx = (int16_t)(_tx - ObjRef{vm, _o}.u16(OBJ_WORLD_X));')
+        L.append('    int16_t _dx = (int16_t)(_tx - vm.obj_at(_o).world_x());')
         L.append('    if (_dx < 0) { _dx = -_dx; vm.ds_write(DS_AIM_SIGN_X, 1); }')
         L.append('    vm.ds_write(DS_TEXT_COL, (uint16_t)_dx); }')
         u = _ch_get(L, '_ty', cb, body, o)
         if u is None: return None
         o += u
         L.append('  { uint16_t _o = vm.global_r(DS_CUR_OBJ);')
-        L.append('    int16_t _dy = (int16_t)(_ty - ObjRef{vm, _o}.u16(OBJ_WORLD_Y));')
+        L.append('    int16_t _dy = (int16_t)(_ty - vm.obj_at(_o).world_y());')
         L.append('    if (_dy < 0) { _dy = -_dy; vm.ds_write(DS_AIM_SIGN_Y, 1); }')
         L.append('    vm.ds_write(DS_TEXT_ROW, (uint16_t)_dy); }')
         thr = body[o]
@@ -1214,19 +1214,19 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         L.append('      vm.ds_write(DS_SCRATCH_36, (uint16_t)((_v36 >> 1) | (_c << 15)));')
         L.append('  }')
         L.append('  { uint16_t _o = vm.global_r(DS_CUR_OBJ);')
-        L.append('    if (ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x40)')
+        L.append('    if (vm.obj_at(_o).flags() & 0x40)')
         L.append('        vm.ds_write(DS_AIM_SIGN_X, (uint16_t)(vm.ds_read(DS_AIM_SIGN_X) ^ 1));')
-        L.append('    if (ObjRef{vm, _o}.u16(OBJ_FLAGS) & 0x80)')
+        L.append('    if (vm.obj_at(_o).flags() & 0x80)')
         L.append('        vm.ds_write(DS_AIM_SIGN_Y, (uint16_t)(vm.ds_read(DS_AIM_SIGN_Y) ^ 1));')
         # combine tail (orig 0x53B7+): frac|int, XCHG ah/al, sign-negate → ANIM_DX/DY
         L.append('    uint16_t _xr = (uint16_t)((vm.ds_read(DS_SCRATCH_34) & 0xFF00) | vm.ds_read(DS_TEXT_COL));')
         L.append('    _xr = (uint16_t)(((_xr >> 8) & 0xFF) | ((_xr & 0xFF) << 8)); // XCHG ah,al')
         L.append('    if (vm.ds_read(DS_AIM_SIGN_X) != 0) _xr = (uint16_t)(-(int16_t)_xr);')
-        L.append('    ObjRef{vm, _o}.w16(OBJ_ANIM_DX, _xr);')
+        L.append('    vm.obj_at(_o).anim_dx(_xr);')
         L.append('    uint16_t _yr = (uint16_t)((vm.ds_read(DS_SCRATCH_36) & 0xFF00) | vm.ds_read(DS_TEXT_ROW));')
         L.append('    _yr = (uint16_t)(((_yr >> 8) & 0xFF) | ((_yr & 0xFF) << 8));')
         L.append('    if (vm.ds_read(DS_AIM_SIGN_Y) != 0) _yr = (uint16_t)(-(int16_t)_yr);')
-        L.append('    ObjRef{vm, _o}.w16(OBJ_ANIM_DY, _yr); }')
+        L.append('    vm.obj_at(_o).anim_dy(_yr); }')
         L.append('}')
         L.append(f'vm.pc = 0x{nxt:04X};')
         return L
@@ -1361,7 +1361,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         o += u
         L.append('  vm.ds_write(DS_MODE_WORD, (uint16_t)(_flr & 0x801));')
         L.append('  uint16_t _cur = vm.global_r(DS_CUR_OBJ);')
-        L.append('  uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));')
+        L.append('  uint16_t _sf = (uint16_t)((vm.obj_at(_cur).flags() & 0xFE) | vm.ds_read(DS_MODE_WORD));')
         anim_t = body[o]
         L.append('  vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);')
         L.append(f'  int32_t _slot = v2_spawn_object_13809(vm.g, 0x{anim_t:02X}, 0xFFFF, _sf);')
@@ -1370,7 +1370,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         L.append('      uint16_t _dn = (uint16_t)_slot;')
         L.append('      vm.di_track = _dn;   // orig loc_1385C: MOV di,si')
         L.append('      uint16_t _obj = vm.global_r(DS_CUR_OBJ);')
-        L.append('      ObjRef{vm, _obj}.w16(OBJ_CHILD, _dn);')
+        L.append('      vm.obj_at(_obj).child(_dn);')
         L.append('      if ((int16_t)_dn < (int16_t)vm.global_r(DS_CUR_OBJ)) {')
         L.append('          uint16_t _ix = vm.ds_read(DS_PRIO_COUNT);')
         L.append('          vm.ds_write((uint16_t)(_ix + DS_PRIO_QUEUE), _dn);')
@@ -1432,7 +1432,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         if op == 0x41:
             L.append('  uint16_t _sobj = vm.ds_read(DS_CUR_OBJ);')
             L.append('  vm.si_track = _sobj;                 // orig 0x25AB')
-            L.append('  { int16_t _ax = (int16_t)(_px + ObjRef{vm, _sobj}.u16(OBJ_WORLD_X) - vm.ds_read(DS_VIEWPORT_X));')
+            L.append('  { int16_t _ax = (int16_t)(_px + vm.obj_at(_sobj).world_x() - vm.ds_read(DS_VIEWPORT_X));')
             L.append('    if (_ax < 0) { _ax = 2; }')
             L.append('    else {')
             L.append('        _ax = (int16_t)((uint16_t)_ax >> 3);')
@@ -1449,7 +1449,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         if op == 0x41:
             L.append('  vm.si_track = _sobj;                 // orig 0x25D4')
             L.append('  uint16_t _dp;')
-            L.append('  { int16_t _ay = (int16_t)(_py + ObjRef{vm, _sobj}.u16(OBJ_WORLD_Y) - vm.ds_read(DS_VIEWPORT_Y));')
+            L.append('  { int16_t _ay = (int16_t)(_py + vm.obj_at(_sobj).world_y() - vm.ds_read(DS_VIEWPORT_Y));')
             L.append('    if (_ay < 0) { _ay = 2; }')
             L.append('    else {')
             L.append('        _ay = (int16_t)((uint16_t)_ay >> 3);')

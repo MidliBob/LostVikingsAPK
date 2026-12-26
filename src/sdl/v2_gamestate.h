@@ -1326,11 +1326,17 @@ static inline V2StateViewC v2gs(const uint8_t* ds)  { return V2StateViewC(ds); }
 // image, null in the game build — the way into the carrier's own functions and test mode's compares; no function
 // of the engine, of the script VM, of the probes or of the renderer indexes it (tests/state_access_check.py keeps
 // it so).
+struct ObjMem;    // v2_obj_view.h: the columns of an object's or a sprite's slot by name — reads and stores
+struct ObjView;   // ... of a state that is only read
 struct GameState : V2StateView {
     constexpr explicit GameState(uint8_t* image) : V2StateView(image) {}
     constexpr explicit GameState(V2GsEvac& fields_) : V2StateView(fields_) {}   // a state that is its own fields and no image
     GameState(const GameState&) = delete;
     GameState& operator=(const GameState&) = delete;
+    // The object — or the sprite slot — at a slot of the original's tables: g.obj_at(si).world_x(), .spr_flags(v).
+    // (Defined in v2_obj_view.h, which a caller includes.)
+    ObjMem  obj_at(uint16_t slot);
+    ObjView obj_at(uint16_t slot) const;
 };
 extern GameState g_game;   // the game's own: the state of the shadow DS (engine/memory.cpp)
 // The game's state as 64 KB of bytes (g_game.segment(held)), the sound driver's lock held while they are gathered:

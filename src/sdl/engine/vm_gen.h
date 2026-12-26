@@ -134,6 +134,9 @@ struct V2VM {
     // Field access for current object
     uint16_t field_r(uint16_t offset) { return ds_read(obj + offset); }
     void     field_w(uint16_t offset, uint16_t val) { ds_write(obj + offset, val); }
+    // An object's columns by name (v2_obj_view.h), read and stored through ds_read / ds_write like the two above:
+    // the object at a slot — vm.obj_at(di).world_x().
+    ObjRef   obj_at(uint16_t slot_) { return ObjRef{*this, slot_}; }
 
     // Global access
     uint16_t global_r(uint16_t offset) { return ds_read(offset); }

@@ -689,25 +689,25 @@ void v2_bg_latch_1de05(GameState& g) {
     v2_cc_v2_hit(9);   // M1 call-parity CC_1DE05
     // ---- Pass 1: per-object background restore (orig 38051-38086) ----
     for (int16_t slot = 0xFE; slot >= 0; slot -= 2) {
-        if (ObjMem{g, (uint16_t)slot}.u8(OBJ_DIRTY_CNT) == 0) continue;          // 38054 test byte [di+114Eh]
+        if (g.obj_at((uint16_t)slot).spr_dirty_hib() == 0) continue;          // 38054 test byte [di+114Eh]
         // The page lists (v2_render_funcs.h): nothing to record here — this pass only MARKS the
         // object's OLD rect (sub_1CD7D below, fs OR 3); the pixels go in pass 2, per cell.
         v2_pl_trace_ds("1DE05-mark", g, slot);
         // Redraw size class = strip_count/8 + 1; >5 means "large sprite"
         // (orig 38056-38061: bp forced to 5 on the large path).
-        uint16_t size = (ObjMem{g, (uint16_t)slot}.u16(OBJ_STRIP_COUNT) >> 3) + 1;
+        uint16_t size = (g.obj_at((uint16_t)slot).spr_strips() >> 3) + 1;
         int16_t clamped = (size > 5) ? 5 : (int16_t)size;
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_CNT, (uint8_t)(ObjMem{g, (uint16_t)slot}.u8(OBJ_DIRTY_CNT) - 1)); // 38064/38076 dec byte [di+114Eh]
+        g.obj_at((uint16_t)slot).spr_dirty_hib((uint8_t)(g.obj_at((uint16_t)slot).spr_dirty_hib() - 1)); // 38064/38076 dec byte [di+114Eh]
         // Restore background at the OLD sprite position (orig 38062-38065 /
         // 38074-38077: cx=[di+0F4Dh], dx=[di+104Dh], call 1CD7D/1CD7B —
         // sub_1CD7D sets fs dirty bits + VGA render, commented in orig).
-        int16_t old_x = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_OLD_X);
-        int16_t old_y = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_OLD_Y);
+        int16_t old_x = (int16_t)g.obj_at((uint16_t)slot).spr_old_x();
+        int16_t old_y = (int16_t)g.obj_at((uint16_t)slot).spr_old_y();
         v2_sprite_draw_1cd7d(g, old_x, old_y, (int16_t)size, clamped);
         // Latch current sprite position → OLD (orig 38066-38069 / 38078-38081:
         // [0F4Dh]←[0D4Dh], [104Dh]←[0E4Dh]).
-        ObjMem{g, (uint16_t)slot}.w16(OBJ_SPRITE_OLD_X, ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_CUR_X));
-        ObjMem{g, (uint16_t)slot}.w16(OBJ_SPRITE_OLD_Y, ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_CUR_Y));
+        g.obj_at((uint16_t)slot).spr_old_x(g.obj_at((uint16_t)slot).spr_cur_x());
+        g.obj_at((uint16_t)slot).spr_old_y(g.obj_at((uint16_t)slot).spr_cur_y());
     }
 
     // ---- Pass 2: dirty-tile scan over the visible window (orig 38087-38208) ----
@@ -834,9 +834,9 @@ void v2_bg_latch_1de05(GameState& g) {
 // Width/height start at strips/8+1 and lose one tile when the position is
 // tile-aligned (orig 36344-36351: TEST cx,7 / TEST dx,7 → DEC).
 static bool v2_sprite_visible_1cdef(GameState& g, int16_t slot) {
-    int16_t px = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_X);   // 36338 [di+64Dh]
-    int16_t py = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_Y);   // 36339 [di+74Dh]
-    int16_t height = (int16_t)((ObjMem{g, (uint16_t)slot}.u16(OBJ_STRIP_COUNT) >> 3) + 1); // 36340-36342
+    int16_t px = (int16_t)g.obj_at((uint16_t)slot).spr_x();   // 36338 [di+64Dh]
+    int16_t py = (int16_t)g.obj_at((uint16_t)slot).spr_y();   // 36339 [di+74Dh]
+    int16_t height = (int16_t)((g.obj_at((uint16_t)slot).spr_strips() >> 3) + 1); // 36340-36342
     int16_t width = height;                                        // 36343 mov bp, si
     if (!(px & 7)) width--;                                        // 36344-36346
     if (!(py & 7)) height--;                                       // 36349-36351
@@ -912,40 +912,40 @@ static const uint8_t* v2_sprite_strips(GameState& g, int16_t slot, uint16_t seg,
     return strips;
 }
 static void v2_draw_type1_1ce78(GameState& g, int16_t slot) {
-    int16_t px = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_X);
-    int16_t py = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_Y);
+    int16_t px = (int16_t)g.obj_at((uint16_t)slot).spr_x();
+    int16_t py = (int16_t)g.obj_at((uint16_t)slot).spr_y();
     // cs:word_1C830=0xFFFF, cs:word_1C834=0, cs:word_1C832=0
     // Viewport gates (orig 36436-36449): fully out → loc_1D154:
     // set mode=2 (orig 36722), done.
     int16_t edge = (int16_t)g.viewport_x() + (int16_t)v2_view_w;       // 36436-36437 (0x140 = W)
-    if (px >= edge)        { ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return; }   // 36439
+    if (px >= edge)        { g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return; }   // 36439
     edge -= (int16_t)(v2_view_w + 7);                                  // 36440 (0x147 = W + 7)
-    if (px <= edge)        { ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return; }   // 36442
+    if (px <= edge)        { g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return; }   // 36442
     edge = (int16_t)g.viewport_y() + v2_view_h_cur;                    // 36443-36444 (0xB0; 224 on LVX_TALL224)
-    if (py >= edge)        { ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return; }   // 36446
+    if (py >= edge)        { g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return; }   // 36446
     edge -= (int16_t)(v2_view_h_cur + 7);                              // 36447 (0xB7)
-    if (py < edge)         { ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return; }   // 36449
+    if (py < edge)         { g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return; }   // 36449
     // In viewport → sub_1CD7B(si=2)
     v2_sprite_draw_1cd7d(g, px, py, 2, 2);                         // 36450-36451
     g_draw_clip.drawn = 1; g_draw_clip.mand = 0xFF; g_draw_clip.clip_top = 0; g_draw_clip.clip_bot = 0;   // the page lists: whole sprite
     // shadow-VGA: exact type-1 VGA render (seg003 eips 0x698..0x704 +
     // hflip 0x945..0x95B).
-    uint16_t y = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_Y);            // + word_1C834(=0)
+    uint16_t y = g.obj_at((uint16_t)slot).spr_y();            // + word_1C834(=0)
     uint16_t ylow = g.word((uint16_t)(((y & 7) * 2) - 0x71A8));
     uint16_t prow_idx = (uint16_t)(((uint16_t)(y & 0xFFF8) >> 2)
                        + g.page_shown());
     uint16_t prow = g.word((uint16_t)(prow_idx - 0x7608));
-    uint16_t xw = (uint16_t)(ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_X) + 0x20);
+    uint16_t xw = (uint16_t)(g.obj_at((uint16_t)slot).spr_x() + 0x20);
     uint16_t di_vga = (uint16_t)(ylow + prow + (xw >> 2));
     int pan = xw & 3;
     // src: seg [94D] offset [84D] + cs:[word_1C834*2 + 0x3D] (=cs:[0x3D])
-    uint16_t spr_seg = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_SEG);
-    uint16_t spr_off = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_OFF);
+    uint16_t spr_seg = g.obj_at((uint16_t)slot).spr_seg();
+    uint16_t spr_off = g.obj_at((uint16_t)slot).spr_off();
     uint16_t cs3d = v2_m2c_base
         ? ld16u(v2_m2c_base + (uint32_t)0x0E25 * 16 + 0x3D) : 0;
     uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
     if (sp) {
-        int hflip = (ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0;
+        int hflip = (g.obj_at((uint16_t)slot).spr_flags() & 0x200) ? 1 : 0;
         // engine mask sits at [si-1]; [84D] is the 1-based data
         // offset (si), so the strip stream starts at si-1: 4 plane passes of 2 strips, 9 bytes each.
         v2_vga_sprite8(v2_sprite_strips(g, slot, spr_seg, (uint16_t)(spr_off + cs3d - 1), 72), di_vga, pan, hflip, 0xFF);
@@ -957,8 +957,8 @@ static void v2_draw_type1_1ce78(GameState& g, int16_t slot) {
 // → mode=2 + return; within the 0x1F margin → mode=2 + partial-clip state
 // (word_1C830 column mask from the 1379/138B LUTs, word_1C832/34 row clips).
 static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
-    int16_t px = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_X);   // 37490
-    int16_t py = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_Y);   // 37491
+    int16_t px = (int16_t)g.obj_at((uint16_t)slot).spr_x();   // 37490
+    int16_t py = (int16_t)g.obj_at((uint16_t)slot).spr_y();   // 37491
     uint16_t col_mask = 0xFFFF, clip_bot = 0, clip_top = 0;        // 37492-37494 word_1C830/32/34
     uint32_t cs3 = (uint32_t)0x0E25 * 16;                          // seg003 linear base
     int16_t edge;
@@ -966,11 +966,11 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
     // X right edge: viewport_X + 0x140 (orig 37495-37508).
     edge = (int16_t)g.viewport_x() + (int16_t)v2_view_w;           // 0x140 = W
     if (px >= edge) {                                              // 37498 jge loc_1DB98
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return;                      // 37777
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return;                      // 37777
     }
     edge -= 0x1F;                                                  // 37499
     if (px >= edge) {                                              // 37501 (margin zone)
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                              // 37502
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 37502
         uint16_t idx = (uint16_t)((uint16_t)(px - edge) >> 2) << 1; // 37503-37506
         if (v2_m2c_base)
             col_mask = ld16u(v2_m2c_base + cs3 + 0x1379 + idx); // 37507-37508
@@ -978,11 +978,11 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
     // X left edge: −0x140 (orig 37511-37523).
     edge -= (int16_t)v2_view_w;                                    // 37511 (0x140 = W)
     if (px <= edge) {                                              // 37513 jle loc_1DB98
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return;
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return;
     }
     edge += 0x1F;                                                  // 37514
     if (px < edge) {                                               // 37516 (margin zone)
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                              // 37517
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 37517
         uint16_t idx = (uint16_t)((uint16_t)(edge - px) >> 2) << 1; // 37518-37521
         if (v2_m2c_base)
             col_mask = ld16u(v2_m2c_base + cs3 + 0x138B + idx); // 37522-37523
@@ -990,27 +990,27 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
     // Y bottom edge: viewport_Y + 0xB0 (orig 37526-37535); 224 on an LVX_TALL224 level.
     edge = (int16_t)g.viewport_y() + v2_view_h_cur;
     if (py >= edge) {                                              // 37529 jge loc_1DB98
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return;
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return;
     }
     edge -= 0x1F;                                                  // 37530
     if (py >= edge) {                                              // 37532 (margin zone)
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                              // 37533
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 37533
         clip_bot = (uint16_t)(py - edge);                          // 37534-37535 bottom rows clipped
     }
     // Y top edge: −0xB0 (orig 37538-37546).
     edge -= (int16_t)v2_view_h_cur;                                // 37538
     if (py < edge) {                                               // 37540 jl loc_1DB98
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return;
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return;
     }
     edge += 0x1F;                                                  // 37541
     if (py <= edge) {                                              // 37543 (margin zone)
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                              // 37544
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 37544
         clip_top = (uint16_t)(edge - py);                          // 37545-37546 top rows clipped
     }
 
     // loc_1D95B: all bounds passed → sub_1CD7D + VGA render.
     {
-        int16_t size = (int16_t)((ObjMem{g, (uint16_t)slot}.u16(OBJ_STRIP_COUNT) >> 3) + 1); // 37550-37552
+        int16_t size = (int16_t)((g.obj_at((uint16_t)slot).spr_strips() >> 3) + 1); // 37550-37552
         v2_sprite_draw_1cd7d(g, px, py, size, 5);                  // 37549: bp=5, 37553: call sub_1CD7D
     }
     // shadow-VGA: exact type-2 VGA render (seg003 eips 0x1139..0x11B8 + row
@@ -1019,24 +1019,24 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
     // jpt_1dbfe=0e25:2770 (src/_data.h; the m2c case COMMENTS belong to
     // overlapping tables — do not trust).
     if (v2_m2c_base) {
-        uint16_t y = (uint16_t)(ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_Y) + clip_top); // 37554-37555
+        uint16_t y = (uint16_t)(g.obj_at((uint16_t)slot).spr_y() + clip_top); // 37554-37555
         uint16_t ylow = g.word((uint16_t)(((y & 7) * 2) - 0x71A8));  // 37556-37562
         uint16_t prow_idx = (uint16_t)(((uint16_t)(y & 0xFFF8) >> 2)
                            + g.page_shown());                        // 37558-37560
         uint16_t prow = g.word((uint16_t)(prow_idx - 0x7608));       // 37563
-        uint16_t xw = (uint16_t)(ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_X) + 0x20); // 37564-37565
+        uint16_t xw = (uint16_t)(g.obj_at((uint16_t)slot).spr_x() + 0x20); // 37564-37565
         uint16_t di_vga = (uint16_t)(ylow + prow + (xw >> 2));                 // 37569-37570
         int pan = xw & 3;                                                       // 37566-37568
-        uint16_t spr_off = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_OFF);            // 37571
+        uint16_t spr_off = g.obj_at((uint16_t)slot).spr_off();            // 37571
         uint16_t skip_top = ld16u(v2_m2c_base + cs3 + 0x3D + clip_top*2); // 37572-37574
-        uint16_t rows = (uint16_t)(ObjMem{g, (uint16_t)slot}.u16(OBJ_STRIP_COUNT)
+        uint16_t rows = (uint16_t)(g.obj_at((uint16_t)slot).spr_strips()
                         - clip_top - clip_bot);                                 // 37578-37580
         uint16_t skip_tail = ld16u(v2_m2c_base + cs3 + 0x3D
                         + (uint16_t)((clip_bot + clip_top) * 2));               // 37617-37620
-        uint16_t spr_seg = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_SEG);
+        uint16_t spr_seg = g.obj_at((uint16_t)slot).spr_seg();
         uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
         if (sp && (int16_t)rows > 0) {
-            int hflip = (ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0; // 37582
+            int hflip = (g.obj_at((uint16_t)slot).spr_flags() & 0x200) ? 1 : 0; // 37582
             // normal engine: AND word_1C830, 0xFF (low byte);
             // hflip variant: SHR word_1C830, 8 (high byte holds the
             // mirrored clip mask — the 1379/138B LUT words carry both).
@@ -1053,8 +1053,8 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
 // sprite. Same four-gate scheme as type 2 with a 0x0F margin; the row clips
 // count in half-units (bottom >>1, top &~1 rows → later >>1).
 static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
-    int16_t px = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_X);   // 36968
-    int16_t py = (int16_t)ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_Y);   // 36969
+    int16_t px = (int16_t)g.obj_at((uint16_t)slot).spr_x();   // 36968
+    int16_t py = (int16_t)g.obj_at((uint16_t)slot).spr_y();   // 36969
     uint16_t col_mask = 0xFFFF, clip_bot = 0, clip_top = 0;        // word_1C830/32/34
     uint32_t cs3 = (uint32_t)0x0E25 * 16;
     int16_t edge;
@@ -1062,43 +1062,43 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
     // X right edge (orig 36973-36986).
     edge = (int16_t)g.viewport_x() + (int16_t)v2_view_w;           // 0x140 = W
     if (px >= edge) {                                              // 36976 jge loc_1D6B1
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return;                      // 37267
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return;                      // 37267
     }
     edge -= 0x0F;                                                  // 36977
     if (px >= edge) {                                              // 36979 (margin zone)
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                              // 36980
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 36980
         uint16_t idx = (uint16_t)((uint16_t)(px - edge) >> 2) << 1; // 36981-36984
         if (v2_m2c_base) col_mask = ld16u(v2_m2c_base + cs3 + 0x0E92 + idx); // 36985-36986
     }
     // X left edge (orig 36989-37001).
     edge -= (int16_t)v2_view_w;                                    // 36989 (0x140 = W)
     if (px <= edge) {                                              // 36991 jle loc_1D6B1
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return;
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return;
     }
     edge += 0x0F;                                                  // 36992
     if (px < edge) {                                               // 36994 (margin zone)
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                              // 36995
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 36995
         uint16_t idx = (uint16_t)((uint16_t)(edge - px) >> 2) << 1; // 36996-36999
         if (v2_m2c_base) col_mask = ld16u(v2_m2c_base + cs3 + 0x0E9A + idx); // 37000-37001
     }
     // Y bottom edge (orig 37004-37014); 224 on an LVX_TALL224 level.
     edge = (int16_t)g.viewport_y() + v2_view_h_cur;
     if (py >= edge) {                                              // 37007 jge loc_1D6B1
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return;
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return;
     }
     edge -= 0x0F;                                                  // 37008
     if (py >= edge) {                                              // 37010 (margin zone)
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                              // 37011
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 37011
         clip_bot = (uint16_t)((uint16_t)(py - edge) >> 1);         // 37012-37014 rows→units
     }
     // Y top edge (orig 37017-37026).
     edge -= (int16_t)v2_view_h_cur;                                // 37017
     if (py < edge) {                                               // 37019 jl loc_1D6B1
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2)); return;
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return;
     }
     edge += 0x0F;                                                  // 37020
     if (py <= edge) {                                              // 37022 (margin zone)
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                              // 37023
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 37023
         clip_top = (uint16_t)((uint16_t)(edge - py) & 0xFFFE);     // 37024-37026 even ROWS here
     }
 
@@ -1106,24 +1106,24 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
     v2_sprite_draw_1cd7d(g, px, py, 3, 3);                         // 37029-37030
     // shadow-VGA: exact type-4 VGA render (seg003 eips 0xC47..0xCCA).
     if (v2_m2c_base) {
-        uint16_t y = (uint16_t)(ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_Y) + clip_top); // 37031-37032 (rows)
+        uint16_t y = (uint16_t)(g.obj_at((uint16_t)slot).spr_y() + clip_top); // 37031-37032 (rows)
         clip_top >>= 1;                                                             // 37033 rows → units
         uint16_t ylow = g.word((uint16_t)(((y & 7) * 2) - 0x71A8));      // 37034-37040
         uint16_t prow_idx = (uint16_t)(((uint16_t)(y & 0xFFF8) >> 2)
                            + g.page_shown());                                   // 37036-37038
         uint16_t prow = g.word((uint16_t)(prow_idx - 0x7608));                  // 37041
-        uint16_t xw = (uint16_t)(ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_X) + 0x20); // 37042-37043
+        uint16_t xw = (uint16_t)(g.obj_at((uint16_t)slot).spr_x() + 0x20); // 37042-37043
         uint16_t di_vga = (uint16_t)(ylow + prow + (xw >> 2));                  // 37047-37048
         int pan = xw & 3;                                                        // 37044-37046
-        uint16_t spr_off = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_OFF);  // 37049
+        uint16_t spr_off = g.obj_at((uint16_t)slot).spr_off();  // 37049
         uint16_t skip_top = ld16u(v2_m2c_base + cs3 + 0x3D + clip_top*2); // 37050-37052
         uint16_t units = (uint16_t)(8 - clip_top - clip_bot);                   // 37056-37058
         uint16_t skip_tail = ld16u(v2_m2c_base + cs3 + 0x3D
                         + (uint16_t)((clip_bot + clip_top) * 2));                // 37095-37098
-        uint16_t spr_seg = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_SEG);
+        uint16_t spr_seg = g.obj_at((uint16_t)slot).spr_seg();
         uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
         if (sp && (int16_t)units > 0) {
-            int hflip = (ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0; // 37060
+            int hflip = (g.obj_at((uint16_t)slot).spr_flags() & 0x200) ? 1 : 0; // 37060
             uint8_t mand = hflip ? (uint8_t)(col_mask >> 8) : (uint8_t)(col_mask & 0xFF);
             g_draw_clip.drawn = 1; g_draw_clip.mand = mand; g_draw_clip.clip_top = (uint8_t)clip_top; g_draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists (units)
             // 4 plane passes of `units` strips, skip_tail between the passes
@@ -1153,25 +1153,25 @@ void v2_late_sprites_1dd9c(GameState& g) {
     v2_cc_v2_hit(10);   // M1 call-parity CC_1DD9C
     v2_late_list_begin();   // the display list: this pass's late set, reported as it is decided (v2_render_funcs.h)
     for (int16_t slot = 0xFE; slot >= 0; slot -= 2) {              // 37999/38032-38033
-        uint16_t flags = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS);
+        uint16_t flags = g.obj_at((uint16_t)slot).spr_flags();
         if (!(flags & 0x8000)) continue;                           // 38002-38003 not active
         if (flags & 0x6000) continue;                              // 38004-38005 priority skip
 
         bool force_render = (g.sprite_force_b() != 0);             // 38006-38007 test ds:9568h
-        bool mode_pending = (ObjMem{g, (uint16_t)slot}.u8(OBJ_DIRTY_MODE) != 0);  // 38008-38009 test [di+114Dh]
+        bool mode_pending = (g.obj_at((uint16_t)slot).spr_dirty_lob() != 0);  // 38008-38009 test [di+114Dh]
         if (!force_render && !mode_pending) {
             if (!v2_sprite_visible_1cdef(g, slot)) continue;       // 38010-38011 call sub_1CDEF; jz
-            ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(3));                          // 38012 mov byte [di+114Dh], 3
+            g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(3));                          // 38012 mov byte [di+114Dh], 3
         }
 
         // loc_1DDC7 (orig 38016-38018): DEC mode, clamp negative to 0.
-        ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(ObjMem{g, (uint16_t)slot}.u8(OBJ_DIRTY_MODE) - 1));
-        if ((int8_t)ObjMem{g, (uint16_t)slot}.u8(OBJ_DIRTY_MODE) < 0)
-            ObjMem{g, (uint16_t)slot}.w8(OBJ_DIRTY_MODE, (uint8_t)(0));
+        g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(g.obj_at((uint16_t)slot).spr_dirty_lob() - 1));
+        if ((int8_t)g.obj_at((uint16_t)slot).spr_dirty_lob() < 0)
+            g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(0));
 
         // loc_1DDD2 (orig 38021-38024): dispatch cs:[(flags&7)*2 + 15CBh].
         {
-            uint16_t sprite_type = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS) & 7;
+            uint16_t sprite_type = g.obj_at((uint16_t)slot).spr_flags() & 7;
             uint16_t handler = 0;
             if (v2_m2c_base)
                 handler = ld16u(v2_m2c_base + (uint32_t)0x0E25 * 16
@@ -1188,12 +1188,12 @@ void v2_late_sprites_1dd9c(GameState& g) {
                 // and the handler's window clip (column mask, top/bottom strips).
                 V2DrawCmd c = {};   // (every field has a value: the record is stored as it lies in memory)
                 c.slot = (uint16_t)slot;
-                c.flags = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS);
-                c.x = ObjMem{g, (uint16_t)slot}.i16(OBJ_SPRITE_X);
-                c.y = ObjMem{g, (uint16_t)slot}.i16(OBJ_SPRITE_Y);
-                c.seg = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_SEG);
-                c.off = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_OFF);
-                c.strips = ObjMem{g, (uint16_t)slot}.u16(OBJ_STRIP_COUNT);
+                c.flags = g.obj_at((uint16_t)slot).spr_flags();
+                c.x = (int16_t)g.obj_at((uint16_t)slot).spr_x();
+                c.y = (int16_t)g.obj_at((uint16_t)slot).spr_y();
+                c.seg = g.obj_at((uint16_t)slot).spr_seg();
+                c.off = g.obj_at((uint16_t)slot).spr_off();
+                c.strips = g.obj_at((uint16_t)slot).spr_strips();
                 c.late = 1;
                 c.type = (uint8_t)sprite_type;
                 c.mand = g_draw_clip.mand;
@@ -1206,15 +1206,15 @@ void v2_late_sprites_1dd9c(GameState& g) {
             if (handler != 0 && handler != 0x0648 && handler != 0x1078 && handler != 0x0B82) {   // the dispatch chain's last leg
                 // Unknown non-zero handler — not implemented, fatal
                 fprintf(stderr, "FATAL: unknown render handler 0x%04X for type %d slot %d flags=%04X\n",
-                    handler, sprite_type, slot, ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS));
+                    handler, sprite_type, slot, g.obj_at((uint16_t)slot).spr_flags());
                 need_quit = true; SDL_Delay(50); _exit(1);
             }
             // handler=0 (types 0,3,5,6,7): NOP — no render, no DS writes
         }
 
         // Save current position as "last rendered" (orig 38025-38028).
-        ObjMem{g, (uint16_t)slot}.w16(OBJ_SPRITE_CUR_X, ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_X));
-        ObjMem{g, (uint16_t)slot}.w16(OBJ_SPRITE_CUR_Y, ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_Y));
+        g.obj_at((uint16_t)slot).spr_cur_x(g.obj_at((uint16_t)slot).spr_x());
+        g.obj_at((uint16_t)slot).spr_cur_y(g.obj_at((uint16_t)slot).spr_y());
     }
     g.sprite_force_b(0);                                        // 38034 mov byte ds:9568h, 0
 }
@@ -1228,18 +1228,18 @@ void v2_late_sprites_1dd9c(GameState& g) {
 static void v2_dirty_obj_pos_1df6a(GameState& g) {
     // Part 1: position copy for dirty objects
     for (int16_t di = 0xFE; di >= 0; di -= 2) {                     // MOV di, 0FEh; loop
-        if (ObjMem{g, (uint16_t)di}.u8(OBJ_DIRTY_CNT) == 0) continue;                          // TEST byte [di+114Eh], 0FFh; JZ
-        uint16_t si = (ObjMem{g, (uint16_t)di}.u16(OBJ_STRIP_COUNT) >> 3) + 1;                 // SHR si, 3; INC si
+        if (g.obj_at((uint16_t)di).spr_dirty_hib() == 0) continue;                          // TEST byte [di+114Eh], 0FFh; JZ
+        uint16_t si = (g.obj_at((uint16_t)di).spr_strips() >> 3) + 1;                 // SHR si, 3; INC si
         // sub_1CD7D/sub_1CD7B: VGA dirty rect render + set fs dirty flags
         {
-            int16_t cx_v = (int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_OLD_X); // old X
-            int16_t dx_v = (int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_OLD_Y); // old Y
+            int16_t cx_v = (int16_t)g.obj_at((uint16_t)di).spr_old_x(); // old X
+            int16_t dx_v = (int16_t)g.obj_at((uint16_t)di).spr_old_y(); // old Y
             int16_t bp_v = ((int16_t)si > 5) ? 5 : (int16_t)si;   // bp=5 for large, si for small
             v2_sprite_draw_1cd7d(g, cx_v, dx_v, (int16_t)si, bp_v);        // set fs dirty + VGA render (commented)
         }
         // Position copy: "last rendered" ← "current" (both paths)
-        ObjMem{g, (uint16_t)(di)}.w16(OBJ_SPRITE_OLD_X, ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_CUR_X));  // MOV [0F4Dh], cx
-        ObjMem{g, (uint16_t)(di)}.w16(OBJ_SPRITE_OLD_Y, ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_CUR_Y));  // MOV [104Dh], dx
+        g.obj_at((uint16_t)(di)).spr_old_x(g.obj_at((uint16_t)di).spr_cur_x());  // MOV [0F4Dh], cx
+        g.obj_at((uint16_t)(di)).spr_old_y(g.obj_at((uint16_t)di).spr_cur_y());  // MOV [104Dh], dx
     }
     // The page lists (v2_render_funcs.h): part 2 below copies the shown page's content into every
     // bit-1 cell of the rotated-in background page [92FB] — hooked span by span in the loop
@@ -1648,20 +1648,20 @@ void v2_page_rotate_165aa(GameState& g) {
 void v2_mark_dirty_left_166e8(GameState& g) {
     uint16_t dx_vp = g.viewport_x();                 // 0x66eb dx=[44]
     for (int16_t di = 0xFE; di >= 0; di -= 2) {                       // 0x66e8 / 0x670a
-        if (!(ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS) & 0x8000)) continue;  // 0x66ef
-        if (ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS) & 0x6000) continue;  // 0x66f7
-        if ((int16_t)dx_vp >= (int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_X)) continue; // 0x66ff JGE
-        ObjMem{g, (uint16_t)di}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                           // 0x6705 byte
+        if (!(g.obj_at((uint16_t)di).spr_flags() & 0x8000)) continue;  // 0x66ef
+        if (g.obj_at((uint16_t)di).spr_flags() & 0x6000) continue;  // 0x66f7
+        if ((int16_t)dx_vp >= (int16_t)g.obj_at((uint16_t)di).spr_x()) continue; // 0x66ff JGE
+        g.obj_at((uint16_t)di).spr_dirty_lob((uint8_t)(2));                           // 0x6705 byte
     }
 }
 // sub_16710 (eips 0x6710..0x673b): same, X right of viewport+0x121 (JLE skip).
 void v2_mark_dirty_right_16710(GameState& g) {
     uint16_t dx_vp = g.viewport_x() + (uint16_t)(v2_view_w - 0x1F);   // 0x6713/0x6717 (0x121 = W - 0x1F)
     for (int16_t di = 0xFE; di >= 0; di -= 2) {
-        if (!(ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS) & 0x8000)) continue;
-        if (ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS) & 0x6000) continue;
+        if (!(g.obj_at((uint16_t)di).spr_flags() & 0x8000)) continue;
+        if (g.obj_at((uint16_t)di).spr_flags() & 0x6000) continue;
         if ((int16_t)dx_vp <= (int16_t)g.word((uint16_t)(di + OBJ_SPRITE_Y - 0x100))) continue; // 0x672b JLE, [di+64D]
-        ObjMem{g, (uint16_t)di}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                               // 0x6731
+        g.obj_at((uint16_t)di).spr_dirty_lob((uint8_t)(2));                               // 0x6731
     }
 }
 // loc_16694 / loc_166bc (Y twins inside sub_16661): viewport_Y and
@@ -1669,19 +1669,19 @@ void v2_mark_dirty_right_16710(GameState& g) {
 void v2_mark_dirty_top_16694(GameState& g) {
     uint16_t dx_vp = g.viewport_y();                 // 0x6697 dx=[46]
     for (int16_t di = 0xFE; di >= 0; di -= 2) {
-        if (!(ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS) & 0x8000)) continue;
-        if (ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS) & 0x6000) continue;
-        if ((int16_t)dx_vp >= (int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_Y)) continue; // 0x66ab JGE
-        ObjMem{g, (uint16_t)di}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                           // 0x66b1
+        if (!(g.obj_at((uint16_t)di).spr_flags() & 0x8000)) continue;
+        if (g.obj_at((uint16_t)di).spr_flags() & 0x6000) continue;
+        if ((int16_t)dx_vp >= (int16_t)g.obj_at((uint16_t)di).spr_y()) continue; // 0x66ab JGE
+        g.obj_at((uint16_t)di).spr_dirty_lob((uint8_t)(2));                           // 0x66b1
     }
 }
 void v2_mark_dirty_bottom_166bc(GameState& g) {
     uint16_t dx_vp = g.viewport_y() + 0x91;          // 0x66bf/0x66c3
     for (int16_t di = 0xFE; di >= 0; di -= 2) {
-        if (!(ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS) & 0x8000)) continue;
-        if (ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS) & 0x6000) continue;
-        if ((int16_t)dx_vp <= (int16_t)ObjMem{g, (uint16_t)di}.u16(OBJ_SPRITE_Y)) continue; // 0x66db JLE
-        ObjMem{g, (uint16_t)di}.w8(OBJ_DIRTY_MODE, (uint8_t)(2));                           // 0x66dd
+        if (!(g.obj_at((uint16_t)di).spr_flags() & 0x8000)) continue;
+        if (g.obj_at((uint16_t)di).spr_flags() & 0x6000) continue;
+        if ((int16_t)dx_vp <= (int16_t)g.obj_at((uint16_t)di).spr_y()) continue; // 0x66db JLE
+        g.obj_at((uint16_t)di).spr_dirty_lob((uint8_t)(2));                           // 0x66dd
     }
 }
 

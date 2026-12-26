@@ -71,19 +71,19 @@ void v2_probe_vik_slots(GameState& g) {
                     (int16_t)g.word(DS_VIEWPORT_X + 2));
             for (uint16_t sl = 0; sl <= (vd >= 3 ? 0xFE : 10); sl += 2) {   // V2_VIK_DBG=3: every slot
                 ObjMem o{g, sl};
-                if (vd >= 3 && o.u16(OBJ_CODE_SEG) == 0 && o.u16(OBJ_FLAGS) == 0) continue;
+                if (vd >= 3 && o.code_seg() == 0 && o.flags() == 0) continue;
                 v2_log(Log::Probe, " [%d]cs=%04X fl=%04X pc=%04X anim=%04X as=%04X apc=%04X x=%d y=%d",
-                        sl, o.u16(OBJ_CODE_SEG), o.u16(OBJ_FLAGS),
-                        o.u16(OBJ_PC), o.u16(OBJ_ANIM_IDX), o.u16(OBJ_ANIM_SUB),
-                        o.u16(OBJ_ANIM_PC),
-                        (int16_t)o.u16(OBJ_X_PREV), (int16_t)o.u16(OBJ_Y_PREV));
-                uint16_t ss = o.u16(OBJ_SUB_SLOT);
+                        sl, o.code_seg(), o.flags(),
+                        o.pc(), o.anim_idx(), o.anim_sub(),
+                        o.anim_pc(),
+                        (int16_t)o.x_prev(), (int16_t)o.y_prev());
+                uint16_t ss = o.sub_slot();
                 if (ss && ss != 0xFFFF) {
                     ObjMem sub{g, ss};
                     v2_log(Log::Probe, "{sub=%04X sf=%04X off=%04X strips=%d sx=%d sy=%d}",
-                            ss, sub.u16(OBJ_SPRITE_FLAGS), sub.u16(OBJ_SPRITE_OFF),
-                            sub.u16(OBJ_STRIP_COUNT),
-                            (int16_t)sub.u16(OBJ_SPRITE_X), (int16_t)sub.u16(OBJ_SPRITE_Y));
+                            ss, sub.spr_flags(), sub.spr_off(),
+                            sub.spr_strips(),
+                            (int16_t)sub.spr_x(), (int16_t)sub.spr_y());
                 }
             }
             v2_log(Log::Probe, "\n");

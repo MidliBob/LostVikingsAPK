@@ -129,15 +129,15 @@ static void v2_clear_viking_state_111df(GameState& g) {
 // [si+0x1A0D]=0xFFFF (anim frame ptr none)
 static void v2_clear_obj_slots_137f1(GameState& g) {
     for (uint16_t si = 0; si != 0x28; si += 2) {
-        ObjMem{g, (uint16_t)(si)}.w16(OBJ_CODE_SEG, 0);      // code_seg = 0 (inactive)
-        ObjMem{g, (uint16_t)(si)}.w16(OBJ_ANIM_PC, 0xFFFF);  // anim frame ptr = none
+        g.obj_at((uint16_t)(si)).code_seg(0);      // code_seg = 0 (inactive)
+        g.obj_at((uint16_t)(si)).anim_pc(0xFFFF);  // anim frame ptr = none
     }
 }
 
 // sub_12fb3: clear the FIRST 0x80 sprite-flag slots (ds:0x44D..0x54D)
 static void v2_clear_sprite_res_12fb3(GameState& g) {
     for (uint16_t si = 0; si < 0x100; si += 2) {
-        ObjMem{g, (uint16_t)(si)}.w16(OBJ_SPRITE_FLAGS, 0); // clear sprite flags
+        g.obj_at((uint16_t)(si)).spr_flags(0); // clear sprite flags
     }
 }
 
@@ -292,7 +292,7 @@ static void v2_game_mode_init_11446(GameState& g) {
     // write through ObjMem so the stage-4 evac mirror stays in sync; the
     // raw-pointer store here tripped the STRICT gate the first time a
     // scene ran the sel=6 head path, hw-watchpoint-proven.)
-    ObjMem{g, 0}.w16(OBJ_RES_HANDLE, g.portrait_prev(0)); // word_29A8D = word_28903 (dst = viking-row object column)
+    g.obj_at(0).res_handle(g.portrait_prev(0)); // word_29A8D = word_28903 (dst = viking-row object column)
     g.vk_portrait_snd_2(g.portrait_snd_2()); // word_29A8F = word_28905
     g.vk_portrait_snd_3(g.portrait_snd_3()); // word_29A91 = word_28907
     g.obj_scan_start(6);    // word_2881C

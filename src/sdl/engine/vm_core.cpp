@@ -381,7 +381,7 @@ bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx) {
 void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     v2_trace_object_env_init();
 
-    uint16_t code_seg = ObjMem{g, obj_idx}.u16(OBJ_CODE_SEG);
+    uint16_t code_seg = g.obj_at(obj_idx).code_seg();
     if (!code_seg) return;
 
     // The object has code: its pass is entered (test mode compares the animation-update flag of both sides here).
@@ -389,13 +389,13 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
 
     // Exact replica of sub_1424c init logic:
     // 1. Check timer flag (0x1000) + timer countdown
-    uint16_t flags = ObjMem{g, obj_idx}.u16(OBJ_FLAGS);
+    uint16_t flags = g.obj_at(obj_idx).flags();
     if (flags & 0x1000) {
-        uint16_t timer = ObjMem{g, obj_idx}.u16(OBJ_TIMER);
+        uint16_t timer = g.obj_at(obj_idx).timer();
         if (timer != 0) {
             // Original: DEC [si+0x1715] then FALL THROUGH to loc_14266 (continue VM processing).
             // Does NOT skip execution — timer is just decremented.
-            ObjMem{g, (uint16_t)(obj_idx)}.w16(OBJ_TIMER, timer - 1);
+            g.obj_at((uint16_t)(obj_idx)).timer(timer - 1);
         }
     }
 
@@ -421,18 +421,18 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     // loc_1427C: cmp ds:0x32F, 0; JZ → skip to loc_142a2
     bool anim_update = (flags & 0x200) || g.transition() != 0;
     if (anim_update) {
-        uint16_t anim_idx = ObjMem{g, obj_idx}.u16(OBJ_ANIM_IDX);
+        uint16_t anim_idx = g.obj_at(obj_idx).anim_idx();
         if (anim_idx & 0x8000) return;
         uint16_t bx_anim = anim_idx * 0x15;
         uint16_t anim_seg = g.seg_anim();
         es_seg = anim_seg;
         uint8_t* anim_es = v2_resolve_segment(anim_seg, g);
         uint16_t new_pc = ld16u(anim_es + bx_anim + 3);
-        ObjMem{g, (uint16_t)(obj_idx)}.w16(OBJ_PC, new_pc);
+        g.obj_at((uint16_t)(obj_idx)).pc(new_pc);
     }
 
     // loc_142a2: bx = [si+0x132D]  — read PC from shadow (may have been updated above)
-    uint16_t init_pc = ObjMem{g, obj_idx}.u16(OBJ_PC);
+    uint16_t init_pc = g.obj_at(obj_idx).pc();
 
     V2VM vm{g};                                                // the scripts run on the state this function was handed: every read and store goes through it
     vm.es = v2_resolve_segment(es_seg, g);

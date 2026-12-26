@@ -13,8 +13,8 @@
 
 // Viewport check helper (used by 0xCC, 0xCD, 0xCE)
 static bool v2_vm_viewport_check(V2VM& vm, uint16_t si) {
-    uint16_t obj_x = ObjRef{vm, si}.u16(OBJ_WORLD_X);
-    uint16_t obj_y = ObjRef{vm, si}.u16(OBJ_WORLD_Y);
+    uint16_t obj_x = vm.obj_at(si).world_x();
+    uint16_t obj_y = vm.obj_at(si).world_y();
     uint16_t vp_x = vm.ds_read(DS_VIEWPORT_X);
     uint16_t vp_y = vm.ds_read(DS_VIEWPORT_Y);
     int16_t ax = (int16_t)(vp_x + 0x1F);
@@ -38,7 +38,7 @@ void v2_vm_op_CC_j_in_viewport_self(V2VM& vm) {
 // 0xCD (sub_152ca): viewport check (linked obj). PUSH 0: within→off_30C92[0]=0x42CF (simple jump), outside→off_30C94[0]=0x5318 (skip2). 2 bytes.
 void v2_vm_op_CD_j_in_viewport_partner(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    si = ObjRef{vm, si}.u16(OBJ_PARTNER);
+    si = vm.obj_at(si).partner();
     if (v2_vm_viewport_check(vm, si)) { v2_vm_do_jump(vm); }
     else { vm.pc += 2; }
 }
@@ -140,12 +140,12 @@ void v2_vm_op_AD_jne_bit_imm(V2VM& vm) {
 // PUSH 2 → if within: off_30C92[2] = skip 2, if outside: off_30C94[2] = jump
 void v2_vm_op_CF_j_not_in_viewport_partner(V2VM& vm) {
     uint16_t si_obj = vm.global_r(DS_CUR_OBJ);
-    uint16_t si = ObjRef{vm, si_obj}.u16(OBJ_PARTNER); // sub-object
+    uint16_t si = vm.obj_at(si_obj).partner(); // sub-object
 
     uint16_t vp_x = vm.ds_read(DS_VIEWPORT_X);
     uint16_t vp_y = vm.ds_read(DS_VIEWPORT_Y);
-    uint16_t obj_x = ObjRef{vm, si}.u16(OBJ_WORLD_X);
-    uint16_t obj_y = ObjRef{vm, si}.u16(OBJ_WORLD_Y);
+    uint16_t obj_x = vm.obj_at(si).world_x();
+    uint16_t obj_y = vm.obj_at(si).world_y();
 
     bool within = true;
     // X bounds: vp_x + 0x1F <= obj_x AND vp_x + 0x1F + 0x102 >= obj_x (0x1F + 0x102 = W - 0x1F)
@@ -236,8 +236,8 @@ void v2_vm_op_84_jl_partner(V2VM& vm) {
 // Viewport check: (ds:0x44+0x1F < obj_X < ds:0x44+0x121) AND (ds:0x46+0x1F < obj_Y < ds:0x46+0x91)
 void v2_vm_op_CE_j_not_in_viewport_self(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    uint16_t obj_x = ObjRef{vm, si}.u16(OBJ_WORLD_X);
-    uint16_t obj_y = ObjRef{vm, si}.u16(OBJ_WORLD_Y);
+    uint16_t obj_x = vm.obj_at(si).world_x();
+    uint16_t obj_y = vm.obj_at(si).world_y();
     uint16_t vp_x = vm.ds_read(DS_VIEWPORT_X);
     uint16_t vp_y = vm.ds_read(DS_VIEWPORT_Y);
 
@@ -604,7 +604,7 @@ void v2_vm_op_B6_calle_bit_rand(V2VM& vm) {
     } else {
         // sub_142c1: save return address (bx+2) then jump
         uint16_t obj = vm.global_r(DS_CUR_OBJ);
-        ObjRef{vm, obj}.w16(OBJ_ALT_PC, vm.pc + 2);
+        vm.obj_at(obj).alt_pc(vm.pc + 2);
         v2_vm_do_jump(vm);
     }
 }
@@ -628,7 +628,7 @@ void v2_vm_op_B8_callne_bit_self(V2VM& vm) {
     } else {
         // sub_142c1: save return address, then jump
         uint16_t obj = vm.global_r(DS_CUR_OBJ);
-        ObjRef{vm, obj}.w16(OBJ_ALT_PC, vm.pc + 2);
+        vm.obj_at(obj).alt_pc(vm.pc + 2);
         v2_vm_do_jump(vm);
     }
 }

@@ -208,7 +208,7 @@ table and the generated executors to it.
 
 A function of the engine takes the game's state as `GameState& g`
 (`src/sdl/v2_gamestate.h`) and names what it reads and stores — `g.level()`,
-`g.obj_world_x(i)`, `g.word(addr)`, `ObjMem{g, slot}.u16(col)` — so that the
+`g.obj_world_x(i)`, `g.word(addr)`, `g.obj_at(slot).world_x()` — so that the
 typed carrier follows every store. In the game build the state is that
 carrier's fields and nothing else; test mode keeps a 64 KB image of the DS
 beside them — what its verification compares with the original's — and

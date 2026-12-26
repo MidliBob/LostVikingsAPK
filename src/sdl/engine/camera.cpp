@@ -113,7 +113,7 @@ void v2_viewport_init_113d8(GameState& g) {
     if (g.active_vk_sel_b() != 0) si = g.active_viking(); // byte_2AA9A, word_288A2
 
     // X: center on viking, clamp to [0, scroll_X_limit]
-    int16_t ax = ObjMem{g, si}.i16(OBJ_WORLD_X) - (int16_t)(v2_view_w / 2);   // 16-bit wrap (unit 46, div #21); W/2 = 0xA0 on a canonical level
+    int16_t ax = (int16_t)g.obj_at(si).world_x() - (int16_t)(v2_view_w / 2);   // 16-bit wrap (unit 46, div #21); W/2 = 0xA0 on a canonical level
     if (ax < 0) ax = 0;
     if (ax > (int16_t)g.scroll_limit_x()) ax = (int16_t)g.scroll_limit_x();
     g.viewport_x((uint16_t)ax);   // word_28524 (viewport X)
@@ -124,7 +124,7 @@ void v2_viewport_init_113d8(GameState& g) {
     g.scroll_disp_x2(scroll_x >> 1);  // word_317D3
 
     // Y: center on viking, clamp to [0, scroll_Y_limit]
-    ax = ObjMem{g, si}.i16(OBJ_WORLD_Y) - (int16_t)(v2_view_h_cur / 2);   // 16-bit wrap (0x58 = half the 0xB0 view; 112 on an LVX_TALL224 level)
+    ax = (int16_t)g.obj_at(si).world_y() - (int16_t)(v2_view_h_cur / 2);   // 16-bit wrap (0x58 = half the 0xB0 view; 112 on an LVX_TALL224 level)
     if (ax < 0) ax = 0;
     if (ax > (int16_t)g.scroll_limit_y()) ax = (int16_t)g.scroll_limit_y();
     g.viewport_y((uint16_t)ax);   // word_28526 (viewport Y)
@@ -381,7 +381,7 @@ void v2_camera_follow_1064b(GameState& g) {
     // X (orig eips 0x66F-0x6B8)
     {
         uint16_t sum = (uint16_t)(g.viewport_x() + (v2_view_w / 2 - 0x10));   // the dead zone's left edge: W/2 - 0x10 = 0x90
-        uint16_t obj = ObjMem{g, di}.u16(OBJ_WORLD_X);
+        uint16_t obj = g.obj_at(di).world_x();
         if ((int16_t)sum > (int16_t)obj) {                 // JLE not taken
             uint16_t amt = (uint16_t)(sum - obj);          // wrapped SUB value
             if ((int16_t)amt >= (int16_t)0x10) amt = 0x10; // CMP si,10h; JL
@@ -400,7 +400,7 @@ void v2_camera_follow_1064b(GameState& g) {
     // Y (orig eips 0x6BB-0x702; up/down are tail-jumps into the movers)
     {
         uint16_t sum = (uint16_t)(g.viewport_y() + 0x50);
-        uint16_t obj = ObjMem{g, di}.u16(OBJ_WORLD_Y);
+        uint16_t obj = g.obj_at(di).world_y();
         if ((int16_t)sum > (int16_t)obj) {
             uint16_t amt = (uint16_t)(sum - obj);
             if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;

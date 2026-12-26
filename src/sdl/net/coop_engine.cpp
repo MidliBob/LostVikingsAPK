@@ -122,7 +122,7 @@ uint16_t v2_coop_view(uint16_t off, uint16_t real, const V2StateView& s) {
 
 namespace {
 bool v2_coop_alive(const GameState& g, uint16_t vk) {
-    return vk < 6 && (int16_t)g.word((uint16_t)(vk + OBJ_ANIM_IDX)) >= 0;
+    return vk < 6 && (int16_t)g.obj_at(vk).anim_idx() >= 0;
 }
 // no other player holds viking vk (`me` = the asking player)
 bool v2_coop_free(uint16_t vk, int me) {
@@ -148,11 +148,11 @@ bool v2_coop_playing(const GameState& g) {
 // switching vikings pans like the DOS camera does. A player without a viking
 // has no camera (cam_valid = false: the presenter shows the DS camera).
 void v2_coop_cam_init(GameState& g, V2CoopPlayer& p) {
-    int16_t ax = (int16_t)(ObjMem{g, (uint16_t)(p.active)}.u16(OBJ_WORLD_X) - (uint16_t)(v2_view_w / 2));   // sub_113d8 X
+    int16_t ax = (int16_t)(g.obj_at((uint16_t)(p.active)).world_x() - (uint16_t)(v2_view_w / 2));   // sub_113d8 X
     if (ax < 0) ax = 0;
     if (ax > (int16_t)g.scroll_limit_x()) ax = (int16_t)g.scroll_limit_x();
     p.cam_x = (uint16_t)ax;
-    ax = (int16_t)(ObjMem{g, (uint16_t)(p.active)}.u16(OBJ_WORLD_Y) - (uint16_t)(v2_view_h_cur / 2));         // sub_113d8 Y
+    ax = (int16_t)(g.obj_at((uint16_t)(p.active)).world_y() - (uint16_t)(v2_view_h_cur / 2));         // sub_113d8 Y
     if (ax < 0) ax = 0;
     if (ax > (int16_t)g.scroll_limit_y()) ax = (int16_t)g.scroll_limit_y();
     p.cam_y = (uint16_t)ax;
@@ -162,8 +162,8 @@ void v2_coop_cam_init(GameState& g, V2CoopPlayer& p) {
     p.cam_scanned = false;
 }
 void v2_coop_cam_follow(GameState& g, V2CoopPlayer& p) {
-    const uint16_t vx = ObjMem{g, (uint16_t)(p.active)}.u16(OBJ_WORLD_X);
-    const uint16_t vy = ObjMem{g, (uint16_t)(p.active)}.u16(OBJ_WORLD_Y);
+    const uint16_t vx = g.obj_at((uint16_t)(p.active)).world_x();
+    const uint16_t vy = g.obj_at((uint16_t)(p.active)).world_y();
     // X (sub_1064b eips 0x66F-0x6B8 with this camera for word_28524)
     if (g.scroll_lock_x()) p.cam_x = g.word(DS_VIEWPORT_X);
     else {
@@ -334,7 +334,7 @@ void v2_coop_read_inputs(GameState& g) {
                 const V2CoopPlayer& p = g_coop.p[k];
                 uint16_t keys = (k == 0) ? g.word(DS_INPUT_KEYS) : p.keys, edges = (k == 0) ? g.word(DS_INPUT_EDGES) : p.edges;
                 v2_log(Log::Coop, " | P%d act=%04X keys=%04X edges=%04X x=%04X", k + 1, p.active, keys, edges,
-                        p.active < 6 ? ObjMem{g, (uint16_t)(p.active)}.u16(OBJ_WORLD_X) : 0xFFFF);
+                        p.active < 6 ? g.obj_at((uint16_t)(p.active)).world_x() : 0xFFFF);
                 last[k] = p; last[k].keys = keys; last[k].edges = edges;
             }
             v2_log(Log::Coop, "\n");
@@ -364,9 +364,9 @@ void v2_coop_cycle(GameState& g) {
         }
         if (found < 0) continue;
         if (k == 0) {
-            uint16_t di_v = ObjMem{g, (uint16_t)found}.sub_slot();
-            ObjMem{g, di_v}.w16(OBJ_SPRITE_FLAGS, (uint16_t)(ObjMem{g, di_v}.u16(OBJ_SPRITE_FLAGS) & 0xDFFF));
-            ObjMem{g, di_v}.w8(OBJ_DIRTY_MODE, (uint8_t)2);
+            uint16_t di_v = g.obj_at((uint16_t)found).sub_slot();
+            g.obj_at(di_v).spr_flags((uint16_t)(g.obj_at(di_v).spr_flags() & 0xDFFF));
+            g.obj_at(di_v).spr_dirty_lob((uint8_t)2);
             g.active_viking((uint16_t)found);
             g.scroll_delta_x(5);
             g.scroll_delta_y(5);
@@ -402,9 +402,9 @@ void v2_viking_select(GameState& g) {
         if (g.word((uint16_t)(target + VIK_PORTRAIT)) == 0) continue;          // not in this level / dead
         if (!v2_coop_free(target, k)) continue;                                     // held by another player
         if (k == 0) {
-            const uint16_t di_v = ObjMem{g, target}.sub_slot();
-            ObjMem{g, di_v}.w16(OBJ_SPRITE_FLAGS, (uint16_t)(ObjMem{g, di_v}.u16(OBJ_SPRITE_FLAGS) & 0xDFFF));
-            ObjMem{g, di_v}.w8(OBJ_DIRTY_MODE, (uint8_t)2);
+            const uint16_t di_v = g.obj_at(target).sub_slot();
+            g.obj_at(di_v).spr_flags((uint16_t)(g.obj_at(di_v).spr_flags() & 0xDFFF));
+            g.obj_at(di_v).spr_dirty_lob((uint8_t)2);
             g.active_viking(target);
             g.scroll_delta_x(5);
             g.scroll_delta_y(5);
@@ -499,24 +499,24 @@ void v2_coop_blink(GameState& g) {
         V2CoopPlayer& p = g_coop.p[k];
         if (p.active >= 6) { p.blink_prev = 0xFFFF; p.blink_cnt = 0; continue; }
         if (p.active != p.blink_prev) {
-            if (p.blink_prev < 6 && ObjMem{g, p.blink_prev}.i16(OBJ_ANIM_IDX) >= 0) {
-                ObjMem ps{g, ObjMem{g, p.blink_prev}.sub_slot()};
-                ps.w16(OBJ_SPRITE_FLAGS, ps.u16(OBJ_SPRITE_FLAGS) & 0xDFFF);
-                ps.w16(OBJ_DIRTY_MODE, 2);
+            if (p.blink_prev < 6 && (int16_t)g.obj_at(p.blink_prev).anim_idx() >= 0) {
+                ObjMem ps{g, g.obj_at(p.blink_prev).sub_slot()};
+                ps.spr_flags(ps.spr_flags() & 0xDFFF);
+                ps.spr_dirty(2);
             }
             p.blink_prev = p.active;
             p.blink_cnt = 0x15;
         }
         if (p.blink_cnt != 0) {
             p.blink_cnt--;
-            ObjMem sub{g, ObjMem{g, p.active}.sub_slot()};
+            ObjMem sub{g, g.obj_at(p.active).sub_slot()};
             if (p.blink_cnt & 2) {
                 p.blink_cnt--;
-                sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) | 0x2000);
-                sub.w16(OBJ_DIRTY_MODE, 0x200);
+                sub.spr_flags(sub.spr_flags() | 0x2000);
+                sub.spr_dirty(0x200);
             } else {
-                sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) & 0xDFFF);
-                sub.w16(OBJ_DIRTY_MODE, 2);
+                sub.spr_flags(sub.spr_flags() & 0xDFFF);
+                sub.spr_dirty(2);
             }
         }
     }
