@@ -987,6 +987,10 @@ void v2_gs_bounds_note(uint32_t base, uint32_t len, uint32_t off);
 struct V2StateView {
     uint8_t* ds;
     constexpr explicit V2StateView(uint8_t* ds_) : ds(ds_) {}
+    // The carrier of this state's fields: the typed members while the image is the one the carrier is bound to —
+    // the game's own DS, a unit's world for as long as the harness has it bound — else none: the image alone
+    // holds the state (a copy the verification or the presenter works on).
+    V2GsEvac* fields() const { return v2_gs_evac_on(ds) ? &g_gs_evac : nullptr; }
 
 #define V2_GS_A1(name, off) \
     uint16_t name() const              { uint16_t _v = ld16u(ds + (off)); \
@@ -994,7 +998,7 @@ struct V2StateView {
                                          return _v; } \
     void     name(uint16_t v)          { st16(ds + (off), v); }
 #define V2_GS_AN(name, off, n) \
-    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return ld16u(ds + (uint16_t)((off) + 2u * i)); } \
+    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return word((uint16_t)((off) + 2u * i)); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) st16(ds + (uint16_t)((off) + 2u * i), v); }
 #define V2_GS_AR(name, off, n, rec, fld) V2_GS_AN(name, off, n)
     V2_GS_FIELDS_W_NOEVAC(V2_GS_A1, V2_GS_AN, V2_GS_AR)
@@ -1021,14 +1025,14 @@ struct V2StateView {
 #define V2_GS_AEN(name, off, n) \
     uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) \
         if (i < (uint32_t)(n) && v2_gs_evac_on(ds)) return g_gs_evac.name[i]; \
-        return ld16u(ds + (uint16_t)((off) + 2u * i)); } \
+        return word((uint16_t)((off) + 2u * i)); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) \
         if (i < (uint32_t)(n)) { if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; st16(ds + (off) + 2u * i, v); } \
         else { const uint16_t _a = (uint16_t)((off) + 2u * i); v2_gs_evac_mirror_w(ds, _a, v); st16(ds + _a, v); } }
 #define V2_GS_AER(name, off, n, rec, fld) \
     uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) \
         if (i < (uint32_t)(n) && v2_gs_evac_on(ds)) return g_gs_evac.rec[i].fld; \
-        return ld16u(ds + (uint16_t)((off) + 2u * i)); } \
+        return word((uint16_t)((off) + 2u * i)); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) \
         if (i < (uint32_t)(n)) { if (v2_gs_evac_on(ds)) g_gs_evac.rec[i].fld = v; st16(ds + (off) + 2u * i, v); } \
         else { const uint16_t _a = (uint16_t)((off) + 2u * i); v2_gs_evac_mirror_w(ds, _a, v); st16(ds + _a, v); } }
@@ -1043,7 +1047,7 @@ struct V2StateView {
     uint16_t name() const              { return ld16u(ds + (off)); } \
     void     name(uint16_t v)          { if (v2_gs_evac_on(ds)) g_gs_evac.name = v; st16(ds + (off), v); }
 #define V2_GS_AEN(name, off, n) \
-    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return ld16u(ds + (uint16_t)((off) + 2u * i)); } \
+    uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return word((uint16_t)((off) + 2u * i)); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) \
         if (i < (uint32_t)(n)) { if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; st16(ds + (off) + 2u * i, v); } \
         else { const uint16_t _a = (uint16_t)((off) + 2u * i); v2_gs_evac_mirror_w(ds, _a, v); st16(ds + _a, v); } }
@@ -1082,14 +1086,14 @@ struct V2StateView {
     const uint8_t* name##_bytes() const { return ds + (off); } \
     uint8_t  name##_bat(uint32_t i) const { V2_GS_BCHK(off, (uint32_t)(n), i) \
         if (i < (uint32_t)(n) && v2_gs_evac_on(ds)) return g_gs_evac.name[i]; \
-        return ds[(uint16_t)((off) + i)]; } \
+        return byte((uint16_t)((off) + i)); } \
     void     name##_bset(uint32_t i, uint8_t v) { V2_GS_BCHK(off, (uint32_t)(n), i) \
         if (i < (uint32_t)(n)) { if (v2_gs_evac_on(ds)) g_gs_evac.name[i] = v; ds[(off) + i] = v; } \
         else { const uint16_t _a = (uint16_t)((off) + i); v2_gs_evac_mirror_b(ds, _a, v); ds[_a] = v; } }
 #define V2_GS_ABER(name, off, n, rec, fld) \
     uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) \
         if (i < (uint32_t)(n) && v2_gs_evac_on(ds)) return g_gs_evac.rec[i].fld; \
-        return ld16u(ds + (uint16_t)((off) + 2u * i)); } \
+        return word((uint16_t)((off) + 2u * i)); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) \
         if (i < (uint32_t)(n)) { if (v2_gs_evac_on(ds)) g_gs_evac.rec[i].fld = v; st16(ds + (off) + 2u * i, v); } \
         else { const uint16_t _a = (uint16_t)((off) + 2u * i); v2_gs_evac_mirror_w(ds, _a, v); st16(ds + _a, v); } }
@@ -1103,7 +1107,7 @@ struct V2StateView {
     // reported (dedup) — the wrap map that gates the carrier's layout
     // freedom (partner=0xFFFF-class reads are LEGAL flat behavior).
 #define V2_GS_ATW_IMPL(name, off, len) \
-    uint16_t name##_at(uint16_t o) const { V2_GS_BCHK(off, len, o) return ld16u(ds + (uint16_t)((off) + o)); } \
+    uint16_t name##_at(uint16_t o) const { V2_GS_BCHK(off, len, o) return word((uint16_t)((off) + o)); } \
     void     name##_at(uint16_t o, uint16_t v) { V2_GS_BCHK(off, len, o) \
         v2_gs_evac_mirror_w(ds, (uint16_t)((off) + o), v); /* stage-4: computed writes mirror too */ \
         st16(ds + (uint16_t)((off) + o), v); }
@@ -1124,11 +1128,15 @@ struct V2StateView {
 #undef V2_GS_ATWR
 #undef V2_GS_ATW_IMPL
     // A byte or a word of the DS at a computed address — the original's [bx], [si+di], the cursor of a string
-    // move — where no field's name says where: read from the image; stored into the members that own its bytes
-    // and into the image. A word at FFFFh has its high byte behind the segment (the store does not wrap).
-    uint8_t  byte(uint16_t addr) const        { return ds[addr]; }
+    // move — where no field's name says where: read from the member that owns it (the router) when the state
+    // has its carrier, else from the image; stored into the members that own its bytes and into the image. A
+    // word at FFFFh has its high byte behind the segment (the store does not wrap): that byte is the image's.
+    uint8_t  byte(uint16_t addr) const        { if (const V2GsEvac* c = fields()) return *v2_gs_member(*c, addr); return ds[addr]; }
     void     byte(uint16_t addr, uint8_t v)   { v2_gs_evac_mirror_b(ds, addr, v); ds[addr] = v; }
-    uint16_t word(uint16_t addr) const        { return ld16u(ds + addr); }
+    uint16_t word(uint16_t addr) const        {
+        if (const V2GsEvac* c = fields())
+            return (uint16_t)(*v2_gs_member(*c, addr) | ((addr == 0xFFFF ? ds[0x10000] : *v2_gs_member(*c, (uint16_t)(addr + 1))) << 8));
+        return ld16u(ds + addr); }
     void     word(uint16_t addr, uint16_t v)  { v2_gs_evac_mirror_w(ds, addr, v); st16(ds + addr, v); }
     // The bytes of the DS from an address on, to read in place: a glyph's cell, a table the renderer takes. (Not a
     // way to store: a store goes through byte(), word(), fill() or store().)
@@ -1145,14 +1153,14 @@ struct V2StateView {
 #undef V2_GS_ABN
 #undef V2_GS_ABR
 #define V2_GS_A1(name, off) \
-    uint16_t name() const              { return ld16u(ds + (off)); } \
+    uint16_t name() const              { return word((off)); } \
     void     name(uint16_t v)          { v2_gs_evac_mirror_w(ds, (off), v); st16(ds + (off), v); }
     V2_GS_ALIASES(V2_GS_A1)
 #undef V2_GS_A1
     // Lo-byte aliases for word fields the orig touches with byte MOVs
     // (phase-9 view translation; the byte IS the word's low half).
 #define V2_GS_LOB(name, off) \
-    uint8_t  name##_lob() const        { return ds[(off)]; } \
+    uint8_t  name##_lob() const        { return byte((off)); } \
     void     name##_lob(uint8_t v)     { v2_gs_evac_mirror_b(ds, (off), v); ds[(off)] = v; }
     V2_GS_LOB(sfx_mute,    DS_SFX_MUTE)
     V2_GS_LOB(music_mute,  DS_MUSIC_MUTE)
