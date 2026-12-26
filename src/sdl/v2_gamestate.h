@@ -1054,7 +1054,6 @@ struct V2StateView {
     uint8_t  name##_b() const          { return ds[(off)]; } \
     void     name##_b(uint8_t v)       { v2_gs_evac_mirror_b(ds, (off), v); ds[(off)] = v; }
 #define V2_GS_ABN(name, off, n) \
-    uint8_t* name##_bytes()            { return ds + (off); } \
     const uint8_t* name##_bytes() const { return ds + (off); }
 #define V2_GS_ABR(name, off, n, rec, fld) V2_GS_ABN(name, off, n)
     V2_GS_FIELDS_B_NOEVAC(V2_GS_AB1, V2_GS_ABN)
@@ -1063,8 +1062,8 @@ struct V2StateView {
     // member+image (write-through). No field gives a reference into the
     // image: a store through one bypasses the carrier (the mute words' XOR
     // of sub_108c8's replica did, and the frame's check ended the game).
-    // _bytes() stays image-backed (write-through keeps it live for readers);
-    // WRITERS through _bytes() must use _bset()/spans instead.
+    // _bytes() stays image-backed (write-through keeps it live for readers)
+    // and gives the bytes to read: a store goes through _bset().
 // FLIPPED stage (wave 9): byte reads come from the typed member — the
 // member IS the carrier. Write-through still keeps the image live for the
 // serializer/oracles and the remaining flat readers (_bytes()).
@@ -1075,7 +1074,6 @@ struct V2StateView {
         return g_gs_evac.name; } return ds[(off)]; } \
     void     name##_b(uint8_t v)       { if (v2_gs_evac_on(ds)) g_gs_evac.name = v; ds[(off)] = v; }
 #define V2_GS_ABEN(name, off, n) \
-    uint8_t* name##_bytes()            { return ds + (off); } \
     const uint8_t* name##_bytes() const { return ds + (off); } \
     uint8_t  name##_bat(uint32_t i) const { V2_GS_BCHK(off, (uint32_t)(n), i) \
         if (i < (uint32_t)(n) && v2_gs_evac_on(ds)) return g_gs_evac.name[i]; \

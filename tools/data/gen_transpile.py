@@ -120,7 +120,9 @@ def _gs_byte_w(a, vexpr):
     if kind == 'B1':
         return f'v2gs(vm.shadow).{name}_b((uint8_t)({vexpr}));'
     if kind == 'BN':
-        return f'v2gs(vm.shadow).{name}_bytes()[{a - base}] = (uint8_t)({vexpr});'
+        # through the element's setter: the carrier's member with the image byte (a store through _bytes() went
+        # into the image alone)
+        return f'v2gs(vm.shadow).{name}_bset({a - base}, (uint8_t)({vexpr}));'
     return None   # word fields never take single-byte writes on this path
 
 def gs_write_stmt(a, vexpr):

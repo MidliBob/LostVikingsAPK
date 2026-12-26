@@ -79373,7 +79373,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p14(V2VM& vm, int& max_ops
             if (vm.ch4_mul_clobber) _sx = vm.ch4_mul_dx;
             _tt = v2_vm_tile_type_141a7(vm, _sx, _dy); }
           vm.si_track = 0x3800;
-          { uint16_t _gswv = (uint16_t)(_tt); v2gs(vm.shadow).level_pal_chunks_bytes()[2435] = (uint8_t)(_gswv & 0xFF); v2gs(vm.shadow).level_pal_chunks_bytes()[2436] = (uint8_t)(_gswv >> 8); }
+          { uint16_t _gswv = (uint16_t)(_tt); v2gs(vm.shadow).level_pal_chunks_bset(2435, (uint8_t)(_gswv & 0xFF)); v2gs(vm.shadow).level_pal_chunks_bset(2436, (uint8_t)(_gswv >> 8)); }
         }
         vm.pc = 0x800D;
         }
@@ -117964,7 +117964,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm, int& max_ops
         g_last_pc = 0xA825;
         G_PRE(0xA825, 0x63);
         // inlined v2_vm_op_63_or_glob: [pal_anim_en] |= acc
-        { uint16_t _gswv = (uint16_t)((uint16_t)((uint16_t)(v2gs(vm.shadow).pal_anim_en_b() | ((uint16_t)v2gs(vm.shadow).pal_anim_reload_bytes()[0] << 8)) | v2_vm_accumulator)); v2gs(vm.shadow).pal_anim_en_b((uint8_t)(_gswv & 0xFF)); v2gs(vm.shadow).pal_anim_reload_bytes()[0] = (uint8_t)(_gswv >> 8); }
+        { uint16_t _gswv = (uint16_t)((uint16_t)((uint16_t)(v2gs(vm.shadow).pal_anim_en_b() | ((uint16_t)v2gs(vm.shadow).pal_anim_reload_bytes()[0] << 8)) | v2_vm_accumulator)); v2gs(vm.shadow).pal_anim_en_b((uint8_t)(_gswv & 0xFF)); v2gs(vm.shadow).pal_anim_reload_bset(0, (uint8_t)(_gswv >> 8)); }
         vm.pc = 0xA828;
         G_POST(0xA825, 0x63);
         continue;
@@ -118251,7 +118251,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm, int& max_ops
         g_last_pc = 0xA87E;
         G_PRE(0xA87E, 0x60);
         // inlined v2_vm_op_60_and_glob: [pal_anim_en] &= acc
-        { uint16_t _gswv = (uint16_t)((uint16_t)((uint16_t)(v2gs(vm.shadow).pal_anim_en_b() | ((uint16_t)v2gs(vm.shadow).pal_anim_reload_bytes()[0] << 8)) & v2_vm_accumulator)); v2gs(vm.shadow).pal_anim_en_b((uint8_t)(_gswv & 0xFF)); v2gs(vm.shadow).pal_anim_reload_bytes()[0] = (uint8_t)(_gswv >> 8); }
+        { uint16_t _gswv = (uint16_t)((uint16_t)((uint16_t)(v2gs(vm.shadow).pal_anim_en_b() | ((uint16_t)v2gs(vm.shadow).pal_anim_reload_bytes()[0] << 8)) & v2_vm_accumulator)); v2gs(vm.shadow).pal_anim_en_b((uint8_t)(_gswv & 0xFF)); v2gs(vm.shadow).pal_anim_reload_bset(0, (uint8_t)(_gswv >> 8)); }
         vm.pc = 0xA881;
         G_POST(0xA87E, 0x60);
         continue;

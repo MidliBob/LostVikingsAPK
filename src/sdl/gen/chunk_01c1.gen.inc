@@ -94330,7 +94330,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm, int& max_ops
         g_last_pc = 0x8FD1;
         G_PRE(0x8FD1, 0x63);
         // inlined v2_vm_op_63_or_glob: [pal_anim_en] |= acc
-        { uint16_t _gswv = (uint16_t)((uint16_t)((uint16_t)(v2gs(vm.shadow).pal_anim_en_b() | ((uint16_t)v2gs(vm.shadow).pal_anim_reload_bytes()[0] << 8)) | v2_vm_accumulator)); v2gs(vm.shadow).pal_anim_en_b((uint8_t)(_gswv & 0xFF)); v2gs(vm.shadow).pal_anim_reload_bytes()[0] = (uint8_t)(_gswv >> 8); }
+        { uint16_t _gswv = (uint16_t)((uint16_t)((uint16_t)(v2gs(vm.shadow).pal_anim_en_b() | ((uint16_t)v2gs(vm.shadow).pal_anim_reload_bytes()[0] << 8)) | v2_vm_accumulator)); v2gs(vm.shadow).pal_anim_en_b((uint8_t)(_gswv & 0xFF)); v2gs(vm.shadow).pal_anim_reload_bset(0, (uint8_t)(_gswv >> 8)); }
         vm.pc = 0x8FD4;
         G_POST(0x8FD1, 0x63);
         continue;
@@ -94523,7 +94523,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm, int& max_ops
         g_last_pc = 0x900D;
         G_PRE(0x900D, 0x60);
         // inlined v2_vm_op_60_and_glob: [pal_anim_en] &= acc
-        { uint16_t _gswv = (uint16_t)((uint16_t)((uint16_t)(v2gs(vm.shadow).pal_anim_en_b() | ((uint16_t)v2gs(vm.shadow).pal_anim_reload_bytes()[0] << 8)) & v2_vm_accumulator)); v2gs(vm.shadow).pal_anim_en_b((uint8_t)(_gswv & 0xFF)); v2gs(vm.shadow).pal_anim_reload_bytes()[0] = (uint8_t)(_gswv >> 8); }
+        { uint16_t _gswv = (uint16_t)((uint16_t)((uint16_t)(v2gs(vm.shadow).pal_anim_en_b() | ((uint16_t)v2gs(vm.shadow).pal_anim_reload_bytes()[0] << 8)) & v2_vm_accumulator)); v2gs(vm.shadow).pal_anim_en_b((uint8_t)(_gswv & 0xFF)); v2gs(vm.shadow).pal_anim_reload_bset(0, (uint8_t)(_gswv >> 8)); }
         vm.pc = 0x9010;
         G_POST(0x900D, 0x60);
         continue;
