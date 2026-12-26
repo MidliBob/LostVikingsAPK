@@ -189,21 +189,30 @@ int v2_gs_roundtrip_check(const uint8_t* ds, const char* tag) {
 // Idempotent: first call wins (a quit dump is not overwritten by a later
 // max-frames dump).
 // ============================================================================
+// The game's state as 64 KB of bytes for the game thread's own takers — a hash, a dump: g_game.segment(held)
+// with the sound driver's lock held while the fields are gathered, for the driver's timer ticks store their
+// words into them from the audio thread. (An image is read in place, as it was.)
+const uint8_t* v2_game_segment(uint8_t* held) {
+    struct DriverLock { DriverLock() { v2_ail_interp_lock(); } ~DriverLock() { v2_ail_interp_unlock(); } } driver_lock;
+    return g_game.segment(held);
+}
 void headless_golden_dump(void) {
     static int done = 0;
     const char* gp = dbg::var("V2_GOLDEN_DUMP");
-    uint8_t* shd = v2_vm_get_shadow_ds();
-    if (gp) v2_log(Log::State, "V2-GOLDEN: dump request (done=%d shadow=%s) -> %s\n", done, shd ? "yes" : "NULL", gp);
+    if (gp) v2_log(Log::State, "V2-GOLDEN: dump request (done=%d shadow=%s) -> %s\n", done, "yes", gp);   // (the game's state is always there)
     if (done) return;
     // stage 4 II.c: the dump reads through the view (members for evacuated
-    // fields) — validate the mirror right before snapshotting.
-    if (shd) {
+    // fields) — validate the mirror right before snapshotting. (The mirror is
+    // the image's: a state that is its own fields has none to check them
+    // against, and the line of the checks is not printed.)
+    if (g_game.ds) {
         v2_log(Log::State, "V2-GS-EVAC: %ld frame checks before dump\n",
                 v2_gs_evac_check_calls);
-        v2_gs_evac_check(shd);
+        v2_gs_evac_check(g_game.ds);
     }
-    if (gp && shd) {
-        v2_gs_dump_text(shd, gp); done = 1;
+    if (gp) {
+        static uint8_t held[0x10000];
+        v2_gs_dump_text(v2_game_segment(held), gp); done = 1;
         // UX stage 8 step 2 (co-op): the players' vikings and cameras — game
         // state outside the DS; absent from every one-player dump (the canon).
         if (g_v2_coop_players > 1) {
@@ -221,7 +230,7 @@ void headless_golden_dump(void) {
         }
     }
     const char* sp = dbg::var("V2_SAVE_STATE");
-    if (sp && shd) { v2_state_save(sp); done = 1; }
+    if (sp) { v2_state_save(sp); done = 1; }
 }
 
 // ============================================================================

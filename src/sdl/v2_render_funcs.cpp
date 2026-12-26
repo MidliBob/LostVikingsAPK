@@ -474,7 +474,7 @@ void v2_swap_render_buf() {
                 }
                 if (want) {
                     char path[512]; snprintf(path, sizeof path, "%s/ds_f%d_n%ld.bin", dd, v2_dbg_pre_vm_iter, n);
-                    if (FILE* f = fopen(path, "wb")) { fwrite(g_game.ds, 1, 0x10000u, f); fclose(f); }
+                    if (FILE* f = fopen(path, "wb")) { static uint8_t held[0x10000]; fwrite(v2_game_segment(held), 1, 0x10000u, f); fclose(f); }
                 }
             }
             n++;
@@ -699,7 +699,7 @@ void v2_swap_render_buf() {
                       // V2_FLIP_DSDUMP=<dir>: the whole shadow DS of this flip as <dir>/ds_<n>_f<frame>.bin
                       { static const char* dd = nullptr; static int ddi = -1; if (ddi < 0) { dd = dbg::var("V2_FLIP_DSDUMP"); ddi = (dd && *dd) ? 1 : 0; }
                         if (ddi == 1) { char p2[560]; snprintf(p2, sizeof p2, "%s/ds_%04d_f%d.bin", dd, n, v2_dbg_pre_vm_iter);
-                                        FILE* fd = fopen(p2, "wb"); if (fd) { fwrite(g_game.ds, 1, 0x10000, fd); fclose(fd); } } }
+                                        FILE* fd = fopen(p2, "wb"); if (fd) { static uint8_t held[0x10000]; fwrite(v2_game_segment(held), 1, 0x10000, fd); fclose(fd); } } }
                       for (int k = 0; k < nfo; k++) { const int o = fo[k]; if (o < 0) continue;
                           v2_log(Log::Render, "V2-FLIPOBJ n=%d f%d obj=%02X flags=%04X dirty=%02X erase=%02X xy=(%d,%d) cur=(%d,%d) old=(%d,%d) strips=%u spr=%04X:%04X\n", n, v2_dbg_pre_vm_iter, o,
                                   ObjView{g_game, (uint16_t)o}.u16(OBJ_SPRITE_FLAGS), ObjView{g_game, (uint16_t)o}.u8(OBJ_DIRTY_MODE), g_game.byte((uint16_t)(o + 0x114E)),

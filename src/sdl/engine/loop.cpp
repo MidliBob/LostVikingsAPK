@@ -1361,7 +1361,10 @@ void v2_phase_frame_end(uint16_t ds_val) {
     v2_watch_phase_entry(V2_AT_FRAME_END);
     // UX stage 8 step 3: the lockstep's proof — every client hashes its DS at
     // the same point of the same frame; the host compares (V2-NET-DESYNC).
-    if (v2_net_active() && v2_net_synced()) v2_net_send_hash(v2_dbg_pre_vm_iter, v2_ds_hash(v2_vm_shadow_ds));
+    if (v2_net_active() && v2_net_synced()) {
+        static uint8_t held[0x10000];
+        v2_net_send_hash(v2_dbg_pre_vm_iter, v2_ds_hash(v2_game_segment(held)));
+    }
 
     // End-of-frame level transition check.
     // Verified with seg000 lines 122-146 (eip 0x00F7..0x012D, loc_100f7).
@@ -2288,12 +2291,13 @@ static void v2_game_thread_func() {
 
 // The detector's look at the game thread's words. It reads them as they stand, from its own thread and with no
 // lock: it speaks when that thread has not answered for seconds, and there is nothing it could wait for. The words
-// are the image's bytes (the carrier writes through to them), read here past the thread sanitizer.
+// are the image's bytes (the carrier writes through to them) or, of a state without an image, the fields'
+// (V2StateView::peek) — read here past the thread sanitizer.
 #if defined(__clang__) || defined(__GNUC__)
 __attribute__((no_sanitize("thread")))
 #endif
-static uint16_t v2_hang_peek16(const uint8_t* img, uint16_t off) {
-    return (uint16_t)(img[off] | (img[(uint16_t)(off + 1)] << 8));
+static uint16_t v2_hang_peek16(const GameState& g, uint16_t off) {
+    return (uint16_t)(g.peek(off) | (g.peek((uint16_t)(off + 1)) << 8));
 }
 // Hang detector — runs on separate thread, checks every 500ms.
 // If v2 thread hasn't progressed for >2 sec while in a phase OR 5 sec while
@@ -2325,12 +2329,12 @@ static void v2_hang_detector_func() {
         if (elapsed > threshold && (now - last_warn_ms) > 5000) {
             last_warn_ms = now;
             const char* phase_name = (phase >= 0 && phase <= 10) ? phase_names[phase] : "IDLE";
-            uint16_t shadow_25AD = v2_hang_peek16(v2_vm_shadow_ds, DS_LEVEL);
-            uint16_t shadow_25BA = v2_hang_peek16(v2_vm_shadow_ds, DS_ACTIVE_VK_SEL) & 0xFF;
-            uint16_t shadow_A39C = v2_hang_peek16(v2_vm_shadow_ds, DS_VSYNC_COUNT);
-            uint16_t shadow_218F = v2_hang_peek16(v2_vm_shadow_ds, DS_CMD_WRITE);
-            uint16_t shadow_2B64 = v2_hang_peek16(v2_vm_shadow_ds, DS_CMD_READ);
-            uint16_t shadow_445  = v2_hang_peek16(v2_vm_shadow_ds, DS_QUIT_BLINK);
+            uint16_t shadow_25AD = v2_hang_peek16(g_game, DS_LEVEL);
+            uint16_t shadow_25BA = v2_hang_peek16(g_game, DS_ACTIVE_VK_SEL) & 0xFF;
+            uint16_t shadow_A39C = v2_hang_peek16(g_game, DS_VSYNC_COUNT);
+            uint16_t shadow_218F = v2_hang_peek16(g_game, DS_CMD_WRITE);
+            uint16_t shadow_2B64 = v2_hang_peek16(g_game, DS_CMD_READ);
+            uint16_t shadow_445  = v2_hang_peek16(g_game, DS_QUIT_BLINK);
             v2_log(Log::Loop,
                 "V2-HANG-DETECT[%lums elapsed]: phase=%s sig=%lld cmp=%lld sig_adv=%d cmp_adv=%d "
                 "shadow lvl=%04X mode=%02X DS_VSYNC_COUNT(vsync)=%04X DS_CMD_WRITE(cmd_buf_wr)=%04X "

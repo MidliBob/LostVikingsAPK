@@ -305,9 +305,8 @@ int main(int argc, char* argv[]) {
     { const char* lp = dbg::var("V2_LOAD_STATE");
       if (lp) {
           if (v2_state_load(lp)) { fprintf(stderr, "V2: teleport load FAILED\n"); return 1; }
-          // Stage 4 II.c: the load rewrote the image wholesale — refresh
-          // the evacuated members before the first frame runs.
-          v2_gs_evac_refresh(v2_vm_get_shadow_ds());
+          // (Stage 4 II.c: the load rewrote the image wholesale and the evacuated members were refreshed here
+          // before the first frame ran. The load stores through the game's state now: v2_state_deserialize.)
           const char* sp = dbg::var("V2_SAVE_STATE");
           if (sp) v2_state_save(sp);
       } }

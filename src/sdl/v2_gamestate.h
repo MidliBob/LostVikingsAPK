@@ -1205,6 +1205,18 @@ struct V2StateView {
         const V2GsEvac* f = from.fields();
         if (V2GsEvac* c = fields()) { if (f) *c = *f; else v2_gs_load(*c, from.ds); }
         if (ds) { if (from.ds) __builtin_memcpy(ds, from.ds, V2_DS_IMAGE_SIZE); else v2_gs_render(*f, ds); } }
+    // The segment as 64 KB of bytes to read — what a saved state's block, a hash, a dump take: the image of a state
+    // that has one, else the fields gathered into `held` (64 KB of the caller's).
+    const uint8_t* segment(uint8_t* held) const {
+        if (ds) return ds;
+        for (uint32_t a = 0; a < 0x10000u; a++) held[a] = *v2_gs_member(*own, (uint16_t)a);
+        return held; }
+    // A byte as it stands, for a look from another thread that waits for nothing (the hang detector): the image's
+    // byte, or the field's of a state without an image — read past the thread sanitizer.
+#if defined(__clang__) || defined(__GNUC__)
+    __attribute__((no_sanitize("thread")))
+#endif
+    uint8_t  peek(uint16_t addr) const { return ds ? ds[addr] : *v2_gs_member(*own, addr); }
 
 #undef V2_GS_AB1
 #undef V2_GS_ABN
@@ -1308,6 +1320,9 @@ struct GameState : V2StateView {
     GameState& operator=(const GameState&) = delete;
 };
 extern GameState g_game;   // the game's own: the state of the shadow DS (engine/memory.cpp)
+// The game's state as 64 KB of bytes (g_game.segment(held)), the sound driver's lock held while they are gathered:
+// what the game thread's takers of the bytes call — a hash, a dump (v2_gamestate.cpp).
+const uint8_t* v2_game_segment(uint8_t* held);
 
 // The named-field text dump — the phase-D state inspector: every field the serializer knows by name, the big byte
 // zones as hex rows (V2_GS_DUMP_TEXT=<path>).

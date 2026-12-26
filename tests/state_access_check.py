@@ -29,9 +29,9 @@ verification layer compares images and is not in the list.)
   5. The generated executors (src/sdl/gen/*.gen.inc) name no image: no `vm.shadow`, no `vm.ds`, no v2gs(). Their
      generator (tools/data/gen_transpile.py) emits the accessors of the VM's state, `vm.g.field()`.
   6. The image is not copied or written out whole: no memcpy / memmove with the image as its source, no fwrite
-     of it. A state as 64 KB of bytes is what step N4 takes out of the game build; the places that still take it
-     so — the debug dumps — are in EXCEPTIONS. (A state copies another whole with copy_of(): the snapshot the
-     presenter composes from, the compositor's working copies.)
+     of it. A state as 64 KB of bytes is what step N4 takes out of the game build: what needs the bytes — a saved
+     state's block, a hash, a dump — asks the state for them (segment()), and a state copies another whole with
+     copy_of() (the snapshot the presenter composes from, the compositor's working copies).
 
     python3 tests/state_access_check.py        # prints the violations, exit status 1 if there are any
 
@@ -71,12 +71,6 @@ EXCEPTIONS = [
      "the same at an offset a writer hunt names (v2_hw_wp_arm_ds)"),
     (ENGINE + 'memory.cpp', 'uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];', "the image's own definition"),
     (ENGINE + 'memory.h', 'extern uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];', "and its declaration"),
-    (SDL + 'v2_render_funcs.cpp', 'if (FILE* f = fopen(path, "wb")) { fwrite(g_game.ds, 1, 0x10000u, f); fclose(f); }',
-     "V2_DSHASH_DUMP: the DS of a publish as a file, for a compare of two builds"),
-    (SDL + 'v2_render_funcs.cpp', 'FILE* fd = fopen(p2, "wb"); if (fd) { fwrite(g_game.ds, 1, 0x10000, fd); fclose(fd); } } }',
-     "V2_FLIP_DSDUMP: the same at a page flip"),
-    (SDL + 'debug/probes_frame.cpp', 'if (f) { fwrite(v2_vm_shadow_ds, 1, 0x10000, f); fclose(f); dumped = 1; }',
-     "V2_GS_DUMP_DS: the live DS once, for the layout's research"),
 ]
 
 # (file, function): why this function of a moved file takes the image's pointer

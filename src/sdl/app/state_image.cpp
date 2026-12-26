@@ -98,9 +98,9 @@ void wr32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; i++) o.p
 }  // namespace
 void v2_state_serialize(std::vector<uint8_t>& out) {
     static V2GameState st_gs;
-    static uint8_t ds_img[0x10000];
+    static uint8_t ds_img[0x10000], held[0x10000];
     v2_ail_interp_lock();                  // the driver's blocks (DS, AILN, AILC, OPLR) stand still while they are copied
-    v2_gs_deserialize(&st_gs, v2_vm_shadow_ds);
+    v2_gs_deserialize(&st_gs, g_game.segment(held));
     v2_gs_serialize(&st_gs, ds_img);
     V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0;
     v2_state_blocks(b, &n, ds_img);
@@ -176,8 +176,9 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     // DS image -> shadow through the typed model (the save direction already
     // proved identity; this direction re-proves DEserialization).
     v2_gs_deserialize(&st_gs, ds_img);
-    v2_gs_serialize(&st_gs, v2_vm_shadow_ds);
-    v2_gs_evac_refresh(v2_vm_shadow_ds);   // UX stage 3: a mid-game load (debug LOAD slot) must re-sync the evacuated members
+    { static uint8_t bytes[0x10000];
+      v2_gs_serialize(&st_gs, bytes);
+      g_game.store(0, bytes, 0x10000); }   // UX stage 3: a mid-game load (debug LOAD slot) sets the fields with the bytes (it wrote the image and re-synced the evacuated members)
     g_game.behind_clear();                 // the image does not hold the bytes behind the segment: a loaded state has zeros there
     if (!pgls_seen) v2_page_lists_drop_records();   // an older image: the pages' sprite images are the old world's (v2_render_funcs.h)
     // Post-load fixups: world bookkeeping that lives outside the DS.
@@ -238,7 +239,7 @@ V2GameState v2_rw_st;
 std::vector<uint8_t>* v2_rw_pgls = nullptr;   // [v2_rw_cap]
 bool v2_rw_alloc() {
     if (v2_rw_mem) return true;
-    V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0; v2_state_blocks(b, &n, v2_vm_shadow_ds);
+    V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0; v2_state_blocks(b, &n, nullptr);   // the blocks' lengths alone: the DS block's place is not asked for
     uint32_t total = 0; for (int i = 0; i < n; i++) total += b[i].len;
     v2_rw_stride = total;
     v2_rw_mem = (uint8_t*)malloc((size_t)total * v2_rw_cap);
@@ -258,7 +259,8 @@ void v2_rw_capture() {
     uint8_t* slot = v2_rw_mem + (size_t)v2_rw_head * v2_rw_stride;
     V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0; v2_state_blocks(b, &n, slot);   // b[0] = the DS block at the slot start
     v2_ail_interp_lock();                         // the driver's blocks stand still while they are copied (its ticks run on the audio thread)
-    v2_gs_deserialize(&v2_rw_st, v2_vm_shadow_ds);
+    { static uint8_t held[0x10000];
+      v2_gs_deserialize(&v2_rw_st, g_game.segment(held)); }
     v2_gs_serialize(&v2_rw_st, slot);
     uint8_t* dst = slot + b[0].len;
     for (int i = 1; i < n; i++) { memcpy(dst, b[i].ptr, b[i].len); dst += b[i].len; }
@@ -276,8 +278,9 @@ bool v2_rw_restore(GameState& g) {
     v2_ail_interp_lock();                         // no tick between the halves of the restored driver state
     for (int i = 1; i < n; i++) { memcpy(b[i].ptr, src, b[i].len); src += b[i].len; }
     v2_gs_deserialize(&v2_rw_st, slot);
-    v2_gs_serialize(&v2_rw_st, v2_vm_shadow_ds);
-    v2_gs_evac_refresh(v2_vm_shadow_ds);          // members <- the restored image (stage-4 evac)
+    { static uint8_t bytes[0x10000];
+      v2_gs_serialize(&v2_rw_st, bytes);
+      g.store(0, bytes, 0x10000); }               // the fields <- the restored bytes, and the image where the state has one (stage-4 evac)
     g.behind_clear();                             // the ring's image does not hold the bytes behind the segment: zeros, as after a load
     if (!v2_page_lists_deserialize(v2_rw_pgls[v2_rw_head].data(), (uint32_t)v2_rw_pgls[v2_rw_head].size())) v2_page_lists_drop_records();   // the pages' records of that frame (v2_render_funcs.h)
     v2_nopl_regs_replay();                        // the chip follows the restored register file too

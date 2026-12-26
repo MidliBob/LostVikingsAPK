@@ -75,7 +75,7 @@ bool v2_ds_verify_skip(uint32_t i) { return v2_ds_hash_skip(i); }
 // v2_ds_hash_skip & v2_ds_skip_ranges stand at the top of this file; v2_vm_verify_after_init
 // (verify/ds_verify.cpp) walks the table too, through engine/ds_hash.h.
 
-uint32_t v2_ds_hash(uint8_t* ds) {
+uint32_t v2_ds_hash(const uint8_t* ds) {
     v2_ds_skip_ensure();
     return v2h_ds_hash(ds);   // (IV) -O2 kernel, bit-identical order/polynomial
 }

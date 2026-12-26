@@ -75,23 +75,25 @@ void v2_probe_gs_roundtrip(void) {
     {
         static const bool gs_rt = dbg::is_one("V2_GS_ROUNDTRIP");
         if (gs_rt) {
+            static uint8_t held[0x10000];
+            const uint8_t* const seg = v2_game_segment(held);   // the game's state as 64 KB: its image, or its fields gathered
             // one-shot live-DS dump for carve research (V2_GS_DUMP_DS=<path>)
             static int dumped = 0;
             static const char* const df = dbg::var("V2_GS_DUMP_DS");
             static const int dumpf = dbg::num_if_set("V2_GS_DUMP_FRAME", 300);
             if (df && !dumped && v2_dbg_pre_vm_iter >= dumpf) {
                 FILE* f = fopen(df, "wb");
-                if (f) { fwrite(v2_vm_shadow_ds, 1, 0x10000, f); fclose(f); dumped = 1; }
+                if (f) { fwrite(seg, 1, 0x10000, f); fclose(f); dumped = 1; }
             }
             // named-field text snapshot (V2_GS_DUMP_TEXT=<path>), same pacing
             static int tdumped = 0;
             static const char* const tf = dbg::var("V2_GS_DUMP_TEXT");
             if (tf && !tdumped && v2_dbg_pre_vm_iter >= dumpf) {
-                v2_gs_dump_text(v2_vm_shadow_ds, tf);
+                v2_gs_dump_text(seg, tf);
                 tdumped = 1;
             }
             char tag[32]; snprintf(tag, sizeof(tag), "f%d", v2_dbg_pre_vm_iter);
-            int gs_diffs = v2_gs_roundtrip_check(v2_vm_shadow_ds, tag);
+            int gs_diffs = v2_gs_roundtrip_check(seg, tag);
 #ifdef HEADLESS
             // canon: a serializer identity break is a divergence, not a log line
             if (gs_diffs > 0) {

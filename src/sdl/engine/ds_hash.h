@@ -17,4 +17,4 @@ bool v2_ds_hash_skip(uint32_t i);
 bool v2_ds_verify_skip(uint32_t i);
 
 // The hash of a DS image without the skip set.
-uint32_t v2_ds_hash(uint8_t* ds);
+uint32_t v2_ds_hash(const uint8_t* ds);

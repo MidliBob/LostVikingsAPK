@@ -26,11 +26,10 @@
 #include <execinfo.h>
 #endif
 
-// What this file reads of the engine comes from the headers above: the shadow and the real DS, the
+// What this file reads of the engine comes from the headers above: the game's state and the real DS, the
 // frame counter and the quit flag, the render buffers, and the orig drawBuffer through myDrawInfo
 // (defined in render.cpp; its layout: render.h).
 #define v2_vm_real_ds_ptr  v2_vm_get_real_ds()
-#define v2_vm_shadow_ds    v2_vm_get_shadow_ds()
 
 namespace {
 
@@ -142,6 +141,10 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
     }
 
     if (!g_dump_dir[0]) headless_dump_init(nullptr);
+    // the game's state as 64 KB of bytes: its image (test mode's shadow DS), or its fields gathered — without
+    // the sound driver's lock: the dump may be asked for by a thread that watches a game thread stuck with it
+    static uint8_t held[0x10000];
+    const uint8_t* const shadow = g_game.segment(held);
     char subdir[640];
     snprintf(subdir, sizeof(subdir), "%s/diverge_f%d_%s", g_dump_dir, frame, source);
     mkdir_p(subdir);
@@ -158,9 +161,9 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
         if (f) {
             fprintf(f, "source: %s\nframe: %d\ndetail: %s\n",
                     source, frame, detail ? detail : "");
-            if (v2_vm_shadow_ds) {
-                fprintf(f, "level: 0x%04X\n", ld16u(v2_vm_shadow_ds + 0x25AD));
-                fprintf(f, "obj_idx: 0x%04X\n", ld16u(v2_vm_shadow_ds + 0x42));
+            if (shadow) {
+                fprintf(f, "level: 0x%04X\n", ld16u(shadow + 0x25AD));
+                fprintf(f, "obj_idx: 0x%04X\n", ld16u(shadow + 0x42));
             }
             fclose(f);
         }
@@ -172,14 +175,14 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
         snprintf(p, sizeof(p), "%s/ds_orig.bin", subdir);
         write_binary(p, v2_vm_real_ds_ptr, 0x10000);
     }
-    if (v2_vm_shadow_ds) {
+    if (shadow) {
         char p[768];
         snprintf(p, sizeof(p), "%s/ds_v2.bin", subdir);
-        write_binary(p, v2_vm_shadow_ds, 0x10000);
+        write_binary(p, shadow, 0x10000);
     }
 
     // 3. DS diff text — first 100 byte differences
-    if (v2_vm_real_ds_ptr && v2_vm_shadow_ds) {
+    if (v2_vm_real_ds_ptr && shadow) {
         char p[768];
         snprintf(p, sizeof(p), "%s/ds_diff.txt", subdir);
         FILE* f = fopen(p, "w");
@@ -187,7 +190,7 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
             int diffs = 0;
             for (uint32_t i = 0; i < 0x10000 && diffs < 100; i++) {
                 uint8_t r = v2_vm_real_ds_ptr[i];
-                uint8_t s = v2_vm_shadow_ds[i];
+                uint8_t s = shadow[i];
                 if (r != s) {
                     fprintf(f, "  0x%04X: orig=0x%02X v2=0x%02X (diff=%+d)\n",
                             (uint16_t)i, r, s, (int)s - (int)r);
