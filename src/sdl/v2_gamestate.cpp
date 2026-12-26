@@ -256,21 +256,27 @@ V2GsEvac g_gs_evac;
 // per-frame check stays meaningful and the read flip stays possible).
 // Generated from the same EVAC list: field spans only, cheap range tests.
 // stage-4 wave 10: the per-byte router replaces the field-list chains.
-uint8_t* v2_gs_route[0x10000];
+uint32_t v2_gs_route[0x10000];
 
-static void v2_gs_route_build(uint8_t* ds) {
-    for (uint32_t a = 0; a < 0x10000; a++) v2_gs_route[a] = ds + a;
+void v2_gs_route_build(void) {
+    static bool built = false;
+    if (built) return;
+    // a member's offset inside the carrier's type, taken on the game's carrier (it is any carrier's)
+    const uint8_t* const base = reinterpret_cast<const uint8_t*>(&g_gs_evac);
+    const uint32_t NONE = 0xFFFFFFFFu;
+    for (uint32_t a = 0; a < 0x10000; a++) v2_gs_route[a] = NONE;
+#define V2_GS_RT_OFF(member) ((uint32_t)(reinterpret_cast<const uint8_t*>(&(member)) - base))
 #define V2_GS_RT1(name, off) \
-    { uint8_t* m = (uint8_t*)&g_gs_evac.name; \
+    { const uint32_t m = V2_GS_RT_OFF(g_gs_evac.name); \
       v2_gs_route[(off)] = m; v2_gs_route[(uint16_t)((off) + 1)] = m + 1; }
 #define V2_GS_RTN(name, off, n) \
     for (uint32_t i = 0; i < (n); i++) { \
-        uint8_t* m = (uint8_t*)&g_gs_evac.name[i]; \
+        const uint32_t m = V2_GS_RT_OFF(g_gs_evac.name[i]); \
         v2_gs_route[(uint16_t)((off) + 2u * i)] = m; \
         v2_gs_route[(uint16_t)((off) + 2u * i + 1)] = m + 1; }
 #define V2_GS_RTR(name, off, n, rec, fld) \
     for (uint32_t i = 0; i < (n); i++) { \
-        uint8_t* m = (uint8_t*)&g_gs_evac.rec[i].fld; \
+        const uint32_t m = V2_GS_RT_OFF(g_gs_evac.rec[i].fld); \
         v2_gs_route[(uint16_t)((off) + 2u * i)] = m; \
         v2_gs_route[(uint16_t)((off) + 2u * i + 1)] = m + 1; }
     V2_GS_FIELDS_EVAC(V2_GS_RT1, V2_GS_RTN, V2_GS_RTR)
@@ -278,35 +284,35 @@ static void v2_gs_route_build(uint8_t* ds) {
 #undef V2_GS_RT1
 #undef V2_GS_RTN
 #undef V2_GS_RTR
-#define V2_GS_RTB1(name, off) v2_gs_route[(off)] = &g_gs_evac.name;
+#define V2_GS_RTB1(name, off) v2_gs_route[(off)] = V2_GS_RT_OFF(g_gs_evac.name);
 #define V2_GS_RTBN(name, off, n) \
     for (uint32_t i = 0, _n = (n); i < _n; i++) \
-        v2_gs_route[(uint16_t)((off) + i)] = &g_gs_evac.name[i];
+        v2_gs_route[(uint16_t)((off) + i)] = V2_GS_RT_OFF(g_gs_evac.name[i]);
 #define V2_GS_RTBR(name, off, n, rec, fld) \
     for (uint32_t i = 0; i < (n); i++) { \
-        uint8_t* m = (uint8_t*)&g_gs_evac.rec[i].fld; \
+        const uint32_t m = V2_GS_RT_OFF(g_gs_evac.rec[i].fld); \
         v2_gs_route[(uint16_t)((off) + 2u * i)] = m; \
         v2_gs_route[(uint16_t)((off) + 2u * i + 1)] = m + 1; }
     V2_GS_FIELDS_EVACB(V2_GS_RTB1, V2_GS_RTBN)
 #undef V2_GS_RTB1
 #undef V2_GS_RTBN
 #undef V2_GS_RTBR
-    // The carrier holds the whole DS: every byte of the image has a member that owns it. A byte the router still
-    // sends to the image has none — a field declared outside the carrier's lists — and the frame check, which sets
-    // the members beside the image, would compare that byte with itself.
+#undef V2_GS_RT_OFF
+    // The carrier holds the whole DS: every byte of the image has a member that owns it. A byte the router has
+    // no member for is a field declared outside the carrier's lists: nothing would carry it.
     uint32_t flat = 0, first = 0;
-    for (uint32_t a = 0; a < 0x10000; a++) if (v2_gs_route[a] == ds + a) { if (!flat) first = a; flat++; }
+    for (uint32_t a = 0; a < 0x10000; a++) if (v2_gs_route[a] == NONE) { if (!flat) first = a; flat++; }
     if (flat) {
         fprintf(stderr, "FATAL: V2-GS: %u byte(s) of the DS have no member in the carrier (the first at %04X)\n", flat, first);
         fflush(stderr);
         abort();
     }
+    built = true;
 }
 
 void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val) {
     if (!v2_gs_evac_on(ds)) return;
-    uint8_t* t = v2_gs_route[addr];
-    if (t != ds + addr) *t = val;   // evacuated byte: land in the member
+    *v2_gs_member(g_gs_evac, addr) = val;   // land in the member that owns the byte
 }
 
 // The mirror of a word stored with st16: the low byte at addr, the high byte in the image's next byte. At FFFFh the
@@ -317,20 +323,15 @@ void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val) {
 // its two bytes by themselves.)
 void v2_gs_evac_mirror_w(const uint8_t* ds, uint16_t addr, uint16_t val) {
     if (!v2_gs_evac_on(ds)) return;
-    uint8_t* lo = v2_gs_route[addr];
-    if (lo != ds + addr) *lo = (uint8_t)val;
+    *v2_gs_member(g_gs_evac, addr) = (uint8_t)val;
     if (addr == 0xFFFF) return;
-    uint8_t* hi = v2_gs_route[addr + 1];
-    if (hi != ds + addr + 1) *hi = (uint8_t)(val >> 8);
+    *v2_gs_member(g_gs_evac, (uint16_t)(addr + 1)) = (uint8_t)(val >> 8);
 }
 
 void v2_gs_evac_mirror_span(const uint8_t* ds, uint32_t addr, uint32_t len) {
     if (!v2_gs_evac_on(ds) || len == 0) return;
     uint32_t end = addr + len; if (end > 0x10000) end = 0x10000;
-    for (uint32_t a = addr; a < end; a++) {
-        uint8_t* t = v2_gs_route[a];
-        if (t != ds + a) *t = ds[a];
-    }
+    for (uint32_t a = addr; a < end; a++) *v2_gs_member(g_gs_evac, (uint16_t)a) = ds[a];
 }
 
 
@@ -370,26 +371,20 @@ void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v) {
         v2_gs_evac_mirror_b(base, (uint16_t)(p - base), v);
 }
 
-// stage-4 wave 13: rebuild the flat image FROM the carrier members. The
-// router knows which bytes are carrier-owned; everything else stays as-is.
+// stage-4 wave 13: rebuild the flat image FROM the carrier members: every
+// byte of the DS from the member the router names for it.
 void v2_gs_image_render(uint8_t* ds) {
     if (!v2_gs_evac_on(ds)) return;
-    for (uint32_t a = 0; a < 0x10000; a++) {
-        const uint8_t* t = v2_gs_route[a];
-        if (t != ds + a) ds[a] = *t;
-    }
+    for (uint32_t a = 0; a < 0x10000; a++) ds[a] = *v2_gs_member(g_gs_evac, (uint16_t)a);
 }
 
 void v2_gs_evac_set_canonical(const uint8_t* ds) {
-    const bool same = (ds == v2_gs_evac_canonical);
     v2_gs_evac_canonical = ds;
     if (ds) {
         v2_gs_evac_refresh(ds);
-        // wave 10: rebuild the per-byte router for the new canonical image.
-        // The shadow is a writable static; const enters this API for the
-        // readers' sake only.
-        // (The same image bound again — the units bind their world for every case — keeps its router.)
-        if (!same) v2_gs_route_build(const_cast<uint8_t*>(ds));
+        // wave 10: the per-byte router — offsets inside the carrier, the same whatever image is bound: built at
+        // the first binding.
+        v2_gs_route_build();
     }
 }
 
@@ -407,7 +402,7 @@ int v2_gs_evac_diff(const uint8_t* ds, int limit) {
     // of it, whatever the lists below name. They name the fields of a difference.
     {
         bool same = true;
-        for (uint32_t a = 0; a < 0x10000; a++) if (*v2_gs_route[a] != ds[a]) { same = false; break; }
+        for (uint32_t a = 0; a < 0x10000; a++) if (*v2_gs_member(g_gs_evac, (uint16_t)a) != ds[a]) { same = false; break; }
         if (same) return 0;
     }
     int diffs = 0;
@@ -455,8 +450,8 @@ int v2_gs_evac_diff(const uint8_t* ds, int limit) {
     if (!diffs) {
         // the bytes differ and no list names a field for them: the bytes themselves
         for (uint32_t a = 0; a < 0x10000; a++)
-            if (*v2_gs_route[a] != ds[a]) {
-                if (diffs < limit) fprintf(stderr, "V2-GS-EVAC-DIFF: byte @%04X member=%02X image=%02X\n", (unsigned)a, *v2_gs_route[a], ds[a]);
+            if (*v2_gs_member(g_gs_evac, (uint16_t)a) != ds[a]) {
+                if (diffs < limit) fprintf(stderr, "V2-GS-EVAC-DIFF: byte @%04X member=%02X image=%02X\n", (unsigned)a, *v2_gs_member(g_gs_evac, (uint16_t)a), ds[a]);
                 diffs++;
             }
     }

@@ -946,10 +946,15 @@ static inline bool v2_gs_evac_on(const uint8_t* ds) {
 }
 
 // Mirror functions (stage-4 wave 10): O(1) LUT-router wrappers — bodies in
-// v2_gamestate.cpp. v2_gs_route[a] points at the byte OWNING DS offset a
-// (a carrier member byte for evacuated fields, the flat image byte
-// otherwise); rebuilt on every canonical change.
-extern uint8_t* v2_gs_route[0x10000];
+// v2_gamestate.cpp. The router says where in the carrier the byte OWNING DS
+// offset a lies: v2_gs_route[a] is its offset inside V2GsEvac — the same for
+// every carrier (the game's, a copy of it) — and v2_gs_member(c, a) the byte
+// itself. The carrier holds the whole DS, so every offset has a member; the
+// table is built once from the field lists (v2_gs_route_build).
+extern uint32_t v2_gs_route[0x10000];
+void v2_gs_route_build(void);
+static inline uint8_t* v2_gs_member(V2GsEvac& c, uint16_t a) { return reinterpret_cast<uint8_t*>(&c) + v2_gs_route[a]; }
+static inline const uint8_t* v2_gs_member(const V2GsEvac& c, uint16_t a) { return reinterpret_cast<const uint8_t*>(&c) + v2_gs_route[a]; }
 // wave 13: rebuild the image from the members (router-guided). The members
 // are the authoritative carrier; the flat image is a derived read cache —
 // V2_GS_IMAGE_REBUILD=1 proves it by rebuilding the image every frame.
