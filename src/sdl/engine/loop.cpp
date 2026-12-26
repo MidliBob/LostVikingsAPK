@@ -720,7 +720,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
                 g.spec_key_s_b(sdl_spec_get(0x918B));  // SDL S — exact orig INT9
                 if (g.key_alt_b() == 1 && g.spec_key_s_b() == 1) {
                     g.spec_key_s_b(0);   // byte_3166B = 0
-                    g.sfx_mute_lob((uint8_t)(g.sfx_mute_lob() ^ 1));   // word_287E4 ^= 1 (the member with the image)
+                    g.sfx_mute_lob((uint8_t)(g.sfx_mute_lob() ^ 1));   // word_287E4 ^= 1 (the member, and the image where there is one)
                     if (v2_snes_sound_enabled()) v2_snes_snd_set_sfx_on(g.sfx_mute() == 0);   // UX stage 10: $0304 mirror
                     if (g.sfx_mute_lob() & 1) {
                         // Toggle set → stop sounds on channel si=2..8
@@ -728,7 +728,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
                             uint16_t h = (uint16_t)(si_s - 0x66F4);
                             if (g.word(h) != 0xFFFF) {
                                 // sub_1C79F + sub_1C769 — AIL stop/release, skipped
-                                g.seq_handle_slots_at(si_s, 0xFFFF);   // [si-66F4h]: the member with the image
+                                g.seq_handle_slots_at(si_s, 0xFFFF);   // [si-66F4h]: the member, and the image where there is one
                                 g.seq_seq_slots_at(si_s, 0xFFFF);      // [si-66EAh]
                             }
                         }
@@ -738,7 +738,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
                 g.spec_key_m_b(sdl_spec_get(0x919E));  // SDL M — exact orig INT9
                 if (g.spec_key_m_b() == 1) {
                     g.spec_key_m_b(0);   // byte_3167E = 0
-                    g.music_mute_lob((uint8_t)(g.music_mute_lob() ^ 1));   // word_287E2 ^= 1 (the member with the image)
+                    g.music_mute_lob((uint8_t)(g.music_mute_lob() ^ 1));   // word_287E2 ^= 1 (the member, and the image where there is one)
                     if (v2_snes_sound_enabled()) v2_snes_snd_set_music_on(g.music_mute() == 0);   // UX stage 10: $0302 mirror
                     if (!(g.music_mute_lob() & 1)) {
                         // sub_176bd(si=0, ax=0, bx=ds:0x2E6B) — AIL play, skipped
@@ -746,7 +746,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
                         // Stop channel 0 sounds (si=0 only)
                         uint16_t h = (uint16_t)(0 - 0x66F4);
                         if (g.word(h) != 0xFFFF) {
-                            g.seq_handle_slots_at(0, 0xFFFF);   // [990Ch]: the member with the image
+                            g.seq_handle_slots_at(0, 0xFFFF);   // [990Ch]: the member, and the image where there is one
                             g.seq_seq_slots_at(0, 0xFFFF);      // [9916h]
                         }
                     }
@@ -1611,7 +1611,7 @@ void v2_transition_kick_102ad(GameState& g) {
         g.level_load(g.level());
     } else {
         uint16_t bx = g.obj_queue_head();
-        g.transition_buf_at(bx, 0x1000);                    // [bx+2193h]: the member with the image
+        g.transition_buf_at(bx, 0x1000);                    // [bx+2193h]: the member, and the image where there is one
         g.transition_buf_at((uint16_t)(bx + 2), 0xFFFF);    // [bx+2195h]
         g.obj_queue_head((uint16_t)(g.obj_queue_head() + 2));   // add word_2A671, 2
         g.game_mode_ac(GAME_MODE_REPLAY);

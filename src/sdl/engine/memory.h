@@ -9,7 +9,11 @@ constexpr uint32_t V2_VM_SHADOW_SIZE = 0x10000;
 
 // V2 VM shadow DS — 64KB copy of DS segment, written by v2 VM opcodes.
 // Used by v2 renderer when V2_RENDER_FROM_SHADOW is defined.
+// Test mode's: the image of the game's state, which the verification compares with the original's DS. The game
+// build has no image — its state is the fields (g_game, v2_gamestate.h).
+#ifndef V2_ONLY
 uint8_t* v2_vm_get_shadow_ds();
+#endif
 
 // Real DS pointer (nullptr in V2_ONLY / before first frame) — gate for
 // real-vs-shadow diagnostic compares.
@@ -143,7 +147,9 @@ static const uint32_t V2_SPRITE_SHADOW_SIZE = 256 * 1024; // 256KB
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
 extern uint16_t v2_current_ds_val;
+#ifndef V2_ONLY
 extern uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];   // the segment and the bytes behind it (v2_gamestate.h)
+#endif
 extern uint8_t v2_vm_shadow_tilemap[V2_TILEMAP_SHADOW_SIZE];
 extern bool v2_tilemap_shadow_valid;
 extern uint8_t v2_vm_shadow_tilegfx[V2_TILEGFX_SHADOW_SIZE];

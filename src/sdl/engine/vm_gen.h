@@ -31,8 +31,9 @@
 // are declared with the other helpers in v2_vm_gen_decls.gen.inc, generated
 // by tools/data/gen_vm_decls.py from the executors' calls)
 // The accumulator — the word at ds:[8Ah] the scripts compute in — as the VM has it: `vm.acc = v`, `vm.acc &= m`,
-// `if (vm.acc == v)`. It is the field of the state the VM runs on: a store goes into the carrier's member and
-// into the image, as a store through g.accumulator(v) does; a VM over a unit's image has its accumulator there.
+// `if (vm.acc == v)`. It is the field of the state the VM runs on: a store goes into the carrier's member, and
+// into the image where the state has one, as a store through g.accumulator(v) does; a VM over a unit's image has
+// its accumulator there.
 // Where a call takes anything (a variadic one) it is read as its word: (uint16_t)vm.acc.
 struct V2Acc {
     GameState& g;

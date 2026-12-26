@@ -29,8 +29,15 @@ uint16_t v2_current_ds_val; // DS segment value for rendering calls
 // Covers ds:0x0000 to ds:0x1C00 — all animation fields + globals.
 // V2_VM_SHADOW_SIZE (0x10000, the full 64KB DS segment) is defined in engine/memory.h. The image is the segment
 // and the bytes a state keeps behind it (v2_gamestate.h, V2_DS_IMAGE_SIZE): zero, as the game starts with them.
+// The image is test mode's: there the game's state stands over it, the carrier is bound to it (v2_startup) and
+// the verification compares it with the original's DS. The game build has no image: the game's state is the
+// carrier's fields themselves.
+#ifdef V2_ONLY
+GameState g_game{g_gs_evac};         // the game's state (v2_gamestate.h): its fields — what the engine's functions take
+#else
 uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];
 GameState g_game{v2_vm_shadow_ds};   // the game's state over it (v2_gamestate.h): what the engine's functions take
+#endif
 uint8_t v2_vm_shadow_tilemap[V2_TILEMAP_SHADOW_SIZE];
 bool v2_tilemap_shadow_valid = false;
 uint8_t v2_vm_shadow_tilegfx[V2_TILEGFX_SHADOW_SIZE];
@@ -591,9 +598,12 @@ void v2_vm_sync_for_render() {
 }
 
 // Accessor for shadow DS — used by v2 renderer when V2_RENDER_FROM_SHADOW is enabled.
+// (Test mode's: its verification and the translated original's hooks take the image by it.)
+#ifndef V2_ONLY
 uint8_t* v2_vm_get_shadow_ds() {
     return v2_vm_shadow_ds;
 }
+#endif
 
 // Accessor for real DS pointer (orig m2c DS) — used by headless dump etc.
 uint8_t* v2_vm_get_real_ds() {

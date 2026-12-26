@@ -57,7 +57,7 @@ MOVED = ['engine/camera', 'engine/hud', 'engine/input', 'engine/level', 'engine/
 
 # (file, a piece of the line as it stands in the source): why this line may address the image
 EXCEPTIONS = [
-    (ENGINE + 'memory.cpp', 'uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];', "the image's own definition"),
+    (ENGINE + 'memory.cpp', 'uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];', "the image's own definition (test mode's)"),
     (ENGINE + 'memory.h', 'extern uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];', "and its declaration"),
 ]
 

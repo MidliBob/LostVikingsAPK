@@ -253,7 +253,7 @@ static uint16_t sh_call(uint16_t fn_code, const uint16_t* args, int argc) {
 }
 
 // Host-side AIL DS reads and writes. A word wraps at FFFFh: byte by byte — a store puts each byte into the member
-// that owns it and into the image.
+// that owns it, and into the image where the state has one.
 static uint16_t rdw(const GameState& g, uint16_t off) {
     return (uint16_t)(g.byte(off) | (g.byte((uint16_t)(off + 1)) << 8));
 }

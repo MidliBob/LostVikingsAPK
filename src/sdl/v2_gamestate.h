@@ -800,6 +800,11 @@ int  v2_gs_roundtrip_check(const uint8_t* ds, const char* tag);
 // call-site with zero behavior change. Once all v2 code goes through the
 // view, swapping the carrier to V2GameState (+ serializer at the verify
 // barriers) is a single-point change — that is the phase-D endgame.
+// (Stage 7, step N4: the endgame came by the carrier below instead. V2GsEvac
+// holds every field as a member, and a state is that carrier's fields, an
+// image, or both — V2StateView::own, ::ds. In the game build the game's
+// state is its fields and there is no image of the DS; test mode keeps the
+// image beside them, and its verification compares it with the original's.)
 //
 // Word access uses the project-wide unaligned *(uint16_t*) idiom (same as
 // every existing v2 site); array fields return a pointer to the first
@@ -854,6 +859,8 @@ constexpr uint32_t V2_DS_IMAGE_SIZE = 0x10000 + V2_DS_BEHIND;   // an image a st
 // the flat image so serialization/verify/golden see identical bytes, and
 // v2_gs_evac_check FATALs on any image byte changed behind the accessors.
 // All other worlds (oracle copies, unit scratch, save buffers) stay flat.
+// (Step N4: a state may also be a carrier of its own and no image — a
+// snapshot the presenter keeps, a scratch state, the game build's own.)
 // ---------------------------------------------------------------------------
 // wave 14: object/sprite columns live as record arrays — the natural
 // shape (the DS kept them as parallel 20/128-word columns; the router
@@ -1312,11 +1319,12 @@ static inline V2StateViewC v2gs(const uint8_t* ds)  { return V2StateViewC(ds); }
 
 // The game's state as a function of the engine takes it: `GameState& g`, and it names what it reads and stores —
 // g.level(), g.level_load(0x27), g.obj_world_x(i), g.transition_buf_at(bx, v), g.byte(di). (Stage 7, step N1.)
-// For now it is the view of the image the typed carrier is bound to: the members are the carrier's, a store goes
-// into the member and into the image; the members move into this type when the image leaves the game build
-// (step N4). `g.ds` is that image — the way into the code that still takes a pointer (the sound driver's memory,
-// the carrier's own functions, test mode's compares); no function of the engine, of the script VM, of the probes
-// or of the renderer indexes it (tests/state_access_check.py keeps it so).
+// In the game build it is the carrier's fields and nothing else: the game's state has no image (step N4). In test
+// mode it is the view of the image the typed carrier is bound to: the members are the carrier's, a store goes
+// into the member and into the image, which the verification compares with the original's DS. `g.ds` is that
+// image, null in the game build — the way into the carrier's own functions and test mode's compares; no function
+// of the engine, of the script VM, of the probes or of the renderer indexes it (tests/state_access_check.py keeps
+// it so).
 struct GameState : V2StateView {
     constexpr explicit GameState(uint8_t* image) : V2StateView(image) {}
     constexpr explicit GameState(V2GsEvac& fields_) : V2StateView(fields_) {}   // a state that is its own fields and no image

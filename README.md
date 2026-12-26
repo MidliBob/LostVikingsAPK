@@ -206,7 +206,10 @@ table and the generated executors to it.
 A function of the engine takes the game's state as `GameState& g`
 (`src/sdl/v2_gamestate.h`) and names what it reads and stores — `g.level()`,
 `g.obj_world_x(i)`, `g.word(addr)`, `ObjMem{g, slot}.u16(col)` — so that the
-typed carrier follows every store. `make state-access-check`
+typed carrier follows every store. In the game build the state is that
+carrier's fields and nothing else; test mode keeps a 64 KB image of the DS
+beside them — what its verification compares with the original's — and
+every store goes into both. `make state-access-check`
 (`tests/state_access_check.py`, a text scan the CI runs) keeps the files
 moved to it so: none takes the DS as a pointer, builds a view of it by hand
 addresses its image or copies it whole; a pointer overload kept for a caller
@@ -779,7 +782,8 @@ src/
                           through and the table `--debug-vars` prints; dumps.{h,cpp} the directory
                           of the dumps the sources name themselves
   sdl/v2_hash_hot.cpp     the hash kernels (per-file -O2 island)
-  sdl/v2_gamestate.{h,cpp} phase-D typed DS model + serializer (golden/teleport)
+  sdl/v2_gamestate.{h,cpp} phase-D typed DS model + serializer (golden/teleport); GameState, the game's
+                          state: the typed carrier's fields, with test mode's image of the DS beside them
   sdl/v2_render_funcs.cpp v2 render path (tiles, sprites, HUD, glyphs)
   sdl/v2_keymap.{h,cpp}   runtime keymap loader / saver
   sdl/v2_input_recorder*  frame-based input record/replay

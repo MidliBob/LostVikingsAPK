@@ -294,7 +294,7 @@ static void v2_seq_stop_all_17912_v2(GameState& g) {
             // not-booted path (unit world / pre-boot): DS bookkeeping only —
             // mirrors the orig loop whose fnAB/fn98 CALLFs are deaf there.
             if (si == 0 && (int)handle == v2_id_music) v2_id_music = 0;
-            g.seq_handle_slots_at(si, 0xFFFF);   // [si-66F4h] = FFFFh: the word at 990Ch + si, the member with the image
+            g.seq_handle_slots_at(si, 0xFFFF);   // [si-66F4h] = FFFFh: the word at 990Ch + si, the member, and the image where there is one
             g.seq_seq_slots_at(si, 0xFFFF);      // [si-66EAh] = FFFFh: 9916h + si
         }
         si += 2;
@@ -319,7 +319,7 @@ void v2_audio_tick_108c8(GameState& g) {
     if (g.key_alt_b() != 1) return;        // CMP byte_31684, 1; JNZ ret
     if (g.spec_key_s_b() == 1) {              // CMP byte_3166B, 1; JNZ skip
         g.spec_key_s_b(0);                                                   // MOV byte_3166B, 0
-        // The XOR goes into the byte's member with the image (the accessor's store). Through a reference into the
+        // The XOR goes into the byte's member, and into the image where there is one (the accessor's store). Through a reference into the
         // image it left the member behind, and the frame's check ended the game at ALT+S.
         g.sfx_mute_lob((uint8_t)(g.sfx_mute_lob() ^ 1));                                // XOR byte ptr word_287E4, 1
         if (v2_snes_sound_enabled()) v2_snes_snd_set_sfx_on(g.sfx_mute() == 0);         // UX stage 10: $0304 mirror
@@ -336,7 +336,7 @@ void v2_audio_tick_108c8(GameState& g) {
                         continue;
                     }
                     ;  // pool stop gone — native chain owns stops
-                    g.seq_handle_slots_at(si, 0xFFFF);    // clear handle: [si-66F4h], the member with the image
+                    g.seq_handle_slots_at(si, 0xFFFF);    // clear handle: [si-66F4h], the member, and the image where there is one
                     g.seq_seq_slots_at(si, 0xFFFF);       // clear sequence: [si-66EAh]
                 }
             }
@@ -346,7 +346,7 @@ void v2_audio_tick_108c8(GameState& g) {
     g.spec_key_m_b(sdl_spec_get(0x919E));  // SDL M — exact orig INT9
     if (g.spec_key_m_b() != 1) return;        // CMP byte_3167E, 1; JNZ ret
     g.spec_key_m_b(0);                                                       // MOV byte_3167E, 0
-    g.music_mute_lob((uint8_t)(g.music_mute_lob() ^ 1));                                // XOR byte ptr word_287E2, 1 (the member with the image, as at ALT+S)
+    g.music_mute_lob((uint8_t)(g.music_mute_lob() ^ 1));                                // XOR byte ptr word_287E2, 1 (the member, and the image where there is one, as at ALT+S)
     if (v2_snes_sound_enabled()) v2_snes_snd_set_music_on(g.music_mute() == 0);         // UX stage 10: $0302 mirror
     if (g.music_mute_lob() != 0) {                                                      // JNZ loc_10959 (music STOP path)
         // loc_10959: music OFF. Skip if bit 15 set.

@@ -293,7 +293,7 @@ void v2_demo_input_12d72(GameState& g) {
                 // MEMORY word, not bx, so both stores land on bx+0x2191 and
                 // the counter overwrites the keys word (original artifact).
                 uint16_t bx = g.obj_queue_head();
-                g.obj_queue_head_at(bx, prev);   // [bx+2191h]: the member with the image
+                g.obj_queue_head_at(bx, prev);                          // [bx+2191h]: the member, and the image where there is one
                 g.obj_queue_head((uint16_t)(g.obj_queue_head() + 2));   // add word_2A671, 2
                 g.obj_queue_head_at(bx, g.scratch_3ce());
                 g.obj_queue_head((uint16_t)(g.obj_queue_head() + 2));   // add word_2A671, 2
