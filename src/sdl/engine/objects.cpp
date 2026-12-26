@@ -896,14 +896,14 @@ void v2_anim_queue_1406d(GameState& g) {
                     const uint16_t pl_page = g.word(pg_roles[pass]);
                     // (the page lists: the quadrant's cell shows this word now, its sprite pixels are gone)
                     auto pl_quad = [&](uint16_t fs_cell) { v2_page_tile_set(pl_page, fs_cell, rd_fs((uint16_t)(fs_cell - bp2))); v2_page_list_erase_cells(pl_page, fs_cell, 1, "1406d"); };
-                    if (!(clip & 8)) { v2_vga_tile_1689e(g.ds, rd_fs(0), dip); pl_quad((uint16_t)(bp2 + 0)); }
+                    if (!(clip & 8)) { v2_vga_tile_1689e(g, rd_fs(0), dip); pl_quad((uint16_t)(bp2 + 0)); }
                     dip = (uint16_t)(dip + 2);
-                    if (!(clip & 4)) { v2_vga_tile_1689e(g.ds, rd_fs(2), dip); pl_quad((uint16_t)(bp2 + 2)); }
+                    if (!(clip & 4)) { v2_vga_tile_1689e(g, rd_fs(2), dip); pl_quad((uint16_t)(bp2 + 2)); }
                     dip = (uint16_t)(dip + 0x2AE);
                     bp2 = (uint16_t)(bp2 + stride);
-                    if (!(clip & 2)) { v2_vga_tile_1689e(g.ds, rd_fs(0), dip); pl_quad((uint16_t)(bp2 + 0)); }
+                    if (!(clip & 2)) { v2_vga_tile_1689e(g, rd_fs(0), dip); pl_quad((uint16_t)(bp2 + 0)); }
                     dip = (uint16_t)(dip + 2);
-                    if (!(clip & 1)) { v2_vga_tile_1689e(g.ds, rd_fs(2), dip); pl_quad((uint16_t)(bp2 + 2)); }
+                    if (!(clip & 1)) { v2_vga_tile_1689e(g, rd_fs(2), dip); pl_quad((uint16_t)(bp2 + 2)); }
                 }
             }
         } while (0);

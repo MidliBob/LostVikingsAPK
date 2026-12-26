@@ -108,7 +108,7 @@ void v2_pal_fade_seq_10fa0(GameState& g) {
         g.pal_req(4);       // word_303DE = 4 (request palette write)
         g.pal_src_ptr(DS_PAL_OUT);  // word_303E0 = shaded palette pointer
         // Original: CALL sub_16775; CALL sub_10130
-        v2_page_flip_16775(g.ds);                  // sub_16775: page flip DS writes
+        v2_page_flip_16775(g);                  // sub_16775: page flip DS writes
         v2_vsync_wait_10130(g.ds);                  // sub_10130: vsync + palette dispatch (DS: DEC A39C)
     }
     g.pal_shade_r_b(0);                                                       // MOV byte_28822, 0
@@ -295,7 +295,7 @@ void v2_pal_fade_in_10f5d(GameState& g) {
         v2_probe_ladder_req4(3);
         g.pal_req(4);            // word_303DE = 4 (request)
         g.pal_src_ptr(DS_PAL_OUT); // word_303E0 = 0x8202
-        v2_page_flip_16775(g.ds);
+        v2_page_flip_16775(g);
         v2_vsync_wait_10130(g.ds);
     }
     g.pal_shade_r_b(0);

@@ -428,12 +428,12 @@ void v2_scroll_tracker_16661(GameState& g) {
     if (ax_y != cx_y) {                                               // 0x666a JZ
         if ((int16_t)ax_y < (int16_t)cx_y) {                          // 0x666c JG
             v2_probe_scroll_mark_left();   // V2_VGAPARITY: the first 200
-            v2_vga_scroll_col_left_16e75(g.ds);                       // 0x666e CALL sub_16E75
-            v2_mark_dirty_left_166e8(g.ds);                           // 0x6671 CALL sub_166E8
+            v2_vga_scroll_col_left_16e75(g);                          // 0x666e CALL sub_16E75
+            v2_mark_dirty_left_166e8(g);                              // 0x6671 CALL sub_166E8
         } else {
             v2_probe_scroll_mark_right();   // V2_VGAPARITY: the first 200
-            v2_vga_scroll_col_right_16f5f(g.ds);       // 0x6676 CALL sub_16F5F
-            v2_mark_dirty_right_16710(g.ds);           // 0x6679 CALL sub_16710
+            v2_vga_scroll_col_right_16f5f(g);          // 0x6676 CALL sub_16F5F
+            v2_mark_dirty_right_16710(g);              // 0x6679 CALL sub_16710
         }
     }
     uint16_t ax_x = g.scroll_row();                                   // loc_1667c
@@ -441,12 +441,12 @@ void v2_scroll_tracker_16661(GameState& g) {
     if (ax_x != cx_x) {                                               // 0x6685 JZ -> RETN
         if ((int16_t)ax_x < (int16_t)cx_x) {                          // 0x6687 JG
             v2_probe_scroll_mark_top();   // V2_VGAPARITY: the first 200
-            v2_vga_scroll_row_top_17049(g.ds);                        // 0x6689 CALL sub_17049
-            v2_mark_dirty_top_16694(g.ds);                            // loc_16694 tail
+            v2_vga_scroll_row_top_17049(g);                           // 0x6689 CALL sub_17049
+            v2_mark_dirty_top_16694(g);                               // loc_16694 tail
         } else {
             v2_probe_scroll_mark_bottom();   // V2_VGAPARITY: the first 200
-            v2_vga_scroll_row_bottom_170b9(g.ds);      // 0x668e CALL sub_170B9
-            v2_mark_dirty_bottom_166bc(g.ds);          // loc_166bc tail
+            v2_vga_scroll_row_bottom_170b9(g);         // 0x668e CALL sub_170B9
+            v2_mark_dirty_bottom_166bc(g);             // loc_166bc tail
         }
     }
 }

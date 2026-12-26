@@ -175,7 +175,7 @@ void v2_quit_to_dos_10e35(GameState& g) {
     // 0E3B..0E6F INT 21h/49 ×6: no DOS memory in the port
     const uint8_t page_flag_before = g.vga_page_flag_b();
     if (v2_data_handle) { fclose(v2_data_handle); v2_data_handle = nullptr; }   // 0E71 INT 21h/3E [2BB2]
-    v2_vga_mode_restore_1686f(g.ds);                                           // 0E7A sub_1686f
+    v2_vga_mode_restore_1686f(g);                                              // 0E7A sub_1686f
     v2_dos_int24_restore_1292f(g);                                             // 0E7D sub_1292f
     v2_log(Log::Game, "V2-QUIT: loc_10e35 at frame %d — the archive closed, [92FF] %02X -> %02X ([9300] %02X)\n",
             v2_dbg_pre_vm_iter, page_flag_before, g.vga_page_flag_b(), g.vga_mode_byte_b());
@@ -197,7 +197,7 @@ void v2_fatal_10dba(GameState& g, uint16_t msg_off, uint16_t code) {
     // 0DC3 shuts down AIL if initialized. The native device is paused above;
     // process termination releases the remaining backend resources.
     if (v2_data_handle) { fclose(v2_data_handle); v2_data_handle = nullptr; }   // 0DC6 INT 21h/3E [2BB2]
-    v2_vga_mode_restore_1686f(g.ds);                                           // 0DCF sub_1686f
+    v2_vga_mode_restore_1686f(g);                                              // 0DCF sub_1686f
     v2_dos_int24_restore_1292f(g);                                             // 0DD2 sub_1292f
     std::string text = v2_dos_string(g, 0x2BBE) + v2_dos_string(g, msg_off);  // 0DD5, 0DDE
     if (code) {                                                                // 0DE4 or ax,ax
@@ -432,7 +432,7 @@ void v2_startup(GameState& g) {
     v2_open_data_dat_12989(g);   // DATA.DAT open + header
     v2_alloc_segments_12ab8(g);   // segment alloc + chunk decompress (level tables)
     v2_ail_init_17561(g);   // AIL sound init (skipped)
-    v2_vga_modex_init_167ff(g.ds);  // VGA Mode X (skipped, DS flags only)
+    v2_vga_modex_init_167ff(g);   // VGA Mode X (skipped, DS flags only)
     v2_game_state_init_12ca3(g);   // game state clear
     v2_start_level_set_108b8(g);   // starting level + health
 

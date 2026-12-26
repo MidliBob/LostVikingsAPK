@@ -78,7 +78,7 @@ void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax,
         break;
     case 5: v2_hud_reset_1200a(w); break;
     case 6: v2_hud_reset_12034(w); break;
-    case 7: v2_clear_pages_16880(shadow); break;
+    case 7: v2_clear_pages_16880(w); break;
     case 8: v2_hud_update_11792(w); break;
     case 9: v2_viking_proximity_11f47(w); break;
     case 10:   // sub_103ca: quit-prompt path — force the F10 spec key

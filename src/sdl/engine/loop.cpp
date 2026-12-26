@@ -623,13 +623,13 @@ void v2_run_animation_vm(uint16_t ds_val) {
     // sub_1dd9c_main_render_loop_with_state(_state); // seg003 — commented for v2
     // CALLF sub_1C8F1 (seg003 flagged/door tile rendering) — v2 equivalent:
     // sub_1c8f1_door_rendering_with_state(_state); // seg003 — commented for v2
-    v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(g_game, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
     // CALLF sub_1E0C7 (seg003 UI glyph rendering)
-    v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
+    v2_glyph_flush_1e0c7(g_game);
     v2_draw_ui(v2_current_ds_val);
 
     // ====== PAGE FLIP 1 (eip 0x0071) ======
-    v2_page_flip_16775(v2_vm_shadow_ds);
+    v2_page_flip_16775(g_game);
 
     // ====== POST-FLIP 1 (eip 0x0074..0x00B8) — game logic between render passes ======
     // sub_12e16: viking death check (extracted, wave B3c-II).
@@ -669,9 +669,9 @@ void v2_run_animation_vm(uint16_t ds_val) {
         // CALLF sub_1DD9C (eip 0x0094)
         v2_late_sprites_1dd9c(s);
         // sub_1C8F1 (eip 0x0099) — flagged tiles
-        v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+        v2_dirty_tile_scan_1c8f1(g_game, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
         // sub_1E0C7 (eip 0x00A1) — UI
-        v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
+        v2_glyph_flush_1e0c7(g_game);
         v2_draw_ui(v2_current_ds_val);
         // sub_16775 (eip 0x00A6) — page flip 2
         v2_page_flip_16775(s);
@@ -1009,19 +1009,19 @@ void v2_phase_render1(uint16_t ds_val) {
     // Late sprite layer — orig sub_1dd9c point (AFTER the anim updates):
     // v2_late_sprites_1dd9c is the full orig loop (gate → VGA pixels via the
     // shadow-VGA type engines → DEC → sub_1cd7d OR3 per object, orig call order).
-    v2_late_sprites_1dd9c(v2_vm_shadow_ds);
+    v2_late_sprites_1dd9c(g_game);
     v2_draw_sprites_late(v2_current_ds_val);
     v2_pixwatch_stage("p2a-sprites-late");
 
     // FS verification: FS-SNAP-173c7 (snapshot-based) — a live-FS compare here
     // raced with orig timing and was removed.
     // sub_1C8F1: flagged tiles
-    v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(g_game, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
     // sub_1E0C7: UI
-    v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
+    v2_glyph_flush_1e0c7(g_game);
     v2_draw_ui(v2_current_ds_val);
     // sub_16775: page flip 1
-    v2_page_flip_16775(v2_vm_shadow_ds);
+    v2_page_flip_16775(g_game);
 }
 
 void v2_phase_post_flip1(uint16_t ds_val) {
@@ -1095,7 +1095,7 @@ void v2_phase_render2(uint16_t ds_val) {
     v2_watch_phase_entry(V2_AT_RENDER2);
     // Mirrors orig pass 2 (eip 0x0086..0x00A6).
     // sub_1DE05 (render 2)
-    v2_bg_latch_1de05(v2_vm_shadow_ds);
+    v2_bg_latch_1de05(g_game);
     // 3-PASS SUB-FRAME 2: orig renders to a DIFFERENT VGA page here, with sub-sprite
     // positions updated by post_flip1's sub_12fcb (delta_type1 = 1/3 of remaining delta).
     // For 60fps animation parity v2 must redraw tiles+sprites at this intermediate
@@ -1109,16 +1109,16 @@ void v2_phase_render2(uint16_t ds_val) {
     // sub_165aa + sub_16661 + sub_1406d
     v2_game_loop_post_render(v2_vm_shadow_ds);
     // Late sprite layer (orig sub_1dd9c point, gate before DEC) — render1 note.
-    v2_late_sprites_1dd9c(v2_vm_shadow_ds);
+    v2_late_sprites_1dd9c(g_game);
     v2_draw_sprites_late(v2_current_ds_val);
     v2_pixwatch_stage("p2b-sprites-late");
     // sub_1C8F1
-    v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(g_game, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
     // sub_1E0C7
-    v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
+    v2_glyph_flush_1e0c7(g_game);
     v2_draw_ui(v2_current_ds_val);
     // sub_16775: page flip 2
-    v2_page_flip_16775(v2_vm_shadow_ds);
+    v2_page_flip_16775(g_game);
 }
 
 void v2_phase_post_flip2(uint16_t ds_val) {
@@ -1155,7 +1155,7 @@ void v2_phase_render3(uint16_t ds_val) {
     v2_watch_phase_entry(V2_AT_RENDER3);
     // Mirrors orig pass 3 (eip 0x00BB..0x00D8).
     // sub_1DE05 (render 3)
-    v2_bg_latch_1de05(v2_vm_shadow_ds);
+    v2_bg_latch_1de05(g_game);
     // 3-PASS SUB-FRAME 3: orig renders to 3rd VGA page with sub-sprite positions
     // updated by post_flip2's sub_12fd0 (delta_type2 = 1/3 of remaining delta).
     v2_draw_tiles(v2_current_ds_val);
@@ -1168,18 +1168,18 @@ void v2_phase_render3(uint16_t ds_val) {
     v2_game_loop_post_render(v2_vm_shadow_ds, /*include_anim_queue=*/false);
     v2_pixwatch_stage("r3-post_render");
     // Late sprite layer (orig sub_1dd9c point, gate before DEC) — render1 note.
-    v2_late_sprites_1dd9c(v2_vm_shadow_ds);
+    v2_late_sprites_1dd9c(g_game);
     v2_draw_sprites_late(v2_current_ds_val);
     v2_pixwatch_stage("r3-1DD9C");
     // sub_1C8F1 (flagged tiles)
-    v2_dirty_tile_scan_1c8f1(v2_vm_shadow_ds, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(g_game, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
     v2_pixwatch_stage("r3-flagged");
     // sub_1E0C7 (UI)
-    v2_glyph_flush_1e0c7(v2_vm_shadow_ds);
+    v2_glyph_flush_1e0c7(g_game);
     v2_draw_ui(v2_current_ds_val);
     v2_pixwatch_stage("r3-ui");
     // sub_16775 (page flip 3)
-    v2_page_flip_16775(v2_vm_shadow_ds);
+    v2_page_flip_16775(g_game);
     // One per game frame, never inflated by the blocking loops: the sound sink's frame mode accrues its ticks
     // by this index (v2_native_opl.cpp), and the pixel compare labels its frames with it.
     ++v2_render_frame;
