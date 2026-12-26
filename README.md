@@ -229,8 +229,9 @@ tile words and erase epochs, the flip's lists), the shadow VGA with its DAC
 its timbre cache, the sound chunks' sizes). Its words are the archive's
 handle and what the port's own code carries from one call to the next: the
 level loaded last, the world's generation, the frame counters, the view's
-size, the script VM's DI between objects, the palette's tick, the parallax
-layer and the text items of the display lane. A state knows its engine
+size, the script VM's DI between objects, the palette's tick, the co-op
+players' words and cameras, the parallax layer and the text items of the
+display lane. A state knows its engine
 (`g.eng`), so a function reaches both through the handle it is given; a
 render pass, which works on the state its thread is given
 (`v2_render_state()`), takes the engine from that state.
@@ -244,9 +245,8 @@ process has none: it is answered from a tape of what the front engine was
 answered, publishes nothing, and its sound driver plays into a silent chip.
 `V2_TWIN=1` runs such a twin beside the game — the entry, then every frame
 — and compares the two after each: the DS, the level's segments, the shadow
-VGA, the pages' words, the engines' own words (`tests/twin_check.sh`). Not
-the engine's yet: the co-op players' words and cameras (`v2_coop.h`) — the
-twin is a one-player test.
+VGA, the pages' words, the players' words, the engines' own words
+(`tests/twin_check.sh`: the canon replays and the three-player ones).
 
 A dump whose file the sources name themselves — `ladder_f<frame>.ppm` of
 `V2_LADDER_SNAP`, `v2_cc_trace.log`, the pictures of a render divergence, a
@@ -729,8 +729,9 @@ bash tests/snes_sfx_map_check.sh              # tools/assets/snes_sfx_map.json i
                                               # --check (needs the SNES DE ROM and assets_raw/)
 bash tests/twin_check.sh                      # a second engine of the process, given what the game's engine was
                                               # answered by the host, stands where the game stands after every
-                                              # frame of every canon replay (V2_TWIN) and leaves the game as it
-                                              # is without it; a bit changed in the twin ends the run
+                                              # frame of every canon replay and of the three-player ones (V2_TWIN)
+                                              # and leaves the game as it is without it; a bit changed in the
+                                              # twin ends the run
 bash tests/mt32_dump.sh                       # the MT-32 world: its MIDI stream against the level's MT-32 track
 bash tests/wide_canon.sh                      # the wide view: the canon replays at 320 px, byte for byte
 bash tests/quit_chain_check.sh                # the quit to DOS (make quit-chain-check): the title's F10 and the

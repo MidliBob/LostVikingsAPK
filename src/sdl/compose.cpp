@@ -213,15 +213,15 @@ void fill(Snap& snap, const GameState& g) {
     snap.subframe = v2_flip_subframe();
     snap.frame = g_engine.game_frame;
     snap.gen = g.eng.world_gen;
-    for (int k = 0; k < V2_COOP_MAX; k++) snap.coop_active[k] = g_coop.p[k].active;
+    for (int k = 0; k < V2_COOP_MAX; k++) snap.coop_active[k] = g.eng.coop.p[k].active;
     snap.t = SDL_GetPerformanceCounter();
     snap.fullscreen = v2_scene_fullscreen() != 0;
     snap.w = v2_fbw;
     snap.players = g_v2_coop_players;
     for (int k = 0; k < V2_COOP_MAX; k++) {
-        snap.cam_x[k] = g_coop.p[k].cam_x;
-        snap.cam_y[k] = g_coop.p[k].cam_y;
-        snap.cam_valid[k] = (k > 0) && g_coop.p[k].cam_valid;
+        snap.cam_x[k] = g.eng.coop.p[k].cam_x;
+        snap.cam_y[k] = g.eng.coop.p[k].cam_y;
+        snap.cam_valid[k] = (k > 0) && g.eng.coop.p[k].cam_valid;
     }
     // UX stage 8 step 2 (co-op): which player holds each viking, and where its portrait sits in
     // the HUD art (ds:[vk-0x7A84] -> the VGA offset of v2_draw_hud_portrait) — the presenter
@@ -233,7 +233,7 @@ void fill(Snap& snap, const GameState& g) {
         const uint16_t vga_off = g.word((uint16_t)(vk * 2 - 0x7A84));
         b.x = (vga_off % 86) * 4 + 3;
         b.y = vga_off / 86;
-        b.owner = v2_coop_owner((uint16_t)(vk * 2));
+        b.owner = v2_coop_owner(g.eng.coop, (uint16_t)(vk * 2));
     }
     snap.seq = ++g_fill_seq;
     snap.valid = true;

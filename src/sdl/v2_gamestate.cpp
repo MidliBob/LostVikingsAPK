@@ -19,6 +19,7 @@
 #include "app/log.h"
 #include "app/state_image.h"
 #include "v2_ail_interp.h"   // the sound driver's lock: its ticks write the DS and the carrier from the audio thread
+#include "engine/engine.h"
 #include "engine/memory.h"
 #include "debug/vars.h"
 #include "engine/words.h"
@@ -220,7 +221,7 @@ void headless_golden_dump(void) {
             if (f) {
                 fprintf(f, "coop players=%d", g_v2_coop_players);
                 for (int k = 0; k < g_v2_coop_players; k++) {
-                    const V2CoopPlayer& p = g_coop.p[k];
+                    const V2CoopPlayer& p = g_engine.coop.p[k];
                     if (k > 0 && p.cam_valid) fprintf(f, " | P%d act=%04X cam=%04X,%04X", k + 1, p.active, p.cam_x, p.cam_y);
                     else                      fprintf(f, " | P%d act=%04X cam=-", k + 1, p.active);
                 }

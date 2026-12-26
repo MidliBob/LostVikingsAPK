@@ -18,6 +18,7 @@
 #include "app/locale.h"      // V2TextItem
 #include "app/parallax.h"    // V2ParallaxLayer
 #include "engine/memory.h"   // V2FarMemory
+#include "v2_coop.h"         // V2Coop
 struct V2Frame;   // v2_render_funcs.h: the frame the game thread composes — the render buffer, the HUD band
 struct V2Pages;   // v2_render_funcs.h: the pages' lists, their tile words and erase epochs, the frame's lists
 struct V2Video;   // v2_render_funcs.h: the shadow VGA and its DAC
@@ -83,6 +84,9 @@ struct Engine {
     // event has come since the mode began — the handler's FFFFh in word_30BBE, which stays until the level's
     // reload.
     struct IntroKeys { uint16_t prev = 0; bool sticky = false; } intro_keys;
+    // UX stage 8 tails: the frame's pre_vm input read is in progress (not a wait loop's) — set around it; the
+    // lockstep's image points (the host's snapshot, a client's apply: v2_input_recorder.cpp) sit on this read only.
+    bool input_main_read = false;
     // --- the script VM (engine/vm_core.cpp) ---
     // Carries the shadow DI across objects within a VM pass: the
     // dispatcher itself never writes di, so each object's entry di is the
@@ -119,6 +123,8 @@ struct Engine {
     // returned), or the sprite with this column mask and these top/bottom strip clips. Filled
     // by the three handlers, read by the sub_1DD9C mirror right after the dispatch.
     struct DrawClip { uint8_t drawn, mand, clip_top, clip_bot; } draw_clip = {};
+    // --- co-op (net/coop_engine.cpp, v2_coop.h) ---
+    V2Coop coop;                          // the players' words and cameras, the level their assignments belong to
     // --- the display lane (app/parallax.cpp, app/locale.cpp): never part of the DS ---
     V2ParallaxLayer parallax = {};                 // the game thread's: the layer of the level it runs (app/parallax.h)
     std::shared_ptr<const void> parallax_block;    // the block that layer points into: a flip's snapshot holds it too (v2_parallax_hold)

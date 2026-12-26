@@ -42,17 +42,22 @@ struct V2CoopPlayer {
     uint16_t blink_prev = 0xFFFF;             // the viking the blink was last armed for
     uint16_t blink_cnt = 0;                   // the 0x15-frame countdown
 };
+// The players' words of one game: a part of its engine (engine/engine.h Engine::coop).
 struct V2Coop {
     V2CoopPlayer p[V2_COOP_MAX];              // p[0] mirrors the DS words of player 1 (its `active` = ownership only)
+    uint16_t sync_level = 0xFFFF;             // the level the assignments belong to (part of the state image's COOP block)
 };
-extern V2Coop g_coop;
-extern int g_v2_coop_players;                 // 1..3
+// How many play: 1..3. The session's — the process's — and so the same for every engine of it (the accessors' hook
+// tests it on a state view, which knows no engine).
+extern int g_v2_coop_players;
 extern int g_v2_local_player;                 // 0-based: the player whose screen this client presents (--player=N; 0 = player 1)
 // the object the VM is executing on THIS thread; 0xFFFF outside the VM.
 // thread_local: the presenter thread reads the same hooked getters (camera,
 // HUD, its own render passes) while the game thread is inside an object —
 // its copy stays 0xFFFF, so it always sees the DS words.
 extern thread_local uint16_t g_v2_exec_obj;
+// ... and the players' words of the engine that object belongs to: what the hook serves the object's reads from
+extern thread_local const V2Coop* g_v2_exec_coop;
 
 // SDL side (render thread): per-player held bits and tap edges — the
 // counterparts of input_keys / sdl_input_press_edges for players 2 and 3.
@@ -63,7 +68,7 @@ extern std::atomic<uint16_t> v2_coop_press[V2_COOP_MAX];
 void v2_coop_set_players(int n);
 int  v2_coop_players();
 // the player whose active viking is object slot `obj`, or -1
-int  v2_coop_owner(uint16_t obj);
+int  v2_coop_owner(const V2Coop& coop, uint16_t obj);
 // a key/button of player `player` (0-based; player 0 is fed through the DOS globals by the caller)
 void v2_coop_key(int player, uint16_t bits, bool down, bool repeat);
 // the held bits of players 2..3 dropped (the options menu opened over them: nothing stays
@@ -81,11 +86,12 @@ void v2_coop_pad_removed(int instance_id);
 // translate one SDL controller event into 0..4 bit changes; returns the count
 int  v2_coop_pad_events(const void* sdl_event, V2CoopPadEv* out, int max);
 
-// RAII: the object the VM executes (set where the DS cur_obj word is set)
+// RAII: the object the VM executes (set where the DS cur_obj word is set), and the players' words of its engine
 struct V2CoopExecGuard {
     uint16_t prev;
-    explicit V2CoopExecGuard(uint16_t o) : prev(g_v2_exec_obj) { g_v2_exec_obj = o; }
-    ~V2CoopExecGuard() { g_v2_exec_obj = prev; }
+    const V2Coop* prev_coop;
+    V2CoopExecGuard(const V2Coop& coop, uint16_t o) : prev(g_v2_exec_obj), prev_coop(g_v2_exec_coop) { g_v2_exec_obj = o; g_v2_exec_coop = &coop; }
+    ~V2CoopExecGuard() { g_v2_exec_obj = prev; g_v2_exec_coop = prev_coop; }
 };
 
 // game side (net/coop_engine.cpp)
@@ -99,7 +105,8 @@ void v2_coop_blink(GameState& g);         // after sub_10813: the switch blink o
 // view). v2_state_save/load wrap these for files; the lockstep sends them.
 void v2_state_serialize(std::vector<uint8_t>& out);
 int  v2_state_apply_image(const uint8_t* img, size_t size);   // the lockstep: restores the frame counter and reloads the level caches; 0 = ok
-extern bool v2_input_main_read;   // the frame's pre_vm input read is in progress (not a wait loop's): the lockstep's image points
+// (Whether the frame's pre_vm input read is in progress — not a wait loop's: the lockstep's image points — is the
+// engine's input_main_read, engine/engine.h.)
 // step 2 (cameras)
 void v2_coop_cameras(GameState& g);        // after sub_1064b: the cameras of players 2..3 follow their vikings
 void v2_coop_spawn_trackers(GameState& g); // after sub_1673c: the spawn scans of the extra cameras

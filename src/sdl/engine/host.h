@@ -22,7 +22,7 @@
 // What the host answered the front engine: one record per question whose answer the game depends on, in the order
 // the questions were asked. The front engine writes it when a twin follows (Engine::tape), the twin reads it.
 struct V2HostTape {
-    enum Kind : uint8_t { KeysLatch = 1, Key, KeyNow, Presses, KeysHeld };
+    enum Kind : uint8_t { KeysLatch = 1, Key, KeyNow, Presses, KeysHeld, PadPresses, PadHeld };
     struct Rec { uint8_t kind; uint16_t arg; uint16_t value; };
     std::vector<Rec> q;
     size_t rd = 0;
@@ -48,6 +48,10 @@ void v2_host_key_consumed(GameState& g, uint16_t spec_off);  // the game stored 
 uint16_t v2_host_presses(GameState& g);
 uint16_t v2_host_keys_held(GameState& g);
 void v2_host_keys_clear(GameState& g);                       // sub_11080's clear of word_30BBE (10E5h) reaches the held bits as well
+// The other players' keys and pads (v2_coop.h; player = 1, 2): the action bits the player pressed since the last
+// read, and the bits he holds — asked in that order by the read of his words (v2_coop_read_inputs).
+uint16_t v2_host_pad_presses(GameState& g, int player);
+uint16_t v2_host_pad_held(GameState& g, int player);
 // An iteration of a blocking loop (the viking switch, the pause, the prompts): the replay's events that are due
 // at the loop's frame count are applied. site: the loop's mirror, for V2_DRAIN_LOG.
 void v2_host_loop_keys(GameState& g, const char* site);

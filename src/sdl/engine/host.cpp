@@ -11,6 +11,7 @@
 #include "headless/headless_main.h"
 #include "presenter.h"
 #include "render.h"
+#include "v2_coop.h"
 #include "v2_gamestate.h"
 #include "v2_input_recorder.h"
 #include "v2_main.h"
@@ -31,6 +32,8 @@ const char* kind_name(uint8_t k) {
         case V2HostTape::KeyNow:    return "a key as it stands";
         case V2HostTape::Presses:   return "the presses of an input read";
         case V2HostTape::KeysHeld:  return "the keys held at an input read";
+        case V2HostTape::PadPresses: return "another player's presses";
+        case V2HostTape::PadHeld:   return "another player's held bits";
         default:                    return "?";
     }
 }
@@ -105,6 +108,16 @@ uint16_t v2_host_presses(GameState& g) {
 uint16_t v2_host_keys_held(GameState& g) {
     if (!g.eng.front) return g.eng.tape->take(V2HostTape::KeysHeld, 0, g.eng.game_frame);
     return answered(g, V2HostTape::KeysHeld, 0, input_keys);
+}
+
+uint16_t v2_host_pad_presses(GameState& g, int player) {
+    if (!g.eng.front) return g.eng.tape->take(V2HostTape::PadPresses, (uint16_t)player, g.eng.game_frame);
+    return answered(g, V2HostTape::PadPresses, (uint16_t)player, v2_coop_press[player].exchange(0, std::memory_order_relaxed));
+}
+
+uint16_t v2_host_pad_held(GameState& g, int player) {
+    if (!g.eng.front) return g.eng.tape->take(V2HostTape::PadHeld, (uint16_t)player, g.eng.game_frame);
+    return answered(g, V2HostTape::PadHeld, (uint16_t)player, v2_coop_held[player]);
 }
 
 // Mirror orig sub_11080 word_30bbe clear (eip 0x10E5) on input_keys/input_keys_v2.

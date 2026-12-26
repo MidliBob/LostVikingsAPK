@@ -4,13 +4,15 @@
 // it extends the DOS mirrors of the engine (engine/input.cpp, engine/hud.cpp).
 #include "v2_coop.h"
 #include "app/log.h"
+#include "engine/engine.h"
 #include <SDL2/SDL.h>
 #include <cstdio>
 
-V2Coop g_coop;
+// (The players' words are the engine's coop, engine/engine.h.)
 int g_v2_coop_players = 1;
 int g_v2_local_player = 0;
 thread_local uint16_t g_v2_exec_obj = 0xFFFF;
+thread_local const V2Coop* g_v2_exec_coop = nullptr;
 std::atomic<uint16_t> v2_coop_held[V2_COOP_MAX];
 std::atomic<uint16_t> v2_coop_press[V2_COOP_MAX];
 
@@ -18,16 +20,16 @@ void v2_coop_set_players(int n) {
     if (n < 1) n = 1;
     if (n > V2_COOP_MAX) n = V2_COOP_MAX;
     g_v2_coop_players = n;
-    for (auto& p : g_coop.p) p = V2CoopPlayer{};
+    for (auto& p : g_engine.coop.p) p = V2CoopPlayer{};
     for (int k = 0; k < V2_COOP_MAX; k++) { v2_coop_held[k] = 0; v2_coop_press[k].store(0, std::memory_order_relaxed); }
 }
 
 int v2_coop_players() { return g_v2_coop_players; }
 
-int v2_coop_owner(uint16_t obj) {
+int v2_coop_owner(const V2Coop& coop, uint16_t obj) {
     if (obj >= 6) return -1;
     for (int k = 0; k < g_v2_coop_players; k++)
-        if (g_coop.p[k].active == obj) return k;
+        if (coop.p[k].active == obj) return k;
     return -1;
 }
 

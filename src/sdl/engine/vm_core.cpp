@@ -398,7 +398,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
 
     // 2. Store current obj to ds:0x42
     g.cur_obj(obj_idx);
-    V2CoopExecGuard _coop_exec(obj_idx);    // co-op (v2_coop.h): this object's view of the input words while its code runs
+    V2CoopExecGuard _coop_exec(g.eng.coop, obj_idx);    // co-op (v2_coop.h): this object's view of the input words while its code runs
 
     // 3. Clear ds:0x38E
     g.coll_bit_idx(0);

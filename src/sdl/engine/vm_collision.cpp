@@ -2332,7 +2332,7 @@ void v2_vm_op_4F_j_not_platform(V2VM& vm) {
 // Stops when opcode 0x01 is encountered (checked before dispatch, unlike main VM).
 static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
     g.cur_obj(obj_si);
-    V2CoopExecGuard _coop_exec(obj_si);     // co-op (v2_coop.h): the collision handler runs as this object
+    V2CoopExecGuard _coop_exec(g.eng.coop, obj_si);     // co-op (v2_coop.h): the collision handler runs as this object
     g.coll_bit_idx(0);
     uint16_t code_seg = g.obj_at(obj_si).code_seg();
     uint16_t pc = g.obj_at(obj_si).pc();

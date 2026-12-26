@@ -290,7 +290,7 @@ static void v2_hud_health_120ff(GameState& g) {
         int16_t hv = (int16_t)g.obj_at((uint16_t)(vk * 2)).anim_idx();
         uint16_t ax = (hv < 0) ? 2 : (g.active_viking() != (uint16_t)(vk * 2)) ? 1 : 0;
         // UX stage 8 step 2 (co-op): a viking any player controls shows as the active one
-        if (g_v2_coop_players > 1 && hv >= 0) ax = (v2_coop_owner((uint16_t)(vk * 2)) >= 0) ? 0 : 1;
+        if (g_v2_coop_players > 1 && hv >= 0) ax = (v2_coop_owner(g.eng.coop, (uint16_t)(vk * 2)) >= 0) ? 0 : 1;
         g.hud_health(vk, ax);
         if (ax != prev) {
             v2_draw_hud_healthbar(v2_current_ds_val, ax, vk, vk);

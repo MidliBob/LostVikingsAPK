@@ -233,7 +233,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
         if (!seen[j] && memcmp(b[j].tag, "TMPE", 4) == 0) g_engine.mem.tilemap_loaded_end = 0;
         if (seen[j] && memcmp(b[j].tag, "ENGS", 4) == 0) extra_seen = true;
     }
-    if (!coop_seen) g_coop_sync_level = 0xFFFF;   // a one-player image: the assignments are re-derived at the next read
+    if (!coop_seen) g_engine.coop.sync_level = 0xFFFF;   // a one-player image: the assignments are re-derived at the next read
     // DS image -> shadow through the typed model (the save direction already
     // proved identity; this direction re-proves DEserialization).
     v2_gs_deserialize(&st_gs, ds_img);

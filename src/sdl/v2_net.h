@@ -27,7 +27,7 @@
 //
 // Joining a running game (the stage 8 tails): the host keeps listening; a
 // client that connects mid-game gets HELLO + START at once and then the
-// host's state image (the V2S1 blocks + the COOP block: g_coop, the cameras,
+// host's state image (the V2S1 blocks + the COOP block: the engine's coop, the cameras,
 // the frame counter, the view), taken at the host's next MAIN read (the
 // pre_vm read, never one of a wait loop) and tagged with that read number m,
 // followed by every batch the host already holds for reads >= m. The joiner

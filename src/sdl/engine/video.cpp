@@ -1692,7 +1692,7 @@ void v2_mark_dirty_bottom_166bc(GameState& g) {
 // v2_current_ds_val: engine/memory.cpp
 
 void v2_do_render(GameState& g) {
-    V2CoopExecGuard _coop_render(0xFFFF);   // co-op: rendering is never on behalf of an object (the op 41 wait loop renders from inside the talker's execution)
+    V2CoopExecGuard _coop_render(g.eng.coop, 0xFFFF);   // co-op: rendering is never on behalf of an object (the op 41 wait loop renders from inside the talker's execution)
     v2_draw_tiles(v2_current_ds_val);
     v2_pixwatch_stage("p1-tiles");
     v2_draw_sprites(v2_current_ds_val);

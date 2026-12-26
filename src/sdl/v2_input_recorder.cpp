@@ -519,7 +519,7 @@ void v2_input_tick_12352(void) {
         //    read's batch is consumed, so the joiner gets batch m too;
         //  - the host's LOAD arrives as an image for everybody, applied here.
         if (!g_net_synced) {
-            if (v2_input_main_read) {
+            if (g_engine.input_main_read) {
                 std::vector<uint8_t> img; long m = 0;
                 if (v2_net_take_image(img, m)) {
                     v2_net_adopt_session();
@@ -538,7 +538,7 @@ void v2_input_tick_12352(void) {
                 }
             }
             if (!g_net_synced) return;
-        } else if (v2_input_main_read) {
+        } else if (g_engine.input_main_read) {
             std::vector<uint8_t> img; long m = 0;
             if (v2_net_take_image(img, m)) {
                 if (m != g_sub12352_seq) v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: an image for read %ld applied at read %ld\n", m, g_sub12352_seq);

@@ -60,7 +60,8 @@
 #include "v2_ui.h"
 #include "engine/words.h"
 
-bool v2_input_main_read = false;    // UX stage 8 tails: set around the frame's pre_vm input read (v2_coop.h)
+// (The mark of the frame's pre_vm input read — set around it, for the lockstep's image points — is the engine's
+// input_main_read, engine/engine.h.)
 
 // Forward declarations: what this file uses above its definition. (Nothing outside this file uses these; what other
 // files use is in loop.h.)
@@ -241,9 +242,9 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
     //   v2_read_input_12352_iter on shadow. shadow_28896/8/A is current. Skip here.
     // - V2_ONLY: orig isn't running → no INPUT_UPDATE signal → drive ourselves.
 #ifdef V2_ONLY
-    v2_input_main_read = true;      // UX stage 8 tails: the lockstep's image points (snapshot / apply) sit on this read only
+    g.eng.input_main_read = true;   // UX stage 8 tails: the lockstep's image points (snapshot / apply) sit on this read only
     v2_read_input_12352_iter(g);
-    v2_input_main_read = false;
+    g.eng.input_main_read = false;
 #endif
 
     // sub_12d72: demo input record/replay tick (extracted, see the helper zone).
@@ -1234,7 +1235,7 @@ bool v2_run_viking_switch_loop(GameState& g) {
         // getter would hand back the talker's player only) — the DS word OR
         // the edges of players 2..3: any player turns the page
         edges_c0c0 = g.word(DS_INPUT_EDGES);
-        for (int k = 1; k < g_v2_coop_players; k++) edges_c0c0 |= g_coop.p[k].edges;
+        for (int k = 1; k < g_v2_coop_players; k++) edges_c0c0 |= g.eng.coop.p[k].edges;
     }
     if (edges_c0c0 & 0xC0C0) {
         // loc_10191: exit loop. orig does JMP sub_12352 (one more input read).
@@ -1951,10 +1952,10 @@ void v2_frame_delay_note_render1(void) {
 // compared, and the tape must be spent. A difference ends the run and says where.
 //
 // What the twin proves: a running game is its state and its engine — nothing a frame reads or stores lives in a
-// variable of the process — and two of them stand side by side. Its limits: one player (the other players' pads
-// are not taped), the native sound driver, the driver ticked by frames (arming the twin switches the frame mode
-// on, as a lockstep game does), no state image loaded at the start (V2_LOAD_STATE) and no request of the F1 menu
-// that changes the game (the twin follows the keys, not the menu).
+// variable of the process — and two of them stand side by side. Its limits: the native sound driver, the driver
+// ticked by frames (arming the twin switches the frame mode on, as a lockstep game does), no state image loaded at
+// the start (V2_LOAD_STATE) or by a lockstep's host, and no request of the F1 menu that changes the game (the twin
+// follows the keys and the pads, not the menu).
 // ============================================================================
 namespace {
 struct V2Twin {
@@ -2033,6 +2034,20 @@ void v2_twin_compare(const char* at) {
     v2_twin_same("the timbre cache", a.sound.cache, b.sound.cache, sizeof a.sound.cache, at);
     v2_twin_same_word("the sound driver's boot", a.sound.booted, b.sound.booted, at);
     v2_twin_same_word("the music's handle", a.sound.id_music, b.sound.id_music, at);
+    v2_twin_same_word("the co-op assignments' level", a.coop.sync_level, b.coop.sync_level, at);
+    for (int k = 0; k < V2_COOP_MAX; k++) {
+        const V2CoopPlayer& p = a.coop.p[k]; const V2CoopPlayer& q = b.coop.p[k];
+        v2_twin_same_word("a player's keys", p.keys, q.keys, at);
+        v2_twin_same_word("a player's key edges", p.edges, q.edges, at);
+        v2_twin_same_word("a player's previous keys", p.prev, q.prev, at);
+        v2_twin_same_word("a player's viking", p.active, q.active, at);
+        v2_twin_same_word("a player's camera X", p.cam_x, q.cam_x, at);
+        v2_twin_same_word("a player's camera Y", p.cam_y, q.cam_y, at);
+        v2_twin_same_word("a player's camera", (p.cam_valid ? 1 : 0) | (p.cam_scanned ? 2 : 0), (q.cam_valid ? 1 : 0) | (q.cam_scanned ? 2 : 0), at);
+        v2_twin_same_word("a player's tracker column", p.cam_col2, q.cam_col2, at);
+        v2_twin_same_word("a player's tracker row", p.cam_row2, q.cam_row2, at);
+        v2_twin_same_word("a player's blink", ((long)p.blink_prev << 16) | p.blink_cnt, ((long)q.blink_prev << 16) | q.blink_cnt, at);
+    }
 }
 // one game frame of the twin: the twelve phases in the original's order, the passes of this thread rendering the
 // twin's state for their length (v2_render_funcs.h v2_tls_state)
@@ -2057,7 +2072,6 @@ void v2_twin_frame(uint16_t ds) {
 void v2_twin_arm(void) {
     static const bool on = dbg::is_one("V2_TWIN");
     if (!on || g_twin) return;
-    if (g_v2_coop_players > 1) { v2_log_out(Log::Game, "V2-TWIN: not armed — one player only (the other players' pads are not taped)\n"); return; }
     if (dbg::var("V2_LOAD_STATE")) { v2_log_out(Log::Game, "V2-TWIN: not armed — a state image is loaded at the start (V2_LOAD_STATE)\n"); return; }
     v2_nopl_force_frame_ticks();             // both drivers tick by their engines' frame counters
     g_twin = new V2Twin();
