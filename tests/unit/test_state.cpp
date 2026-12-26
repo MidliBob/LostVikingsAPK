@@ -187,3 +187,21 @@ UNIT_TEST(state_an_object_s_columns_of_a_game_state) {
     CHECK_EQ(at_the_end.u16(OBJ_SUB_SLOT), ld16u(w.img + (uint16_t)(0xF000 + OBJ_SUB_SLOT)));
     CHECK_EQ(w.differ(), 0);
 }
+
+UNIT_TEST(state_an_object_s_columns_read_only) {
+    World w;
+    GameState g{w.img};
+    ObjMem{g, 6}.w16(OBJ_WORLD_X, 0x0155);
+    ObjMem{g, 6}.w8(OBJ_DIRTY_MODE, 2);
+    const GameState& shown = g;                        // a state that is only read: a render pass's
+    const ObjView seen{shown, 6};
+    CHECK_EQ(seen.u16(OBJ_WORLD_X), 0x0155);
+    CHECK_EQ(seen.world_x(), 0x0155);                  // the named columns are the same list
+    CHECK_EQ(seen.i16(OBJ_WORLD_X), 0x0155);
+    CHECK_EQ(seen.u8(OBJ_DIRTY_MODE), 2);
+    const ObjView at_the_end{shown, 0xF000};           // the address wraps as ObjMem's does
+    const ObjMem stored_there{g, 0xF000};
+    CHECK_EQ(at_the_end.u16(OBJ_SUB_SLOT), stored_there.u16(OBJ_SUB_SLOT));
+    CHECK_EQ(at_the_end.u8(OBJ_DIRTY_MODE), w.img[(uint16_t)(0xF000 + OBJ_DIRTY_MODE)]);
+    CHECK_EQ(w.differ(), 0);
+}
