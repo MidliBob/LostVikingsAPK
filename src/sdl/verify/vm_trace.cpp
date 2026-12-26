@@ -604,10 +604,9 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
     static uint8_t anim_replay_shadow[0x10000];
     memcpy(anim_replay_shadow, ds_before, 0x10000);
 
-    V2VM vm;
-    // vm.ds must point to FULL DS (not the 0x1C00 snapshot) for out-of-shadow reads
-    vm.ds = anim_replay_shadow; // Full 64KB copy
-    vm.shadow = anim_replay_shadow;
+    GameState replay{anim_replay_shadow};
+    V2VM vm{replay};
+    // The VM runs on a state over the full 64 KB copy (not the 0x1C00 snapshot): its reads reach any address
     vm.es = es_ptr;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj_idx;

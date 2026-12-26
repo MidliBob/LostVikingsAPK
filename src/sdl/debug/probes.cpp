@@ -474,8 +474,9 @@ void v2_content_sweep_tick(uint8_t* s) {
             ld16u(s + (uint16_t)mine_slot + OBJ_ANIM_SUB) == (uint16_t)mine_idx) {
             uint16_t save_32 = v2gs(s).mode_word(), save_34 = v2gs(s).scratch_34(), save_36 = v2gs(s).scratch_36(),
                      save_38 = v2gs(s).scratch_38(), save_3a = v2gs(s).scratch_3a(), save_42 = v2gs(s).cur_obj();
-            V2VM vm{};
-            vm.ds = s; vm.shadow = s; vm.obj = (uint16_t)mine_slot;
+            GameState w{s};
+            V2VM vm{w};
+            vm.obj = (uint16_t)mine_slot;
             v2_despawn_13c93(vm, (uint16_t)mine_slot);
             v2gs(s).cur_obj(save_42); v2gs(s).scratch_3a(save_3a); v2gs(s).scratch_38(save_38);
             v2gs(s).scratch_36(save_36); v2gs(s).scratch_34(save_34); v2gs(s).mode_word(save_32);

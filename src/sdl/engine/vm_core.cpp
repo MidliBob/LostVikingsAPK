@@ -436,9 +436,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     // loc_142a2: bx = [si+0x132D]  — read PC from shadow (may have been updated above)
     uint16_t init_pc = ObjMem{g, obj_idx}.u16(OBJ_PC);
 
-    V2VM vm;
-    vm.ds = g.ds;      // Full 64KB shadow — all reads/writes go through shadow
-    vm.shadow = g.ds;
+    V2VM vm{g};                                                // the scripts run on the state this function was handed: every read and store goes through it
     vm.es = v2_resolve_segment(es_seg, g.ds);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr; // seg000 CS base
     vm.obj = obj_idx;

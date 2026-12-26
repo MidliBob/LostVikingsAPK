@@ -81,15 +81,19 @@ extern int v2_anim_trace_idx;
 // VM State
 // ============================================================================
 struct V2VM {
-    uint8_t* ds;          // Real DS segment (for reading data outside shadow range)
-    uint8_t* shadow;      // Shadow DS (for reads/writes within animation table)
-    uint8_t* es;          // Current code segment pointer
-    uint8_t* cs_base;     // CS segment base (seg000 = m2c_base + 0x1A20)
-    uint16_t obj;         // Current object index
-    uint16_t pc;          // Bytecode pointer
-    bool running;         // False when opcode 0x00 yields
-    bool carry;           // Carry flag (set by animation load functions)
-    int slot;             // Object slot index (obj / 2)
+    GameState& g;         // The state the scripts run on: every operand read and store of the VM goes through it
+    // The state's image under its two old names, for the code that still takes a pointer (they were one pointer
+    // at every site that built a VM); they go when nothing names them.
+    uint8_t* ds;
+    uint8_t* shadow;
+    uint8_t* es = nullptr;      // Current code segment pointer
+    uint8_t* cs_base = nullptr; // CS segment base (seg000 = m2c_base + 0x1A20)
+    uint16_t obj = 0;     // Current object index
+    uint16_t pc = 0;      // Bytecode pointer
+    bool running = false; // False when opcode 0x00 yields
+    bool carry = false;   // Carry flag (set by animation load functions)
+    int slot = 0;         // Object slot index (obj / 2)
+    explicit V2VM(GameState& state) : g(state), ds(state.ds), shadow(state.ds) {}
     // Shadow SI register: NOT carried across opcodes — the orig
     // dispatcher rewrites si = opcode*2 at every fetch (loc_142a6). Handlers'
     // local si writers (channel getters, 12515 tail) update it; the op
@@ -118,27 +122,24 @@ struct V2VM {
     uint8_t  read_u8()  { uint8_t  v = es[pc]; pc += 1; return v; }
     uint16_t read_u16() { uint16_t v = ld16u(es + pc); pc += 2; return v; }
 
-    // DS read: use shadow if within range, otherwise real DS
+    // DS read: the state's word at an address (at FFFFh its high byte is the one behind the segment, as the
+    // original's read takes it)
     uint16_t ds_read(uint16_t addr) {
-        if (addr < V2_VM_SHADOW_SIZE - 1) {
-            uint16_t v = ld16u(shadow + addr);
-            // co-op (v2_coop.h): the executing object's view of the input / active-viking words
-            if (g_v2_coop_players > 1 && V2_COOP_VIRT(addr)) v = v2_coop_view(addr, v, shadow);
-            return v;
-        }
-        return ld16u(ds + addr);
+        uint16_t v = g.word(addr);
+        // co-op (v2_coop.h): the executing object's view of the input / active-viking words
+        if (g_v2_coop_players > 1 && V2_COOP_VIRT(addr)) v = v2_coop_view(addr, v, g.ds);
+        return v;
     }
 
-    // DS write: write to shadow if within range (never write to real DS)
+    // DS write: the state's word at an address
     void ds_write(uint16_t addr, uint16_t val) {
         if (addr < V2_VM_SHADOW_SIZE - 1) {
             // The store is reported while a listener is armed (engine/watch.h) — the V2_NEXTLVL_TRACE=1
             // forensics channel of the writes into DS_LEVEL_LOAD listens here.
-            if (v2_watch_ds_write_armed) v2_watch_ds_write(obj, pc, addr, val, shadow);
-            // stage-4 II.c: the operand write path mirrors evacuated fields
-            // (interpreter bodies/helpers reach them with computed addresses).
-            v2_gs_evac_mirror_w(shadow, addr, val);
-            st16(shadow + addr, val);
+            if (v2_watch_ds_write_armed) v2_watch_ds_write(obj, pc, addr, val, g.ds);
+            // (interpreter bodies and helpers reach the fields with computed addresses: the state's store puts
+            // the word into the members that own its bytes)
+            g.word(addr, val);
         } else {
             // A word at the segment's last byte (FFFFh). The original's store — MOV [ea], reg with a 16-bit ea —
             // puts the low byte there and the high byte into the byte behind the segment: that one is no part
@@ -150,10 +151,8 @@ struct V2VM {
 
     // DS byte write
     void ds_write_b(uint16_t addr, uint8_t val) {
-        // a uint16_t address is always inside the 64K shadow
-        // stage-4 II.c: byte operand path mirrors evacuated fields too
-        v2_gs_evac_mirror_b(shadow, addr, val);
-        shadow[addr] = val;
+        // a uint16_t address is always inside the segment
+        g.byte(addr, val);
     }
 
     // Field access for current object

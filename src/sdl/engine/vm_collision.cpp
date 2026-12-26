@@ -2343,8 +2343,7 @@ static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
     uint16_t code_seg = ObjMem{g, obj_si}.u16(OBJ_CODE_SEG);
     uint16_t pc = ObjMem{g, obj_si}.u16(OBJ_PC);
 
-    V2VM vm;
-    vm.ds = g.ds; vm.shadow = g.ds;
+    V2VM vm{g};
     vm.es = v2_resolve_segment(code_seg, g.ds);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr; // seg000 CS base
     if (!vm.es) return;

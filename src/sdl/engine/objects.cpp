@@ -732,9 +732,7 @@ void v2_ground_snap_1625d(GameState& g) {
                 if (di < 6) {
                     // sub_15fbe is one function, the VM's (the opcodes and the generated code call it with theirs):
                     // here it runs on a VM of this object over the same image.
-                    V2VM vm{};
-                    vm.ds = g.ds;
-                    vm.shadow = g.ds;
+                    V2VM vm{g};
                     vm.obj = di;
                     if (v2_vm_obj_search_down_15fbe(vm, 0x89, di)) continue; // carry → loc_1637f
                 }

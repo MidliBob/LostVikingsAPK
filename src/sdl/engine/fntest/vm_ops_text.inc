@@ -9,8 +9,8 @@ void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc,
                                    uint16_t testseg, uint16_t si_in, uint16_t di_in,
                                    uint16_t* out_ax, uint16_t* out_pc,
                                    uint16_t* out_si, uint16_t* out_di) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = v2_m2c_base ? v2_m2c_base + (uint32_t)testseg * 16 : test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = 6; vm.pc = pc; vm.running = true; vm.slot = 3;

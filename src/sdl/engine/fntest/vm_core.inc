@@ -24,8 +24,8 @@ void v2_fntest_call_sub_14207(uint8_t* test_shadow) {
 // Unit 127: sub_13fc2 — mark tile dirty (FS quad write + tracking arrays).
 // Returns (di_track << 16) | si_track for the register channel.
 uint32_t v2_fntest_call_sub_13fc2(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     v2_vm_tile_dirty_13fc2(vm, si, di, ax);
     return ((uint32_t)vm.di_track << 16) | vm.si_track;
 }
@@ -37,8 +37,8 @@ uint32_t v2_fntest_call_sub_13fc2(uint8_t* test_shadow, uint16_t ax, uint16_t si
 void v2_fntest_call_tile(int which, uint8_t* test_shadow,
                                     uint16_t si, uint16_t di, uint16_t ax_in,
                                     uint16_t* out_ax) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = 6; vm.pc = 0; vm.running = true; vm.carry = false; vm.slot = 3;

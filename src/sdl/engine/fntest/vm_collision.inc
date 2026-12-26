@@ -13,34 +13,30 @@
 // sub_15972 touches only DS fields (all < shadow size), no es/cs access.
 // ============================================================================
 void v2_fntest_call_sub_15972(uint8_t* test_shadow, uint16_t ax, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     v2_vm_y_snap_tile_15972(vm, (int16_t)ax, di);
 }
 
 // sub_161a1 bbox check: returns carry (1 = collision).
 int v2_fntest_call_sub_161a1(uint8_t* test_shadow, uint16_t di, uint16_t si) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_vm_bbox_check_161a1(vm, di, si) ? 1 : 0;
 }
 
 // sub_15DA8 / sub_15d6b: Y/X snap after object collision.
 void v2_fntest_call_sub_15da8(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     v2_vm_y_snap_obj_15da8(vm, (int16_t)ax, si, di);
 }
 void v2_fntest_call_sub_15d6b(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     v2_vm_x_snap_obj_15d6b(vm, (int16_t)ax, si, di);
 }
@@ -48,9 +44,8 @@ void v2_fntest_call_sub_15d6b(uint8_t* test_shadow, uint16_t ax, uint16_t si, ui
 // outputs: bit0 = returned carry, bit1 = vm.carry, bits4+ = out_dir+1
 // (0 = untouched).
 int v2_fntest_call_sub_15911(uint8_t* test_shadow, uint16_t di, uint16_t si) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     uint16_t od = 0xFFFF;
     bool r = v2_tile_coll_y_15911(vm, di, si, od);
@@ -58,16 +53,14 @@ int v2_fntest_call_sub_15911(uint8_t* test_shadow, uint16_t di, uint16_t si) {
     return (r ? 1 : 0) | (vm.carry ? 2 : 0) | (od_code << 4);
 }
 int v2_fntest_call_sub_15d3c(uint8_t* test_shadow, uint16_t si, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_y_overlap_start_15d3c(vm, si, di) ? 1 : 0;
 }
 int v2_fntest_call_sub_15d42(uint8_t* test_shadow, uint16_t si, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_y_overlap_end_15d42(vm, si, di) ? 1 : 0;
 }
@@ -75,16 +68,14 @@ int v2_fntest_call_sub_15d42(uint8_t* test_shadow, uint16_t si, uint16_t di) {
 // Units 75-76: sub_15cef / sub_15cf5 — X bbox probe with Y-velocity
 // adjustment (bbox check of the sub_15c37 X-vel search). CF + ds:0x32.
 int v2_fntest_call_sub_15cef(uint8_t* test_shadow, uint16_t si, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_x_bbox_vel_15cef(vm, si, di, /*use_x1=*/false) ? 1 : 0;
 }
 int v2_fntest_call_sub_15cf5(uint8_t* test_shadow, uint16_t si, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_x_bbox_vel_15cef(vm, si, di, /*use_x1=*/true) ? 1 : 0;
 }
@@ -95,16 +86,14 @@ int v2_fntest_call_sub_15cf5(uint8_t* test_shadow, uint16_t si, uint16_t di) {
 // are their lines: the wrappers used to compute the probe themselves and call the core, and the unit never entered
 // the functions the opcodes and the generated code call).
 int v2_fntest_call_sub_15de5(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_vm_obj_search_left_15de5(vm, filter, di) ? 1 : 0;
 }
 int v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_vm_obj_search_right_15df2(vm, filter, di) ? 1 : 0;
 }
@@ -113,47 +102,42 @@ int v2_fntest_call_sub_15df2(uint8_t* test_shadow, uint16_t filter, uint16_t di)
 // Both run through the engine's entries (probe Y = [di+0x14E5] - 1 / [di+0x150D] + 1 are their lines; the wrappers
 // used to compute the probe themselves and call the core).
 int v2_fntest_call_sub_15fb1(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_vm_obj_search_up_15fb1(vm, filter, di) ? 1 : 0;
 }
 int v2_fntest_call_sub_15fbe(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_vm_obj_search_down_15fbe(vm, filter, di) ? 1 : 0;
 }
 // Units 102-103: sub_16235 (partner stash) / sub_16243 (partner fetch) — the engine's two replicas, the ones the
 // collision checks 155d6 / 156c0 call.
 void v2_fntest_call_sub_16235(uint8_t* test_shadow, uint16_t si, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     v2_vm_partner_stash_16235(vm, si, di);
 }
 uint16_t v2_fntest_call_sub_16243(uint8_t* test_shadow, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_vm_partner_fetch_16243(vm, di);
 }
 // Unit 81: sub_1603e — flip-aware single-point object search (own prologue).
 int v2_fntest_call_sub_1603e(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow;
-    vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     return v2_vm_obj_probe_1603e(vm, filter, di) ? 1 : 0;
 }
 // Units 90-91: sub_158f5 (X-dir tile-check dispatcher) / sub_1592d (X snap).
 int32_t v2_fntest_call_sub_158f5(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = di;
@@ -168,8 +152,8 @@ int32_t v2_fntest_call_sub_158f5(uint8_t* test_shadow, uint16_t filter, uint16_t
     return ((int32_t)(uint16_t)dir << 1) | (cf ? 1 : 0);
 }
 void v2_fntest_call_sub_1592d(uint8_t* test_shadow, uint16_t ax, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     v2_vm_xsnap_1592d(vm, di, ax);
 }
@@ -198,8 +182,8 @@ static int v2_fntest_coll_check_common(uint8_t* test_shadow, uint16_t pc, bool d
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
@@ -228,8 +212,8 @@ int32_t v2_fntest_call_sub_15788(uint8_t* test_shadow, uint16_t pc) {
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000, test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
@@ -248,8 +232,8 @@ int v2_fntest_call_sub_163ac(uint8_t* test_shadow) {
     v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = v2gs(test_shadow).cur_obj();
     bool cf = v2_vm_platform_check_163ac(vm);
     v2_replay_verify_active = saved_rv;
@@ -265,8 +249,8 @@ int v2_fntest_call_sub_1584e(uint8_t* test_shadow, uint16_t pc) {
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
@@ -286,8 +270,8 @@ int v2_fntest_call_sub_157eb(uint8_t* test_shadow, uint16_t pc) {
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
@@ -346,8 +330,8 @@ void v2_fntest_call_sub_15569(uint8_t* test_shadow, uint16_t si) {
 // Returns carry (compared against the oracle's CF).
 int v2_fntest_call_search(uint8_t* test_shadow, int which,
                                      uint16_t filter, uint16_t obj) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj; vm.pc = 0; vm.running = true; vm.carry = false;
@@ -384,8 +368,8 @@ int v2_fntest_call_search(uint8_t* test_shadow, int which,
 // 0=cf5/right-or-d42), sub_15afd → tile snap value (0x8000|x or 0).
 int32_t v2_fntest_call_scan(uint8_t* test_shadow, int which,
                                        uint16_t filter, uint16_t obj) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj; vm.pc = 0; vm.running = true; vm.carry = false;

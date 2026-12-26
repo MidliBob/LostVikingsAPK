@@ -12,8 +12,8 @@ uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, uint16_t ob
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = test_shadow;            // oracle runs with es == ds (script in DS image)
     vm.obj = obj;
     uint16_t anim_bx = bx;
@@ -24,8 +24,8 @@ uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, uint16_t ob
     return anim_bx;
 }
 void v2_fntest_call_sub_135cf(uint8_t* test_shadow, uint16_t di) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.obj = di;
     v2_vm_anim_tail_135cf(vm);
 }
@@ -33,8 +33,8 @@ void v2_fntest_call_sub_135cf(uint8_t* test_shadow, uint16_t di) {
 // (+ sub_135cf tail). The anim script lives INSIDE the DS image (the
 // oracle enters with es==ds), so vm.es = the case image too.
 void v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int which) {
-    V2VM vm{};
-    vm.ds = test_shadow; vm.shadow = test_shadow;
+    GameState w{test_shadow};
+    V2VM vm{w};
     vm.es = test_shadow;
     // anim cmds read constant tables from the CS segment (e.g. cmd 0x15's
     // sprite-type table at cs:0x32D7) — point at real seg000 like the game.
