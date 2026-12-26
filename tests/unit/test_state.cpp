@@ -141,3 +141,47 @@ UNIT_TEST(state_a_game_state_is_the_view_of_its_image) {
     CHECK(g.ds == w.img);
     CHECK_EQ(w.differ(), 0);
 }
+
+UNIT_TEST(state_a_run_of_bytes_filled_or_stored_reaches_the_members_under_it) {
+    World w;
+    GameState g{w.img};
+    // the glyph cells, 1B8h words: the REP STOSW of zero that clears them
+    const uint8_t before = w.img[DS_GLYPH_BUF - 1], after = w.img[DS_GLYPH_BUF + 0x1B8 * 2];
+    g.fill(DS_GLYPH_BUF, 0x1B8 * 2, 0);
+    uint32_t left = 0;
+    for (uint32_t i = 0; i < 0x1B8 * 2; i++) left += w.img[DS_GLYPH_BUF + i] != 0;
+    CHECK_EQ(left, 0u);
+    CHECK_EQ(w.img[DS_GLYPH_BUF - 1], before);         // the run and nothing beside it
+    CHECK_EQ(w.img[DS_GLYPH_BUF + 0x1B8 * 2], after);
+    CHECK_EQ(w.differ(), 0);
+    // eight bytes of a file read: the chunk table's entry at ds:2BB4h
+    static const uint8_t entry[8] = { 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE };
+    g.store(DS_CHUNK_HDR, entry, 8);
+    CHECK_EQ(memcmp(w.img + DS_CHUNK_HDR, entry, 8), 0);
+    CHECK_EQ(g.word(DS_CHUNK_HDR), 0x3210);
+    CHECK_EQ(w.differ(), 0);
+    // a short read stores what came, the rest stays
+    static const uint8_t part[3] = { 0x01, 0x02, 0x03 };
+    g.store(DS_CHUNK_HDR, part, 3);
+    CHECK_EQ(w.img[DS_CHUNK_HDR + 2], 0x03);
+    CHECK_EQ(w.img[DS_CHUNK_HDR + 3], 0x76);
+    CHECK_EQ(w.differ(), 0);
+}
+
+UNIT_TEST(state_an_object_s_columns_of_a_game_state) {
+    World w;
+    GameState g{w.img};
+    const ObjMem of_state{g, 6}, of_image{w.img, 6};   // the fourth object, as [si + ...] with si = 6
+    of_state.w16(OBJ_WORLD_X, 0x0155);
+    CHECK_EQ(g.obj_world_x(3), 0x0155);
+    CHECK_EQ(of_state.u16(OBJ_WORLD_X), 0x0155);
+    CHECK_EQ(of_image.u16(OBJ_WORLD_X), 0x0155);       // the same view by the image's pointer
+    of_state.w8(OBJ_DIRTY_MODE, 2);                    // a column's byte: [si + 114Dh]
+    CHECK_EQ(w.img[OBJ_DIRTY_MODE + 6], 2);
+    CHECK_EQ(of_image.u8(OBJ_DIRTY_MODE), 2);
+    const ObjMem at_the_end{g, 0xF000};                // a slot that carries the column past FFFFh: the address wraps
+    at_the_end.w8(OBJ_DIRTY_MODE, 0x5C);
+    CHECK_EQ(w.img[(uint16_t)(0xF000 + OBJ_DIRTY_MODE)], 0x5C);
+    CHECK_EQ(at_the_end.u16(OBJ_SUB_SLOT), ld16u(w.img + (uint16_t)(0xF000 + OBJ_SUB_SLOT)));
+    CHECK_EQ(w.differ(), 0);
+}

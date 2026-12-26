@@ -1125,6 +1125,13 @@ struct V2StateView {
     void     byte(uint16_t addr, uint8_t v)   { v2_gs_evac_mirror_b(ds, addr, v); ds[addr] = v; }
     uint16_t word(uint16_t addr) const        { return ld16u(ds + addr); }
     void     word(uint16_t addr, uint16_t v)  { v2_gs_evac_mirror_w(ds, addr, v); st16(ds + addr, v); }
+    // A run of bytes filled with one value — a REP STOSB, a REP STOSW of a word whose two bytes are the same: the
+    // image, and the members under the run. The run is one that stays inside the segment (addr + len <= 10000h),
+    // here and in store(): a string instruction's cursor wraps at FFFFh and these do not, so a run whose end is
+    // computed goes byte by byte through byte().
+    void     fill(uint16_t addr, uint32_t len, uint8_t v) { __builtin_memset(ds + addr, v, len); v2_gs_evac_mirror_span(ds, addr, len); }
+    // A run of bytes stored from a buffer — what a file read or a table's copy puts into the DS.
+    void     store(uint16_t addr, const uint8_t* src, uint32_t len) { __builtin_memcpy(ds + addr, src, len); v2_gs_evac_mirror_span(ds, addr, len); }
 
 #undef V2_GS_AB1
 #undef V2_GS_ABN

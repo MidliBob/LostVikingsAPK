@@ -1,9 +1,9 @@
 // v2_obj_view.h — object-slot views over the flat shadow DS (phase B).
 //
 // Two backends, one vocabulary:
-//   ObjMem — raw uint8_t* DS (phase functions, unit runners). Reads/writes
-//            go straight to the byte array, exactly like the `s + COL` forms
-//            it replaces.
+//   ObjMem — raw uint8_t* DS (phase functions, unit runners), or the image
+//            of a GameState. Reads/writes go straight to the byte array,
+//            exactly like the `s + COL` forms it replaces.
 //   ObjRef — V2VM-backed (opcode handlers). Reads/writes go through
 //            vm.ds_read/ds_write so every existing diagnostic trap
 //            (V2-DS302, PWWRITE, 0x117C window, ...) keeps firing.
@@ -27,8 +27,8 @@ static inline void v2_objmem_w8(uint8_t* s, uint16_t addr, uint8_t v) {
 }
 
 // An object's columns by name — the accessors of both views, written once. A view gives the two accesses of a
-// column, u16(col) and w16(col, v); the list below is expanded inside each (the views stay plain aggregates,
-// built as `ObjMem{s, slot}` and `ObjRef{vm, slot}`).
+// column, u16(col) and w16(col, v); the list below is expanded inside each. The views are built as
+// `ObjMem{s, slot}` — `ObjMem{g, slot}` of a GameState — and `ObjRef{vm, slot}`.
 #define V2_OBJ_COLUMNS \
     int16_t  i16(uint16_t col) const { return (int16_t)u16(col); } \
     \
@@ -56,11 +56,16 @@ static inline void v2_objmem_w8(uint8_t* s, uint16_t addr, uint8_t v) {
 struct ObjMem {
     uint8_t* s;
     uint16_t slot;
+    ObjMem(uint8_t* s_, uint16_t slot_) : s(s_), slot(slot_) {}
+    ObjMem(GameState& g, uint16_t slot_) : s(g.ds), slot(slot_) {}   // of a state: its image, with the mirror as below
 
     uint16_t u16(uint16_t col) const { return ld16u(s + (uint16_t)(slot + col)); }
     void     w16(uint16_t col, uint16_t v) const {
         v2_gs_evac_mirror_w(s, (uint16_t)(slot + col), v);   // stage-4 II.c
         st16(s + (uint16_t)(slot + col), v); }
+    // a column's byte: the original's `mov al, [si+col]`, `mov byte ptr [di+col], v`
+    uint8_t  u8(uint16_t col) const { return s[(uint16_t)(slot + col)]; }
+    void     w8(uint16_t col, uint8_t v) const { v2_objmem_w8(s, (uint16_t)(slot + col), v); }
 
     V2_OBJ_COLUMNS
 };
