@@ -36,7 +36,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDL = 'src/sdl/'
 ENGINE = SDL + 'engine/'
 MOVED = ['engine/camera', 'engine/hud', 'engine/input', 'engine/level', 'engine/loop', 'engine/objects',
-         'engine/palette', 'engine/resources', 'engine/sound', 'engine/startup', 'engine/text', 'engine/video']
+         'engine/palette', 'engine/resources', 'engine/sound', 'engine/startup', 'engine/text', 'engine/video',
+         'net/coop_engine', 'v2_coop']
 
 # (file, a piece of the line as it stands in the source): why this line may address the image
 EXCEPTIONS = [
@@ -52,6 +53,10 @@ EXCEPTIONS = [
 
 # (file, function): why this function of a moved file takes the image's pointer
 POINTER_TAKERS = [
+    (SDL + 'net/coop_engine.cpp', 'coop_ds_u16',
+     "a DS word past the co-op's view hook, for the hook itself: the views call it with their image's pointer"),
+    (SDL + 'net/coop_engine.cpp', 'v2_coop_in_window',
+     "the despawn window's test, which the hook runs on that pointer"),
 ]
 
 PTR_NAME = r'(?:s|shadow|ds)'

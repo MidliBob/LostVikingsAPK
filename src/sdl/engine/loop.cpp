@@ -419,7 +419,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
             // Critical: sub_1673c must run on new level for scroll tracking.
             // Do sub_1673c here, then return to skip remaining pre_vm (sub_10813 etc).
             v2_scroll_spawn_tracker_1673c(g);        // CALL sub_1673C (extracted, unit 150)
-            v2_coop_spawn_trackers(g.ds);            // UX stage 8 step 2: the extra cameras' scans (inert with one player)
+            v2_coop_spawn_trackers(g);               // UX stage 8 step 2: the extra cameras' scans (inert with one player)
         }
     }
 
@@ -450,15 +450,15 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
 #endif
 
     // sub_12e79 → sub_12e84: viking cycling (extracted, wave B3c-II).
-    if (g_v2_coop_players > 1) v2_coop_cycle(g.ds);      // UX stage 8: cycling per player, held vikings skipped
+    if (g_v2_coop_players > 1) v2_coop_cycle(g);      // UX stage 8: cycling per player, held vikings skipped
     else v2_viking_cycle_12e79(g);
 #ifdef V2_ONLY
-    if (v2_viking_keys_on()) v2_viking_select(g.ds);     // 2026-10-06: KEYS 1/2/3 — direct selection (an option, off by default)
+    if (v2_viking_keys_on()) v2_viking_select(g);     // 2026-10-06: KEYS 1/2/3 — direct selection (an option, off by default)
 #endif
 
     // sub_10813 -> loc_107A2: viking blink (extracted: v2_viking_blink_10813, K4).
     v2_viking_blink_10813(g);
-    v2_coop_blink(g.ds);                   // UX stage 8 tails: the switch blink of players 2..3 (inert with one player)
+    v2_coop_blink(g);                   // UX stage 8 tails: the switch blink of players 2..3 (inert with one player)
 
     // NOTE: sub_1086f (command buffer dispatch) runs ONLY at orig eip 0x00E7
     // (POST_FLIP3 phase) — its mirror lives in v2_phase_post_flip3. A pre_vm
@@ -467,7 +467,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
 
     // sub_1673c: tile scroll management + object spawn/despawn (extracted).
     v2_scroll_spawn_tracker_1673c(g);        // CALL sub_1673C (extracted, unit 150)
-    v2_coop_spawn_trackers(g.ds);            // UX stage 8 step 2: the extra cameras' scans (inert with one player)
+    v2_coop_spawn_trackers(g);               // UX stage 8 step 2: the extra cameras' scans (inert with one player)
 }
 // Counters incremented at v2 phase entries to disambiguate iter timing.
 int v2_dbg_pre_vm_iter = 0;
@@ -512,7 +512,7 @@ void v2_game_loop_post_vm(GameState& g) {
 
     // sub_1064b: camera follow
     v2_camera_follow_1064b(g);
-    v2_coop_cameras(g.ds);                 // UX stage 8 step 2: the cameras of players 2..3 (inert with one player)
+    v2_coop_cameras(g);                 // UX stage 8 step 2: the cameras of players 2..3 (inert with one player)
     v2_watch_main_step(g.ds, V2_MAIN_AFTER_1064B);
 
     // NOTE: original eip order after sub_1064b (0x0048):
@@ -636,7 +636,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
     {
         GameState& g = g_game;
         v2_viking_death_next_12e16(g);
-        v2_coop_death(g.ds);                   // UX stage 8: the other players' dead vikings (inert with one player)
+        v2_coop_death(g);                   // UX stage 8: the other players' dead vikings (inert with one player)
 
         // sub_15530: collision detection pass 2 (ds:0x390 = 0xFFFF)
         v2_coll_sweep_15530(g.ds);

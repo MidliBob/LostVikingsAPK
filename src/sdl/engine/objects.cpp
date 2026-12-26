@@ -97,7 +97,7 @@ void v2_despawn_bounds_13c0c(GameState& g) {
         else if ((int16_t)(uint16_t)(y + hh) <  (int16_t)g.scratch_38()) outside = true;
         else if ((int16_t)(uint16_t)(y - hh) >= (int16_t)g.scratch_3a()) outside = true;
         // UX stage 8 step 2 (co-op): the object stays while any other player's camera window holds it
-        if (outside && g_v2_coop_players > 1 && !v2_coop_outside_all(g.ds, si)) outside = false;
+        if (outside && g_v2_coop_players > 1 && !v2_coop_outside_all(g, si)) outside = false;
         if (outside) ObjMem{g, (uint16_t)(si)}.w16(OBJ_FLAGS, (uint16_t)(ObjMem{g, (uint16_t)(si)}.u16(OBJ_FLAGS) | (0x200)));        // mark for despawn
     }
 }
