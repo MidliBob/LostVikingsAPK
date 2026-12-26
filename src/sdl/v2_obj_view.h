@@ -1,9 +1,9 @@
 // v2_obj_view.h — object-slot views over the flat shadow DS (phase B).
 //
 // Two backends, one vocabulary:
-//   ObjMem — raw uint8_t* DS (phase functions, unit runners), or the image
-//            of a GameState. Reads/writes go straight to the byte array,
-//            exactly like the `s + COL` forms it replaces.
+//   ObjMem — of a GameState, or of a raw uint8_t* DS (unit runners). A
+//            column is the state's word or byte at slot + column, the
+//            address 16 bits wide like the `[si + COL]` it stands for.
 //   ObjView — ObjMem's reads alone, of a state that is not to be changed
 //            (`const GameState&`: a render pass's state, the presenter's
 //            snapshot).
@@ -21,13 +21,7 @@
 #include <cstdint>
 #include "engine/words.h"
 #include "v2_ds_layout.h"
-#include "v2_gamestate.h"   // stage-4 II.c: evac mirror on the raw write path
-
-// stage-4 II.c: byte write into an object column with the evac mirror.
-static inline void v2_objmem_w8(uint8_t* s, uint16_t addr, uint8_t v) {
-    v2_gs_evac_mirror_b(s, addr, v);
-    s[addr] = v;
-}
+#include "v2_gamestate.h"   // the state the views are of
 
 // An object's columns by name — the accessors of the views, written once. A view gives the two accesses of a
 // column, u16(col) and w16(col, v); the lists below are expanded inside each: the reads in every view, the two
@@ -60,30 +54,28 @@ static inline void v2_objmem_w8(uint8_t* s, uint16_t addr, uint8_t v) {
     void set_alt_pc(uint16_t v)   const { w16(OBJ_ALT_PC, v); }
 
 struct ObjMem {
-    uint8_t* s;
+    V2StateView st;      // the state the object is of (a GameState is one; an image's view)
     uint16_t slot;
-    ObjMem(uint8_t* s_, uint16_t slot_) : s(s_), slot(slot_) {}
-    ObjMem(GameState& g, uint16_t slot_) : s(g.ds), slot(slot_) {}   // of a state: its image, with the mirror as below
+    ObjMem(uint8_t* s_, uint16_t slot_) : st(s_), slot(slot_) {}
+    ObjMem(GameState& g, uint16_t slot_) : st(g), slot(slot_) {}
 
-    uint16_t u16(uint16_t col) const { return ld16u(s + (uint16_t)(slot + col)); }
-    void     w16(uint16_t col, uint16_t v) const {
-        v2_gs_evac_mirror_w(s, (uint16_t)(slot + col), v);   // stage-4 II.c
-        st16(s + (uint16_t)(slot + col), v); }
+    uint16_t u16(uint16_t col) const { return st.word((uint16_t)(slot + col)); }
+    void     w16(uint16_t col, uint16_t v) const { V2StateView(st).word((uint16_t)(slot + col), v); }
     // a column's byte: the original's `mov al, [si+col]`, `mov byte ptr [di+col], v`
-    uint8_t  u8(uint16_t col) const { return s[(uint16_t)(slot + col)]; }
-    void     w8(uint16_t col, uint8_t v) const { v2_objmem_w8(s, (uint16_t)(slot + col), v); }
+    uint8_t  u8(uint16_t col) const { return st.byte((uint16_t)(slot + col)); }
+    void     w8(uint16_t col, uint8_t v) const { V2StateView(st).byte((uint16_t)(slot + col), v); }
 
     V2_OBJ_COLUMNS
 };
 
 // The columns of an object of a state that is only read: ObjMem's reads, at the same 16-bit addresses.
 struct ObjView {
-    const uint8_t* s;
+    const GameState& g;
     uint16_t slot;
-    ObjView(const GameState& g, uint16_t slot_) : s(g.ds), slot(slot_) {}
+    ObjView(const GameState& g_, uint16_t slot_) : g(g_), slot(slot_) {}
 
-    uint16_t u16(uint16_t col) const { return ld16u(s + (uint16_t)(slot + col)); }
-    uint8_t  u8(uint16_t col) const { return s[(uint16_t)(slot + col)]; }
+    uint16_t u16(uint16_t col) const { return g.word((uint16_t)(slot + col)); }
+    uint8_t  u8(uint16_t col) const { return g.byte((uint16_t)(slot + col)); }
 
     V2_OBJ_COLUMNS_READ
 };
