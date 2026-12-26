@@ -57,10 +57,6 @@ MOVED = ['engine/camera', 'engine/hud', 'engine/input', 'engine/level', 'engine/
 
 # (file, a piece of the line as it stands in the source): why this line may address the image
 EXCEPTIONS = [
-    (ENGINE + 'resources.cpp', 'return v2_read_chunk(g, chunk_id, g.ds + dest_off, 0x10000u - dest_off);',
-     "the archive's reader takes its destination as a pointer; this is the one that lies in the DS"),
-    (ENGINE + 'level.cpp', 'size_t read = fread(v2_vm_shadow_ds, 1, V2_VM_SHADOW_SIZE, f);',
-     "the image's own load from ds_static.bin, before the carrier is bound to it"),
     (ENGINE + 'input.cpp', '__atomic_or_fetch(reinterpret_cast<uint16_t*>(v2_vm_shadow_ds + DS_INPUT_ACCUM),',
      "test mode's window thread sets a key's bit in the keyboard word atomically (see the comment there)"),
     (ENGINE + 'input.cpp', '__atomic_and_fetch(reinterpret_cast<uint16_t*>(v2_vm_shadow_ds + DS_INPUT_ACCUM),',

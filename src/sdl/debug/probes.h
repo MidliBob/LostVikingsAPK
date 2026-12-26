@@ -45,7 +45,7 @@ extern uint32_t v2_objtrace_n;
 void v2_pixwatch_stage(const char* stage);
 void v2_trace_object_env_init();
 void v2_dump_write_ring(const char* reason);
-void v2_chunk_trace_note(char kind, uint16_t chunk_id, const uint8_t* dest, uint32_t size, void* ra);
+void v2_chunk_trace_note(char kind, uint16_t chunk_id, const uint8_t* dest, uint32_t size, void* ra, int32_t ds_off = -1);
 void v2_pl_trace_ds(const char* where, const GameState& g, int slot);
 void v2_content_miss_report(const char* kind, GameState& g, uint16_t cls, uint16_t chunk, uint16_t spawn_idx);
 void v2_flipring_push(uint8_t tag, uint16_t frame, uint16_t a39c, uint16_t lv, void* caller);

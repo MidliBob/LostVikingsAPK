@@ -935,8 +935,10 @@ bool v2_load_exe_ds() {
         printf("V2: ERROR: cannot open ds_static.bin\n");
         return false;
     }
-    size_t read = fread(v2_vm_shadow_ds, 1, V2_VM_SHADOW_SIZE, f);
+    static uint8_t image[V2_VM_SHADOW_SIZE];   // the file's 64 KB: the game's state takes them (what was read of them, as the image did)
+    size_t read = fread(image, 1, V2_VM_SHADOW_SIZE, f);
     fclose(f);
+    g_game.store(0, image, (uint32_t)read);
     if (read != V2_VM_SHADOW_SIZE) {
         printf("V2: ERROR: ds_static.bin: read %zu bytes, expected %d\n", read, V2_VM_SHADOW_SIZE);
         return false;

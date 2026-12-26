@@ -94,8 +94,8 @@ uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t decompre
 // pass the game's state; isolated units the state of their test image; the SNES sound
 // module a state of its own.
 
-static uint32_t v2_read_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size);
-uint32_t v2_read_chunk(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size) {
+static uint32_t v2_read_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size, int32_t ds_off);
+uint32_t v2_read_chunk(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size, int32_t ds_off) {
     if (chunk_id == 0xFFFA) return 0; // special: no-op
     // (the archive handle opens inside v2_read_chunk_archive — the asset
     // path below must work with DATA.DAT absent entirely)
@@ -144,23 +144,26 @@ uint32_t v2_read_chunk(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t 
                                                      decompressed_size,
                                                      v2_vm_shadow_fs);
                 v2_chunk_trace_note('C', chunk_id, dest, result,
-                                    __builtin_return_address(0));
-                if (v2_gs_evac_canonical && dest >= v2_gs_evac_canonical
-                    && dest < v2_gs_evac_canonical + 0x10000)
-                    v2_gs_evac_mirror_span(v2_gs_evac_canonical,
-                                           (uint32_t)(dest - v2_gs_evac_canonical), result);
+                                    __builtin_return_address(0), ds_off);
                 return result;
             }
             // fall through to DATA.DAT on a miss (loud note already printed)
         }
     }
-    return v2_read_chunk_archive(g, chunk_id, dest, max_size);
+    return v2_read_chunk_archive(g, chunk_id, dest, max_size, ds_off);
 }
-// The chunk into the DS itself (the original's es = ds, di = dest_off). The members under the payload follow by the
-// readers' own refresh: the destination lies inside the carrier's image whenever g is the state the carrier is
-// bound to.
+// The chunk into the DS itself (the original's es = ds, di = dest_off): decompressed into a buffer, then stored
+// into the state byte by byte at es:[di], di 16 bits wide — sub_10982 stores each byte with `mov es:[di], ah` /
+// `inc di` (01A2:0A32, 0A63, 0A88, ... a pair for each bit of the flags byte) — after the header's words, which
+// the reader has put into the same DS before the payload (ds:2BB4h, ds:2BBCh): the original's order. Its loop
+// reads nothing of that DS while it runs: ds is the ring's segment there ([2E69h]), the size is kept in
+// cs:word_10980. (The payload was decompressed straight into the image at dest_off and the members under it
+// refreshed after; a payload that ran past the segment's end ran past the image, where the original's di wraps.)
 uint32_t v2_read_chunk_ds(GameState& g, uint16_t chunk_id, uint16_t dest_off) {
-    return v2_read_chunk(g, chunk_id, g.ds + dest_off, 0x10000u - dest_off);
+    static uint8_t held[0x10000];
+    const uint32_t n = v2_read_chunk(g, chunk_id, held, sizeof held, dest_off);
+    for (uint32_t i = 0; i < n; i++) g.byte((uint16_t)(dest_off + i), held[i]);
+    return n;
 }
 // The archive's open — sub_12989's INT 21h/3Dh of "DATA.DAT" (the name at DS:86A3), and the lazy
 // opens of the loaders below for the paths that run without the startup (the fn-test's units, the
@@ -223,7 +226,7 @@ uint32_t v2_chunk_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size) {
     return len == (uint32_t)dsize + 1 ? len : 0;
 }
 
-static uint32_t v2_read_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size) {
+static uint32_t v2_read_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size, int32_t ds_off) {
     if (!v2_data_handle) {
         v2_data_handle = v2_open_data_dat();
         if (!v2_data_handle) return 0;
@@ -304,15 +307,10 @@ static uint32_t v2_read_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* 
     auto result = v2_lzss_decompress(comp_buf, dest, decompressed_size,
                               use_fs_temp ? v2_vm_shadow_fs : nullptr);
     v2_probe_lzss_chunk_end(chunk_id, dest);   // chunk 1AAh: the trace ends; test mode shows the first bytes of both sides
-    v2_chunk_trace_note('C', chunk_id, dest, result, __builtin_return_address(0));
-    // stage-4 bridge: chunk payloads land straight in a DS image (fread +
-    // LZSS write dest directly). When dest is inside the canonical shadow,
-    // refresh the members it covers — closes EVERY read_chunk call site at
-    // once (the per-site spans at 5636/5825/7357 become harmless dupes).
-    if (v2_gs_evac_canonical && dest >= v2_gs_evac_canonical
-        && dest < v2_gs_evac_canonical + 0x10000)
-        v2_gs_evac_mirror_span(v2_gs_evac_canonical,
-                               (uint32_t)(dest - v2_gs_evac_canonical), result);
+    v2_chunk_trace_note('C', chunk_id, dest, result, __builtin_return_address(0), ds_off);
+    // (stage-4 bridge, gone: a payload decompressed straight into a DS image had the members under it refreshed
+    // here — and in the three places like this one. The one reader into the DS, v2_read_chunk_ds, stores the
+    // payload through the state.)
     return result;
 }
 
@@ -338,10 +336,6 @@ uint16_t v2_read_raw_chunk(GameState& g, uint16_t chunk_id, uint8_t* dest, uint3
                 if (data_size > avail) data_size = avail;
                 memcpy(dest, rrec + 2, data_size);
                 v2_chunk_trace_note('R', chunk_id, dest, data_size, __builtin_return_address(0));
-                if (v2_gs_evac_canonical && dest >= v2_gs_evac_canonical
-                    && dest < v2_gs_evac_canonical + 0x10000)
-                    v2_gs_evac_mirror_span(v2_gs_evac_canonical,
-                                           (uint32_t)(dest - v2_gs_evac_canonical), data_size);
                 return psz;
             }
         }
@@ -378,11 +372,7 @@ static uint16_t v2_read_raw_chunk_archive(GameState& g, uint16_t chunk_id, uint8
     if (fread(dest, 1, data_size, v2_data_handle) != data_size) return 0;
 
     v2_chunk_trace_note('R', chunk_id, dest, data_size, __builtin_return_address(0));
-    // stage-4 bridge: same as v2_read_chunk — raw payloads into the DS image.
-    if (v2_gs_evac_canonical && dest >= v2_gs_evac_canonical
-        && dest < v2_gs_evac_canonical + 0x10000)
-        v2_gs_evac_mirror_span(v2_gs_evac_canonical,
-                               (uint32_t)(dest - v2_gs_evac_canonical), data_size);
+    // (no raw chunk goes into the DS: its destinations are the chunk buffers)
     return plane_size;
 }
 

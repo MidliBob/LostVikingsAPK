@@ -17,7 +17,9 @@ uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t decompre
 // sub_10982: a chunk of the archive, decompressed into `dest`. `g` is the state the load belongs to: the chunk's
 // table entry and its size word, which the original reads straight into the DS (ds:2BB4h, ds:2BBCh), go into it.
 // The size decompressed, or 0.
-uint32_t v2_read_chunk(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size);
+// (ds_off: the destination's offset in the DS when the caller stores the payload there — v2_read_chunk_ds — for
+// the chunk trace's line; -1 for a destination that is a buffer of its own)
+uint32_t v2_read_chunk(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size, int32_t ds_off = -1);
 // The same with the DS itself as the destination — the original's es = ds, di = dest_off: the chunk lands in the
 // state's image from dest_off on, and the members under it follow.
 uint32_t v2_read_chunk_ds(GameState& g, uint16_t chunk_id, uint16_t dest_off);
