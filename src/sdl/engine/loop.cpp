@@ -923,7 +923,7 @@ void v2_phase_pre_vm(uint16_t ds_val) {
     // sub_11b0b: portrait/sound state sync. orig calls this per-frame from sub_115d2
     // (eip 0x163B). v2 missed this — caused ds:0x423 to stay at init value 6 while
     // orig updated it to ds:0x15AD.
-    v2_portrait_sync_11b0b_per_frame(v2_vm_shadow_ds);
+    v2_portrait_sync_11b0b_per_frame(g_game);
     v2_hw_wp_drain(); // read HW watchpoint samples
 
     v2_watch_pre_vm_end();

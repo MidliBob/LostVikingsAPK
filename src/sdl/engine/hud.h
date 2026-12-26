@@ -2,19 +2,34 @@
 // active viking.
 #pragma once
 #include <cstdint>
+#include "v2_gamestate.h"   // GameState
 
-void v2_viking_death_next_12e16(uint8_t* s);
-void v2_viking_cycle_12e79(uint8_t* s);   // sub_12e79: gate — byte ds:0x25BA != 0 → sub_12e84.
-void v2_viking_proximity_11f47(uint8_t* s);
-void v2_hud_update_11792(uint8_t* s);
-uint16_t v2_hud_init_1133a(uint8_t* s, uint16_t di);   // sub_1133a: init HUD from spawn table extension.
-void v2_viking_blink_10813(uint8_t* shadow);
-void v2_flash_timers_12d2c(uint8_t* s);
-void v2_active_viking_init_11784(uint8_t* s);   // sub_11784: init active viking.
-void v2_hud_full_reinit_117ad(uint8_t* s);
-void v2_portrait_sync_11b0b_per_frame(uint8_t* s);
+void v2_viking_death_next_12e16(GameState& g);
+void v2_viking_cycle_12e79(GameState& g);   // sub_12e79: gate — byte ds:0x25BA != 0 → sub_12e84.
+void v2_viking_proximity_11f47(GameState& g);
+void v2_hud_update_11792(GameState& g);
+uint16_t v2_hud_init_1133a(GameState& g, uint16_t di);   // sub_1133a: init HUD from spawn table extension.
+void v2_viking_blink_10813(GameState& g);
+void v2_flash_timers_12d2c(GameState& g);
+void v2_active_viking_init_11784(GameState& g);   // sub_11784: init active viking.
+void v2_hud_full_reinit_117ad(GameState& g);
+void v2_portrait_sync_11b0b_per_frame(GameState& g);
 // sub_12E2D (seg000 6065-6099): pick the viking to control.
-uint16_t v2_viking_pick_next_12e2d(uint8_t* s, uint16_t si);
+uint16_t v2_viking_pick_next_12e2d(GameState& g, uint16_t si);
 // sub_11CBB (seg000 3719-3989): pause-menu inventory interaction, one frame.
-bool v2_pause_items_11cbb(uint8_t* shadow);
-void v2_selector_blink_11c52(uint8_t* s);   // sub_11c52 mirror: pause selector blink animation.
+bool v2_pause_items_11cbb(GameState& g);
+void v2_selector_blink_11c52(GameState& g);   // sub_11c52 mirror: pause selector blink animation.
+
+// The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
+inline void v2_viking_death_next_12e16(uint8_t* s) { GameState g{s}; v2_viking_death_next_12e16(g); }
+inline void v2_viking_cycle_12e79(uint8_t* s) { GameState g{s}; v2_viking_cycle_12e79(g); }
+inline void v2_viking_proximity_11f47(uint8_t* s) { GameState g{s}; v2_viking_proximity_11f47(g); }
+inline void v2_hud_update_11792(uint8_t* s) { GameState g{s}; v2_hud_update_11792(g); }
+inline uint16_t v2_hud_init_1133a(uint8_t* s, uint16_t di) { GameState g{s}; return v2_hud_init_1133a(g, di); }
+inline void v2_viking_blink_10813(uint8_t* s) { GameState g{s}; v2_viking_blink_10813(g); }
+inline void v2_flash_timers_12d2c(uint8_t* s) { GameState g{s}; v2_flash_timers_12d2c(g); }
+inline void v2_active_viking_init_11784(uint8_t* s) { GameState g{s}; v2_active_viking_init_11784(g); }
+inline void v2_hud_full_reinit_117ad(uint8_t* s) { GameState g{s}; v2_hud_full_reinit_117ad(g); }
+inline uint16_t v2_viking_pick_next_12e2d(uint8_t* s, uint16_t si) { GameState g{s}; return v2_viking_pick_next_12e2d(g, si); }
+inline bool v2_pause_items_11cbb(uint8_t* s) { GameState g{s}; return v2_pause_items_11cbb(g); }
+inline void v2_selector_blink_11c52(uint8_t* s) { GameState g{s}; v2_selector_blink_11c52(g); }
