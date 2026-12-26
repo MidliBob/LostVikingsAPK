@@ -99,8 +99,8 @@ constexpr int V2_SMOOTH_MAX_STEP = 48;       // px per sub-frame beyond which a 
 constexpr double SAME_SUBFRAME_MS = 4.0;     // flips closer than this are one sub-frame (the later wins)
 
 struct Snap {
-    uint8_t ds[V2_DS_IMAGE_SIZE];   // the DS as it stood at this flip: a copy of the game's image,
-    GameState state{ds};        //   and the state over it — what the passes and this file read of the flip
+    V2GsEvac fields;            // the state as it stood at this flip: a copy of the game's fields,
+    GameState state{fields};    //   and the state over them — what the passes and this file read of the flip
     uint8_t fs[FS_SIZE];
     V2DrawList draws;           // the sub-frame's display list (v2_render_funcs.h): what the sprite layers drew, in order
     V2StripList strip;          // the strip sprites of the flip (v2_render_funcs.h): the active sprites near the engine's window, whole
@@ -119,7 +119,7 @@ struct Snap {
     uint8_t gsm[V2_SNAP_GSM_SIZE];
     bool tiles_valid;           // both copied (a tile frame whose level has its segments)
     uint8_t hud[320 * 64];      // the HUD art as the HUD mirrors left it at this flip
-    V2TextItem text[V2_TEXT_ITEMS];   // the CJK text items (app/locale.h) as the game had them at this flip, beside the cells in ds
+    V2TextItem text[V2_TEXT_ITEMS];   // the CJK text items (app/locale.h) as the game had them at this flip, beside the cells in the state
     V2LangRef lang;             // the language bank that was active at this flip (app/locale.h; empty: the original English): the cells' codes and the items' texts are its
     int rows;                   // v2_view_rows at the flip: 176 (HUD band below), 200 (LVX scene), 224 (LVX_TALL224)
     uint32_t par_acc_x, par_acc_y;
@@ -1084,8 +1084,9 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
 // again (the menu, a wait: the same flip presented refresh after refresh).
 bool v2_present_compose(V2PresentFrame* out) {
     v2_options_ensure_loaded();
-    static uint8_t s_work[V2_DS_IMAGE_SIZE], s_out[V2_FB_MAX_W * 240], s_hud[320 * 64];
-    static GameState s_work_state{s_work};   // the working copy of the snapshot's DS as the passes take it
+    static uint8_t s_out[V2_FB_MAX_W * 240], s_hud[320 * 64];
+    static V2GsEvac s_work;
+    static GameState s_work_state{s_work};   // the working copy of the snapshot's state as the passes take it
     static V2DisplayBadge s_badges[3];
     static V2PresentLayers s_L;
     static int s_w = 320, s_rows = 0;
@@ -1154,8 +1155,8 @@ bool v2_present_compose(V2PresentFrame* out) {
 // newest snapshot composed at t = 1 with the DS camera into the caller's buffers — the frame
 // the presenter shows for this flip, before any interpolation
 bool v2_flip_frame_for_dump(uint8_t* map, uint8_t* hud, V2DisplayBadge* badges, int* w, int* rows) {
-    static uint8_t work_img[V2_DS_IMAGE_SIZE];
-    static GameState work{work_img};
+    static V2GsEvac work_fields;
+    static GameState work{work_fields};
     int ci;
     { std::lock_guard<std::mutex> lock(g_mx); ci = g_cur_i; }
     if (ci < 0 || !g_pool[ci].valid) return false;

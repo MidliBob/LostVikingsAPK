@@ -92,7 +92,7 @@ uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t decompre
 // g: the state the load belongs to — it receives the orig side effects (header at 0x2BB4,
 // plane size at 0x2BBC — orig sub_10982 freads them straight into DS). The game's loads
 // pass the game's state; isolated units the state of their test image; the SNES sound
-// module one over a private image.
+// module a state of its own.
 
 static uint32_t v2_read_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size);
 uint32_t v2_read_chunk(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size) {
