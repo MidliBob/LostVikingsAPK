@@ -17,7 +17,10 @@
 #              records' arena overflowed there, and a record without bytes was painted from the live bank — from
 #              the next level's, at the level's load
 #   scene53  — the Prehistoria interlude of the content pack: the same overflow from its 180th frame on, the
-#              walking viking painted with a later frame of his animation
+#              walking viking painted with a later frame of his animation. Its pages' lists must also stay
+#              below a thousand records (V2_PL_HIST): they hold a few hundred — but a page-to-page copy of a
+#              sprite that stood partly above the map never died, three or four more of them came with every
+#              frame, and from frame 162 on a full list was dropping its oldest records
 #   title    — the content pack's title in Japanese, the language switched four times while the title's menu is up
 #              (V2_TEST_LANGUAGE), then on into the demo and back twice: the flips before a switch are painted with
 #              the bank they were written under, the flips before a level's load with that level's tiles and
@@ -56,7 +59,7 @@ verdict() {   # verdict <scene> <status>: the run's status, the flips compared a
 }
 content_run() {   # content_run <scene> <level> <frames> <language steps> [replay]: one scene of the content pack in Japanese
     printf 'language=ja\n' > "$D/v2_options.cfg"
-    ( cd "$D" && env V2_STALE_PASS=1 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy V2_FAST_VSYNC=1 V2_NOVSYNC=1 V2_START_LEVEL="$2" \
+    ( cd "$D" && env V2_STALE_PASS=1 V2_PL_HIST=1000 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy V2_FAST_VSYNC=1 V2_NOVSYNC=1 V2_START_LEVEL="$2" \
         V2_ASSETS_DIR="$CONTENT/.compiled" V2_EXE_STATIC="$CONTENT/exe_static.bin" V2_TEST_LANGUAGE="$4" \
         timeout -k 5 900 ./vikings ${5:+--replay-input="$5"} --max-frames="$3" > "$D/run_$1.log" 2>&1 )
     verdict "$1" $?
@@ -74,7 +77,11 @@ for scene in $SCENES; do
         ;;
     scene53|title)
         if [ ! -f "$CONTENT/.compiled/0768.bin" ]; then echo "SKIP: $scene — no content pack with language banks at $CONTENT (make content with locale.strings + lv_snes_strings.json beside DATA.DAT)"; continue; fi
-        if [ "$scene" = scene53 ]; then content_run scene53 53 900 ''
+        if [ "$scene" = scene53 ]; then
+            content_run scene53 53 900 ''
+            if grep -a -q 'V2-PL-HIST' "$D/run_scene53.log"; then
+                echo "FAIL: scene53 — a page's list reached a thousand records: $(grep -a 'V2-PL-HIST' "$D/run_scene53.log" | head -1 | cut -c1-110)"; fail=1
+            fi
         else
             content_run title 39 2600 '330:ko,360:zh-CN,390:zh-TW,420:ja' title.inp
             n=$(grep -a -c 'V2-LOCALE: .* active' "$D/run_title.log")
