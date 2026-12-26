@@ -21,30 +21,29 @@
 // upload. (An earlier comment here claimed [word_303E0] — wrong.)
 // Original: OUT 0x3C8=0 (start color), REP OUTSB 0x300 bytes to port 0x3C9, then setPalette().
 // For v2: palette in shadow DS at 0x8202, applied by render callback. DS write: word_303DE=0.
-void v2_pal_dac_write_10fe6(uint8_t* s) {
-    v2gs(s).pal_req(0); // word_303DE = 0 (palette write complete)
+void v2_pal_dac_write_10fe6(GameState& g) {
+    g.pal_req(0); // word_303DE = 0 (palette write complete)
     // Original VGA DAC write:
     // OUT(0x3C8, 0);  // start at color 0
     // REP OUTSB ds:0x8202, 0x300 bytes → port 0x3C9
     // for (i=0; i<256; i++) setPalette(i, ds[0x8202+i*3+0]<<2, ds[0x8202+i*3+1]<<2, ds[0x8202+i*3+2]<<2);
     // v2 shadow DAC: full upload, source hardcoded ds:0x8202.
-    memcpy(v2_dac_shadow, s + DS_PAL_OUT, 768);
+    memcpy(v2_dac_shadow, g.pal_out_bytes(), 768);
 }
 
 // sub_10ffc: palette animation (underwater/lava cycling). Processes 8 animation slots (bx=7→0).
 // Each slot: check enable flag, copy timer, compute color range, write partial palette to VGA DAC.
 // DS writes: [bx+0x258C] = timer copy, word_303DE = 0. VGA: OUT + setPalette for affected ranges.
-void v2_pal_anim_10ffc(uint8_t* s) {
-    v2gs(s).pal_req(0); // word_303DE = 0
-    uint16_t pal_base = v2gs(s).pal_src_ptr(); // word_303E0 = palette data pointer
+void v2_pal_anim_10ffc(GameState& g) {
+    g.pal_req(0); // word_303DE = 0
+    uint16_t pal_base = g.pal_src_ptr(); // word_303E0 = palette data pointer
     for (int16_t bx = 7; bx >= 0; bx--) {
-        uint8_t mask = s[(uint16_t)(bx - LUT_BYTE_OR)]; // bit mask from table
-        if (!(v2gs(s).pal_anim_en_b() & mask)) continue;          // byte_2AA63: animation enable bits
-        if (s[bx + DS_PAL_ANIM_TIMER] != 0) continue;          // timer not zero → skip
-        v2_objmem_w8(s, (uint16_t)(bx + DS_PAL_ANIM_TIMER),
-                     s[bx + DS_PAL_ANIM_RELOAD]);                          // reset timer from reload value
-        uint8_t end_color = s[bx + DS_PAL_ANIM_END];
-        uint8_t start_color = s[bx + DS_PAL_ANIM_START];
+        uint8_t mask = g.byte_or_lut_bat(bx);                 // bit mask from table: [bx-6C44h]
+        if (!(g.pal_anim_en_b() & mask)) continue;            // byte_2AA63: animation enable bits
+        if (g.pal_anim_timer_bat(bx) != 0) continue;          // timer not zero → skip
+        g.pal_anim_timer_bset(bx, g.pal_anim_reload_bat(bx)); // reset timer from reload value
+        uint8_t end_color = g.pal_anim_end_bat(bx);
+        uint8_t start_color = g.pal_anim_start_bat(bx);
         // Orig 0x1023: MOVZX cx,byte[259C]; SUB cl,[2594] — 8-bit SUB (CH stays 0);
         // JZ next (ZF of the BYTE) / JS loc_1104d (SF = BIT 7 of the byte result).
         // NOT an int16 model: end=0x00,start=0xFF gives diff8=0x01, SF=0 → the
@@ -72,12 +71,12 @@ void v2_pal_anim_10ffc(uint8_t* s) {
             uint16_t count = (uint16_t)diff8 + 1;
             for (uint16_t i = 0; i < count * 3; i++)
                 v2_dac_shadow[(start_color * 3 + i) % 768] =
-                    s[(uint16_t)(pal_base + start_color * 3 + i)];
+                    g.byte((uint16_t)(pal_base + start_color * 3 + i));
         } else {
             uint16_t count = (uint16_t)(uint8_t)(0 - diff8) + 1;
             for (uint16_t i = 0; i < count * 3; i++)
                 v2_dac_shadow[(end_color * 3 + i) % 768] =
-                    s[(uint16_t)(pal_base + end_color * 3 + i)];
+                    g.byte((uint16_t)(pal_base + end_color * 3 + i));
         }
     }
 }
@@ -85,41 +84,37 @@ void v2_pal_anim_10ffc(uint8_t* s) {
 // sub_10fa0: palette fade to black. Blocking render loop bx=0→0x45.
 // sub_10f03: palette shading — reads ds:0x7F02 (source palette), writes ds:0x8202 (shaded palette).
 // Subtracts shade bytes (ds:0x342-0x347) from each RGB component, clamps to [0, 0x3F].
-static void v2_pal_shade_10f03(uint8_t* s) {
-    uint8_t r_shade = v2gs(s).pal_shade_r_b() | v2gs(s).pal_shade_r2_b();
-    uint8_t g_shade = v2gs(s).pal_shade_g_b() | v2gs(s).pal_shade_g2_b();
-    uint8_t b_shade = v2gs(s).pal_shade_b_b() | v2gs(s).pal_shade_b2_b();
-    uint8_t* src = s + DS_PAL_SRC;
-    uint8_t* dst = s + DS_PAL_OUT;
-    for (int i = 0; i < 0x100; i++) {
-        int r = src[0] - r_shade; if (r < 0) r = 0; if (r >= 0x40) r = 0x3F; dst[0] = (uint8_t)r;
-        int g = src[1] - g_shade; if (g < 0) g = 0; if (g >= 0x40) g = 0x3F; dst[1] = (uint8_t)g;
-        int b = src[2] - b_shade; if (b < 0) b = 0; if (b >= 0x40) b = 0x3F; dst[2] = (uint8_t)b;
-        src += 3; dst += 3;
+static void v2_pal_shade_10f03(GameState& g) {
+    uint8_t r_shade = g.pal_shade_r_b() | g.pal_shade_r2_b();
+    uint8_t g_shade = g.pal_shade_g_b() | g.pal_shade_g2_b();
+    uint8_t b_shade = g.pal_shade_b_b() | g.pal_shade_b2_b();
+    for (int i = 0; i < 0x100; i++) {                    // the source palette's colour i → the output palette's
+        int r = g.pal_src_bat(3 * i)     - r_shade; if (r < 0) r = 0; if (r >= 0x40) r = 0x3F; g.pal_out_bset(3 * i,     (uint8_t)r);
+        int gr = g.pal_src_bat(3 * i + 1) - g_shade; if (gr < 0) gr = 0; if (gr >= 0x40) gr = 0x3F; g.pal_out_bset(3 * i + 1, (uint8_t)gr);
+        int b = g.pal_src_bat(3 * i + 2) - b_shade; if (b < 0) b = 0; if (b >= 0x40) b = 0x3F; g.pal_out_bset(3 * i + 2, (uint8_t)b);
     }
-    v2_gs_evac_mirror_span(s, DS_PAL_OUT, 768);  // stage-4 bridge: bulk writer
 }
-void v2_pal_fade_seq_10fa0(uint8_t* s) {
+void v2_pal_fade_seq_10fa0(GameState& g) {
     // Fade to black — bx from 0 up to 0x45, 70 iterations (orig 2141-2155).
     // №51: the orig-side "bx = 0x45" debug override has been REMOVED (note at
     // seg000 eip 0xFA1) — the full fade loop is the original behaviour; v2's
     // single-iteration copy was matching the stale hack (M1 call-parity).
     for (uint16_t bx = 0; bx <= 0x45; bx++) {
-        v2gs(s).pal_shade_r_b((uint8_t)bx); // byte_28822
-        v2gs(s).pal_shade_g_b((uint8_t)bx); // byte_28823
-        v2gs(s).pal_shade_b_b((uint8_t)bx); // byte_28824
-        v2_pal_shade_10f03(s);                    // sub_10f03: palette shading → ds:0x8202
+        g.pal_shade_r_b((uint8_t)bx); // byte_28822
+        g.pal_shade_g_b((uint8_t)bx); // byte_28823
+        g.pal_shade_b_b((uint8_t)bx); // byte_28824
+        v2_pal_shade_10f03(g);                    // sub_10f03: palette shading → ds:0x8202
         v2_probe_ladder_req4(1);
-        v2gs(s).pal_req(4);       // word_303DE = 4 (request palette write)
-        v2gs(s).pal_src_ptr(DS_PAL_OUT);  // word_303E0 = shaded palette pointer
+        g.pal_req(4);       // word_303DE = 4 (request palette write)
+        g.pal_src_ptr(DS_PAL_OUT);  // word_303E0 = shaded palette pointer
         // Original: CALL sub_16775; CALL sub_10130
-        v2_page_flip_16775(s);                     // sub_16775: page flip DS writes
-        v2_vsync_wait_10130(s);                     // sub_10130: vsync + palette dispatch (DS: DEC A39C)
+        v2_page_flip_16775(g.ds);                  // sub_16775: page flip DS writes
+        v2_vsync_wait_10130(g.ds);                  // sub_10130: vsync + palette dispatch (DS: DEC A39C)
     }
-    v2gs(s).pal_shade_r_b(0);                                                       // MOV byte_28822, 0
-    v2gs(s).pal_shade_g_b(0);                                                       // MOV byte_28823, 0
-    v2gs(s).pal_shade_b_b(0);                                                       // MOV byte_28824, 0
-    v2gs(s).pal_src_ptr(DS_PAL_OUT);                                  // MOV word_303E0, 8202h
+    g.pal_shade_r_b(0);                                                       // MOV byte_28822, 0
+    g.pal_shade_g_b(0);                                                       // MOV byte_28823, 0
+    g.pal_shade_b_b(0);                                                       // MOV byte_28824, 0
+    g.pal_src_ptr(DS_PAL_OUT);                                  // MOV word_303E0, 8202h
 }
 
 // sub_10255 (seg000 eip 0x0255-0x02AC): rotate one 3-byte palette entry from
@@ -129,22 +124,22 @@ void v2_pal_fade_seq_10fa0(uint8_t* s) {
 // cur*3 wrapped uint16), the saved entry lands at end*3+dx. The byte loop IS
 // the REP MOVSB model: 16-bit pointer wrap included, so orig-UB inputs
 // (end < cur → huge wrapped count) replicate exactly too.
-static void v2_pal_rotate_fwd_10255(uint8_t* s, uint16_t si, uint16_t dx) {
-    uint8_t cur = s[(uint16_t)(si + DS_PAL_ANIM_END)];                  // AL = [si+259Ch]
-    uint8_t endi = s[(uint16_t)(si + DS_PAL_ANIM_START)];                 // AL = [si+2594h]
+static void v2_pal_rotate_fwd_10255(GameState& g, uint16_t si, uint16_t dx) {
+    uint8_t cur = g.pal_anim_end_bat(si);                               // AL = [si+259Ch]
+    uint8_t endi = g.pal_anim_start_bat(si);                              // AL = [si+2594h]
     uint16_t di = (uint16_t)((uint16_t)((uint16_t)cur * 3) + dx); // ax=cur*3; di=ax+dx
-    v2gs(s).byte_save_0_b(s[di]);                                         // byte ptr word_309E4   = [di]
-    v2gs(s).byte_save_1_b(s[(uint16_t)(di + 1)]);                         // byte ptr word_309E4+1 = [di+1]
-    v2gs(s).byte_save_2_b(s[(uint16_t)(di + 2)]);                         // byte_309E6            = [di+2]
+    g.byte_save_0_b(g.byte(di));                                          // byte ptr word_309E4   = [di]
+    g.byte_save_1_b(g.byte((uint16_t)(di + 1)));                          // byte ptr word_309E4+1 = [di+1]
+    g.byte_save_2_b(g.byte((uint16_t)(di + 2)));                          // byte_309E6            = [di+2]
     uint16_t cx = (uint16_t)((uint16_t)((uint16_t)endi * 3 + dx) - di); // cx = end*3+dx - di
     uint16_t src = (uint16_t)(di + 3);                         // si = di+3
-    // Every byte the move and the three stores put into the DS goes to the member that owns it at once
-    // (v2_objmem_w8): a wrapped count walks the move over other fields — the saved entry at 8504h..8506h among
-    // them, which the stores below read back.
-    while (cx--) { v2_objmem_w8(s, di, s[src]); di++; src++; }  // REP MOVSB (DF=0)
-    v2_objmem_w8(s, di, v2gs(s).byte_save_0_b());                            // [di]   = word_309E4 lo
-    v2_objmem_w8(s, (uint16_t)(di + 1), v2gs(s).byte_save_1_b());            // [di+1] = word_309E4 hi
-    v2_objmem_w8(s, (uint16_t)(di + 2), v2gs(s).byte_save_2_b());            // [di+2] = byte_309E6
+    // Every byte the move and the three stores put into the DS goes to the member that owns it at once: a
+    // wrapped count walks the move over other fields — the saved entry at 8504h..8506h among them, which the
+    // stores below read back.
+    while (cx--) { g.byte(di, g.byte(src)); di++; src++; }      // REP MOVSB (DF=0)
+    g.byte(di, g.byte_save_0_b());                                           // [di]   = word_309E4 lo
+    g.byte((uint16_t)(di + 1), g.byte_save_1_b());                           // [di+1] = word_309E4 hi
+    g.byte((uint16_t)(di + 2), g.byte_save_2_b());                           // [di+2] = byte_309E6
 }
 
 // sub_1020f (seg000 eip 0x020F-0x0254): the inverse rotate — entry at
@@ -152,21 +147,21 @@ static void v2_pal_rotate_fwd_10255(uint8_t* s, uint16_t si, uint16_t dx) {
 // block shifts up 3 bytes backwards (STD; REP MOVSB with cx = (cur-end)*3
 // wrapped, si=di-1, di=di+2), then the saved entry is written at [di-2]
 // (WORD) / [di] (byte) where di ended at end*3+dx+2.
-static void v2_pal_rotate_back_1020f(uint8_t* s, uint16_t si, uint16_t dx) {
-    uint8_t cur = s[(uint16_t)(si + DS_PAL_ANIM_END)];                  // movzx ax, [si+259Ch]
-    uint8_t endi = s[(uint16_t)(si + DS_PAL_ANIM_START)];                 // movzx ax, [si+2594h]
+static void v2_pal_rotate_back_1020f(GameState& g, uint16_t si, uint16_t dx) {
+    uint8_t cur = g.pal_anim_end_bat(si);                               // movzx ax, [si+259Ch]
+    uint8_t endi = g.pal_anim_start_bat(si);                              // movzx ax, [si+2594h]
     uint16_t di0 = (uint16_t)((uint16_t)((uint16_t)cur * 3) + dx); // di=cur*3+dx
-    v2gs(s).byte_save_0_b(s[di0]);                                        // word_309E4 = [di] (WORD, LE)
-    v2gs(s).byte_save_1_b(s[(uint16_t)(di0 + 1)]);
-    v2gs(s).byte_save_2_b(s[(uint16_t)(di0 + 2)]);                        // byte_309E6 = [di+2]
+    g.byte_save_0_b(g.byte(di0));                                         // word_309E4 = [di] (WORD, LE)
+    g.byte_save_1_b(g.byte((uint16_t)(di0 + 1)));
+    g.byte_save_2_b(g.byte((uint16_t)(di0 + 2)));                         // byte_309E6 = [di+2]
     uint16_t cx = (uint16_t)((uint16_t)((uint16_t)cur - (uint16_t)endi) * 3); // cx=(cur-end)*3
     uint16_t sp = (uint16_t)(di0 - 1);                         // si = di-1
     uint16_t dp = (uint16_t)(di0 + 2);                         // di = di+2
     // The stores go to the members at once, as in v2_pal_rotate_fwd_10255.
-    while (cx--) { v2_objmem_w8(s, dp, s[sp]); dp--; sp--; }   // STD; REP MOVSB; CLD
-    v2_objmem_w8(s, (uint16_t)(dp - 2), v2gs(s).byte_save_0_b());            // [di-2] = word_309E4 (WORD, LE)
-    v2_objmem_w8(s, (uint16_t)(dp - 1), v2gs(s).byte_save_1_b());
-    v2_objmem_w8(s, dp, v2gs(s).byte_save_2_b());                            // [di] = byte_309E6
+    while (cx--) { g.byte(dp, g.byte(sp)); dp--; sp--; }       // STD; REP MOVSB; CLD
+    g.byte((uint16_t)(dp - 2), g.byte_save_0_b());                           // [di-2] = word_309E4 (WORD, LE)
+    g.byte((uint16_t)(dp - 1), g.byte_save_1_b());
+    g.byte(dp, g.byte_save_2_b());                                           // [di] = byte_309E6
 }
 
 // sub_101be (seg000): Palette cycling for UI elements.
@@ -188,39 +183,38 @@ static void v2_pal_rotate_back_1020f(uint8_t* s, uint16_t si, uint16_t dx) {
 // their behaviour is byte-identical to before. Reset on level load.
 static uint8_t v2_pal_tick_acc = 0;
 void v2_pal_tick_reset(void) { v2_pal_tick_acc = 0; }
-void v2_pal_ui_cycle_101be(uint8_t* s) {
-    if (v2_lvx_flags(v2gs(s).level()) & LVX_PALTICK3) {
+void v2_pal_ui_cycle_101be(GameState& g) {
+    if (v2_lvx_flags(g.level()) & LVX_PALTICK3) {
         v2_pal_tick_acc = (uint8_t)(v2_pal_tick_acc + 2);
         if (v2_pal_tick_acc < 7) return;
         v2_pal_tick_acc = (uint8_t)(v2_pal_tick_acc - 7);
     }
-    v2_probe_ladder_cycle_enable(s);        // V2_LADDER_TRACE: every change of the pal_anim enable mask
-    if (v2gs(s).pal_anim_en_b() == 0)                                     // TEST byte_2AA63, 0FFh; JZ loc_1020b
+    v2_probe_ladder_cycle_enable(g.ds);     // V2_LADDER_TRACE: every change of the pal_anim enable mask
+    if (g.pal_anim_en_b() == 0)                                           // TEST byte_2AA63, 0FFh; JZ loc_1020b
         return;                                                     // early exit — NO word_303DE write
     for (int16_t si = 7; si >= 0; si--) {                           // si=7; DEC si; JNS
-        uint8_t mask = v2gs(s).pal_anim_en_b();                                    // byte_2AA63
-        if (!(s[(uint16_t)(si - LUT_BYTE_OR)] & mask)) continue;        // TEST [si-6C44h], al; JZ
-        if (s[si + DS_PAL_ANIM_TIMER] == 0) continue;                         // TEST [si+258Ch]; JZ
-        v2_objmem_w8(s, (uint16_t)(si + DS_PAL_ANIM_TIMER),
-                     (uint8_t)(s[si + DS_PAL_ANIM_TIMER] - 1));                // DEC [si+258Ch]
-        if (s[si + DS_PAL_ANIM_TIMER] != 0) continue;                         // JNZ skip
+        uint8_t mask = g.pal_anim_en_b();                                          // byte_2AA63
+        if (!(g.byte_or_lut_bat(si) & mask)) continue;                  // TEST [si-6C44h], al; JZ
+        if (g.pal_anim_timer_bat(si) == 0) continue;                          // TEST [si+258Ch]; JZ
+        g.pal_anim_timer_bset(si, (uint8_t)(g.pal_anim_timer_bat(si) - 1));   // DEC [si+258Ch]
+        if (g.pal_anim_timer_bat(si) != 0) continue;                          // JNZ skip
         // Counter reached 0: rotate palette entries
-        uint8_t cur_idx = s[si + DS_PAL_ANIM_END];                          // [si+259Ch] = current
-        uint8_t end_idx = s[si + DS_PAL_ANIM_START];                          // [si+2594h] = end
-        v2_probe_ladder_cycle_rot(s, si, cur_idx, end_idx);   // V2_LADDER_TRACE: every slot rotation
+        uint8_t cur_idx = g.pal_anim_end_bat(si);                           // [si+259Ch] = current
+        uint8_t end_idx = g.pal_anim_start_bat(si);                           // [si+2594h] = end
+        v2_probe_ladder_cycle_rot(g.ds, si, cur_idx, end_idx);   // V2_LADDER_TRACE: every slot rotation
         // word_309e4 is at linear 0x309E4 = ds:0x8504 (NOT 0x7944).
         if (cur_idx < end_idx) {
             // orig: mov dx,8202h; call sub_10255; mov dx,7F02h; call sub_10255
-            v2_pal_rotate_fwd_10255(s, (uint16_t)si, DS_PAL_OUT);
-            v2_pal_rotate_fwd_10255(s, (uint16_t)si, DS_PAL_SRC);
+            v2_pal_rotate_fwd_10255(g, (uint16_t)si, DS_PAL_OUT);
+            v2_pal_rotate_fwd_10255(g, (uint16_t)si, DS_PAL_SRC);
         } else {
             // orig: mov dx,8202h; call sub_1020F; mov dx,7F02h; call sub_1020F
-            v2_pal_rotate_back_1020f(s, (uint16_t)si, DS_PAL_OUT);
-            v2_pal_rotate_back_1020f(s, (uint16_t)si, DS_PAL_SRC);
+            v2_pal_rotate_back_1020f(g, (uint16_t)si, DS_PAL_OUT);
+            v2_pal_rotate_back_1020f(g, (uint16_t)si, DS_PAL_SRC);
         }
         // (The rotates store every byte into the member that owns it: nothing is refreshed after them.)
     }
-    v2gs(s).pal_req(2);                                  // word_303DE = 2
+    g.pal_req(2);                                        // word_303DE = 2
 }
 
 // sub_1C8F1 (seg003): flagged tile rendering — FS side effects only.
@@ -232,62 +226,58 @@ void v2_pal_ui_cycle_101be(uint8_t* s) {
 // Color offsets: R = ds:0x342 | ds:0x345, G = ds:0x343 | ds:0x346, B = ds:0x344 | ds:0x347.
 // First 16 colors: 3 corrected + 45 raw bytes. Remaining 240 colors: 3 corrected each.
 // Exact replica of seg000 sub_10e99 (eip 0x0E99..0x0F5C).
-void v2_pal_correct_10e99(uint8_t* s) {
+void v2_pal_correct_10e99(GameState& g) {
     // Exact replica of seg000 sub_10e99 (lines 1961-2034).
     // Color 0: 3 corrected bytes. Colors 1-15: 45 raw bytes. Colors 16-255: 240×3 corrected.
-    uint8_t r_off = v2gs(s).pal_shade_r_b() | v2gs(s).pal_shade_r2_b();
-    uint8_t g_off = v2gs(s).pal_shade_g_b() | v2gs(s).pal_shade_g2_b();
-    uint8_t b_off = v2gs(s).pal_shade_b_b() | v2gs(s).pal_shade_b2_b();
+    uint8_t r_off = g.pal_shade_r_b() | g.pal_shade_r2_b();
+    uint8_t g_off = g.pal_shade_g_b() | g.pal_shade_g2_b();
+    uint8_t b_off = g.pal_shade_b_b() | g.pal_shade_b2_b();
 
-    uint8_t* source = s + DS_PAL_SRC;
-    uint8_t* destination = s + DS_PAL_OUT;
+    uint32_t at = 0;   // the byte of both palettes the copy stands at: the source's (ds:7F02h) read, the output's (ds:8202h) stored
 
     // Color 0: corrected. Exact 8086 model (unit 56, div #23): SUB al,off is
     // 8-BIT; JNS clamps on the sign of the WRAPPED result (bit 7), then
     // TEST al,0x40 saturates on bit 6 — NOT a true-difference clamp (differs
     // when source/offset exceed 0x3F; live DAC data never does).
     {
-        uint8_t d = (uint8_t)(source[0] - r_off);
+        uint8_t d = (uint8_t)(g.pal_src_bat(at) - r_off);
         if (d & 0x80) d = 0;
         if (d & 0x40) d = 0x3F;
-        destination[0] = d;
-        d = (uint8_t)(source[1] - g_off);
+        g.pal_out_bset(at, d);
+        d = (uint8_t)(g.pal_src_bat(at + 1) - g_off);
         if (d & 0x80) d = 0;
         if (d & 0x40) d = 0x3F;
-        destination[1] = d;
-        d = (uint8_t)(source[2] - b_off);
+        g.pal_out_bset(at + 1, d);
+        d = (uint8_t)(g.pal_src_bat(at + 2) - b_off);
         if (d & 0x80) d = 0;
         if (d & 0x40) d = 0x3F;
-        destination[2] = d;
+        g.pal_out_bset(at + 2, d);
     }
     // Colors 1-15: 45 raw bytes (CMP cx, 0xF1 → MOV cx, 0x2D → LODSB/STOSB loop)
-    memcpy(destination + 3, source + 3, 0x2D);
-    source += 3 + 0x2D;
-    destination += 3 + 0x2D;
+    for (uint32_t i = 0; i < 0x2D; i++) g.pal_out_bset(at + 3 + i, g.pal_src_bat(at + 3 + i));
+    at += 3 + 0x2D;
 
     // Colors 16-254: 239 corrected (MOV cx, 0xF0 → LOOP: DEC cx first, 239 iterations)
     // Color 255 is NOT processed in original (LOOP exits at cx=0 before body runs).
     for (int i = 0; i < 239; i++) {
-        uint8_t d = (uint8_t)(source[0] - r_off);   // 8-bit SUB + JNS/TEST 0x40 (see color 0)
+        uint8_t d = (uint8_t)(g.pal_src_bat(at) - r_off);   // 8-bit SUB + JNS/TEST 0x40 (see color 0)
         if (d & 0x80) d = 0;
         if (d & 0x40) d = 0x3F;
-        destination[0] = d;
+        g.pal_out_bset(at, d);
 
-        d = (uint8_t)(source[1] - g_off);
+        d = (uint8_t)(g.pal_src_bat(at + 1) - g_off);
         if (d & 0x80) d = 0;
         if (d & 0x40) d = 0x3F;
-        destination[1] = d;
+        g.pal_out_bset(at + 1, d);
 
-        d = (uint8_t)(source[2] - b_off);
+        d = (uint8_t)(g.pal_src_bat(at + 2) - b_off);
         if (d & 0x80) d = 0;
         if (d & 0x40) d = 0x3F;
-        destination[2] = d;
+        g.pal_out_bset(at + 2, d);
 
-        source += 3;
-        destination += 3;
+        at += 3;
     }
     // OUT(0x3C8, 0); OUT(0x3C9, palette[0..767]); — VGA palette write, commented for v2
-    v2_gs_evac_mirror_span(s, DS_PAL_OUT, 768);  // stage-4: bulk writer → refresh pal_out members
 }
 
 // sub_10f5d (eips 0xF5D..0xF9F): palette fade-in — bx from 0x46 down to 0
@@ -296,22 +286,22 @@ void v2_pal_correct_10e99(uint8_t* s) {
 // dispatches the palette write). After the loop: shade = 0 and [303E0] =
 // 0x7F02 (normal palette mode). №51: the full 71-iteration loop is the orig
 // behaviour — the seg000-side "bx = 0" debug override has been removed.
-void v2_pal_fade_in_10f5d(uint8_t* s) {
+void v2_pal_fade_in_10f5d(GameState& g) {
     for (int16_t bx = 0x46; bx >= 0; bx--) {
-        v2gs(s).pal_shade_r_b((uint8_t)bx);
-        v2gs(s).pal_shade_g_b((uint8_t)bx);
-        v2gs(s).pal_shade_b_b((uint8_t)bx);
-        v2_pal_shade_10f03(s);                       // sub_10F03: shade -> ds:0x8202
+        g.pal_shade_r_b((uint8_t)bx);
+        g.pal_shade_g_b((uint8_t)bx);
+        g.pal_shade_b_b((uint8_t)bx);
+        v2_pal_shade_10f03(g);                       // sub_10F03: shade -> ds:0x8202
         v2_probe_ladder_req4(3);
-        v2gs(s).pal_req(4);            // word_303DE = 4 (request)
-        v2gs(s).pal_src_ptr(DS_PAL_OUT); // word_303E0 = 0x8202
-        v2_page_flip_16775(s);
-        v2_vsync_wait_10130(s);
+        g.pal_req(4);            // word_303DE = 4 (request)
+        g.pal_src_ptr(DS_PAL_OUT); // word_303E0 = 0x8202
+        v2_page_flip_16775(g.ds);
+        v2_vsync_wait_10130(g.ds);
     }
-    v2gs(s).pal_shade_r_b(0);
-    v2gs(s).pal_shade_g_b(0);
-    v2gs(s).pal_shade_b_b(0);
-    v2gs(s).pal_src_ptr(DS_PAL_SRC);   // word_303E0 = 0x7F02 (normal)
+    g.pal_shade_r_b(0);
+    g.pal_shade_g_b(0);
+    g.pal_shade_b_b(0);
+    g.pal_src_ptr(DS_PAL_SRC);   // word_303E0 = 0x7F02 (normal)
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
