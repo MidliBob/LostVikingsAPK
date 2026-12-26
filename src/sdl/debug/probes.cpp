@@ -299,7 +299,7 @@ __attribute__((constructor)) void v2_hw_wp_early_arm() {
         unsigned off = (unsigned)strtoul(e, nullptr, 16) & 0xFFFF;
         static char lbl[40];
         snprintf(lbl, sizeof(lbl), "shadow-early:0x%04X", off);
-        v2_hw_wp_arm(v2_vm_shadow_ds + off, lbl);
+        v2_hw_wp_arm(g_game.home((uint16_t)off), lbl);
     }
     // member-side hunt: watch a carrier byte instead of the image byte.
     const char* em = dbg::var("V2_WP_MEMBER_RT0354");
@@ -312,7 +312,7 @@ __attribute__((constructor)) void v2_hw_wp_early_arm() {
 void v2_hw_wp_arm_ds(uint16_t offset) {
     static char label[64];
     snprintf(label, sizeof(label), "shadow:0x%04X", offset);
-    v2_hw_wp_arm(v2_vm_shadow_ds + offset, label);
+    v2_hw_wp_arm(g_game.home(offset), label);
 }
 
 #else  // !__linux__ — no-op stubs for non-Linux platforms (e.g. mingw Windows build)

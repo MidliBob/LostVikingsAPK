@@ -420,12 +420,12 @@ void v2_startup(GameState& g) {
         printf("V2-STARTUP: FAILED — ds_static.bin not found\n");
         return;
     }
-    // (The load fills v2_vm_shadow_ds in place: the image `g` is the state of.)
+    // (The load stores the file's bytes into the game's state, which `g` is.)
 
     // Stage 4 II.c: the live shadow becomes the canonical evac world —
     // evacuated fields are carried by g_gs_evac members from here on
     // (write-through keeps the image identical; per-frame check guards).
-    v2_gs_evac_set_canonical(g.ds);
+    if (g.ds) v2_gs_evac_set_canonical(g.ds);   // (a state that is its own fields is bound to nothing)
 
     v2_log_out(Log::Game, "V2-STARTUP: running one-time init (sub_12948..sub_108b8)\n");
     v2_dos_init_12948(g);   // PRNG seed

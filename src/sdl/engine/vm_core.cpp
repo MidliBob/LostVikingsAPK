@@ -130,15 +130,17 @@ static void v2_vm_frame_update(uint8_t* real_ds) {
     // carrier cannot reproduce).
     // Under the sound driver's lock (2026-10-07): in the game build the driver's
     // timer ticks run on the audio thread and store into the ail_seq_states member
-    // — the image byte, then the carrier's (v2_ail_native.cpp fw8) — so the check
-    // must not read between the two (the first run without the lock: FATAL evac
-    // desync at 9980, member 0000 / image 0064, a volume ramp's word mid-store).
+    // — the carrier's byte, then the image's (v2_ail_native.cpp fw8, through the
+    // state) — so the check must not read between the two (the first run without
+    // the lock: FATAL evac desync at 9980, member 0000 / image 0064, a volume
+    // ramp's word mid-store). A state that is its own fields has no image: there
+    // is nothing to rebuild or to compare, and both calls return at once.
     v2_ail_interp_lock();
     {
         static const bool _irb = dbg::is_set("V2_GS_IMAGE_REBUILD");
-        if (_irb) v2_gs_image_render(v2_vm_shadow_ds);
+        if (_irb) v2_gs_image_render(g_game.ds);
     }
-    v2_gs_evac_check(v2_vm_shadow_ds);
+    v2_gs_evac_check(g_game.ds);
     v2_ail_interp_unlock();
 
 

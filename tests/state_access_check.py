@@ -57,14 +57,6 @@ MOVED = ['engine/camera', 'engine/hud', 'engine/input', 'engine/level', 'engine/
 
 # (file, a piece of the line as it stands in the source): why this line may address the image
 EXCEPTIONS = [
-    (ENGINE + 'input.cpp', '__atomic_or_fetch(reinterpret_cast<uint16_t*>(v2_vm_shadow_ds + DS_INPUT_ACCUM),',
-     "test mode's window thread sets a key's bit in the keyboard word atomically (see the comment there)"),
-    (ENGINE + 'input.cpp', '__atomic_and_fetch(reinterpret_cast<uint16_t*>(v2_vm_shadow_ds + DS_INPUT_ACCUM),',
-     "the same for a key's release"),
-    (SDL + 'debug/probes.cpp', 'v2_hw_wp_arm(v2_vm_shadow_ds + off, lbl);',
-     "a hardware watchpoint watches memory: the image's byte at the offset V2_WP_SHADOW_EARLY names"),
-    (SDL + 'debug/probes.cpp', 'v2_hw_wp_arm(v2_vm_shadow_ds + offset, label);',
-     "the same at an offset a writer hunt names (v2_hw_wp_arm_ds)"),
     (ENGINE + 'memory.cpp', 'uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];', "the image's own definition"),
     (ENGINE + 'memory.h', 'extern uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];', "and its declaration"),
 ]
