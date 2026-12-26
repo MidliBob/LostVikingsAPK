@@ -480,22 +480,34 @@ void v2_ailnat_set_far_read(nat_far_rd_fn f) { g_nat_far_rd = f; }
 // Built-in far resolver for the LIVE integration: paragraph ranges into
 // host memory, the same shape as the interpreter's segment map. Explicit
 // hooks (the unit judge) take precedence when installed.
-static struct { uint16_t para; uint8_t* ptr; uint32_t size; } g_nat_map[8];
+// A range is host memory (ptr), or a game state (is_state): the game's DS — its bytes go through the state's
+// accessors (the field that owns a byte, and the image where the state has one). The handle is kept by value.
+struct NatSeg { uint16_t para; uint8_t* ptr; uint32_t size; bool is_state = false; V2StateView state{static_cast<uint8_t*>(nullptr)}; };
+static NatSeg g_nat_map[8];
 static int g_nat_map_n = 0;
 void v2_ailnat_map_segment(uint16_t para, uint8_t* ptr, uint32_t size) {
     if (g_nat_map_n < 8) g_nat_map[g_nat_map_n++] = { para, ptr, size };
 }
-static uint8_t* nat_map_mem(uint16_t seg, uint16_t off) {
+void v2_ailnat_map_state(uint16_t para, const V2StateView& st) {
+    if (g_nat_map_n < 8) g_nat_map[g_nat_map_n++] = { para, nullptr, 0x10000u, true, st };
+}
+// the host byte at a far address — or, inside a range that is a game state, null with *st that state and *at
+// the offset in its DS
+static uint8_t* nat_map_mem(uint16_t seg, uint16_t off, const V2StateView** st, uint16_t* at) {
     for (int i = 0; i < g_nat_map_n; i++) {
         uint32_t d = (uint32_t)(uint16_t)(seg - g_nat_map[i].para) << 4;
-        if (seg >= g_nat_map[i].para && d + off < g_nat_map[i].size)
+        if (seg >= g_nat_map[i].para && d + off < g_nat_map[i].size) {
+            if (g_nat_map[i].is_state) { *st = &g_nat_map[i].state; *at = (uint16_t)(d + off); return nullptr; }
             return g_nat_map[i].ptr + d + off;
+        }
     }
     return nullptr;
 }
 static inline uint8_t  fr8(uint16_t seg, uint16_t off) {
     if (g_nat_far_rd) return g_nat_far_rd(seg, off);
-    uint8_t* p = nat_map_mem(seg, off);
+    const V2StateView* st = nullptr; uint16_t at = 0;
+    uint8_t* p = nat_map_mem(seg, off, &st, &at);
+    if (st) return st->byte(at);
     return p ? *p : 0;
 }
 static inline uint16_t fr16(uint16_t seg, uint16_t off) {
@@ -508,14 +520,13 @@ static nat_far_wr_fn g_nat_far_wr = nullptr;
 void v2_ailnat_set_far_write(nat_far_wr_fn f) { g_nat_far_wr = f; }
 static inline void fw8(uint16_t seg, uint16_t off, uint8_t v) {
     if (g_nat_far_wr) { g_nat_far_wr(seg, off, v); return; }
-    uint8_t* p = nat_map_mem(seg, off);
-    if (p) {
-        *p = v;
-        // stage-4 bridge: far stores landing in the canonical shadow DS
-        // must mirror into the evac carrier, exactly like the interpreter's
-        // wr8 does (pointer-range test inside; other segments fall through).
-        v2_ail_interp_ds_mirror(p, v);
-    }
+    const V2StateView* st = nullptr; uint16_t at = 0;
+    uint8_t* p = nat_map_mem(seg, off, &st, &at);
+    // A far store into the game's DS goes through the state, exactly like the interpreter's wr8: the field that
+    // owns the byte, and the image where the state has one. (stage-4 bridge: the range was the image and a store
+    // into the bound image was mirrored into the evac carrier by its address.)
+    if (st) V2StateView(*st).byte(at, v);
+    else if (p) *p = v;
 }
 static inline void fw16(uint16_t seg, uint16_t off, uint16_t v) {
     fw8(seg, off, (uint8_t)v); fw8(seg, (uint16_t)(off + 1), (uint8_t)(v >> 8));

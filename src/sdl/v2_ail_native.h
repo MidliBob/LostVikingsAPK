@@ -14,6 +14,8 @@ typedef uint8_t (*nat_in_fn)(uint16_t port);
 void v2_ailnat_load(const uint8_t* blob, uint32_t size);
 void v2_ailnat_set_io(nat_out_fn o, nat_in_fn i);
 void v2_ailnat_map_segment(uint16_t para, uint8_t* ptr, uint32_t size);   // far memory: a paragraph range of host memory
+struct V2StateView;
+void v2_ailnat_map_state(uint16_t para, const V2StateView& st);           // far memory: the game's DS at its paragraph, the state itself
 void v2_ailnat_set_self_seg(uint16_t seg);   // the code segment the blob records as its own (fn64 stores cs)
 uint16_t v2_ailnat_last_dx(void);            // dx of the last call (far values return in dx:ax)
 uint8_t* v2_ailnat_data();                   // the driver's resident memory (code + live data): a block of the state image

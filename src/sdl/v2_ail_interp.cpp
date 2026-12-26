@@ -138,12 +138,20 @@ public:
 
     // Extra host-mapped segments (XMID data, the game's DS for the state
     // block fn97 receives, ...). Registered by the integration layer.
-    struct ExtraSeg { uint16_t para; uint8_t* ptr; uint32_t size; };
+    // A range is host memory (ptr), or a game state (is_state): the game's DS as the driver addresses it — its
+    // bytes are read and stored through the state (V2StateView::byte), which has the fields and, in test mode,
+    // the image. The handle is kept by value: what it stands over is looked up at each access.
+    struct ExtraSeg { uint16_t para; uint8_t* ptr; uint32_t size; bool is_state = false; V2StateView state{static_cast<uint8_t*>(nullptr)}; };
     ExtraSeg extra[8]; int extra_n = 0;
     void map_segment(uint16_t para, uint8_t* ptr, uint32_t size) {
         for (int i = 0; i < extra_n; i++)
-            if (extra[i].para == para) { extra[i].ptr = ptr; extra[i].size = size; return; }
+            if (extra[i].para == para) { extra[i] = {para, ptr, size}; return; }
         if (extra_n < 8) extra[extra_n++] = {para, ptr, size};
+    }
+    void map_state(uint16_t para, const V2StateView& st) {
+        for (int i = 0; i < extra_n; i++)
+            if (extra[i].para == para) { extra[i] = {para, nullptr, 0x10000u, true, st}; return; }
+        if (extra_n < 8) extra[extra_n++] = {para, nullptr, 0x10000u, true, st};
     }
 
     // Resolve a far address to host memory. The blob NORMALIZES far pointers
@@ -151,7 +159,9 @@ public:
     // walking XMID chunks, so every mapped buffer must resolve as a paragraph
     // RANGE, not just its base paragraph. Traps on unknown segments — any hit
     // is a survey gap that must be modeled, never guessed.
-    uint8_t* mem(uint16_t seg, uint16_t off, uint32_t len) {
+    // A far address inside a range that is a game state gives no host byte: *st is that state and *at the offset
+    // in its DS, and the result is null (rd8 / wr8 go through the state).
+    uint8_t* mem(uint16_t seg, uint16_t off, uint32_t len, const V2StateView** st, uint16_t* at) {
         if (seg == DRV_PARA) {
             if ((uint32_t)off + len <= 0x10000) return drv + off;  // blob addresses wrap in 64K like real DS
         }
@@ -163,7 +173,10 @@ public:
         for (int i = 0; i < extra_n; i++) {
             uint32_t delta = (uint32_t)(uint16_t)(seg - extra[i].para) << 4;
             if (seg >= extra[i].para && delta < extra[i].size) {
-                if (delta + off + len <= extra[i].size) return extra[i].ptr + delta + off;
+                if (delta + off + len <= extra[i].size) {
+                    if (extra[i].is_state) { *st = &extra[i].state; *at = (uint16_t)(delta + off); return nullptr; }
+                    return extra[i].ptr + delta + off;
+                }
                 fail("mapped segment %04X overrun at +%05X (size %05X)",
                      extra[i].para, delta + off, extra[i].size);
                 static uint8_t sink2[4] = {0};
@@ -184,20 +197,26 @@ public:
         return sink;
     }
 
-    uint8_t  rd8 (uint16_t seg, uint16_t off) { return *mem(seg, off, 1); }
+    uint8_t  rd8 (uint16_t seg, uint16_t off) {
+        const V2StateView* st = nullptr; uint16_t at = 0;
+        const uint8_t* p = mem(seg, off, 1, &st, &at);
+        return st ? st->byte(at) : *p;
+    }
     uint16_t rd16(uint16_t seg, uint16_t off) { return (uint16_t)(rd8(seg, off) | (rd8(seg, (uint16_t)(off + 1)) << 8)); }
     void wr8 (uint16_t seg, uint16_t off, uint8_t v)  {
-        uint8_t* p = mem(seg, off, 1);
+        const V2StateView* st = nullptr; uint16_t at = 0;
+        uint8_t* p = mem(seg, off, 1, &st, &at);
         // stage 6.1 w3: windowed data-write log (same arm as the step trace)
         {
             if (v2_ail_pctrace_full_on && v2_ail_pctrace_full_f)
                 fprintf(v2_ail_pctrace_full_f, "W %04X:%04X %02X\n", seg, off, v);
         }
-        *p = v;
-        // stage-4 bridge: the blob writes the game DS through a mapped
-        // segment (fn9B/timbre-scan results 992E/9930/993E/9940/9946) —
-        // mirror byte stores that land inside the canonical shadow image.
-        v2_ail_interp_ds_mirror(p, v);
+        // The blob writes the game DS through its mapped range (fn9B/timbre-scan results
+        // 992E/9930/993E/9940/9946): the state's store puts the byte into the field that owns it and into the
+        // image where the state has one. (stage-4 bridge: the range was the image itself and a store into the
+        // bound image was mirrored into the carrier by its address.)
+        if (st) V2StateView(*st).byte(at, v);
+        else *p = v;
     }
     void wr16(uint16_t seg, uint16_t off, uint16_t v) { wr8(seg, off, (uint8_t)v); wr8(seg, (uint16_t)(off + 1), (uint8_t)(v >> 8)); }
 
@@ -1014,6 +1033,9 @@ uint16_t v2_ail_mt32i_drv_para(void) { return AilInterp::DRV_PARA; }
 
 void v2_ail_interp_map_segment(uint16_t para, uint8_t* ptr, uint32_t size) {
     g_ail.map_segment(para, ptr, size);
+}
+void v2_ail_interp_map_state(uint16_t para, const V2StateView& st) {
+    g_ail.map_state(para, st);
 }
 
 // Look a function code up in the blob's own fn table: word[0] = table offset

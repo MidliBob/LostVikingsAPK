@@ -1330,6 +1330,6 @@ void v2_gs_dump_text(const uint8_t* ds, const char* path);
 // (direction V) The golden end-state snapshot: the named-field dump of the final shadow DS, called from every clean
 // exit path of every build (V2_GOLDEN_DUMP=<path>). Idempotent: the first call wins.
 void headless_golden_dump(void);
-// Stage-4 bridge for the AIL interpreter and the native driver: mirror a blob byte store that resolved into the
-// canonical shadow DS image.
-void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v);
+// (Stage-4 bridge for the AIL interpreter and the native driver, gone: v2_ail_interp_ds_mirror put a blob's byte
+// store that resolved into the canonical shadow DS image into the carrier. The drivers' maps have the state for
+// the game's DS — v2_ail_interp_map_state, v2_ailnat_map_state — and store through it.)

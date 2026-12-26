@@ -17,6 +17,8 @@ void v2_ail_interp_unlock();
 
 void v2_ail_interp_load(const uint8_t* blob, uint32_t blob_size, const uint8_t* bank, uint32_t bank_size);
 void v2_ail_interp_map_segment(uint16_t para, uint8_t* ptr, uint32_t size);
+struct V2StateView;
+void v2_ail_interp_map_state(uint16_t para, const V2StateView& st);   // the game's DS at its paragraph: the state itself (64 KB), its bytes through the state's accessors
 // Run the blob at its REAL paragraph (flat-arena resolve for code and intra-blob data); the real instance only
 void v2_ail_interp_set_code_para(uint16_t para);
 void v2_ail_interp_set_io(void (*out_fn)(uint16_t, uint8_t), uint8_t (*in_fn)(uint16_t));

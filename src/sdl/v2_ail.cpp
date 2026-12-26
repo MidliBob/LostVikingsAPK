@@ -339,11 +339,11 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     if (!v2_ailnat_mode()) v2_ail_interp_set_midi_tap(v2_midi_event);
 #endif
     v2_ail_interp_map_segment(snd_base, snd, snd_size);       // whole sound arena
-    v2_ail_interp_map_segment(ds_val, g.ds, 0x10000);         // the game DS (state blocks!)
+    v2_ail_interp_map_state(ds_val, g);                       // the game DS (state blocks!): the state itself
     v2_ail_interp_map_segment(CACHE_PARA, g_cache, sizeof(g_cache));
 #ifndef HEADLESS
     // UX stage 11: the MT-32 world — the paragraphs the game's pointers use (bank [2E6F], SFX set [2E6D], track [2E6B])
-    v2_mt32_publish(g.ds, ds_val, snd, snd_base, snd_size, bank_seg, rdw(g, 0x2E6D), rdw(g, 0x2E6B));
+    v2_mt32_publish(g, ds_val, snd, snd_base, snd_size, bank_seg, rdw(g, 0x2E6D), rdw(g, 0x2E6B));
 #endif
     if (v2_ailnat_mode()) {
         // Native surface boots on the same world: same blob image, the same
@@ -352,7 +352,7 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         v2_ailnat_load(snd, blob_size);
         v2_ailnat_set_io(v2_nopl_sbpro_out, v2_nopl_sbpro_in);
         v2_ailnat_map_segment(snd_base, snd, snd_size);
-        v2_ailnat_map_segment(ds_val, g.ds, 0x10000);
+        v2_ailnat_map_state(ds_val, g);
         v2_ailnat_map_segment(CACHE_PARA, g_cache, sizeof(g_cache));
         v2_ailnat_set_self_seg(v2_ail_interp_drv_para());
         v2_log(Log::Ail, "V2-AILNAT: native sequencer surface armed\n");
@@ -726,7 +726,7 @@ static int v2_ail_orig_lazy_init() {
     // the sink lazily from these on its first pump.
     v2_ail_sink_publish(base, blob_seg, bank_seg, ds_val);
 #ifndef HEADLESS
-    v2_mt32_publish(rds, ds_val, base, 0, 0xA0000, bank_seg, ld16u_wrap(rds, 0x2E6D), ld16u_wrap(rds, 0x2E6B));   // UX stage 11: the MT-32 world
+    v2_mt32_publish(V2StateView(rds), ds_val, base, 0, 0xA0000, bank_seg, ld16u_wrap(rds, 0x2E6D), ld16u_wrap(rds, 0x2E6B));   // UX stage 11: the MT-32 world (the original's DS: a state that is that image)
 #endif
     return 1;
 }

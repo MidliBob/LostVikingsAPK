@@ -25,6 +25,7 @@
 #include "engine/resources.h"
 #include "debug/vars.h"
 #include "engine/words.h"
+#include "v2_gamestate.h"   // the game's state: the copy of its DS the MT-32 world starts from
 
 
 namespace {
@@ -65,7 +66,7 @@ const int TRACK_SLOTS = 4;
 uint8_t  g_trk_stage[TRACK_SLOTS][0x10000]; uint32_t g_trk_stage_len[TRACK_SLOTS]; int g_trk_next = 0;
 
 // published at the audible driver's boot
-struct Pub { const uint8_t* ds; uint16_t ds_para; uint8_t* arena; uint16_t arena_para; uint32_t arena_size; uint16_t bank_para, sfx_para, track_para; };
+struct Pub { V2StateView state{static_cast<uint8_t*>(nullptr)}; uint16_t ds_para; uint8_t* arena; uint16_t arena_para; uint32_t arena_size; uint16_t bank_para, sfx_para, track_para; };
 Pub g_pub; std::atomic<bool> g_published{false};
 
 // the MT-32 data lives at paragraphs of its own (the FM world's slots are sized for the FM
@@ -415,7 +416,8 @@ void run_call(const Ent& e) {
 
 void build(uint32_t rate) {
     for (int i = 0; i < 256; i++) g_hmap[i] = -1;
-    memcpy(g_ds, g_pub.ds, 0x10000);
+    { const uint8_t* seg = g_pub.state.segment(g_ds);   // the game's DS as 64 KB: its image, or its fields gathered here
+      if (seg != g_ds) memcpy(g_ds, seg, 0x10000); }
     v2_ail_mt32i_load(g_blob, g_blob_len, g_bank, g_bank_len);
     for (int c = 0; c < 0x100; c++) g_off[c] = v2_ail_mt32i_fn_lookup((uint16_t)c);
     v2_ail_mt32i_set_io(mpu_out, mpu_in);
@@ -531,9 +533,9 @@ void v2_mt32_note_stop_all(uint16_t si_start, uint16_t fm_slot0_handle) {
     g_wr.store(nx, std::memory_order_release);
 }
 
-void v2_mt32_publish(const uint8_t* game_ds, uint16_t ds_para, uint8_t* arena, uint16_t arena_para, uint32_t arena_size,
+void v2_mt32_publish(const V2StateView& game_state, uint16_t ds_para, uint8_t* arena, uint16_t arena_para, uint32_t arena_size,
                      uint16_t bank_para, uint16_t sfx_para, uint16_t track_para) {
-    g_pub = { game_ds, ds_para, arena, arena_para, arena_size, bank_para, sfx_para, track_para };
+    g_pub = { game_state, ds_para, arena, arena_para, arena_size, bank_para, sfx_para, track_para };
     g_published.store(true, std::memory_order_release);
     if (v2_mt32_enabled()) load_data();
 }

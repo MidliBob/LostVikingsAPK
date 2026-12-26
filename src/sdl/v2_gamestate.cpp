@@ -379,15 +379,6 @@ void v2_gs_load(V2GsEvac& c, const uint8_t* ds) {
 }
 void v2_gs_evac_refresh(const uint8_t* ds) { v2_gs_load(g_gs_evac, ds); }
 
-// stage-4 bridge helper for the AIL blob interpreter: mirror a byte store
-// that resolved into the canonical shadow DS image (pointer-range test —
-// the sink/real instances resolve elsewhere and fall through untouched).
-void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v) {
-    const uint8_t* base = v2_gs_evac_canonical;
-    if (base && p >= base && p < base + 0x10000)
-        v2_gs_evac_mirror_b(base, (uint16_t)(p - base), v);
-}
-
 // stage-4 wave 13: rebuild the flat image FROM the carrier members: every
 // byte of the DS from the member the router names for it, and the bytes
 // behind the segment.
