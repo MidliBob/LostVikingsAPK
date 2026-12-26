@@ -42,11 +42,10 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
         vm.ds_write(DS_ANIM_TIMER, timer - 1);
         if (timer - 1 > 0) return;
     }
-    int max = 200;
 #ifdef V2_GENCODE
     // Stage 3A anim: transpiled cmd dispatch; unknown bx falls back to
-    // the interpreter loop below (shared max budget).
-    if (v2_gen_anim_dispatch(vm, anim_bx, max)) return;
+    // the interpreter loop below.
+    if (v2_gen_anim_dispatch(vm, anim_bx)) return;
     // Unknown anim bx — the generated model is total on live data;
     // the loop below survives only for the fn-test units (and
     // for a modded template chunk the gen constants no longer describe).
@@ -56,7 +55,9 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
         need_quit = true; SDL_Delay(50); _exit(1);
     }
 #endif
-    while (max-- > 0) {
+    // loc_13091: fetch a command, call its handler, again — until a handler ends the frame's run. sub_13084 counts
+    // nothing, and neither does this loop (a count of 200 commands stood here and ended the run silently).
+    for (;;) {
         v2_interp_fallback_note(1, anim_bx);   // probe: anim cmds by the loop
         v2_v2_anim_cmd_count++;
         uint16_t bx_before = anim_bx;

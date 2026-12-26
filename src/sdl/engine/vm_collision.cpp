@@ -2346,8 +2346,9 @@ static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
     vm.di_track = v2_vm_di_track;   // collision loops (1555c/15569) are di-clean;
                                     // the 8086 register carries through
 
-    int max_ops = 5000;
-    while (vm.running && max_ops-- > 0) {
+    // The loop of sub_15569 counts nothing: it ends at opcode 01h or when a handler ends it (a count of 5000
+    // instructions stood here and ended the pass silently).
+    while (vm.running) {
         uint16_t pc_before = vm.pc;
         uint8_t opcode = vm.es[vm.pc];
         vm.pc++;

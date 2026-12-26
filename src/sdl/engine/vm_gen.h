@@ -145,25 +145,26 @@ struct V2VM {
 #include "gen/v2_vm_gen_decls.gen.inc"
 
 // Entry points of the per-chunk translation units (src/sdl/gen/exec_01cN.cpp).
-bool v2_gen_exec_1c1_entry(V2VM& vm, int& max_ops);
-bool v2_gen_exec_1c2_entry(V2VM& vm, int& max_ops);
-bool v2_gen_exec_1c3_entry(V2VM& vm, int& max_ops);
-bool v2_gen_exec_1c4_entry(V2VM& vm, int& max_ops);
-bool v2_gen_exec_1c5_entry(V2VM& vm, int& max_ops);
-bool v2_gen_exec_1c6_entry(V2VM& vm, int& max_ops);
-bool v2_gen_anim_1c1_entry(V2VM& vm, uint16_t& anim_bx, int& max);
-bool v2_gen_anim_1c2_entry(V2VM& vm, uint16_t& anim_bx, int& max);
-bool v2_gen_anim_1c3_entry(V2VM& vm, uint16_t& anim_bx, int& max);
-bool v2_gen_anim_1c4_entry(V2VM& vm, uint16_t& anim_bx, int& max);
-bool v2_gen_anim_1c5_entry(V2VM& vm, uint16_t& anim_bx, int& max);
-bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx, int& max);
+bool v2_gen_exec_1c1_entry(V2VM& vm);
+bool v2_gen_exec_1c2_entry(V2VM& vm);
+bool v2_gen_exec_1c3_entry(V2VM& vm);
+bool v2_gen_exec_1c4_entry(V2VM& vm);
+bool v2_gen_exec_1c5_entry(V2VM& vm);
+bool v2_gen_exec_1c6_entry(V2VM& vm);
+bool v2_gen_anim_1c1_entry(V2VM& vm, uint16_t& anim_bx);
+bool v2_gen_anim_1c2_entry(V2VM& vm, uint16_t& anim_bx);
+bool v2_gen_anim_1c3_entry(V2VM& vm, uint16_t& anim_bx);
+bool v2_gen_anim_1c4_entry(V2VM& vm, uint16_t& anim_bx);
+bool v2_gen_anim_1c5_entry(V2VM& vm, uint16_t& anim_bx);
+bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx);
 
 #ifdef V2_GENCODE
 // The executor macros: every generated instruction is G_PRE(pc, op) ... G_POST(pc, op). An instruction reports
 // itself at its two ends (engine/watch.h, v2_watch_vm_step_begin / _end) as the interpreter's loop does: test mode
 // records its trace there — the DS hashes before, the record after — and the game is built without a listener.
+// An object's pass has no count of instructions: it ends when an instruction ends it (sub_1424C's loop, loc_142A6,
+// has none either — a script that never yields runs on, here as there).
 #define G_PRE(PC, OP) \
-        if (--max_ops < 0) return true; \
         { const uint16_t _pcb = (PC); \
           const uint16_t _accb = vm.acc; \
           const V2WatchStep _ws = v2_watch_vm_step_begin(vm.g, vm.obj); \

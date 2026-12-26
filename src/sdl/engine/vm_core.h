@@ -22,5 +22,5 @@ extern int v2_13fc2_count;
 void v2_vm_execute_object(GameState& g, uint16_t obj_idx);
 #ifdef V2_GENCODE
 int v2_gencode_enabled();
-bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx, int& max);
+bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx);
 #endif

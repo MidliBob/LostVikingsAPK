@@ -359,19 +359,19 @@ int v2_gencode_enabled() {
 // The executors themselves are compiled per chunk: src/sdl/gen/exec_01cN.cpp
 // includes chunk_01cN.gen.inc + anim_01cN.gen.inc and exports the _entry points.
 
-bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx, int& max) {
+bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx) {
     if (!v2_gencode_enabled() || v2_gen_tmpl_dirty) return false;
     { static bool _logged = false;
       if (!_logged) { _logged = true;
           v2_log(Log::Vm, "V2-GEN: anim dispatch active (chunk 0x%X, bx=%04X)\n",
                   vm.g.template_chunk(), anim_bx); } }
     switch (vm.g.template_chunk()) {
-    case 0x1C1: return v2_gen_anim_1c1_entry(vm, anim_bx, max);
-    case 0x1C2: return v2_gen_anim_1c2_entry(vm, anim_bx, max);
-    case 0x1C3: return v2_gen_anim_1c3_entry(vm, anim_bx, max);
-    case 0x1C4: return v2_gen_anim_1c4_entry(vm, anim_bx, max);
-    case 0x1C5: return v2_gen_anim_1c5_entry(vm, anim_bx, max);
-    case 0x1C6: return v2_gen_anim_1c6_entry(vm, anim_bx, max);
+    case 0x1C1: return v2_gen_anim_1c1_entry(vm, anim_bx);
+    case 0x1C2: return v2_gen_anim_1c2_entry(vm, anim_bx);
+    case 0x1C3: return v2_gen_anim_1c3_entry(vm, anim_bx);
+    case 0x1C4: return v2_gen_anim_1c4_entry(vm, anim_bx);
+    case 0x1C5: return v2_gen_anim_1c5_entry(vm, anim_bx);
+    case 0x1C6: return v2_gen_anim_1c6_entry(vm, anim_bx);
     default: return false;
     }
 }
@@ -443,7 +443,6 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     vm.carry = false;
     vm.pc = init_pc;
 
-    int max_ops = 10000; // safety limit
 #ifdef V2_GENCODE
     // Stage 3A: transpiled dispatch for the world template chunk.
     // The generated model is TOTAL (rec_scan entries + anim continuations;
@@ -453,12 +452,12 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         && es_seg != 0 && es_seg == g.seg_anim()) {
         bool g_ok = false, g_known = true;
         switch (g.template_chunk()) {
-        case 0x1C1: g_ok = v2_gen_exec_1c1_entry(vm, max_ops); break;
-        case 0x1C2: g_ok = v2_gen_exec_1c2_entry(vm, max_ops); break;
-        case 0x1C3: g_ok = v2_gen_exec_1c3_entry(vm, max_ops); break;
-        case 0x1C4: g_ok = v2_gen_exec_1c4_entry(vm, max_ops); break;
-        case 0x1C5: g_ok = v2_gen_exec_1c5_entry(vm, max_ops); break;
-        case 0x1C6: g_ok = v2_gen_exec_1c6_entry(vm, max_ops); break;
+        case 0x1C1: g_ok = v2_gen_exec_1c1_entry(vm); break;
+        case 0x1C2: g_ok = v2_gen_exec_1c2_entry(vm); break;
+        case 0x1C3: g_ok = v2_gen_exec_1c3_entry(vm); break;
+        case 0x1C4: g_ok = v2_gen_exec_1c4_entry(vm); break;
+        case 0x1C5: g_ok = v2_gen_exec_1c5_entry(vm); break;
+        case 0x1C6: g_ok = v2_gen_exec_1c6_entry(vm); break;
         default: g_known = false; break;   // synthetic fn-test worlds
         }
         if (g_known) {
@@ -472,7 +471,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
             // fn-test: fall through to the loop below (unit worlds may stitch
             // template pcs the model doesn't claim).
         }
-        // unknown chunk: synthetic world — loop below (guarded).
+        // unknown chunk: synthetic world — loop below (the fn-test gate under it).
     }
     // The interpreter loop survives ONLY for the fn-test units (their
     // bytecode lives in a test segment the gen cannot claim) and
@@ -484,7 +483,9 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         need_quit = true; SDL_Delay(50); _exit(1);
     }
 #endif
-    while (vm.running && max_ops-- > 0) {
+    // loc_142A6: fetch, dispatch, again — until an instruction ends the pass. The original's loop counts nothing,
+    // and neither does this one (a count of 10000 instructions stood here and ended the pass silently).
+    while (vm.running) {
         v2_interp_fallback_note(0, vm.pc);   // probe: ops executed by the loop
         uint16_t pc_before = vm.pc;
         uint16_t acc_before = vm.acc; // save BEFORE opcode

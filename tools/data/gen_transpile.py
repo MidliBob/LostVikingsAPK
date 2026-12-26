@@ -1585,7 +1585,7 @@ def transpile(cid, outdir='src/sdl/gen'):
         w('        continue;')
     for k, piece in enumerate(pieces):
         w(f'// piece {k}: pcs 0x{piece[0]:04X}..0x{piece[-1]:04X}')
-        w(f'static __attribute__((noinline)) bool v2_gen_exec_{cid:x}_p{k}(V2VM& vm, int& max_ops) {{')
+        w(f'static __attribute__((noinline)) bool v2_gen_exec_{cid:x}_p{k}(V2VM& vm) {{')
         w(f'    uint16_t& g_last_pc = v2_gen_last_pc_{cid:x};')
         w('    (void)g_last_pc;')
         w('    while (vm.running) {')
@@ -1599,7 +1599,7 @@ def transpile(cid, outdir='src/sdl/gen'):
         w('    }')
         w('    return true;')
         w('}')
-    w(f'static bool v2_gen_exec_{cid:x}(V2VM& vm, int& max_ops) {{')
+    w(f'static bool v2_gen_exec_{cid:x}(V2VM& vm) {{')
     w(f'    v2_gen_last_pc_{cid:x} = 0xFFFF;')
     w('    while (vm.running) {')
     w('        const uint16_t _pc = vm.pc;')
@@ -1613,7 +1613,7 @@ def transpile(cid, outdir='src/sdl/gen'):
             cond = f'else if (_pc < 0x{pieces[k + 1][0]:04X}) '
         else:
             cond = 'else '
-        w(f'        {cond}_r = v2_gen_exec_{cid:x}_p{k}(vm, max_ops);')
+        w(f'        {cond}_r = v2_gen_exec_{cid:x}_p{k}(vm);')
     w('        if (_r) return true;')
     w('        if (vm.pc == _pc) {   // the owning piece does not know this pc')
     w('            { static int _gdbg = 0; if (_gdbg < 20) { _gdbg++;')
@@ -1646,8 +1646,8 @@ def transpile_anim(cid, outdir='src/sdl/gen'):
     w = lines.append
     w(f'// AUTO-GENERATED anim executor for chunk 0x{cid:X} '
       f'({len(anims)} commands).')
-    w(f'static bool v2_gen_anim_{cid:x}(V2VM& vm, uint16_t& anim_bx, int& max) {{')
-    w('    while (max > 0) {')
+    w(f'static bool v2_gen_anim_{cid:x}(V2VM& vm, uint16_t& anim_bx) {{')
+    w('    for (;;) {')
     w('        switch (anim_bx) {')
     for pc in sorted(anims):
         w(f'        case 0x{pc:04X}: goto A_{pc:04X};')
@@ -1656,7 +1656,6 @@ def transpile_anim(cid, outdir='src/sdl/gen'):
     for pc in sorted(anims):
         cmd = anims[pc]
         w(f'    A_{pc:04X}:')
-        w('        max--;')
         w('        {')
         w('        v2_v2_anim_cmd_count++;')
         if cmd <= 0x1A:
@@ -1674,7 +1673,6 @@ def transpile_anim(cid, outdir='src/sdl/gen'):
         w('        }')
         w('        continue;')
     w('    }')
-    w('    return true;')
     w('}')
     os.makedirs(outdir, exist_ok=True)
     path = f'{outdir}/anim_{cid:04x}.gen.inc'

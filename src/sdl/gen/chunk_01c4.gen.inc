@@ -3,7 +3,7 @@
 // 22 piece functions of <= 512 instructions + router.
 static uint16_t v2_gen_last_pc_1c4 = 0xFFFF;   // diagnostics: last executed insn
 // piece 0: pcs 0x0602..0x19B9
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p0(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p0(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -5363,7 +5363,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p0(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 1: pcs 0x19BB..0x2021
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p1(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p1(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -10543,7 +10543,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p1(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 2: pcs 0x2025..0x2638
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p2(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p2(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -15958,7 +15958,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p2(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 3: pcs 0x263B..0x2CCD
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p3(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p3(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -21177,7 +21177,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p3(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 4: pcs 0x2CD0..0x332F
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p4(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p4(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -26529,7 +26529,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p4(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 5: pcs 0x3333..0x3A59
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p5(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p5(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -31733,7 +31733,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p5(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 6: pcs 0x3A5D..0x4175
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p6(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p6(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -37135,7 +37135,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p6(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 7: pcs 0x4178..0x48AC
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p7(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p7(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -42863,7 +42863,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p7(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 8: pcs 0x48B0..0x5187
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p8(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p8(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -48457,7 +48457,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p8(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 9: pcs 0x518A..0x5AAF
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p9(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p9(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -54140,7 +54140,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p9(V2VM& vm, int& max_ops)
     return true;
 }
 // piece 10: pcs 0x5AB1..0x619F
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p10(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p10(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -59663,7 +59663,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p10(V2VM& vm, int& max_ops
     return true;
 }
 // piece 11: pcs 0x61A4..0x69AE
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p11(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p11(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -64973,7 +64973,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p11(V2VM& vm, int& max_ops
     return true;
 }
 // piece 12: pcs 0x69B1..0x6FED
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p12(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p12(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -70321,7 +70321,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p12(V2VM& vm, int& max_ops
     return true;
 }
 // piece 13: pcs 0x6FF2..0x7BA7
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p13(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p13(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -75611,7 +75611,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p13(V2VM& vm, int& max_ops
     return true;
 }
 // piece 14: pcs 0x7BAA..0x82BE
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p14(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p14(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -80939,7 +80939,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p14(V2VM& vm, int& max_ops
     return true;
 }
 // piece 15: pcs 0x82C1..0x890D
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p15(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p15(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -86241,7 +86241,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p15(V2VM& vm, int& max_ops
     return true;
 }
 // piece 16: pcs 0x890F..0x9007
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p16(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p16(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -91671,7 +91671,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p16(V2VM& vm, int& max_ops
     return true;
 }
 // piece 17: pcs 0x900A..0x96C7
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p17(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p17(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -99659,7 +99659,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p17(V2VM& vm, int& max_ops
     return true;
 }
 // piece 18: pcs 0x96D2..0x9E01
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p18(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p18(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -105987,7 +105987,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p18(V2VM& vm, int& max_ops
     return true;
 }
 // piece 19: pcs 0x9E04..0xA4FE
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p19(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p19(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -115573,7 +115573,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p19(V2VM& vm, int& max_ops
     return true;
 }
 // piece 20: pcs 0xA500..0xAC76
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -121318,7 +121318,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm, int& max_ops
     return true;
 }
 // piece 21: pcs 0xAC78..0xB0F0
-static __attribute__((noinline)) bool v2_gen_exec_1c4_p21(V2VM& vm, int& max_ops) {
+static __attribute__((noinline)) bool v2_gen_exec_1c4_p21(V2VM& vm) {
     uint16_t& g_last_pc = v2_gen_last_pc_1c4;
     (void)g_last_pc;
     while (vm.running) {
@@ -123782,33 +123782,33 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p21(V2VM& vm, int& max_ops
     }
     return true;
 }
-static bool v2_gen_exec_1c4(V2VM& vm, int& max_ops) {
+static bool v2_gen_exec_1c4(V2VM& vm) {
     v2_gen_last_pc_1c4 = 0xFFFF;
     while (vm.running) {
         const uint16_t _pc = vm.pc;
         bool _r;
-        if (_pc < 0x19BB) _r = v2_gen_exec_1c4_p0(vm, max_ops);
-        else if (_pc < 0x2025) _r = v2_gen_exec_1c4_p1(vm, max_ops);
-        else if (_pc < 0x263B) _r = v2_gen_exec_1c4_p2(vm, max_ops);
-        else if (_pc < 0x2CD0) _r = v2_gen_exec_1c4_p3(vm, max_ops);
-        else if (_pc < 0x3333) _r = v2_gen_exec_1c4_p4(vm, max_ops);
-        else if (_pc < 0x3A5D) _r = v2_gen_exec_1c4_p5(vm, max_ops);
-        else if (_pc < 0x4178) _r = v2_gen_exec_1c4_p6(vm, max_ops);
-        else if (_pc < 0x48B0) _r = v2_gen_exec_1c4_p7(vm, max_ops);
-        else if (_pc < 0x518A) _r = v2_gen_exec_1c4_p8(vm, max_ops);
-        else if (_pc < 0x5AB1) _r = v2_gen_exec_1c4_p9(vm, max_ops);
-        else if (_pc < 0x61A4) _r = v2_gen_exec_1c4_p10(vm, max_ops);
-        else if (_pc < 0x69B1) _r = v2_gen_exec_1c4_p11(vm, max_ops);
-        else if (_pc < 0x6FF2) _r = v2_gen_exec_1c4_p12(vm, max_ops);
-        else if (_pc < 0x7BAA) _r = v2_gen_exec_1c4_p13(vm, max_ops);
-        else if (_pc < 0x82C1) _r = v2_gen_exec_1c4_p14(vm, max_ops);
-        else if (_pc < 0x890F) _r = v2_gen_exec_1c4_p15(vm, max_ops);
-        else if (_pc < 0x900A) _r = v2_gen_exec_1c4_p16(vm, max_ops);
-        else if (_pc < 0x96D2) _r = v2_gen_exec_1c4_p17(vm, max_ops);
-        else if (_pc < 0x9E04) _r = v2_gen_exec_1c4_p18(vm, max_ops);
-        else if (_pc < 0xA500) _r = v2_gen_exec_1c4_p19(vm, max_ops);
-        else if (_pc < 0xAC78) _r = v2_gen_exec_1c4_p20(vm, max_ops);
-        else _r = v2_gen_exec_1c4_p21(vm, max_ops);
+        if (_pc < 0x19BB) _r = v2_gen_exec_1c4_p0(vm);
+        else if (_pc < 0x2025) _r = v2_gen_exec_1c4_p1(vm);
+        else if (_pc < 0x263B) _r = v2_gen_exec_1c4_p2(vm);
+        else if (_pc < 0x2CD0) _r = v2_gen_exec_1c4_p3(vm);
+        else if (_pc < 0x3333) _r = v2_gen_exec_1c4_p4(vm);
+        else if (_pc < 0x3A5D) _r = v2_gen_exec_1c4_p5(vm);
+        else if (_pc < 0x4178) _r = v2_gen_exec_1c4_p6(vm);
+        else if (_pc < 0x48B0) _r = v2_gen_exec_1c4_p7(vm);
+        else if (_pc < 0x518A) _r = v2_gen_exec_1c4_p8(vm);
+        else if (_pc < 0x5AB1) _r = v2_gen_exec_1c4_p9(vm);
+        else if (_pc < 0x61A4) _r = v2_gen_exec_1c4_p10(vm);
+        else if (_pc < 0x69B1) _r = v2_gen_exec_1c4_p11(vm);
+        else if (_pc < 0x6FF2) _r = v2_gen_exec_1c4_p12(vm);
+        else if (_pc < 0x7BAA) _r = v2_gen_exec_1c4_p13(vm);
+        else if (_pc < 0x82C1) _r = v2_gen_exec_1c4_p14(vm);
+        else if (_pc < 0x890F) _r = v2_gen_exec_1c4_p15(vm);
+        else if (_pc < 0x900A) _r = v2_gen_exec_1c4_p16(vm);
+        else if (_pc < 0x96D2) _r = v2_gen_exec_1c4_p17(vm);
+        else if (_pc < 0x9E04) _r = v2_gen_exec_1c4_p18(vm);
+        else if (_pc < 0xA500) _r = v2_gen_exec_1c4_p19(vm);
+        else if (_pc < 0xAC78) _r = v2_gen_exec_1c4_p20(vm);
+        else _r = v2_gen_exec_1c4_p21(vm);
         if (_r) return true;
         if (vm.pc == _pc) {   // the owning piece does not know this pc
             { static int _gdbg = 0; if (_gdbg < 20) { _gdbg++;
