@@ -7,7 +7,7 @@
 // generated source) needs more than 7 GB under gcc -O2 — the GitHub runners lost
 // the Windows builds to it, and a local gcc build was impossible. They now compile
 // per chunk in src/sdl/gen/exec_01cN.cpp, which include this header: the VM
-// state (struct V2VM), the accumulator proxy, the anim command ring, the executor
+// state (struct V2VM) with the accumulator's proxy, the anim command ring, the executor
 // macros (G_PRE/G_POST) and the declarations of every engine helper the
 // generated code calls (v2_vm_gen_decls.gen.inc, kept by
 // tools/data/gen_vm_decls.py). Nothing here changes behaviour: the helpers
@@ -31,35 +31,17 @@
 // (the text accessors v2_text_ptr_of / v2_text_byte the inlined op 41/44 call
 // are declared with the other helpers in v2_vm_gen_decls.gen.inc, generated
 // by tools/data/gen_vm_decls.py from the executors' calls)
-extern uint8_t* v2_vm_acc_base;       // the active shadow the accumulator lives in (engine/vm_core.cpp)
-
-// stage-4: the accumulator lives on the typed carrier. The proxy keeps the
-// 159 call sites reading/writing naturally while every store goes
-// member+image (write-through) via the mirror. acc_base may point at a
-// fn-test shadow — evac_on() is false there and the flat path is used.
-struct V2AccProxy {
-    // FLIPPED (wave 9): reads come from the carrier member; the fn-test
-    // shadows are not canonical and keep the flat path.
-    operator uint16_t() const {
-        const uint8_t* b = v2_vm_acc_base;
-        if (v2_gs_evac_on(b)) {
-            uint16_t img = ld16u(b + DS_ACCUMULATOR);
-            if (g_gs_evac.accumulator != img)
-                v2_gs_evac_read_desync("accumulator", DS_ACCUMULATOR, g_gs_evac.accumulator, img);
-            return g_gs_evac.accumulator;
-        }
-        return ld16u(b + DS_ACCUMULATOR);
-    }
-    V2AccProxy& operator=(uint16_t v) {
-        uint8_t* b = v2_vm_acc_base;
-        if (v2_gs_evac_on(b)) g_gs_evac.accumulator = v;
-        st16(b + DS_ACCUMULATOR, v);
-        return *this;
-    }
-    V2AccProxy& operator&=(uint16_t v)  { return *this = (uint16_t)((uint16_t)*this & v); }
-    V2AccProxy& operator<<=(int sh)     { return *this = (uint16_t)((uint16_t)*this << sh); }
+// The accumulator — the word at ds:[8Ah] the scripts compute in — as the VM has it: `vm.acc = v`, `vm.acc &= m`,
+// `if (vm.acc == v)`. It is the field of the state the VM runs on: a store goes into the carrier's member and
+// into the image, as a store through g.accumulator(v) does; a VM over a unit's image has its accumulator there.
+// Where a call takes anything (a variadic one) it is read as its word: (uint16_t)vm.acc.
+struct V2Acc {
+    GameState& g;
+    operator uint16_t() const        { return g.accumulator(); }
+    V2Acc& operator=(uint16_t v)     { g.accumulator(v); return *this; }
+    V2Acc& operator&=(uint16_t v)    { return *this = (uint16_t)((uint16_t)*this & v); }
+    V2Acc& operator<<=(int sh)       { return *this = (uint16_t)((uint16_t)*this << sh); }
 };
-extern V2AccProxy v2_vm_accumulator;
 
 extern uint16_t v2_trace_object;      // V2_TRACE_OBJECT=<hex>: G_POST prints that object's steps (v2_probe_obj_trace, debug/probes.h)
 
@@ -82,6 +64,7 @@ extern int v2_anim_trace_idx;
 // ============================================================================
 struct V2VM {
     GameState& g;         // The state the scripts run on: every operand read and store of the VM goes through it
+    V2Acc acc;            // The accumulator: that state's word at ds:[8Ah]
     // The state's image under its two old names, for the code that still takes a pointer (they were one pointer
     // at every site that built a VM); they go when nothing names them.
     uint8_t* ds;
@@ -93,7 +76,7 @@ struct V2VM {
     bool running = false; // False when opcode 0x00 yields
     bool carry = false;   // Carry flag (set by animation load functions)
     int slot = 0;         // Object slot index (obj / 2)
-    explicit V2VM(GameState& state) : g(state), ds(state.ds), shadow(state.ds) {}
+    explicit V2VM(GameState& state) : g(state), acc{state}, ds(state.ds), shadow(state.ds) {}
     // Shadow SI register: NOT carried across opcodes — the orig
     // dispatcher rewrites si = opcode*2 at every fetch (loc_142a6). Handlers'
     // local si writers (channel getters, 12515 tail) update it; the op
@@ -192,13 +175,13 @@ bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx, int& max);
 #define G_PRE(PC, OP) \
         if (--max_ops < 0) return true; \
         { const uint16_t _pcb = (PC); \
-          const uint16_t _accb = v2_vm_accumulator; \
+          const uint16_t _accb = vm.acc; \
           const V2WatchStep _ws = v2_watch_vm_step_begin(vm.shadow, vm.obj); \
           v2_pcdump_note(vm.shadow, (PC), (OP)); \
           vm.pc = (uint16_t)((PC) + 1); \
           vm.si_track = (uint16_t)((OP) << 1);
 #define G_POST(PC, OP) \
-          v2_watch_vm_step_end(_ws, vm.shadow, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, v2_vm_accumulator, vm.es); \
+          v2_watch_vm_step_end(_ws, vm.shadow, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, vm.acc, vm.es); \
           if (vm.obj == v2_trace_object) v2_probe_obj_trace(vm, (OP), _pcb, _accb); \
           if (!vm.running) return true; }
 #endif // V2_GENCODE

@@ -625,11 +625,8 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
     // Actually easier: just inline the switch dispatch for one cmd
 
     // We need to run exactly ONE anim cmd from v2's switch. Set up state and dispatch.
-    // Save/restore accumulator
-    // Switch accumulator to anim replay shadow
-    uint8_t* saved_acc_base = v2_vm_acc_base;
-    v2_vm_acc_base = anim_replay_shadow;
-    v2_vm_accumulator = v2gs(ds_before).accumulator();
+    // The replay's accumulator is the replay image's word (its VM runs on that state): it starts from the snapshot's
+    vm.acc = v2gs(ds_before).accumulator();
 
     // Run v2's anim cmd handler on snapshot of ds_before
     // The v2 handler reads the cmd byte from anim_bx-1, but we already have the cmd.
@@ -647,8 +644,6 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
 
     // Compare v2 result (anim_replay_shadow) with original's ds_after
     static int anim_diff_count = 0;
-    // Restore accumulator to main shadow
-    v2_vm_acc_base = saved_acc_base;
 
     if (anim_diff_count >= 10) return;
     v2_judge_add(V2_JS_REPLAY_ANIM);   // counted where the compare is: the ten-line budget above ends it for the run

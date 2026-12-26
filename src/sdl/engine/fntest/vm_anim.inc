@@ -6,8 +6,6 @@
 // (anim velocity tail).
 uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, uint16_t obj) {
     v2_vm_init_table();
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -20,7 +18,6 @@ uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, uint16_t ob
     v2_vm_run_anim_frame(vm, anim_bx);
     v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
-    v2_vm_acc_base = saved_acc;
     return anim_bx;
 }
 void v2_fntest_call_sub_135cf(uint8_t* test_shadow, uint16_t di) {
@@ -41,13 +38,10 @@ void v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int which) {
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj; vm.pc = 0; vm.running = true; vm.carry = false;
     vm.slot = obj / 2;
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
     v2_fntest_vm_soft = 1;
     v2_vm_anim_interp_1303a(vm);
     if (which) v2_vm_anim_tail_135cf(vm);
     v2_replay_verify_active = saved_rv;
-    v2_vm_acc_base = saved_acc;
 }

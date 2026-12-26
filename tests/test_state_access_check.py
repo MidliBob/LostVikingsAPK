@@ -100,7 +100,7 @@ class Small(unittest.TestCase):
 
     def test_handing_the_image_on_is_not_addressing_it(self):
         self.src[E + 'cam.cpp'] += ('void v2_cam_x(GameState& g) { v2_vm_pass(g.ds); v2_probe(g.ds, 1); v2_hash(v2_vm_shadow_ds); '
-                                    'v2_vm_acc_base = v2_vm_shadow_ds; }\n')
+                                    'v2_dump_from = v2_vm_shadow_ds; }\n')
         errors, _, _ = self.run_check()
         self.assertEqual(errors, [])
 

@@ -180,7 +180,6 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     v2_gs_evac_refresh(v2_vm_shadow_ds);   // UX stage 3: a mid-game load (debug LOAD slot) must re-sync the evacuated members
     if (!pgls_seen) v2_page_lists_drop_records();   // an older image: the pages' sprite images are the old world's (v2_render_funcs.h)
     // Post-load fixups: world bookkeeping that lives outside the DS.
-    v2_vm_acc_base = v2_vm_shadow_ds;
     v2_shadow_initialized = true;
     v2_current_level = g_game.level();
     v2_input_snapshot = 0;
@@ -281,7 +280,7 @@ bool v2_rw_restore(GameState& g) {
     if (!v2_page_lists_deserialize(v2_rw_pgls[v2_rw_head].data(), (uint32_t)v2_rw_pgls[v2_rw_head].size())) v2_page_lists_drop_records();   // the pages' records of that frame (v2_render_funcs.h)
     v2_nopl_regs_replay();                        // the chip follows the restored register file too
     v2_ail_interp_unlock();
-    v2_vm_acc_base = v2_vm_shadow_ds; v2_shadow_initialized = true;
+    v2_shadow_initialized = true;
     v2_current_level = g.level();
     v2_input_snapshot = 0;
     g_last_sub12352_new_keydowns = 0;

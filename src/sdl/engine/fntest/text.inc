@@ -33,9 +33,6 @@ uint16_t v2_fntest_call_sub_12529(uint8_t* test_shadow, uint16_t bx) {
 }
 
 void v2_fntest_call_12388(uint8_t* shadow, uint16_t si, uint16_t di, uint16_t ax) {
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = shadow;
     GameState w{shadow};
     v2_text_frame_12388(w, si, di, (uint8_t)ax);
-    v2_vm_acc_base = saved_acc;
 }

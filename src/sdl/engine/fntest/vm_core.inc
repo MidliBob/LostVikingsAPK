@@ -10,15 +10,12 @@ void v2_fntest_call_sub_14207(uint8_t* test_shadow) {
     // init (optable), the accumulator lives in the case image, VM FATALs are
     // soft, and segment resolution is linear for oracle parity.
     v2_vm_init_table();
-    uint8_t* saved_acc_base = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
     v2_vm_di_track = 0;      // oracle io_regs enter with di=0
     v2_vm_pass_14207(w);
     v2_replay_verify_active = saved_rv;
-    v2_vm_acc_base = saved_acc_base;
 }
 
 // Unit 127: sub_13fc2 — mark tile dirty (FS quad write + tracking arrays).
@@ -42,8 +39,6 @@ void v2_fntest_call_tile(int which, uint8_t* test_shadow,
     vm.es = test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = 6; vm.pc = 0; vm.running = true; vm.carry = false; vm.slot = 3;
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     uint16_t r = ax_in;
     switch (which) {
     case 0: r = v2_vm_tile_read_141ba(vm, si, di); break;
@@ -53,19 +48,13 @@ void v2_fntest_call_tile(int which, uint8_t* test_shadow,
     case 4: v2_vm_tile_write_141e0(vm, si, di, ax_in); break;
     }
     if (out_ax) *out_ax = r;
-    v2_vm_acc_base = saved_acc;
 }
 // Class-B: per-object VM exec (v2_vm_execute_object, vm_core.cpp).
-// v2_vm_accumulator is a file-scope global carried across opcodes — reset it
-// so each synthetic case starts from the canonical zero accumulator.
 void v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si) {
     GameState w{test_shadow};
     v2_vm_init_table();      // selftest bypasses the game init that fills the optable
-    // The accumulator lives at DS:0x8A (macro over v2_vm_acc_base) — point it
-    // at the case image for the call so acc is part of the compared DS state,
-    // exactly like the oracle (whose opcodes use ds:0x8A too).
-    uint8_t* saved_acc_base = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
+    // The accumulator is the word at DS:0x8A of the state the VM runs on — the case image here, so acc is part
+    // of the compared DS state, exactly like the oracle (whose opcodes use ds:0x8A too).
     v2_fntest_vm_soft = 1;   // VM FATALs (op>0xD7 etc.) become soft aborts (→2)
     // Segment parity with the oracle: resolve EVERY segment linearly into
     // m2c::m (the oracle's raddr does exactly that). Without this, seg values
@@ -77,5 +66,4 @@ void v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si) {
     v2_vm_di_track = 0;      // oracle io_regs enter with di=0
     v2_vm_execute_object(w, si);
     v2_replay_verify_active = saved_rv;
-    v2_vm_acc_base = saved_acc_base;
 }

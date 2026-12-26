@@ -5,8 +5,6 @@
 // Units 110-112: sub_15473 / sub_15470 (getter dispatch) / sub_154bf (setter).
 int32_t v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint16_t ax_mode, int shr3) {
     v2_vm_init_table();
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
     GameState w{test_shadow};
@@ -21,13 +19,10 @@ int32_t v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint16_t ax_mod
     int32_t out = ((int32_t)vm.pc << 1) | (intr ? 1 : 0);
     out = (out << 16) | ax;
     v2_replay_verify_active = saved_rv;
-    v2_vm_acc_base = saved_acc;
     return out;
 }
 int32_t v2_fntest_call_setter(uint8_t* test_shadow, uint16_t pc, uint16_t value, uint16_t ax_mode) {
     v2_vm_init_table();
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
@@ -42,14 +37,11 @@ int32_t v2_fntest_call_setter(uint8_t* test_shadow, uint16_t pc, uint16_t value,
     int32_t out = (int32_t)vm.pc;
     v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
-    v2_vm_acc_base = saved_acc;
     return out;
 }
 
 // Units 106-109: bit-test core family wrappers.
 static int32_t v2_fntest_bittest_common(uint8_t* test_shadow, uint16_t pc, int which) {
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
     GameState w{test_shadow};
@@ -67,7 +59,6 @@ static int32_t v2_fntest_bittest_common(uint8_t* test_shadow, uint16_t pc, int w
     }
     int32_t out = ((int32_t)vm.pc << 1) | (int32_t)(ax & 1);
     v2_replay_verify_active = saved_rv;
-    v2_vm_acc_base = saved_acc;
     return out;
 }
 int32_t v2_fntest_call_bittest(uint8_t* test_shadow, uint16_t pc, int which) {
@@ -85,8 +76,6 @@ void v2_fntest_call_ch_getter(int ch, uint8_t* test_shadow,
     vm.es = v2_m2c_base ? v2_m2c_base + (uint32_t)testseg * 16 : test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = 6; vm.pc = pc; vm.running = true; vm.carry = false; vm.slot = 3;
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     uint16_t v = 0;
     switch (ch) {
     case 0: v = v2_vm_read_literal(vm); break;
@@ -96,7 +85,6 @@ void v2_fntest_call_ch_getter(int ch, uint8_t* test_shadow,
     }
     if (out_val) *out_val = v;
     if (out_pc) *out_pc = vm.pc;
-    v2_vm_acc_base = saved_acc;
 }
 uint16_t v2_fntest_call_rng_12312(uint8_t* test_shadow) {
     GameState w{test_shadow};
@@ -104,9 +92,6 @@ uint16_t v2_fntest_call_rng_12312(uint8_t* test_shadow) {
     vm.es = test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = 6; vm.pc = 0; vm.running = true; vm.slot = 3;
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     uint16_t v = v2_vm_read_random(vm);
-    v2_vm_acc_base = saved_acc;
     return v;
 }

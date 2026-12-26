@@ -14,8 +14,6 @@ void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc,
     vm.es = v2_m2c_base ? v2_m2c_base + (uint32_t)testseg * 16 : test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = 6; vm.pc = pc; vm.running = true; vm.slot = 3;
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     int soft_save = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
     uint16_t ax = 0, si = si_in, di = di_in;
@@ -56,5 +54,4 @@ void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc,
     if (out_pc) *out_pc = vm.pc;
     if (out_si) *out_si = si;
     if (out_di) *out_di = di;
-    v2_vm_acc_base = saved_acc;
 }

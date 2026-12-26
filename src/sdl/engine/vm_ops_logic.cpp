@@ -147,9 +147,9 @@ void v2_vm_op_1B_vel_obj0(V2VM& vm) {
 }
 
 // 0x61 (sub_147cb): AND [field_A + 0x14E5], acc. 1 byte.
-void v2_vm_op_61_and_partner(V2VM& vm) { uint16_t a = v2_field_addr_A(vm); ObjRef{vm, a}.w16(OBJ_FIELD_BASE, ObjRef{vm, a}.u16(OBJ_FIELD_BASE) & v2_vm_accumulator); }
+void v2_vm_op_61_and_partner(V2VM& vm) { uint16_t a = v2_field_addr_A(vm); ObjRef{vm, a}.w16(OBJ_FIELD_BASE, ObjRef{vm, a}.u16(OBJ_FIELD_BASE) & vm.acc); }
 // 0x65 (sub_14827): XOR [field_B + 0x14E5], acc. 1 byte.
-void v2_vm_op_65_xor_self(V2VM& vm) { uint16_t a = v2_field_addr_B(vm); ObjRef{vm, a}.w16(OBJ_BBOX_Y0, ObjRef{vm, a}.u16(OBJ_BBOX_Y0) ^ v2_vm_accumulator); }
+void v2_vm_op_65_xor_self(V2VM& vm) { uint16_t a = v2_field_addr_B(vm); ObjRef{vm, a}.w16(OBJ_BBOX_Y0, ObjRef{vm, a}.u16(OBJ_BBOX_Y0) ^ vm.acc); }
 
 // 0x15 (sub_150fc): Relative position to active viking → 2 sub_154bf writes. 1 byte.
 void v2_vm_op_15_delta_active_vik(V2VM& vm) {
@@ -299,14 +299,14 @@ void v2_vm_op_0E_mark_anim_sub(V2VM& vm) {
 // 7. ds:[si + 0x14E5] |= ds:0x8A
 void v2_vm_op_9C_setbit_self(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    if (v2_vm_accumulator != 0)
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
+    if (vm.acc != 0)
+        vm.acc = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     uint16_t dx = vm.g.word((uint16_t)(idx1 - LUT_BIT_CLEAR));
     uint8_t idx2 = vm.read_u8();
     uint16_t si = vm.g.word((uint16_t)(idx2 - LUT_FIELD_OFF));
     si += vm.global_r(DS_CUR_OBJ);
     uint16_t addr = (uint16_t)(si + OBJ_FIELD_BASE);
-    vm.ds_write(addr, (vm.ds_read(addr) & dx) | v2_vm_accumulator);
+    vm.ds_write(addr, (vm.ds_read(addr) & dx) | vm.acc);
 }
 
 // 0x12 (sub_14340): Release animation object. 0 bytes.
@@ -400,7 +400,7 @@ void v2_vm_op_08_hflip_if_set(V2VM& vm) {
 // si=es:[bx]; bx+=2; ds:[si] -= ds:0x8A
 void v2_vm_op_5D_sub_glob(V2VM& vm) {
     uint16_t addr = vm.read_u16();
-    vm.ds_write(addr, vm.ds_read(addr) - v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) - vm.acc);
 }
 
 // 0x10 (sub_14327): Destroy object via sub_13c93 + exit VM. 0 bytes consumed.
@@ -519,7 +519,7 @@ void v2_vm_op_5C_sub_self(V2VM& vm) {
     uint16_t si = vm.g.word(lookup);
     si += vm.global_r(DS_CUR_OBJ);
     uint16_t addr = (uint16_t)(si + OBJ_BBOX_Y0);
-    vm.ds_write(addr, vm.ds_read(addr) - v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) - vm.acc);
 }
 
 // 0x91 (sub_146f6): Conditional add/subtract accumulator to/from ds:[addr].
@@ -531,10 +531,10 @@ void v2_vm_op_91_addflip_glob(V2VM& vm) {
     uint16_t addr = vm.read_u16();
     if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP)) {
         // sub_14704: ds:[addr] += acc
-        vm.ds_write(addr, vm.ds_read(addr) + v2_vm_accumulator);
+        vm.ds_write(addr, vm.ds_read(addr) + vm.acc);
     } else {
         // sub_14771: ds:[addr] -= acc
-        vm.ds_write(addr, vm.ds_read(addr) - v2_vm_accumulator);
+        vm.ds_write(addr, vm.ds_read(addr) - vm.acc);
     }
 }
 
@@ -542,7 +542,7 @@ void v2_vm_op_91_addflip_glob(V2VM& vm) {
 // sub_15403: byte idx1 (mask), byte idx2 (field) → pattern B (ds:0x42-relative).
 // si = ds:[idx2 - 0x6CBA] + ds:0x42; ax = ds:[si + 0x14E5] & ds:[idx1 - 0x6C34]; acc = 0 or 1.
 void v2_vm_op_98_load_bit_self(V2VM& vm) {
-    v2_vm_accumulator = v2_vm_bittest_15403(vm);
+    vm.acc = v2_vm_bittest_15403(vm);
 }
 
 // 0x94 (sub_14763): Conditional add/sub acc to addr — OPPOSITE of 0x91.
@@ -552,10 +552,10 @@ void v2_vm_op_94_subflip_glob(V2VM& vm) {
     uint16_t addr = vm.read_u16();
     if (!(ObjRef{vm, si}.u16(OBJ_FLAGS) & OBJF_HFLIP)) {
         // sub_14771: ds:[addr] -= acc
-        vm.ds_write(addr, vm.ds_read(addr) - v2_vm_accumulator);
+        vm.ds_write(addr, vm.ds_read(addr) - vm.acc);
     } else {
         // sub_14704: ds:[addr] += acc
-        vm.ds_write(addr, vm.ds_read(addr) + v2_vm_accumulator);
+        vm.ds_write(addr, vm.ds_read(addr) + vm.acc);
     }
 }
 
@@ -691,38 +691,38 @@ void v2_vm_pal_correct_10e99(V2VM& vm) {
 // 0x5B (sub_14721): ADD acc to indexed+1995 field. 1 byte.
 void v2_vm_op_5B_add_partner(V2VM& vm) {
     uint16_t addr = v2_vm_indexed_1995_target(vm);
-    vm.ds_write(addr, vm.ds_read(addr) + v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) + vm.acc);
 }
 
 // 0x5E (sub_1478b): SUB acc from indexed+1995 field. 1 byte.
 void v2_vm_op_5E_sub_partner(V2VM& vm) {
     uint16_t addr = v2_vm_indexed_1995_target(vm);
-    vm.ds_write(addr, vm.ds_read(addr) - v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) - vm.acc);
 }
 
 // 0x64 (sub_1480b): OR acc into indexed+1995 field. 1 byte.
 void v2_vm_op_64_or_partner(V2VM& vm) {
     uint16_t addr = v2_vm_indexed_1995_target(vm);
-    vm.ds_write(addr, vm.ds_read(addr) | v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) | vm.acc);
 }
 
 // 0x66 (sub_1483f): XOR acc with ds:[addr]. 2 bytes (direct address).
 // si = es:[bx]; bx += 2; ds:[si] ^= acc
 void v2_vm_op_66_xor_glob(V2VM& vm) {
     uint16_t addr = vm.read_u16();
-    vm.ds_write(addr, vm.ds_read(addr) ^ v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) ^ vm.acc);
 }
 
 // sub_146de: indexed field ADD (pattern B). 1 byte.
 static void v2_vm_field_add_146de(V2VM& vm) {
     uint16_t addr = v2_vm_indexed_field_b_target(vm);
-    vm.ds_write(addr, vm.ds_read(addr) + v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) + vm.acc);
 }
 
 // sub_1474b: indexed field SUB (pattern B). 1 byte.
 static void v2_vm_field_sub_1474b(V2VM& vm) {
     uint16_t addr = v2_vm_indexed_field_b_target(vm);
-    vm.ds_write(addr, vm.ds_read(addr) - v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) - vm.acc);
 }
 
 // 0x90 (sub_146d0): conditional ADD/SUB based on bit 0x40 flag. 1 byte.
@@ -1034,25 +1034,25 @@ void v2_vm_op_D3_find_password(V2VM& vm) {
 // Verified: seg000 lines 10946-10962.
 void v2_vm_op_9F_andmask_self(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    if (v2_vm_accumulator != 0) {
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
+    if (vm.acc != 0) {
+        vm.acc = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     }
     uint8_t idx2 = vm.read_u8();
     uint16_t si = vm.g.word((uint16_t)(idx2 - LUT_FIELD_OFF));
     si += vm.global_r(DS_CUR_OBJ);
     uint16_t addr = (uint16_t)(si + OBJ_BBOX_Y0);
-    vm.ds_write(addr, vm.ds_read(addr) & v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) & vm.acc);
 }
 
 // 0xA0 (sub_14c37): cond_mask + AND direct addr. 3 bytes (byte1+word2).
 // Verified: seg000 lines 10971-10984.
 void v2_vm_op_A0_andmask_glob(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    if (v2_vm_accumulator != 0) {
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
+    if (vm.acc != 0) {
+        vm.acc = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     }
     uint16_t addr = vm.read_u16();
-    vm.ds_write(addr, vm.ds_read(addr) & v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) & vm.acc);
 }
 
 // 0xA1 (sub_14c59): cond_mask + ADD indexed+1995. 2 bytes (byte1+byte2).
@@ -1060,10 +1060,10 @@ void v2_vm_op_A0_andmask_glob(V2VM& vm) {
 // NOTE: byte2 is consumed but discarded. si=ax (mask value) used as field index.
 void v2_vm_op_A1_addmask_partner(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    uint16_t ax_val = v2_vm_accumulator; // save for ax tracking
-    if (v2_vm_accumulator != 0) {
+    uint16_t ax_val = vm.acc; // save for ax tracking
+    if (vm.acc != 0) {
         ax_val = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
-        v2_vm_accumulator = ax_val;
+        vm.acc = ax_val;
     }
     vm.read_u8(); // byte2 consumed but discarded (MOV si,ax overwrites)
     // si = ax (mask value), then field lookup
@@ -1073,28 +1073,28 @@ void v2_vm_op_A1_addmask_partner(V2VM& vm) {
     vm.si_track = si;   // orig: MOV si,ds:42h
     vm.di_track = di;   // orig: slot address in DI
     uint16_t addr = (uint16_t)(di + OBJ_BBOX_Y0);
-    vm.ds_write(addr, vm.ds_read(addr) + v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) + vm.acc);
 }
 
 // 0xA2 (sub_14d0f): cond_mask + OR indexed. 2 bytes.
 // Verified: seg000 lines 11093-11109.
 void v2_vm_op_A2_ormask_self(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    if (v2_vm_accumulator != 0)
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
+    if (vm.acc != 0)
+        vm.acc = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     uint8_t idx2 = vm.read_u8();
     uint16_t si = vm.g.word((uint16_t)(idx2 - LUT_FIELD_OFF));
     si += vm.global_r(DS_CUR_OBJ);
     uint16_t addr = (uint16_t)(si + OBJ_BBOX_Y0);
-    vm.ds_write(addr, vm.ds_read(addr) | v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) | vm.acc);
 }
 
 // 0xA4 (sub_14d5f): cond_mask + OR indexed+1995. 2 bytes.
 // Verified: seg000 lines 11140-11157.
 void v2_vm_op_A4_ormask_partner(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    if (v2_vm_accumulator != 0)
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
+    if (vm.acc != 0)
+        vm.acc = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     uint8_t idx2 = vm.read_u8();
     uint16_t di = vm.g.word((uint16_t)(idx2 - LUT_FIELD_OFF));
     uint16_t si = vm.global_r(DS_CUR_OBJ);
@@ -1102,38 +1102,38 @@ void v2_vm_op_A4_ormask_partner(V2VM& vm) {
     vm.si_track = si;   // orig: MOV si,ds:42h
     vm.di_track = di;   // orig: slot address in DI
     uint16_t addr = (uint16_t)(di + OBJ_FIELD_BASE);
-    vm.ds_write(addr, vm.ds_read(addr) | v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) | vm.acc);
 }
 
 // 0xA5 (sub_14c8d): cond_mask + XOR indexed. 2 bytes.
 // Verified: seg000 lines 11020-11036.
 void v2_vm_op_A5_xormask_self(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    if (v2_vm_accumulator != 0)
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
+    if (vm.acc != 0)
+        vm.acc = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     uint8_t idx2 = vm.read_u8();
     uint16_t si = vm.g.word((uint16_t)(idx2 - LUT_FIELD_OFF));
     si += vm.global_r(DS_CUR_OBJ);
     uint16_t addr = (uint16_t)(si + OBJ_BBOX_Y0);
-    vm.ds_write(addr, vm.ds_read(addr) ^ v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) ^ vm.acc);
 }
 
 // 0xA6 (sub_14cbb): cond_mask + XOR direct addr. 3 bytes (1+2).
 // Verified: seg000 lines 11045-11058.
 void v2_vm_op_A6_xormask_glob(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    if (v2_vm_accumulator != 0)
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
+    if (vm.acc != 0)
+        vm.acc = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     uint16_t addr = vm.read_u16();
-    vm.ds_write(addr, vm.ds_read(addr) ^ v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) ^ vm.acc);
 }
 
 // 0xA7 (sub_14cdd): cond_mask + XOR indexed+1995. 2 bytes.
 // Verified: seg000 lines 11067-11084.
 void v2_vm_op_A7_xormask_partner(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    if (v2_vm_accumulator != 0)
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
+    if (vm.acc != 0)
+        vm.acc = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     uint8_t idx2 = vm.read_u8();
     uint16_t di = vm.g.word((uint16_t)(idx2 - LUT_FIELD_OFF));
     uint16_t si = vm.global_r(DS_CUR_OBJ);
@@ -1141,14 +1141,14 @@ void v2_vm_op_A7_xormask_partner(V2VM& vm) {
     vm.si_track = si;   // orig: MOV si,ds:42h
     vm.di_track = di;   // orig: slot address in DI
     uint16_t addr = (uint16_t)(di + OBJ_FIELD_BASE);
-    vm.ds_write(addr, vm.ds_read(addr) ^ v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) ^ vm.acc);
 }
 
 // 0x9B (sub_14b67): acc = random & 1. 0 bytes.
 // Verified: seg000 lines 10855-10858. call sub_12312; AND ax,1; MOV ds:8Ah,ax; RETN.
 void v2_vm_op_9B_load_bit_rand(V2VM& vm) {
     uint16_t val = v2_vm_read_random(vm);
-    v2_vm_accumulator = val & 1;
+    vm.acc = val & 1;
 }
 
 // 0xC8 (sub_1527b): write acc to state[idx*14+2]. 0 bytes.
@@ -1156,7 +1156,7 @@ void v2_vm_op_C8_spawn_rec_2(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint16_t idx = ObjRef{vm, si}.u16(OBJ_ANIM_SUB);
     if (idx & 0x8000) return;
-    vm.ds_write(idx * 0x0E + 2 + DS_SPAWN_TABLE, v2_vm_accumulator);
+    vm.ds_write(idx * 0x0E + 2 + DS_SPAWN_TABLE, vm.acc);
 }
 
 // 0xCA (sub_152b3): write acc to state[idx*14+0xC]. 0 bytes.
@@ -1164,7 +1164,7 @@ void v2_vm_op_CA_spawn_rec_c(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint16_t idx = ObjRef{vm, si}.u16(OBJ_ANIM_SUB);
     if (idx & 0x8000) return;
-    vm.ds_write(idx * 0x0E + 0x0C + DS_SPAWN_TABLE, v2_vm_accumulator);
+    vm.ds_write(idx * 0x0E + 0x0C + DS_SPAWN_TABLE, vm.acc);
 }
 
 // 0x55 (sub_1466e): acc = sub_12312 (random). 0 bytes consumed.
@@ -1188,7 +1188,7 @@ void v2_vm_op_55_load_rand(V2VM& vm) {
         // RCL ax,3 — 17-bit rotate (CF=0 from dispatch SHL)
         ax = rcl(ax, 3, 0);
         vm.g.rng_timer((uint16_t)(vm.g.rng_timer() ^ ax));            // XOR word_28832, ax
-        v2_vm_accumulator = ax; // Original returns ax (rotated), NOT the XOR'd memory
+        vm.acc = ax; // Original returns ax (rotated), NOT the XOR'd memory
     } else {
         // LCG: orig: eax=dword_30b19; edx=0x15A4E35; mul edx; add eax,1;
         //            dword_30b19=eax; ror eax,16; acc=ax (low half of rotated)
@@ -1199,35 +1199,35 @@ void v2_vm_op_55_load_rand(V2VM& vm) {
         { vm.g.rng_seed_lo((uint16_t)seed); vm.g.startup_cx((uint16_t)(seed >> 16)); }
         v2_gs_evac_mirror_span(vm.g.ds, DS_RNG_SEED, 4);  // stage-4 bridge: hi word overlays startup_cx
         uint32_t result = ror32(seed, 16);                 // ROR 16 = swap halves
-        v2_vm_accumulator = (uint16_t)result;
+        vm.acc = (uint16_t)result;
     }
 }
 
 // 0xC9 (sub_1529a): AND acc 0xCDFF + write to state[idx*14+0xA]. 0 bytes.
 void v2_vm_op_C9_spawn_rec_a(V2VM& vm) {
-    v2_vm_accumulator &= 0xCDFF;
+    vm.acc &= 0xCDFF;
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint16_t idx = ObjRef{vm, si}.u16(OBJ_ANIM_SUB);
     if (idx & 0x8000) return;
-    vm.ds_write(idx * 0x0E + 0x0A + DS_SPAWN_TABLE, v2_vm_accumulator);
+    vm.ds_write(idx * 0x0E + 0x0A + DS_SPAWN_TABLE, vm.acc);
 }
 
 // 0xBC (sub_14681): SHL acc<<8 + store to indexed field. 1 byte.
 void v2_vm_op_BC_shl8_self(V2VM& vm) {
-    v2_vm_accumulator <<= 8;
+    vm.acc <<= 8;
     uint8_t idx = vm.read_u8();
     uint16_t si = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
     si += vm.global_r(DS_CUR_OBJ);
-    vm.ds_write((uint16_t)(si + OBJ_BBOX_Y0), v2_vm_accumulator);
+    vm.ds_write((uint16_t)(si + OBJ_BBOX_Y0), vm.acc);
 }
 
 // 0xBE (sub_146af): SHL acc by 8 + store to indexed+1995 field. 1 byte.
 // Verified with seg000 lines 9692, then falls through to sub_146B4 (=0x58 logic).
 void v2_vm_op_BE_shl8_partner(V2VM& vm) {
-    v2_vm_accumulator <<= 8;                                         // SHL word ptr ds:8Ah, 8
+    vm.acc <<= 8;                                         // SHL word ptr ds:8Ah, 8
     // Fall through to sub_146B4: store acc to indexed+1995
     uint16_t addr = v2_vm_indexed_1995_target(vm);
-    vm.ds_write(addr, v2_vm_accumulator);
+    vm.ds_write(addr, vm.acc);
 }
 
 // 0x07 (sub_1368c): Horizontal flip if NOT hflip. 0 bytes. Opposite of 0x08.
@@ -1272,7 +1272,7 @@ void v2_vm_op_26_quad(V2VM& vm) {
 // si = es:[bx]; ADD bx,2; ax = ds:0x8A; OR ds:[si], ax
 void v2_vm_op_63_or_glob(V2VM& vm) {
     uint16_t addr = vm.read_u16();
-    vm.ds_write(addr, vm.ds_read(addr) | v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) | vm.acc);
 }
 
 // 0x9D (sub_14ba7): Conditional mask set + AND/OR field. 3 bytes total.
@@ -1281,14 +1281,14 @@ void v2_vm_op_63_or_glob(V2VM& vm) {
 // 3. Read word addr (2B). AND ds:[addr], dx. OR ds:[addr], acc.
 void v2_vm_op_9D_setbit_glob(V2VM& vm) {
     uint8_t idx = vm.read_u8();
-    if (v2_vm_accumulator != 0) {
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx - LUT_BIT_MASK));
+    if (vm.acc != 0) {
+        vm.acc = vm.g.word((uint16_t)(idx - LUT_BIT_MASK));
     }
     uint16_t clear_mask = vm.g.word((uint16_t)(idx - LUT_BIT_CLEAR));
     uint16_t addr = vm.read_u16();
     uint16_t val = vm.ds_read(addr);
     val &= clear_mask;
-    val |= v2_vm_accumulator;
+    val |= vm.acc;
     vm.ds_write(addr, val);
 }
 
@@ -1296,15 +1296,15 @@ void v2_vm_op_9D_setbit_glob(V2VM& vm) {
 // idx1 (mask), idx2 (field via indexed+1995 pattern A).
 void v2_vm_op_9E_setbit_partner(V2VM& vm) {
     uint8_t idx1 = vm.read_u8();
-    if (v2_vm_accumulator != 0) {
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
+    if (vm.acc != 0) {
+        vm.acc = vm.g.word((uint16_t)(idx1 - LUT_BIT_MASK));
     }
     uint16_t clear_mask = vm.g.word((uint16_t)(idx1 - LUT_BIT_CLEAR));
     // idx2 → indexed+1995 field (pattern A)
     uint16_t addr = v2_vm_indexed_1995_target(vm); // reads 1 byte
     uint16_t val = vm.ds_read(addr);
     val &= clear_mask;
-    val |= v2_vm_accumulator;
+    val |= vm.acc;
     vm.ds_write(addr, val);
 }
 
@@ -1315,7 +1315,7 @@ void v2_vm_op_5F_and_self(V2VM& vm) {
     uint16_t si = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
     si += vm.global_r(DS_CUR_OBJ);
     uint16_t addr = (uint16_t)(si + OBJ_FIELD_BASE);
-    vm.ds_write(addr, vm.ds_read(addr) & v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) & vm.acc);
 }
 
 // 0x27 (sub_14f09): Tile lookup + position write. 2 mode bytes + dispatches.
@@ -1349,7 +1349,7 @@ void v2_vm_op_59_add_self(V2VM& vm) {
     uint16_t si = vm.g.word(lookup);
     si += vm.global_r(DS_CUR_OBJ);
     uint16_t addr = (uint16_t)(si + OBJ_FIELD_BASE);
-    vm.ds_write(addr, vm.ds_read(addr) + v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) + vm.acc);
 }
 
 // 0xC2 (sub_15268): Write acc to animation state table. 0 bytes.
@@ -1359,7 +1359,7 @@ void v2_vm_op_C7_spawn_rec_0(V2VM& vm) {
     uint16_t idx = ObjRef{vm, si}.u16(OBJ_ANIM_SUB);
     if (idx & 0x8000) return;
     uint16_t offset = idx * 0x0E;
-    vm.ds_write(offset + DS_SPAWN_TABLE, v2_vm_accumulator);
+    vm.ds_write(offset + DS_SPAWN_TABLE, vm.acc);
 }
 
 // 0xD2 (sub_1287a): Password system setup. 0 bytes. Reads level password from table.
@@ -1410,7 +1410,7 @@ void v2_vm_op_2F_anim_step(V2VM& vm) {
 
 // 0x96 (sub_14675): Store acc to obj field 0x1995. 0 bytes.
 void v2_vm_op_96_set_partner(V2VM& vm) {
-    vm.field_w(OBJ_PARTNER, v2_vm_accumulator);
+    vm.field_w(OBJ_PARTNER, vm.acc);
 }
 
 // 0x56 (sub_14686): Store acc to indexed field. 1 byte.
@@ -1419,7 +1419,7 @@ void v2_vm_op_56_store_self(V2VM& vm) {
     uint16_t lookup = (uint16_t)(idx - LUT_FIELD_OFF);
     uint16_t si = vm.g.word(lookup);
     si += vm.global_r(DS_CUR_OBJ);
-    vm.ds_write((uint16_t)(si + OBJ_FIELD_BASE), v2_vm_accumulator);
+    vm.ds_write((uint16_t)(si + OBJ_FIELD_BASE), vm.acc);
 }
 
 // 0x58 (sub_146b4): Store acc to indexed+0x1995 field. 1 byte.
@@ -1428,7 +1428,7 @@ void v2_vm_op_58_store_partner(V2VM& vm) {
     uint16_t lookup = (uint16_t)(idx - LUT_FIELD_OFF);
     uint16_t di = vm.g.word(lookup);
     di += vm.ds_read(vm.global_r(DS_CUR_OBJ) + OBJ_PARTNER);
-    vm.ds_write((uint16_t)(di + OBJ_FIELD_BASE), v2_vm_accumulator);
+    vm.ds_write((uint16_t)(di + OBJ_FIELD_BASE), vm.acc);
     vm.di_track = di;   // orig: slot address in DI
 }
 
@@ -1436,13 +1436,13 @@ void v2_vm_op_58_store_partner(V2VM& vm) {
 void v2_vm_op_5A_add_glob(V2VM& vm) {
     uint16_t addr = vm.read_u16();
     uint16_t val = vm.ds_read(addr);
-    vm.ds_write(addr, val + v2_vm_accumulator);
+    vm.ds_write(addr, val + vm.acc);
 }
 
 // 0x60 (sub_147bf): AND value at address with acc. 2 bytes.
 void v2_vm_op_60_and_glob(V2VM& vm) {
     uint16_t addr = vm.read_u16();
-    vm.ds_write(addr, vm.ds_read(addr) & v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) & vm.acc);
 }
 
 // 0x62 (sub_147e7): OR indexed field with acc. 1 byte.
@@ -1452,7 +1452,7 @@ void v2_vm_op_62_or_self(V2VM& vm) {
     uint16_t si = vm.g.word(lookup);
     si += vm.global_r(DS_CUR_OBJ);
     uint16_t addr = (uint16_t)(si + OBJ_BBOX_Y0);
-    vm.ds_write(addr, vm.ds_read(addr) | v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) | vm.acc);
 }
 
 // 0x67 (sub_1484b): XOR indexed+0x1995 field with acc. 1 byte.
@@ -1463,7 +1463,7 @@ void v2_vm_op_67_xor_partner(V2VM& vm) {
     uint16_t di = vm.g.word(lookup);
     di += vm.ds_read(vm.global_r(DS_CUR_OBJ) + OBJ_PARTNER);
     uint16_t addr = (uint16_t)(di + OBJ_FIELD_BASE);
-    vm.ds_write(addr, vm.ds_read(addr) ^ v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) ^ vm.acc);
     vm.di_track = di;   // orig: slot address in DI
 }
 
@@ -1482,7 +1482,7 @@ void v2_vm_op_18_vel_tbl_partner(V2VM& vm) {
 // di = table[idx2] + ds:[obj+0x1995]; val = ds:[di+0x14E5]; mask = ds:[idx1-0x6C34]
 // acc = (val & mask) ? 1 : 0
 void v2_vm_op_9A_load_bit_partner(V2VM& vm) {
-    v2_vm_accumulator = v2_vm_bittest_15445(vm);
+    vm.acc = v2_vm_bittest_15445(vm);
 }
 
 // 0x99 (sub_14b59→sub_1542a): Bit test. 3 bytes consumed (1+2). Sets acc to 0 or 1.
@@ -1493,13 +1493,13 @@ void v2_vm_op_9A_load_bit_partner(V2VM& vm) {
 // POP si=idx; AND ax, ds:[si-0x6C34] → bit test of bytecode value
 // JZ → ax=0; else ax=1; MOV ds:8A, ax
 void v2_vm_op_97_load_bit_imm(V2VM& vm) {
-    v2_vm_accumulator = v2_vm_bittest_153ea(vm);
+    vm.acc = v2_vm_bittest_153ea(vm);
 }
 
 // 0x99 (sub_14b59→sub_1542a): bit test of ds:[addr]. 3 bytes.
 // byte idx + word addr → val=ds:[addr], mask=ds:[idx-0x6C34], acc=(val&mask)?1:0
 void v2_vm_op_99_load_bit_glob(V2VM& vm) {
-    v2_vm_accumulator = v2_vm_bittest_1542a(vm);
+    vm.acc = v2_vm_bittest_1542a(vm);
 }
 
 // 0x54 (sub_14652): Load accumulator from indexed field + ds:[obj+0x1995] offset. 1 byte.
@@ -1510,7 +1510,7 @@ void v2_vm_op_54_load_partner(V2VM& vm) {
     uint16_t di = vm.g.word(lookup_addr);
     uint16_t obj = vm.global_r(DS_CUR_OBJ);
     di += ObjMem{vm.g, obj}.u16(OBJ_PARTNER);
-    v2_vm_accumulator = ObjMem{vm.g, di}.u16(OBJ_FIELD_BASE);
+    vm.acc = ObjMem{vm.g, di}.u16(OBJ_FIELD_BASE);
     vm.di_track = di;   // orig: slot address in DI
 }
 
@@ -1519,15 +1519,15 @@ void v2_vm_op_54_load_partner(V2VM& vm) {
 void v2_vm_op_57_store_glob(V2VM& vm) {
     uint16_t addr = vm.read_u16();
     v2_probe_op_57(vm, addr);               // the stores into the item slots (first 500) and into the mute words
-    vm.ds_write(addr, v2_vm_accumulator);
+    vm.ds_write(addr, vm.acc);
 }
 
 // 0xBD (sub_1469e): SHL acc << 8, then store (falls through to 0x57).
 // SHL ds:0x8A, 8; then si=es:[bx]; bx+=2; ds:[si]=ds:0x8A
 void v2_vm_op_BD_shl8_glob(V2VM& vm) {
-    v2_vm_accumulator <<= 8;
+    vm.acc <<= 8;
     uint16_t addr = vm.read_u16();
-    vm.ds_write(addr, v2_vm_accumulator);
+    vm.ds_write(addr, vm.acc);
 }
 
 // ============================================================================
@@ -1536,17 +1536,17 @@ void v2_vm_op_BD_shl8_glob(V2VM& vm) {
 
 // 0x51: load literal word to accumulator
 void v2_vm_op_51_load_imm(V2VM& vm) {
-    v2_vm_accumulator = vm.read_u16();
+    vm.acc = vm.read_u16();
 }
 
 // 0x52: load indexed field to accumulator
 void v2_vm_op_52_load_self(V2VM& vm) {
-    v2_vm_accumulator = v2_vm_read_indexed_field(vm);
+    vm.acc = v2_vm_read_indexed_field(vm);
 }
 
 // 0x53: load indirect to accumulator
 void v2_vm_op_53_load_glob(V2VM& vm) {
-    v2_vm_accumulator = v2_vm_read_indirect(vm);
+    vm.acc = v2_vm_read_indirect(vm);
 }
 
 // (old 0x9C stub removed — the full implementation is v2_vm_op_9C_setbit_self above)
@@ -1661,11 +1661,11 @@ void v2_vm_op_16_delta_partner(V2VM& vm) {
 // Then: ds:[addr] |= acc.
 void v2_vm_op_A3_ormask_glob(V2VM& vm) {
     uint8_t idx = vm.read_u8();
-    if (v2_vm_accumulator != 0) {
-        v2_vm_accumulator = vm.g.word((uint16_t)(idx - LUT_BIT_MASK));
+    if (vm.acc != 0) {
+        vm.acc = vm.g.word((uint16_t)(idx - LUT_BIT_MASK));
     }
     uint16_t addr = vm.read_u16();
-    vm.ds_write(addr, vm.ds_read(addr) | v2_vm_accumulator);
+    vm.ds_write(addr, vm.ds_read(addr) | vm.acc);
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

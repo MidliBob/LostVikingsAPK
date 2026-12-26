@@ -70,11 +70,8 @@ void v2_fntest_call_111b1(uint8_t* shadow) {
 }
 void v2_fntest_call_11439(uint8_t* shadow) {
     GameState w{shadow};
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = shadow;
     bool saved_tv = v2_tilegfx_shadow_valid;
     v2_tilegfx_shadow_valid = true;   // v2 own tilegfx copy (runner-seeded)   // tilegfx resolve -> shared m2c zone (unit-136 channel)
     v2_render_flag_init_11439(w);
     v2_tilegfx_shadow_valid = saved_tv;
-    v2_vm_acc_base = saved_acc;
 }

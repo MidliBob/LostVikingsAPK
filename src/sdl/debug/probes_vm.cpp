@@ -71,7 +71,7 @@ void v2_probe_op_57(V2VM& vm, uint16_t addr) {
             v2_log(Log::Probe,
               "V2-OP57-3E4[%d]: obj=%02X pc=%04X addr=%04X(slot=%d) val=%04X lvl=%04X\n",
               _op57, vm.obj, (uint16_t)(vm.pc - 2), addr, (addr - (DS_HUD_ITEMS)) / 2,
-              (uint16_t)v2_vm_accumulator,   // the proxy read as its word: an object through the varargs prints garbage
+              (uint16_t)vm.acc,   // the proxy read as its word: an object through the varargs prints garbage
               v2gs(vm.shadow).level());
     }
     // V2-OP57-302: trap writes to music mute flag (sound dispatch sees 0=play, 1=mute).
@@ -81,7 +81,7 @@ void v2_probe_op_57(V2VM& vm, uint16_t addr) {
         v2_log(Log::Probe,
           "V2-OP57-302[f%d]: obj=%02X pc=%04X addr=%04X val=%04X lvl=%04X — writing music mute\n",
           v2_dbg_pre_vm_iter, vm.obj, (uint16_t)(vm.pc - 2), addr,
-          (uint16_t)v2_vm_accumulator, v2gs(vm.shadow).level());
+          (uint16_t)vm.acc, v2gs(vm.shadow).level());
     }
 }
 
@@ -146,7 +146,7 @@ void v2_probe_coll_step_end(uint16_t y_pre, uint8_t* shadow, uint16_t obj_si, ui
 // G_POST test `obj == v2_trace_object` inline and call this): V2_TRACE_OBJECT=<hex>.
 void v2_probe_obj_trace(V2VM& vm, uint8_t opcode, uint16_t pc_before, uint16_t acc_before) {
     v2_log(Log::Probe, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X→%04X acc=%04X→%04X es=%04X\n",
-        vm.obj, opcode, pc_before, vm.pc, acc_before, (uint16_t)v2_vm_accumulator,
+        vm.obj, opcode, pc_before, vm.pc, acc_before, (uint16_t)vm.acc,
         ld16u(vm.shadow + vm.obj + OBJ_CODE_SEG));
 }
 

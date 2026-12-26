@@ -25,8 +25,6 @@ uint16_t v2_fntest_call_sub_1133a(uint8_t* test_shadow, uint16_t di) { GameState
 void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in,
                                    uint16_t* out_si) {
     GameState w{test_shadow};
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = test_shadow;
     uint16_t r = si_in;
     switch (which) {
     case 0: v2_hud_health_120ff(w); break;
@@ -48,14 +46,11 @@ void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in,
     case 16: r = v2_viking_pick_next_12e2d(w, si_in); break;   // sub_12e2d's second form, the frame loop's
     }
     if (out_si) *out_si = r;
-    v2_vm_acc_base = saved_acc;
 }
 
 void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax,
                                       uint16_t bx, uint16_t si, uint16_t di) {
     GameState w{shadow};
-    uint8_t* saved_acc = v2_vm_acc_base;
-    v2_vm_acc_base = shadow;
     switch (which) {
     case 0:   // sub_117ad: HUD full reinit chain
         v2_hud_full_reinit_117ad(w);
@@ -91,7 +86,6 @@ void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax,
         v2_pw_pre_loop(w);
         break;
     }
-    v2_vm_acc_base = saved_acc;
 }
 
 int v2_fntest_call_12250(uint8_t* shadow, uint16_t di, uint16_t* out_ax) {

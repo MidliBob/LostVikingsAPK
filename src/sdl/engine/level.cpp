@@ -941,7 +941,6 @@ bool v2_load_exe_ds() {
         printf("V2: ERROR: ds_static.bin: read %zu bytes, expected %d\n", read, V2_VM_SHADOW_SIZE);
         return false;
     }
-    v2_vm_acc_base = v2_vm_shadow_ds;
     v2_shadow_initialized = true;
     // Sync race-prone async-modified bytes from real to shadow BEFORE enabling
     // v2_render_callback. Render thread has been DECing real[0xA39C] since

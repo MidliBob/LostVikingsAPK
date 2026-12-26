@@ -310,39 +310,39 @@ def _imm16(body):
 def inline_wave1(op, body, nxt):
     L = []
     if op == 0x51:                       # v2_vm_op_51_load_imm
-        L.append(f'v2_vm_accumulator = 0x{_imm16(body):04X};')
+        L.append(f'vm.acc = 0x{_imm16(body):04X};')
     elif op == 0x52:                     # read_indexed_field: si_track = field addr
         a = _self_addr(body[0])
         L.append(f'{{ uint16_t _a = {a};')
         L.append('  vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI')
-        L.append('  v2_vm_accumulator = vm.ds_read(_a); }')
+        L.append('  vm.acc = vm.ds_read(_a); }')
     elif op == 0x53:                     # read_indirect: si_track = addr
         a = _imm16(body)
         L.append(f'vm.si_track = 0x{a:04X};')
-        L.append(f'v2_vm_accumulator = vm.ds_read(0x{a:04X});')
+        L.append(f'vm.acc = vm.ds_read(0x{a:04X});')
     elif op == 0x54:                     # load_acc_indexed_1995: di_track only
         L.append(f'{{ uint16_t _di = {_partner_addr(body[0])};')
-        L.append('  v2_vm_accumulator = vm.ds_read(_di);')
+        L.append('  vm.acc = vm.ds_read(_di);')
         L.append('  vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }')
     elif op == 0x56:                     # self.F = acc (no tracks)
-        L.append(f'vm.ds_write({_self_addr(body[0])}, v2_vm_accumulator);')
+        L.append(f'vm.ds_write({_self_addr(body[0])}, vm.acc);')
     elif op == 0x57:                     # [addr] = acc (+ trap logging, folded)
         a = _imm16(body)
         if 0x3E4 <= a <= 0x413 or a in (0x302, 0x304):
             return None                  # keep the handler: trap diagnostics
-        L.append(f'vm.ds_write(0x{a:04X}, v2_vm_accumulator);')
+        L.append(f'vm.ds_write(0x{a:04X}, vm.acc);')
     elif op == 0x58:                     # partner.F = acc, di_track
         L.append(f'{{ uint16_t _a = {_partner_addr(body[0])};')
-        L.append('  vm.ds_write(_a, v2_vm_accumulator);')
+        L.append('  vm.ds_write(_a, vm.acc);')
         L.append('  vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }')
     elif op in (0x59, 0x5C, 0x5F, 0x62, 0x65):   # self.F op= acc (no tracks)
         oper = {0x59: '+', 0x5C: '-', 0x5F: '&', 0x62: '|', 0x65: '^'}[op]
         L.append(f'{{ uint16_t _a = {_self_addr(body[0])};')
-        L.append(f'  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) {oper} v2_vm_accumulator)); }}')
+        L.append(f'  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) {oper} vm.acc)); }}')
     elif op in (0x5A, 0x5D, 0x60, 0x63, 0x66):   # [addr] op= acc
         oper = {0x5A: '+', 0x5D: '-', 0x60: '&', 0x63: '|', 0x66: '^'}[op]
         a = _imm16(body)
-        L.append(f'vm.ds_write(0x{a:04X}, (uint16_t)(vm.ds_read(0x{a:04X}) {oper} v2_vm_accumulator));')
+        L.append(f'vm.ds_write(0x{a:04X}, (uint16_t)(vm.ds_read(0x{a:04X}) {oper} vm.acc));')
     elif op in (0x5B, 0x5E, 0x64):       # partner.F op= acc via 1995_target:
         oper = {0x5B: '+', 0x5E: '-', 0x64: '|'}[op]   # si_track=cur, di_track=slot
         L.append(f'{{ uint16_t _si = vm.global_r(DS_CUR_OBJ);')
@@ -351,7 +351,7 @@ def inline_wave1(op, body, nxt):
         L.append(f'  // partner.{ex.field_name(body[0])} (indexed_1995_target)')
         L.append('  vm.si_track = _si; vm.di_track = _di;')
         L.append(f'  uint16_t _a = (uint16_t)(_pp + 0x{_fcol(body[0]):04X});')
-        L.append(f'  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) {oper} v2_vm_accumulator)); }}')
+        L.append(f'  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) {oper} vm.acc)); }}')
     elif op == 0x61:                     # field_addr_A: PARTNER, both tracks
         L.append(f'{{ uint16_t _si = vm.global_r(DS_CUR_OBJ);')
         L.append('  uint16_t _pp = vm.ds_read((uint16_t)(_si + OBJ_PARTNER));')
@@ -359,10 +359,10 @@ def inline_wave1(op, body, nxt):
         L.append(f'  // partner.{ex.field_name(body[0])} (field_addr_A)')
         L.append('  vm.si_track = _si; vm.di_track = _di;')
         L.append(f'  uint16_t _a = (uint16_t)(_pp + 0x{_fcol(body[0]):04X});')
-        L.append('  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & v2_vm_accumulator)); }')
+        L.append('  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }')
     elif op == 0x67:                     # partner.F ^= acc, di_track only
         L.append(f'{{ uint16_t _a = {_partner_addr(body[0])};')
-        L.append('  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) ^ v2_vm_accumulator));')
+        L.append('  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) ^ vm.acc));')
         L.append('  vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }')
     else:
         return None
@@ -377,45 +377,45 @@ _CMPBR = {
     # op: (fetch, cond)  — cond is a C expression over acc and _v;
     # fetch in {'lit','self','mem','partner','rand'};
     # kind 'j' = do_jump on cond else skip; 'c' = do_call_jump on cond.
-    0x68: ('lit',     'j', 'v2_vm_accumulator >= _v'),
-    0x69: ('self',    'j', 'v2_vm_accumulator >= _v'),
-    0x6A: ('mem',     'j', 'v2_vm_accumulator >= _v'),
-    0x6B: ('partner', 'j', 'v2_vm_accumulator >= _v'),
-    0x6C: ('rand',    'j', 'v2_vm_accumulator >= _v'),
-    0x6D: ('lit',     'j', 'v2_vm_accumulator < _v'),
-    0x6E: ('self',    'j', 'v2_vm_accumulator < _v'),
-    0x6F: ('mem',     'j', 'v2_vm_accumulator < _v'),
-    0x70: ('partner', 'j', 'v2_vm_accumulator < _v'),
-    0x71: ('rand',    'j', 'v2_vm_accumulator < _v'),
-    0x72: ('lit',     'j', '_v == v2_vm_accumulator'),
-    0x73: ('self',    'j', '_v == v2_vm_accumulator'),
-    0x74: ('mem',     'j', '_v == v2_vm_accumulator'),
-    0x75: ('partner', 'j', '_v == v2_vm_accumulator'),
-    0x76: ('rand',    'j', '_v == v2_vm_accumulator'),
-    0x77: ('lit',     'j', '_v != v2_vm_accumulator'),
-    0x78: ('self',    'j', '_v != v2_vm_accumulator'),
-    0x79: ('mem',     'j', '_v != v2_vm_accumulator'),
-    0x7A: ('partner', 'j', '_v != v2_vm_accumulator'),
-    0x7B: ('rand',    'j', '_v != v2_vm_accumulator'),
-    0x7C: ('lit',     'j', '(int16_t)v2_vm_accumulator >= (int16_t)_v'),
-    0x7D: ('self',    'j', '(int16_t)v2_vm_accumulator >= (int16_t)_v'),
-    0x7E: ('mem',     'j', '(int16_t)v2_vm_accumulator >= (int16_t)_v'),
-    0x7F: ('partner', 'j', '(int16_t)v2_vm_accumulator >= (int16_t)_v'),
-    0x80: ('rand',    'j', '(int16_t)v2_vm_accumulator >= (int16_t)_v'),
-    0x81: ('lit',     'j', '(int16_t)v2_vm_accumulator < (int16_t)_v'),
-    0x82: ('self',    'j', '(int16_t)v2_vm_accumulator < (int16_t)_v'),
-    0x83: ('mem',     'j', '(int16_t)v2_vm_accumulator < (int16_t)_v'),
-    0x84: ('partner', 'j', '(int16_t)v2_vm_accumulator < (int16_t)_v'),
-    0x85: ('rand',    'j', '(int16_t)v2_vm_accumulator < (int16_t)_v'),
-    0x86: ('lit',     'c', '_v == v2_vm_accumulator'),
-    0x87: ('self',    'c', '_v == v2_vm_accumulator'),
-    0x88: ('mem',     'c', '_v == v2_vm_accumulator'),
-    0x89: ('partner', 'c', '_v == v2_vm_accumulator'),
-    0x8B: ('lit',     'c', '_v != v2_vm_accumulator'),
-    0x8C: ('self',    'c', '_v != v2_vm_accumulator'),
-    0x8D: ('mem',     'c', '_v != v2_vm_accumulator'),
-    0x8E: ('partner', 'c', '_v != v2_vm_accumulator'),
-    0x8F: ('rand',    'c', '_v != v2_vm_accumulator'),
+    0x68: ('lit',     'j', 'vm.acc >= _v'),
+    0x69: ('self',    'j', 'vm.acc >= _v'),
+    0x6A: ('mem',     'j', 'vm.acc >= _v'),
+    0x6B: ('partner', 'j', 'vm.acc >= _v'),
+    0x6C: ('rand',    'j', 'vm.acc >= _v'),
+    0x6D: ('lit',     'j', 'vm.acc < _v'),
+    0x6E: ('self',    'j', 'vm.acc < _v'),
+    0x6F: ('mem',     'j', 'vm.acc < _v'),
+    0x70: ('partner', 'j', 'vm.acc < _v'),
+    0x71: ('rand',    'j', 'vm.acc < _v'),
+    0x72: ('lit',     'j', '_v == vm.acc'),
+    0x73: ('self',    'j', '_v == vm.acc'),
+    0x74: ('mem',     'j', '_v == vm.acc'),
+    0x75: ('partner', 'j', '_v == vm.acc'),
+    0x76: ('rand',    'j', '_v == vm.acc'),
+    0x77: ('lit',     'j', '_v != vm.acc'),
+    0x78: ('self',    'j', '_v != vm.acc'),
+    0x79: ('mem',     'j', '_v != vm.acc'),
+    0x7A: ('partner', 'j', '_v != vm.acc'),
+    0x7B: ('rand',    'j', '_v != vm.acc'),
+    0x7C: ('lit',     'j', '(int16_t)vm.acc >= (int16_t)_v'),
+    0x7D: ('self',    'j', '(int16_t)vm.acc >= (int16_t)_v'),
+    0x7E: ('mem',     'j', '(int16_t)vm.acc >= (int16_t)_v'),
+    0x7F: ('partner', 'j', '(int16_t)vm.acc >= (int16_t)_v'),
+    0x80: ('rand',    'j', '(int16_t)vm.acc >= (int16_t)_v'),
+    0x81: ('lit',     'j', '(int16_t)vm.acc < (int16_t)_v'),
+    0x82: ('self',    'j', '(int16_t)vm.acc < (int16_t)_v'),
+    0x83: ('mem',     'j', '(int16_t)vm.acc < (int16_t)_v'),
+    0x84: ('partner', 'j', '(int16_t)vm.acc < (int16_t)_v'),
+    0x85: ('rand',    'j', '(int16_t)vm.acc < (int16_t)_v'),
+    0x86: ('lit',     'c', '_v == vm.acc'),
+    0x87: ('self',    'c', '_v == vm.acc'),
+    0x88: ('mem',     'c', '_v == vm.acc'),
+    0x89: ('partner', 'c', '_v == vm.acc'),
+    0x8B: ('lit',     'c', '_v != vm.acc'),
+    0x8C: ('self',    'c', '_v != vm.acc'),
+    0x8D: ('mem',     'c', '_v != vm.acc'),
+    0x8E: ('partner', 'c', '_v != vm.acc'),
+    0x8F: ('rand',    'c', '_v != vm.acc'),
 }
 
 def inline_wave2(op, body, tgt, nxt):
@@ -565,7 +565,7 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
                 '  ObjRef{vm, _o}.w16(OBJ_FLAGS, (uint16_t)(ObjRef{vm, _o}.u16(OBJ_FLAGS) | 0x2000)); }',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x96:
-        return ['vm.field_w(OBJ_PARTNER, v2_vm_accumulator);',
+        return ['vm.field_w(OBJ_PARTNER, vm.acc);',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x19:
         imm = _imm16(body)
@@ -627,7 +627,7 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
     # --- bittest loads ---
     if op in _BT_LOAD:
         f, v = _bt_fetch(_BT_LOAD[op], body)
-        return ['{'] + f + [f'  v2_vm_accumulator = {v};', '}',
+        return ['{'] + f + [f'  vm.acc = {v};', '}',
                             f'vm.pc = 0x{nxt:04X};']
     # --- bittest branches ---
     if op in _BT_BR and tgt is not None:
@@ -635,8 +635,8 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
         f, v = _bt_fetch(fk, body)
         L.append('{')
         L.extend(f)
-        cond = (f'{v} == v2_vm_accumulator' if pol == 'eq'
-                else f'{v} != v2_vm_accumulator')
+        cond = (f'{v} == vm.acc' if pol == 'eq'
+                else f'{v} != vm.acc')
         jump_or(cond, call)
         L.append('}')
         return L
@@ -646,8 +646,8 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
                     0xB9: ('ne', True), 0xBB: ('ne', True)}[op]
         L.append('{')
         L.extend(f)
-        cond = (f'{v} != v2_vm_accumulator' if pol_call[0] == 'ne'
-                else f'{v} == v2_vm_accumulator')
+        cond = (f'{v} != vm.acc' if pol_call[0] == 'ne'
+                else f'{v} == vm.acc')
         jump_or(cond, pol_call[1])
         L.append('}')
         return L
@@ -656,32 +656,32 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
         idx1 = body[0]
         m, c = _mask(idx1), _clear(idx1)
         L.append('{')
-        L.append('  if (v2_vm_accumulator != 0)')
-        L.append(f'      v2_vm_accumulator = 0x{m:04X};')
+        L.append('  if (vm.acc != 0)')
+        L.append(f'      vm.acc = 0x{m:04X};')
         if op == 0x9C:      # self.F = F&clear | acc
             a = _self_addr(body[1])
             L.append(f'  uint16_t _a = {a};')
-            L.append(f'  vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x{c:04X}) | v2_vm_accumulator));')
+            L.append(f'  vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x{c:04X}) | vm.acc));')
         elif op == 0x9D:    # [addr] = &clear | acc
             a = int.from_bytes(body[1:3], 'little')
-            L.append(f'  vm.ds_write(0x{a:04X}, (uint16_t)((vm.ds_read(0x{a:04X}) & 0x{c:04X}) | v2_vm_accumulator));')
+            L.append(f'  vm.ds_write(0x{a:04X}, (uint16_t)((vm.ds_read(0x{a:04X}) & 0x{c:04X}) | vm.acc));')
         elif op == 0x9E:    # partner.F via 1995_target (si/di tracks!)
             L.append('  uint16_t _si = vm.global_r(DS_CUR_OBJ);')
             L.append('  uint16_t _pp = vm.ds_read((uint16_t)(_si + OBJ_PARTNER));')
             L.append(f'  uint16_t _di = (uint16_t)(_pp + 0x{(_fcol(body[1]) - 0x14E5) & 0xFFFF:04X});')
             L.append('  vm.si_track = _si; vm.di_track = _di;')
             L.append(f'  uint16_t _a = (uint16_t)(_pp + 0x{_fcol(body[1]):04X});')
-            L.append(f'  vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x{c:04X}) | v2_vm_accumulator));')
+            L.append(f'  vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x{c:04X}) | vm.acc));')
         elif op == 0xA0:    # [addr] &= acc  (no clear)
             a = int.from_bytes(body[1:3], 'little')
-            L.append(f'  vm.ds_write(0x{a:04X}, (uint16_t)(vm.ds_read(0x{a:04X}) & v2_vm_accumulator));')
+            L.append(f'  vm.ds_write(0x{a:04X}, (uint16_t)(vm.ds_read(0x{a:04X}) & vm.acc));')
         elif op == 0xA3:
             a = int.from_bytes(body[1:3], 'little')
-            L.append(f'  vm.ds_write(0x{a:04X}, (uint16_t)(vm.ds_read(0x{a:04X}) | v2_vm_accumulator));')
+            L.append(f'  vm.ds_write(0x{a:04X}, (uint16_t)(vm.ds_read(0x{a:04X}) | vm.acc));')
         elif op == 0xA5:    # self.F ^= acc
             a = _self_addr(body[1])
             L.append(f'  uint16_t _a = {a};')
-            L.append('  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) ^ v2_vm_accumulator));')
+            L.append('  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) ^ vm.acc));')
         elif op in (0xA4, 0xA7):   # partner.F |=/^= acc (BOTH tracks per body)
             oper = '|' if op == 0xA4 else '^'
             L.append('  uint16_t _obj = vm.global_r(DS_CUR_OBJ);')
@@ -689,27 +689,27 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
             L.append(f'  uint16_t _di = (uint16_t)(_pp + 0x{(_fcol(body[1]) - 0x14E5) & 0xFFFF:04X});')
             L.append('  vm.si_track = _obj; vm.di_track = _di;')
             L.append(f'  uint16_t _a = (uint16_t)(_pp + 0x{_fcol(body[1]):04X});')
-            L.append(f'  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) {oper} v2_vm_accumulator));')
+            L.append(f'  vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) {oper} vm.acc));')
         L.append('}')
         L.append(f'vm.pc = 0x{nxt:04X};')
         return L
     # --- acc<<8 stores ---
     if op == 0xBC:
-        return ['v2_vm_accumulator <<= 8;',
-                f'vm.ds_write({_self_addr(body[0])}, v2_vm_accumulator);',
+        return ['vm.acc <<= 8;',
+                f'vm.ds_write({_self_addr(body[0])}, vm.acc);',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0xBD:
         a = _imm16(body)
-        return ['v2_vm_accumulator <<= 8;',
-                f'vm.ds_write(0x{a:04X}, v2_vm_accumulator);',
+        return ['vm.acc <<= 8;',
+                f'vm.ds_write(0x{a:04X}, vm.acc);',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0xBE:   # via 1995_target (si/di tracks)
-        return ['v2_vm_accumulator <<= 8;',
+        return ['vm.acc <<= 8;',
                 '{ uint16_t _si = vm.global_r(DS_CUR_OBJ);',
                 '  uint16_t _pp = vm.ds_read((uint16_t)(_si + OBJ_PARTNER));',
                 f'  uint16_t _di = (uint16_t)(_pp + 0x{(_fcol(body[0]) - 0x14E5) & 0xFFFF:04X});',
                 '  vm.si_track = _si; vm.di_track = _di;',
-                f'  vm.ds_write((uint16_t)(_pp + 0x{_fcol(body[0]):04X}), v2_vm_accumulator); }}',
+                f'  vm.ds_write((uint16_t)(_pp + 0x{_fcol(body[0]):04X}), vm.acc); }}',
                 f'vm.pc = 0x{nxt:04X};']
     return None
 

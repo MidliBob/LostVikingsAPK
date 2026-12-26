@@ -60,12 +60,9 @@ extern "C" uint32_t v2_fntest_game_ds_linear(void) { return 0; }
 
 uint16_t v2_pre_vm_32F_snapshot = 0; // ds:0x32F before pre-VM phase modifies it
 
-// Accumulator lives in the active shadow DS at offset 0x8A — same as original.
-// v2_vm_acc_base points to whichever shadow is active (main or replay).
-// This ensures opcode handlers always write acc to the correct shadow.
-uint8_t* v2_vm_acc_base = v2_vm_shadow_ds;   // extern in engine/vm_gen.h (V2AccProxy)
-// struct V2AccProxy is defined in engine/vm_gen.h (the generated executors use the accumulator).
-V2AccProxy v2_vm_accumulator;   // extern in engine/vm_gen.h
+// (The accumulator lives in the DS at offset 0x8A — same as original: the word of the state a VM runs on, the
+// VM's `acc` — engine/vm_gen.h. A VM over the main shadow and one over a replay's or a unit's image each have
+// their own.)
 
 // (The per-opcode execution trace for verification — the per-slot ring v2_vm_trace — is test mode's listener's:
 // verify/vm_trace.cpp, written at v2_watch_vm_step_end.)
@@ -124,7 +121,6 @@ void v2_vm_pass_14207(GameState& g) {
 static void v2_vm_frame_update(uint8_t* real_ds) {
     // No sync copies needed — v2 runs in separate thread with barrier synchronization.
     // Each phase runs at the same time as the original → no timing artifacts.
-    v2_vm_acc_base = v2_vm_shadow_ds;
 
     // Stage 4 II.c: evacuated members must equal their image bytes on every
     // frame boundary — any divergence means a writer bypassed the view.
@@ -489,7 +485,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     while (vm.running && max_ops-- > 0) {
         v2_interp_fallback_note(0, vm.pc);   // probe: ops executed by the loop
         uint16_t pc_before = vm.pc;
-        uint16_t acc_before = v2_vm_accumulator; // save BEFORE opcode
+        uint16_t acc_before = vm.acc; // save BEFORE opcode
         // The instruction is about to run: test mode snapshots the DS hashes BEFORE the opcode here — they
         // travel to the instruction's end in the token. The game is built without a listener: traces are
         // never compared there, hashes would be pure overhead (~64KB scan per opcode ≈ 100MB/frame at
@@ -521,7 +517,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         // The instruction has run: test mode records its trace entry here — for ALL opcodes, used by
         // trace_compare to find first divergence between orig and v2 — and the per-slot ring.
         v2_watch_vm_step_end(step_watch, g.ds, obj_idx, vm.slot, opcode, pc_before, vm.pc,
-                             acc_before, v2_vm_accumulator, vm.es);
+                             acc_before, vm.acc, vm.es);
     }
     v2_vm_di_track = vm.di_track;   // persist exit di for the next object
 }
