@@ -727,7 +727,7 @@ void v2_load_level_11080(GameState& g) {
     }
     // sub_173c7: init scroll tracking
     v2_scroll_init_173c7(g);
-    v2_watch_level_load_scroll_ready(g.ds, new_level);
+    v2_watch_level_load_scroll_ready(g, new_level);
     // sub_11439: init word_3287C
     v2_render_flag_init_11439(g);
     // sub_13ba5: init permanent objects from spawn table
@@ -739,7 +739,7 @@ void v2_load_level_11080(GameState& g) {
     // orig has it as a separate procedure; PSNAP T_SF1..T_SF4 compares listen
     // at its points).
     v2_level_init_render_115d2(g);
-    v2_watch_level_load_first_frame(g.ds);
+    v2_watch_level_load_first_frame(g);
     // UX stage 2: the parallax layer of this level (display lane; before the
     // fade-in so the first shown frame already carries it).
     v2_parallax_load(g);
@@ -753,7 +753,7 @@ void v2_load_level_11080(GameState& g) {
     v2_log(Log::Game, "V2: sub_11080 level init complete for level %d, pageflip_count=%d, 92F7=%04X 92F9=%04X 92FB=%04X\n",
         new_level, v2_pageflip_count,
         g.page_draw(), g.page_shown(), g.page_bg()); }
-    v2_watch_level_loaded(g.ds);
+    v2_watch_level_loaded(g);
 }
 
 // sub_111b1: load template chunk + level header chunk

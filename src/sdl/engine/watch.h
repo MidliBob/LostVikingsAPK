@@ -13,6 +13,8 @@
 #pragma once
 #include <cstdint>
 
+struct GameState;   // the game's state (v2_gamestate.h): a point that reports on it hands it to its listeners
+
 #ifndef V2_ONLY
 #define V2_WATCH(decl) decl;
 #define V2_WATCH_R(type, decl) type decl;
@@ -29,12 +31,12 @@ enum V2MainStep {
     V2_MAIN_AFTER_13916,    // sub_13916: collisions resolved
     V2_MAIN_AFTER_1064B,    // sub_1064b: the camera followed
 };
-V2_WATCH(void v2_watch_main_step(uint8_t* shadow, V2MainStep step))
+V2_WATCH(void v2_watch_main_step(GameState& g, V2MainStep step))
 
 // The level transition of the frame's head (v2_game_loop_pre_vm, sub_10138's bit-1 path): around the VM pass over
 // the old level and the load of the new one (sub_14207, then JMP sub_11080).
 enum V2TransitionPoint { V2_TRANSITION_BEFORE_VM, V2_TRANSITION_AFTER_VM, V2_TRANSITION_AFTER_11080 };
-V2_WATCH(void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at))
+V2_WATCH(void v2_watch_transition(GameState& g, V2TransitionPoint at))
 
 // A phase of the frame at its entry (v2_phase_*, each called at the original's matching eip; the frame's end — once
 // the frame is closed), and a frame phase done (v2_run_phase; frame_end: it was the frame's last).
@@ -58,18 +60,18 @@ V2_WATCH(void v2_watch_vm_end(void))
 // instruction: before it runs, and after — what a listener took before it travels to the end in V2WatchStep (the
 // engine carries the token, the listener keeps no state of its own between the two ends).
 struct V2WatchStep { uint32_t ds_hash = 0, obj_hash = 0; };
-V2_WATCH(void v2_watch_vm_object_entry(uint8_t* shadow, uint16_t obj))
-V2_WATCH(void v2_watch_vm_object_begin(uint8_t* shadow, uint16_t obj, int slot))
-V2_WATCH_R(V2WatchStep, v2_watch_vm_step_begin(uint8_t* shadow, uint16_t obj))
-V2_WATCH(void v2_watch_vm_step_end(const V2WatchStep& before, uint8_t* shadow, uint16_t obj, int slot, uint8_t opcode,
+V2_WATCH(void v2_watch_vm_object_entry(GameState& g, uint16_t obj))
+V2_WATCH(void v2_watch_vm_object_begin(GameState& g, uint16_t obj, int slot))
+V2_WATCH_R(V2WatchStep, v2_watch_vm_step_begin(GameState& g, uint16_t obj))
+V2_WATCH(void v2_watch_vm_step_end(const V2WatchStep& before, GameState& g, uint16_t obj, int slot, uint8_t opcode,
                                    uint16_t pc_before, uint16_t pc_after, uint16_t acc_before, uint16_t acc_after,
                                    const uint8_t* es))
 
 // The collision VM (engine/vm_collision.cpp v2_run_collision_vm): one instruction — before it runs, and after;
 // what a listener took before it travels to the end in V2WatchCollStep.
 struct V2WatchCollStep { uint16_t pre[8] = {}; };
-V2_WATCH_R(V2WatchCollStep, v2_watch_coll_step_begin(uint8_t* shadow))
-V2_WATCH(void v2_watch_coll_step_end(const V2WatchCollStep& before, uint8_t* shadow, uint16_t obj, uint8_t opcode,
+V2_WATCH_R(V2WatchCollStep, v2_watch_coll_step_begin(GameState& g))
+V2_WATCH(void v2_watch_coll_step_end(const V2WatchCollStep& before, GameState& g, uint16_t obj, uint8_t opcode,
                                      uint16_t pc_before, uint16_t pc_after))
 
 // The frame state is reset (engine/vm_core.cpp v2_vm_frame_update: at every frame's begin, and in the init path's
@@ -100,8 +102,8 @@ V2_WATCH(void v2_watch_level_init_render(V2LevelInitPoint at))
 // The level load (v2_load_level_11080, the mirror of sub_11080): at its entry, after sub_173c7 set the scroll
 // tracking up, and after the first frame (sub_115d2).
 V2_WATCH(void v2_watch_level_load_entry(void))
-V2_WATCH(void v2_watch_level_load_scroll_ready(uint8_t* s, uint16_t new_level))
-V2_WATCH(void v2_watch_level_load_first_frame(uint8_t* s))
+V2_WATCH(void v2_watch_level_load_scroll_ready(GameState& g, uint16_t new_level))
+V2_WATCH(void v2_watch_level_load_first_frame(GameState& g))
 
 // The strip bytes a sprite's type handler is about to paint from (engine/video.cpp v2_sprite_strips): the n bytes
 // from seg:start, as gathered for the sub-sprite slot.
@@ -131,14 +133,14 @@ void v2_watch_frame_begin(V2FrameBeginPoint at);
 
 // The end of the init path's full frame (v2_run_animation_vm), the end of a frame (v2_phase_frame_end, its work
 // done), and a level loaded (the end of v2_load_level_11080).
-void v2_watch_init_frame_end(uint8_t* shadow);
-void v2_watch_frame_end(uint8_t* shadow);
-void v2_watch_level_loaded(uint8_t* s);
+void v2_watch_init_frame_end(GameState& g);
+void v2_watch_frame_end(GameState& g);
+void v2_watch_level_loaded(GameState& g);
 
 // The VM stores a word into the shadow DS (V2VM::ds_write, engine/vm_gen.h). Reported only while a listener is
 // armed: the write path tests the flag inline and pays nothing else.
 extern bool v2_watch_ds_write_armed;
-void v2_watch_ds_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const uint8_t* shadow);
+void v2_watch_ds_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const GameState& g);
 
 // The run is about to end through _exit, which passes the atexit handlers by (the headless builds: the clean end at
 // the frame budget, and the exit a divergence dump ends with): the time of the final reports. Every build has a

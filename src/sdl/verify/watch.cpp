@@ -41,7 +41,7 @@
 // its own transition only after dispatching that cmd; both worlds converge
 // the same frame). The transition path keeps its OWN paired T_SF* snap
 // series inside v2_level_init_render_115d2 — coverage is unchanged there.
-void v2_watch_main_step(uint8_t* shadow, V2MainStep step) {
+void v2_watch_main_step(GameState& g, V2MainStep step) {
     static const struct { const char* hash_label; int snap; const char* where; } STEP[] = {
         { "after-sub_1386b", V2_PSNAP_MAIN_AFTER_1386B, "v2_game_loop_post_vm after-sub_1386b" },
         { "after-sub_1625d", V2_PSNAP_MAIN_AFTER_1625D, "v2_game_loop_post_vm after-sub_1625d" },
@@ -50,16 +50,16 @@ void v2_watch_main_step(uint8_t* shadow, V2MainStep step) {
         { "after-sub_1064b", V2_PSNAP_MAIN_AFTER_1064B, "v2_game_loop_post_vm after-sub_1064b" },
     };
     if (step == V2_MAIN_AFTER_15546)
-        v2_judge_fault("15546", shadow);         // V2_JUDGE_FAULT: the judge's own test (tests/judge_alive.sh)
+        v2_judge_fault("15546", g.ds);         // V2_JUDGE_FAULT: the judge's own test (tests/judge_alive.sh)
     if (v2_in_115d2_transition_render) return;
-    v2_postvm_check_hash(shadow, STEP[step].hash_label, (int)step);
-    if (step == V2_MAIN_AFTER_15546) v2_vm_verify_collision(shadow);
+    v2_postvm_check_hash(g.ds, STEP[step].hash_label, (int)step);
+    if (step == V2_MAIN_AFTER_15546) v2_vm_verify_collision(g.ds);
     v2_compare_phase_snap(STEP[step].snap, STEP[step].where);
 }
 
 // TRANSITION VERIFY: compare sub-sprite Y before VM, after VM, after sub_11080
 // Wider verify: check ALL sub-sprite Y range (0x74D..0x84D) + page copies
-void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at) {
+void v2_watch_transition(GameState& g, V2TransitionPoint at) {
     static const char* const LABEL[] = { "before-VM", "after-VM", "after-11080" };
     const char* label = LABEL[at];
     if (v2_vm_real_ds_ptr) {
@@ -67,9 +67,9 @@ void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at) {
         uint8_t* r = v2_vm_real_ds_ptr;
         int dc = 0;
         for (uint16_t off = OBJ_SPRITE_Y; off < OBJ_SPRITE_OFF && dc < 10; off += 2) {
-            uint16_t rv = ld16u(r + off), sv = ld16u(shadow + off);
+            uint16_t rv = ld16u(r + off), sv = g.word(off);
             if (rv != sv) {
-                if (dc == 0) fprintf(stderr, "V2-TRANSITION[%s] level=%04X diffs:\n", label, v2gs(shadow).level());
+                if (dc == 0) fprintf(stderr, "V2-TRANSITION[%s] level=%04X diffs:\n", label, g.level());
                 fprintf(stderr, "  0x%04X: orig=%04X v2=%04X\n", off, rv, sv);
                 dc++;
             }
@@ -81,7 +81,7 @@ void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at) {
             fprintf(stderr, "  Full DS diff (first 20 mismatches):\n");
             int fc = 0;
             for (uint32_t i = 0; i < 0x10000 && fc < 20; i += 2) {
-                uint16_t rv2 = ld16u(r + i), sv2 = ld16u(shadow + i);
+                uint16_t rv2 = ld16u(r + i), sv2 = g.word(i);
                 if (rv2 != sv2) {
                     fprintf(stderr, "    DS[%04X]: orig=%04X v2=%04X\n", (uint16_t)i, rv2, sv2);
                     fc++;
@@ -94,7 +94,7 @@ void v2_watch_transition(uint8_t* shadow, V2TransitionPoint at) {
     }
     if (at == V2_TRANSITION_AFTER_11080 && v2_vm_real_ds_ptr) {
         fprintf(stderr, "V2-TRANSITION: table_end after-11080: shadow=%04X orig=%04X\n",
-            v2gs(shadow).obj_count(), ld16u(v2_vm_real_ds_ptr + DS_OBJ_COUNT));
+            g.obj_count(), ld16u(v2_vm_real_ds_ptr + DS_OBJ_COUNT));
     }
 }
 
@@ -291,18 +291,18 @@ void v2_watch_vm_end(void) {
       if (v2_vm_real_ds_ptr) {
           v2_judge_add(V2_JS_AFTER_VM_DS);
           uint8_t* r = v2_vm_real_ds_ptr;
-          uint8_t* s = v2_vm_shadow_ds;
+          GameState& g = g_game;
           int dc = 0;
           for (uint32_t i = 0; i < 0x10000 && dc < 10; i += 2) {
               if (v2_ds_hash_skip(i)) continue;
-              uint16_t rv = ld16u(r + i), sv = ld16u(s + i);
+              uint16_t rv = ld16u(r + i), sv = g.word(i);
               if (rv != sv) {
                   fprintf(stderr, "V2-AFTER-VM[f%d]: DIFF 0x%04X r=%04X s=%04X\n", _pvf, (uint16_t)i, rv, sv);
                   dc++;
               }
           }
           if (dc > 0) fprintf(stderr, "V2-AFTER-VM[f%d]: level=0x%04X %d diffs\n",
-              _pvf, v2gs(s).level(), dc);
+              _pvf, g.level(), dc);
       }
     }
 }
@@ -350,21 +350,21 @@ void v2_watch_post_vm(V2PostVmPoint at, uint16_t ds_val) {
 
 // The end of v2_phase_post_flip1 (after sub_10130's vsync wait).
 void v2_watch_post_flip1_end(void) {
-    uint8_t* s = v2_vm_shadow_ds;
+    GameState& g = g_game;
     // Post-flip1 DS compare: detect render-phase diffs
     if (v2_vm_real_ds_ptr) {
         static int _pf1f = 0; _pf1f++;
         v2_judge_add(V2_JS_POST_FLIP1);
         {
             uint32_t h_orig = v2_ds_hash(v2_vm_real_ds_ptr);
-            uint32_t h_v2 = v2_ds_hash(s);
+            uint32_t h_v2 = v2_ds_hash(g.ds);
             if (h_orig != h_v2) {
                 fprintf(stderr, "V2-POST-FLIP1[f%d]: DS HASH MISMATCH orig=%08X v2=%08X\n", _pf1f, h_orig, h_v2);
                 // Find first differing addresses (NO skip filter — show ALL diffs)
                 int dc = 0;
                 for (uint32_t i = 0; i < 0x10000 && dc < 10; i += 2) {
                     uint16_t rv = ld16u(v2_vm_real_ds_ptr + i);
-                    uint16_t sv = ld16u(s + i);
+                    uint16_t sv = g.word(i);
                     if (rv != sv) {
                         fprintf(stderr, "  0x%04X: orig=%04X v2=%04X%s\n", (uint16_t)i, rv, sv,
                             v2_ds_hash_skip(i) ? " [SEG]" : "");
@@ -406,7 +406,7 @@ void v2_watch_init_frame_post_vm(void) {
             int pvm_diffs = 0;
             for (uint32_t i = 0; i < 0x10000 && pvm_diffs < 10; i += 2) {
                 uint16_t rv = ld16u(v2_vm_real_ds_ptr + i);
-                uint16_t sv = ld16u(v2_vm_shadow_ds + i);
+                uint16_t sv = g_game.word(i);
                 if (rv != sv) {
                     if (v2_ds_hash_skip(i)) continue;
                     if (pvm_diffs == 0)
@@ -467,13 +467,13 @@ void v2_watch_level_load_entry(void) {
 }
 
 // The level load after sub_173c7 set the scroll tracking up.
-void v2_watch_level_load_scroll_ready(uint8_t* s, uint16_t new_level) {
+void v2_watch_level_load_scroll_ready(GameState& g, uint16_t new_level) {
     // FS compare with SNAPSHOT (taken right after orig sub_173c7, before game loop modifies it)
     if (v2_orig_fs_after_173c7_valid && new_level == 0x002B) {
         v2_orig_fs_after_173c7_valid = false;
         v2_judge_add(V2_JS_LEVEL_LOAD);
-        uint16_t cols = v2gs(s).map_bp();
-        uint16_t rows = v2gs(s).map_height();
+        uint16_t cols = g.map_bp();
+        uint16_t rows = g.map_height();
         uint32_t fs_size = (uint32_t)cols * rows * 8;
         if (fs_size > 0x6000) fs_size = 0x6000;
         int d = 0;
@@ -488,7 +488,7 @@ void v2_watch_level_load_scroll_ready(uint8_t* s, uint16_t new_level) {
 }
 
 // The level load after its first frame (sub_115d2).
-void v2_watch_level_load_first_frame(uint8_t* s) {
+void v2_watch_level_load_first_frame(GameState& g) {
     // Verify sub_115d2 output: compare v2 shadow with orig snapshot
     if (v2_115d2_snapshot_valid) {
         v2_115d2_snapshot_valid = false; // one-shot
@@ -497,26 +497,26 @@ void v2_watch_level_load_first_frame(uint8_t* s) {
         int dc = 0;
         for (uint32_t i = 0; i < 0x10000 && dc < 20; i += 2) {
             if (v2_ds_hash_skip(i)) continue;  // centralized skip list
-            uint16_t rv = ld16u(snap + i), sv = ld16u(s + i);
+            uint16_t rv = ld16u(snap + i), sv = g.word(i);
             if (rv != sv) {
                 if (dc == 0) fprintf(stderr, "V2-115d2-VERIFY: level=%04X DIFFS:\n",
-                    v2gs(s).level());
+                    g.level());
                 fprintf(stderr, "  DS[%04X]: orig=%04X v2=%04X\n", (uint16_t)i, rv, sv);
                 dc++;
             }
         }
         if (dc == 0) fprintf(stderr, "V2-115d2-VERIFY: level=%04X MATCH (0 diffs)\n",
-            v2gs(s).level());
+            g.level());
         else fprintf(stderr, "V2-115d2-VERIFY: %d diffs total\n", dc);
         fflush(stderr);
     }
 }
 
 // The level is loaded (debug/watch.cpp's post-conditions of the input layer call this between their own two parts).
-void v2_verify_level_loaded_input(uint8_t* s) {
+void v2_verify_level_loaded_input(GameState& g) {
     // 0x03BA: symmetric check vs real_ds (orig leaves stale, v2 must match).
     if (v2_vm_real_ds_ptr) {
-        uint16_t s_3BA = v2gs(s).input_prev();
+        uint16_t s_3BA = g.input_prev();
         uint16_t r_3BA = ld16u(v2_vm_real_ds_ptr + 0x03BA);
         if (s_3BA != r_3BA) {
             static bool _logged_3ba = false;
@@ -543,13 +543,13 @@ void v2_watch_sprite_strips(int16_t slot, uint16_t seg, uint16_t start, uint32_t
 }
 
 // The world-script VM: an object's pass is entered.
-void v2_watch_vm_object_entry(uint8_t* shadow, uint16_t obj_idx) {
+void v2_watch_vm_object_entry(GameState& g, uint16_t obj_idx) {
     // Debug: verify shadow vs real DS for animation update flag
     if (v2_vm_real_ds_ptr) {
         uint8_t* real = v2_vm_real_ds_ptr;
-        uint16_t shadow_flags = ld16u(shadow + obj_idx + OBJ_FLAGS);
+        uint16_t shadow_flags = ObjMem{g, obj_idx}.u16(OBJ_FLAGS);
         uint16_t real_flags = ld16u(real + obj_idx + OBJ_FLAGS);
-        uint16_t shadow_32F = v2gs(shadow).transition();
+        uint16_t shadow_32F = g.transition();
         uint16_t real_32F = v2gs(real).transition();
         bool shadow_update = (shadow_flags & 0x200) || (shadow_32F != 0);
         bool real_update = (real_flags & 0x200) || (real_32F != 0);
@@ -571,27 +571,27 @@ void v2_watch_vm_object_entry(uint8_t* shadow, uint16_t obj_idx) {
 }
 
 // The world-script VM: an object's pass begins, before its animation update.
-void v2_watch_vm_object_begin(uint8_t* shadow, uint16_t obj, int slot) {
+void v2_watch_vm_object_begin(GameState& g, uint16_t obj, int slot) {
     // Record pre-animation DS hash (opcode=0xFE marker, before animation update)
     // Trace records are only consumed by trace_compare (needs orig side) —
     // skipped in V2_ONLY like the per-opcode record below (64KB memcpy each).
     v2_vm_trace_record_v2(obj, v2_vm_step_per_obj[slot], 0xFE,
-                          0, 0, 0, 0, shadow); // opcode 0xFE = pre-anim marker
+                          0, 0, 0, 0, g.ds); // opcode 0xFE = pre-anim marker
 }
 
 // An instruction of the world-script VM is about to run (the interpreter's loop and the executors' G_PRE).
-V2WatchStep v2_watch_vm_step_begin(uint8_t* shadow, uint16_t obj) {
+V2WatchStep v2_watch_vm_step_begin(GameState& g, uint16_t obj) {
     // Snapshot DS hashes BEFORE opcode runs — used for hash-before verify.
     // Skipped in V2_ONLY: traces are never compared, hashes are pure overhead
     // (~64KB scan per opcode ≈ 100MB/frame at 1600 ops/frame).
     V2WatchStep before;
-    before.ds_hash = v2_ds_hash(shadow);
-    before.obj_hash = v2_obj_hash(shadow, obj);
+    before.ds_hash = v2_ds_hash(g.ds);
+    before.obj_hash = v2_obj_hash(g.ds, obj);
     return before;
 }
 
 // The instruction has run (the interpreter's loop and the executors' G_POST).
-void v2_watch_vm_step_end(const V2WatchStep& before, uint8_t* shadow, uint16_t obj, int slot, uint8_t opcode,
+void v2_watch_vm_step_end(const V2WatchStep& before, GameState& g, uint16_t obj, int slot, uint8_t opcode,
                           uint16_t pc_before, uint16_t pc_after, uint16_t acc_before, uint16_t acc_after,
                           const uint8_t* es) {
     // Record trace entry for ALL opcodes — used by trace_compare to find first
@@ -600,7 +600,7 @@ void v2_watch_vm_step_end(const V2WatchStep& before, uint8_t* shadow, uint16_t o
     // isn't running and traces are never compared.
     {
       v2_vm_trace_record_v2_ext(obj, v2_vm_step_per_obj[slot]++, opcode,
-                            pc_before, pc_after, acc_before, acc_after, shadow,
+                            pc_before, pc_after, acc_before, acc_after, g.ds,
                             before.ds_hash, before.obj_hash);
     }
 
@@ -626,25 +626,25 @@ static const int v2_coll_watch_count = (int)(sizeof(v2_coll_watch_addrs)/sizeof(
 static_assert(sizeof(v2_coll_watch_addrs) == sizeof(V2WatchCollStep::pre), "the token of the collision step carries one word per watched address");
 
 // An instruction of the collision VM is about to run: the watched words before it.
-V2WatchCollStep v2_watch_coll_step_begin(uint8_t* shadow) {
+V2WatchCollStep v2_watch_coll_step_begin(GameState& g) {
     V2WatchCollStep before;
     uint16_t* pre_w = before.pre;
     for (int wi = 0; wi < v2_coll_watch_count; wi++)
-        pre_w[wi] = ld16u(shadow + v2_coll_watch_addrs[wi]);
+        pre_w[wi] = g.word(v2_coll_watch_addrs[wi]);
     return before;
 }
 
 // The instruction has run.
-void v2_watch_coll_step_end(const V2WatchCollStep& before, uint8_t* shadow, uint16_t obj_si, uint8_t opcode,
+void v2_watch_coll_step_end(const V2WatchCollStep& before, GameState& g, uint16_t obj_si, uint8_t opcode,
                             uint16_t pc_before, uint16_t pc_after) {
     // Collision-VM trace coverage — record every collision opcode for
     // index-by-index compare against orig (v2_vm_coll_trace_compare).
     {
-        v2_coll_trace_record_v2(obj_si, opcode, pc_before, pc_after, shadow);
+        v2_coll_trace_record_v2(obj_si, opcode, pc_before, pc_after, g.ds);
     }
     const uint16_t* pre_w = before.pre;
     for (int wi = 0; wi < v2_coll_watch_count; wi++) {
-        uint16_t post_w = ld16u(shadow + v2_coll_watch_addrs[wi]);
+        uint16_t post_w = g.word(v2_coll_watch_addrs[wi]);
         if (post_w != pre_w[wi]) {
             v2_coll_ring_push(v2_orig_post_vm_frame, obj_si, v2_coll_watch_addrs[wi],
                               opcode, pc_before, pre_w[wi], post_w);

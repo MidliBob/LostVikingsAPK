@@ -388,16 +388,16 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
             if (v2_snes_sound_enabled()) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
             g.transition((uint16_t)(g.transition() + 1)); // INC word_2880F
             // sub_14207: full VM pass (with priority object loop)
-            v2_watch_transition(g.ds, V2_TRANSITION_BEFORE_VM);
+            v2_watch_transition(g, V2_TRANSITION_BEFORE_VM);
             v2_vm_pass_14207(g);   // extracted exact sweep (live [372]/[376] re-reads)
             // Exact original flow: sub_10138 → VM(old level) → JMP sub_11080 → JMP sub_12345
             // → RETN(0x002D) → sub_11ba5..sub_1673c → sub_14207(VM on new level).
             // v2 replicates: v2_load_level_11080 loads new level, sub_12345 clears input.
             // V2_PHASE_VM will run VM on new level (frame_active stays true).
             // sub_11ba5..sub_1673c: mostly NOPs for v2 (pause, resource loading, sound).
-            v2_watch_transition(g.ds, V2_TRANSITION_AFTER_VM);
+            v2_watch_transition(g, V2_TRANSITION_AFTER_VM);
             v2_load_level_11080(g);
-            v2_watch_transition(g.ds, V2_TRANSITION_AFTER_11080);
+            v2_watch_transition(g, V2_TRANSITION_AFTER_11080);
             // sub_12345 equivalent already done inside v2_load_level_11080 (clears 0x03B6, 0x03B8).
             // Update v2_current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
             v2_current_level = g.level();
@@ -493,27 +493,27 @@ bool v2_in_phase_post_vm = false;
 void v2_game_loop_post_vm(GameState& g) {
     // sub_1386b: backup X/Y + apply velocity to positions
     v2_apply_velocity_1386b(g);
-    v2_watch_main_step(g.ds, V2_MAIN_AFTER_1386B);
+    v2_watch_main_step(g, V2_MAIN_AFTER_1386B);
 
     // sub_1625d: ground detection + position snapping for objects with flag 0x2000
     // NOTE: original order is sub_1386b → sub_1625d → sub_15546 (verified seg000 lines 3958-3960)
     // Matches original flow exactly: loc_16260 → loc_162c4/loc_162d3/loc_162e0 → loc_1636d
     v2_ground_snap_1625d(g);
-    v2_watch_main_step(g.ds, V2_MAIN_AFTER_1625D);
+    v2_watch_main_step(g, V2_MAIN_AFTER_1625D);
 
     // sub_15546: clear collision result fields + run collision detection VM (sub_15569)
     // NOTE: runs AFTER sub_1625d (verified seg000 line 3960, eip 0x15DE)
     v2_clear_coll_run_vm_15546(g);
-    v2_watch_main_step(g.ds, V2_MAIN_AFTER_15546);
+    v2_watch_main_step(g, V2_MAIN_AFTER_15546);
 
     // sub_13916: collision resolution — process objects with active collision state
     v2_collision_resolve_13916(g);
-    v2_watch_main_step(g.ds, V2_MAIN_AFTER_13916);
+    v2_watch_main_step(g, V2_MAIN_AFTER_13916);
 
     // sub_1064b: camera follow
     v2_camera_follow_1064b(g);
     v2_coop_cameras(g);                 // UX stage 8 step 2: the cameras of players 2..3 (inert with one player)
-    v2_watch_main_step(g.ds, V2_MAIN_AFTER_1064B);
+    v2_watch_main_step(g, V2_MAIN_AFTER_1064B);
 
     // NOTE: original eip order after sub_1064b (0x0048):
     //   [POST_VM signal at line 1959]
@@ -815,7 +815,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
 
     // ====== Verify ======
     // v2_vm_verify_game_loop called from seg000 AFTER original VM (line 1918) — correct timing.
-    v2_watch_init_frame_end(v2_vm_shadow_ds);
+    v2_watch_init_frame_end(g_game);
 
     // NOTE: do NOT clear v2_vm_in_frame here. This function was
     // once the monolithic per-frame path (drew inside itself, so closing the
@@ -1410,7 +1410,7 @@ void v2_phase_frame_end(uint16_t ds_val) {
         }
     }
 
-    v2_watch_frame_end(v2_vm_shadow_ds);
+    v2_watch_frame_end(g_game);
 #ifdef V2_RENDER_FROM_SHADOW
     v2_vm_in_frame = false;
 #endif

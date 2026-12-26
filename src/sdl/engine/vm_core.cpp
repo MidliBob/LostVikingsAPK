@@ -383,7 +383,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     if (!code_seg) return;
 
     // The object has code: its pass is entered (test mode compares the animation-update flag of both sides here).
-    v2_watch_vm_object_entry(g.ds, obj_idx);
+    v2_watch_vm_object_entry(g, obj_idx);
 
     // Exact replica of sub_1424c init logic:
     // 1. Check timer flag (0x1000) + timer countdown
@@ -409,7 +409,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
 
     // The object's pass begins, before its animation update: test mode records the pre-animation DS hash here
     // (the opcode=0xFE marker of its trace); the game is built without a listener.
-    v2_watch_vm_object_begin(g.ds, obj_idx, slot);
+    v2_watch_vm_object_begin(g, obj_idx, slot);
 
     // 4. Exact replica of sub_1424c loc_14270..loc_142a2
     // loc_14270: es = ds:[si+0x1355]  — ALWAYS set from code_seg
@@ -490,7 +490,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         // travel to the instruction's end in the token. The game is built without a listener: traces are
         // never compared there, hashes would be pure overhead (~64KB scan per opcode ≈ 100MB/frame at
         // 1600 ops/frame).
-        const V2WatchStep step_watch = v2_watch_vm_step_begin(g.ds, obj_idx);
+        const V2WatchStep step_watch = v2_watch_vm_step_begin(g, obj_idx);
         uint8_t opcode = vm.read_u8();
         // Stage-1 disassembler ground truth (V2_PC_DUMP): shared helper —
         // the gencode path records the same stream from G_PRE.
@@ -516,7 +516,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
 
         // The instruction has run: test mode records its trace entry here — for ALL opcodes, used by
         // trace_compare to find first divergence between orig and v2 — and the per-slot ring.
-        v2_watch_vm_step_end(step_watch, g.ds, obj_idx, vm.slot, opcode, pc_before, vm.pc,
+        v2_watch_vm_step_end(step_watch, g, obj_idx, vm.slot, opcode, pc_before, vm.pc,
                              acc_before, vm.acc, vm.es);
     }
     v2_vm_di_track = vm.di_track;   // persist exit di for the next object

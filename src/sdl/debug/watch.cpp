@@ -17,10 +17,10 @@
 
 namespace {
 // The mirror's own invariants: object bounds, the page roles, object references.
-void v2_watch_invariants(uint8_t* shadow) {
-    v2_vm_verify_object_consistency(shadow);
-    v2_vm_verify_page_state(shadow);
-    v2_vm_verify_object_refs(shadow);
+void v2_watch_invariants(GameState& g) {
+    v2_vm_verify_object_consistency(g.ds);
+    v2_vm_verify_page_state(g.ds);
+    v2_vm_verify_object_refs(g.ds);
 }
 }  // namespace
 
@@ -52,18 +52,18 @@ void v2_watch_frame_begin(V2FrameBeginPoint at) {
 
 // The VM stores a word into the shadow DS — reported while armed, and armed while a listener wants the stores.
 bool v2_watch_ds_write_armed = v2_probe_nextlvl_armed();
-void v2_watch_ds_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const uint8_t* shadow) {
-    v2_probe_nextlvl_write(obj, pc, addr, val, shadow);
+void v2_watch_ds_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const GameState& g) {
+    v2_probe_nextlvl_write(obj, pc, addr, val, g.ds);
 }
 
 // The end of the init path's full frame (v2_run_animation_vm).
-void v2_watch_init_frame_end(uint8_t* shadow) { v2_watch_invariants(shadow); }
+void v2_watch_init_frame_end(GameState& g) { v2_watch_invariants(g); }
 
 // The end of a frame (v2_phase_frame_end, its work done).
-void v2_watch_frame_end(uint8_t* shadow) { v2_watch_invariants(shadow); }
+void v2_watch_frame_end(GameState& g) { v2_watch_invariants(g); }
 
 // The level is loaded (the end of v2_load_level_11080, the mirror of sub_11080).
-void v2_watch_level_loaded(uint8_t* s) {
+void v2_watch_level_loaded(GameState& g) {
     // B3: post-condition verify on input-layer state after v2_load_level_11080.
     // Two classes of fields:
     //   (a) Explicitly cleared by orig sub_11080 (verified seg000:3740-3741+10E5):
@@ -80,7 +80,7 @@ void v2_watch_level_loaded(uint8_t* s) {
             {0x03B8, "edge_input"},
         };
         for (auto& c : cleared) {
-            uint16_t v = ld16u(s + c.off);
+            uint16_t v = g.word(c.off);
             if (v != 0) {
                 static bool _logged[3] = {0};
                 int idx = (&c - cleared);
@@ -92,7 +92,7 @@ void v2_watch_level_loaded(uint8_t* s) {
             }
         }
 #ifndef V2_ONLY
-        v2_verify_level_loaded_input(s);   // test mode's part (b): verify/watch.cpp
+        v2_verify_level_loaded_input(g);   // test mode's part (b): verify/watch.cpp
 #endif
         uint16_t ik = input_keys.load(std::memory_order_relaxed);
         uint16_t ikv = input_keys_v2.load(std::memory_order_relaxed);

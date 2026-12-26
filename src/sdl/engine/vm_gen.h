@@ -119,7 +119,7 @@ struct V2VM {
         if (addr < V2_VM_SHADOW_SIZE - 1) {
             // The store is reported while a listener is armed (engine/watch.h) — the V2_NEXTLVL_TRACE=1
             // forensics channel of the writes into DS_LEVEL_LOAD listens here.
-            if (v2_watch_ds_write_armed) v2_watch_ds_write(obj, pc, addr, val, g.ds);
+            if (v2_watch_ds_write_armed) v2_watch_ds_write(obj, pc, addr, val, g);
             // (interpreter bodies and helpers reach the fields with computed addresses: the state's store puts
             // the word into the members that own its bytes)
             g.word(addr, val);
@@ -173,12 +173,12 @@ bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx, int& max);
         if (--max_ops < 0) return true; \
         { const uint16_t _pcb = (PC); \
           const uint16_t _accb = vm.acc; \
-          const V2WatchStep _ws = v2_watch_vm_step_begin(vm.g.ds, vm.obj); \
+          const V2WatchStep _ws = v2_watch_vm_step_begin(vm.g, vm.obj); \
           v2_pcdump_note(vm.g, (PC), (OP)); \
           vm.pc = (uint16_t)((PC) + 1); \
           vm.si_track = (uint16_t)((OP) << 1);
 #define G_POST(PC, OP) \
-          v2_watch_vm_step_end(_ws, vm.g.ds, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, vm.acc, vm.es); \
+          v2_watch_vm_step_end(_ws, vm.g, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, vm.acc, vm.es); \
           if (vm.obj == v2_trace_object) v2_probe_obj_trace(vm, (OP), _pcb, _accb); \
           if (!vm.running) return true; }
 #endif // V2_GENCODE

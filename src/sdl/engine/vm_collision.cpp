@@ -2369,9 +2369,9 @@ static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
         // (v2_vm_coll_trace_compare) and the changed words for its write ring. The probe of object 0's Y
         // (debug/probes_vm.cpp) stands on both sides of them, as its lines did.
         const uint16_t probe_y = v2_probe_coll_step_begin(g.ds, obj_si);
-        const V2WatchCollStep step_watch = v2_watch_coll_step_begin(g.ds);
+        const V2WatchCollStep step_watch = v2_watch_coll_step_begin(g);
         v2_vm_optable[opcode](vm);
-        v2_watch_coll_step_end(step_watch, g.ds, obj_si, opcode, pc_before, vm.pc);
+        v2_watch_coll_step_end(step_watch, g, obj_si, opcode, pc_before, vm.pc);
         v2_probe_coll_step_end(probe_y, g.ds, obj_si, opcode, pc_before);
     }
     v2_vm_di_track = vm.di_track;   // persist exit di
