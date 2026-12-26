@@ -5,5 +5,6 @@
 // Unit sub_17749/sub_1774f pair-diff: a call wrapper of the music
 // dispatcher mirror.
 void v2_fntest_call_music_dispatch(uint8_t* shadow, uint16_t off) {
-    v2_music_dispatch(shadow, off);
+    GameState w{shadow};
+    v2_music_dispatch(w, off);
 }
