@@ -114,7 +114,7 @@ void v2_pal_fade_seq_10fa0(GameState& g) {
     g.pal_shade_r_b(0);                                                       // MOV byte_28822, 0
     g.pal_shade_g_b(0);                                                       // MOV byte_28823, 0
     g.pal_shade_b_b(0);                                                       // MOV byte_28824, 0
-    g.pal_src_ptr(DS_PAL_OUT);                                  // MOV word_303E0, 8202h
+    g.pal_src_ptr(DS_PAL_OUT);                                                // MOV word_303E0, 8202h
 }
 
 // sub_10255 (seg000 eip 0x0255-0x02AC): rotate one 3-byte palette entry from
@@ -125,7 +125,7 @@ void v2_pal_fade_seq_10fa0(GameState& g) {
 // the REP MOVSB model: 16-bit pointer wrap included, so orig-UB inputs
 // (end < cur → huge wrapped count) replicate exactly too.
 static void v2_pal_rotate_fwd_10255(GameState& g, uint16_t si, uint16_t dx) {
-    uint8_t cur = g.pal_anim_end_bat(si);                               // AL = [si+259Ch]
+    uint8_t cur = g.pal_anim_end_bat(si);                                 // AL = [si+259Ch]
     uint8_t endi = g.pal_anim_start_bat(si);                              // AL = [si+2594h]
     uint16_t di = (uint16_t)((uint16_t)((uint16_t)cur * 3) + dx); // ax=cur*3; di=ax+dx
     g.byte_save_0_b(g.byte(di));                                          // byte ptr word_309E4   = [di]
@@ -136,7 +136,7 @@ static void v2_pal_rotate_fwd_10255(GameState& g, uint16_t si, uint16_t dx) {
     // Every byte the move and the three stores put into the DS goes to the member that owns it at once: a
     // wrapped count walks the move over other fields — the saved entry at 8504h..8506h among them, which the
     // stores below read back.
-    while (cx--) { g.byte(di, g.byte(src)); di++; src++; }      // REP MOVSB (DF=0)
+    while (cx--) { g.byte(di, g.byte(src)); di++; src++; }                   // REP MOVSB (DF=0)
     g.byte(di, g.byte_save_0_b());                                           // [di]   = word_309E4 lo
     g.byte((uint16_t)(di + 1), g.byte_save_1_b());                           // [di+1] = word_309E4 hi
     g.byte((uint16_t)(di + 2), g.byte_save_2_b());                           // [di+2] = byte_309E6
@@ -148,12 +148,12 @@ static void v2_pal_rotate_fwd_10255(GameState& g, uint16_t si, uint16_t dx) {
 // wrapped, si=di-1, di=di+2), then the saved entry is written at [di-2]
 // (WORD) / [di] (byte) where di ended at end*3+dx+2.
 static void v2_pal_rotate_back_1020f(GameState& g, uint16_t si, uint16_t dx) {
-    uint8_t cur = g.pal_anim_end_bat(si);                               // movzx ax, [si+259Ch]
+    uint8_t cur = g.pal_anim_end_bat(si);                                 // movzx ax, [si+259Ch]
     uint8_t endi = g.pal_anim_start_bat(si);                              // movzx ax, [si+2594h]
     uint16_t di0 = (uint16_t)((uint16_t)((uint16_t)cur * 3) + dx); // di=cur*3+dx
     g.byte_save_0_b(g.byte(di0));                                         // word_309E4 = [di] (WORD, LE)
     g.byte_save_1_b(g.byte((uint16_t)(di0 + 1)));
-    g.byte_save_2_b(g.byte((uint16_t)(di0 + 2)));                         // byte_309E6 = [di+2]
+    g.byte_save_2_b(g.byte((uint16_t)(di0 + 2)));              // byte_309E6 = [di+2]
     uint16_t cx = (uint16_t)((uint16_t)((uint16_t)cur - (uint16_t)endi) * 3); // cx=(cur-end)*3
     uint16_t sp = (uint16_t)(di0 - 1);                         // si = di-1
     uint16_t dp = (uint16_t)(di0 + 2);                         // di = di+2
@@ -189,19 +189,19 @@ void v2_pal_ui_cycle_101be(GameState& g) {
         if (v2_pal_tick_acc < 7) return;
         v2_pal_tick_acc = (uint8_t)(v2_pal_tick_acc - 7);
     }
-    v2_probe_ladder_cycle_enable(g.ds);     // V2_LADDER_TRACE: every change of the pal_anim enable mask
-    if (g.pal_anim_en_b() == 0)                                           // TEST byte_2AA63, 0FFh; JZ loc_1020b
+    v2_probe_ladder_cycle_enable(g.ds);                             // V2_LADDER_TRACE: every change of the pal_anim enable mask
+    if (g.pal_anim_en_b() == 0)                                     // TEST byte_2AA63, 0FFh; JZ loc_1020b
         return;                                                     // early exit — NO word_303DE write
     for (int16_t si = 7; si >= 0; si--) {                           // si=7; DEC si; JNS
-        uint8_t mask = g.pal_anim_en_b();                                          // byte_2AA63
-        if (!(g.byte_or_lut_bat(si) & mask)) continue;                  // TEST [si-6C44h], al; JZ
-        if (g.pal_anim_timer_bat(si) == 0) continue;                          // TEST [si+258Ch]; JZ
+        uint8_t mask = g.pal_anim_en_b();                           // byte_2AA63
+        if (!(g.byte_or_lut_bat(si) & mask)) continue;              // TEST [si-6C44h], al; JZ
+        if (g.pal_anim_timer_bat(si) == 0) continue;                // TEST [si+258Ch]; JZ
         g.pal_anim_timer_bset(si, (uint8_t)(g.pal_anim_timer_bat(si) - 1));   // DEC [si+258Ch]
-        if (g.pal_anim_timer_bat(si) != 0) continue;                          // JNZ skip
+        if (g.pal_anim_timer_bat(si) != 0) continue;                // JNZ skip
         // Counter reached 0: rotate palette entries
-        uint8_t cur_idx = g.pal_anim_end_bat(si);                           // [si+259Ch] = current
+        uint8_t cur_idx = g.pal_anim_end_bat(si);                             // [si+259Ch] = current
         uint8_t end_idx = g.pal_anim_start_bat(si);                           // [si+2594h] = end
-        v2_probe_ladder_cycle_rot(g.ds, si, cur_idx, end_idx);   // V2_LADDER_TRACE: every slot rotation
+        v2_probe_ladder_cycle_rot(g.ds, si, cur_idx, end_idx);                // V2_LADDER_TRACE: every slot rotation
         // word_309e4 is at linear 0x309E4 = ds:0x8504 (NOT 0x7944).
         if (cur_idx < end_idx) {
             // orig: mov dx,8202h; call sub_10255; mov dx,7F02h; call sub_10255
