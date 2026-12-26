@@ -442,25 +442,25 @@ uint16_t v2_alloc_recorded_10d9f(uint16_t paragraphs) {
 #endif
 }
 
-void v2_alloc_segments_12ab8(uint8_t* s) {
+void v2_alloc_segments_12ab8(GameState& g) {
     // Original: sub_10d9f(bx) = INT 21h/48h: allocate bx paragraphs, returns segment in ax.
     // v2 calls sub_10d9f (DosMemAlloc wrapper) to get the same segment addresses.
     // Uses v2_alloc_recorded_10d9f which replays allocation results recorded by original.
-    v2gs(s).seg_tilegfx(v2_alloc_recorded_10d9f(0x8B8));   // tilegfx
-    v2gs(s).seg_gs(v2_alloc_recorded_10d9f(0x200));   // GS masks
-    v2gs(s).seg_tiledata(v2_alloc_recorded_10d9f(0x360));   // GS tiledata
-    v2gs(s).seg_tilemap(v2_alloc_recorded_10d9f(0x313));   // tilemap
-    v2gs(s).seg_fs(v2_alloc_recorded_10d9f(0xC08));   // FS
-    v2gs(s).seg_sprite(v2_alloc_recorded_10d9f(0x700));   // sprites
+    g.seg_tilegfx(v2_alloc_recorded_10d9f(0x8B8));   // tilegfx
+    g.seg_gs(v2_alloc_recorded_10d9f(0x200));   // GS masks
+    g.seg_tiledata(v2_alloc_recorded_10d9f(0x360));   // GS tiledata
+    g.seg_tilemap(v2_alloc_recorded_10d9f(0x313));   // tilemap
+    g.seg_fs(v2_alloc_recorded_10d9f(0xC08));   // FS
+    g.seg_sprite(v2_alloc_recorded_10d9f(0x700));   // sprites
 
     // Sound driver check: if !(ds:0x302 & ds:0x304 & 0x8000)
     // Original allocates sound driver buffer, decompresses 3 sound chunks, inits AIL.
     // For v2: AIL not used. Copy sound-related DS fields from real DS if available.
-    if (!(v2gs(s).music_mute() & v2gs(s).sfx_mute() & 0x8000)) {
+    if (!(g.music_mute() & g.sfx_mute() & 0x8000)) {
         // sub_10d9f(0xE47) → ds:0x992C (sound driver buffer base seg)
         uint16_t sound_buf_seg = v2_alloc_recorded_10d9f(0xE47);
-        v2gs(s).seg_sound_base(sound_buf_seg);
-        v2gs(s).sound_init_92a(0);
+        g.seg_sound_base(sound_buf_seg);
+        g.sound_init_92a(0);
 
         // Mirror orig flow (seg000:6458-6480): allocate one buffer, decompress 3 chunks
         // sequentially with sub_10E85 normalization (es += (di>>4)+1, di=0) between.
@@ -468,8 +468,8 @@ void v2_alloc_segments_12ab8(uint8_t* s) {
         // chunk1+pad+chunk2+pad+chunk3+pad. ds:0x2E6F/0x2E6D/0x2E6B point to chunk
         // boundaries (chunk2-start, chunk3-start, after-chunk3) so sub_177bb / verify
         // can resolve them via segment alias.
-        uint16_t base86B6 = v2gs(s).sound_card();
-        uint16_t base86B8 = v2gs(s).music_card();
+        uint16_t base86B6 = g.sound_card();
+        uint16_t base86B8 = g.music_card();
         // Layout cursor in BYTES within shadow_sound; converted to paragraphs for seg.
         uint32_t cur_off = 0;
         // Chunk 1: 0x1C7 + ds:0x86B6 → at offset 0 (sound driver)
@@ -483,7 +483,7 @@ void v2_alloc_segments_12ab8(uint8_t* s) {
         // New cur_off (bytes) = ((sz >> 4) + 1) * 16 = (sz & ~15) + 16, plus prior cur_off.
         cur_off = (cur_off + sz1) & ~15u;
         cur_off += 16;
-        v2gs(s).seg_sound3((uint16_t)(sound_buf_seg + (cur_off >> 4)));
+        g.seg_sound3((uint16_t)(sound_buf_seg + (cur_off >> 4)));
         // Chunk 2: 0x20C + ds:0x86B8 (sound bank)
         uint16_t chunk2_seg = sound_buf_seg + (uint16_t)(cur_off >> 4);
         uint32_t sz2 = v2_read_chunk((uint16_t)(0x20C + base86B8),
@@ -492,7 +492,7 @@ void v2_alloc_segments_12ab8(uint8_t* s) {
         v2_chunk_sizes_by_seg[chunk2_seg] = sz2;
         cur_off = (cur_off + sz2) & ~15u;
         cur_off += 16;
-        v2gs(s).seg_sound2((uint16_t)(sound_buf_seg + (cur_off >> 4)));
+        g.seg_sound2((uint16_t)(sound_buf_seg + (cur_off >> 4)));
         // Chunk 3: 0x207 + ds:0x86B8
         uint16_t chunk3_seg = sound_buf_seg + (uint16_t)(cur_off >> 4);
         uint32_t sz3 = v2_read_chunk((uint16_t)(0x207 + base86B8),
@@ -501,21 +501,21 @@ void v2_alloc_segments_12ab8(uint8_t* s) {
         v2_chunk_sizes_by_seg[chunk3_seg] = sz3;
         cur_off = (cur_off + sz3) & ~15u;
         cur_off += 16;
-        v2gs(s).seg_sound((uint16_t)(sound_buf_seg + (cur_off >> 4)));
+        g.seg_sound((uint16_t)(sound_buf_seg + (cur_off >> 4)));
         v2_sound_shadow_valid = true;
     }
 
     // sub_10d9f(0x2ABA) → ds:0x2E77 (chunk buffer)
-    v2gs(s).seg_chunk(v2_alloc_recorded_10d9f(0x2ABA));
-    v2gs(s).anim_init_off(0);
-    v2gs(s).anim_ptr_hi(v2gs(s).seg_chunk());
-    v2gs(s).anim_ptr_lo(0);
+    g.seg_chunk(v2_alloc_recorded_10d9f(0x2ABA));
+    g.anim_init_off(0);
+    g.anim_ptr_hi(g.seg_chunk());
+    g.anim_ptr_lo(0);
 
     // sub_10d9f(0xC00) → ds:0x2E67 (animdata)
-    v2gs(s).seg_anim(v2_alloc_recorded_10d9f(0xC00));
+    g.seg_anim(v2_alloc_recorded_10d9f(0xC00));
     // Decompress chunk 0x1C6 → animdata
     // ds:0x2E71 = 0x1C6 (current template chunk ID)
-    v2gs(s).template_chunk(0x1C6);
+    g.template_chunk(0x1C6);
     { uint32_t tsz = v2_read_chunk(0x1C6, v2_vm_shadow_animdata, V2_ANIMDATA_SHADOW_SIZE);
       v2_gen_tmpl_check(0x1C6, v2_vm_shadow_animdata, tsz); }
     v2_animdata_shadow_valid = true;
@@ -529,47 +529,47 @@ void v2_alloc_segments_12ab8(uint8_t* s) {
             {0xC, 0x467D}, {0xD, 0x497D}, {0xE, 0x507D},
         };
         for (auto& t : level_tables) {
-            v2_read_chunk(t.chunk, s + t.offset, 0x10000 - t.offset, s);  // ds_ctx (class #22)
+            v2_read_chunk(t.chunk, g.ds + t.offset, 0x10000 - t.offset, g.ds);  // ds_ctx (class #22)
         }
     }
 
     // Decompress chunk 2 → ds:0x687D (password/level select table)
-    v2_read_chunk(2, s + 0x687D, 0x10000 - 0x687D, s);  // ds_ctx (class #22)
+    v2_read_chunk(2, g.ds + 0x687D, 0x10000 - 0x687D, g.ds);  // ds_ctx (class #22)
 
-    v2_probe_pwd_table(s);                  // V2_PWD_DUMP=1: the password table as loaded
+    v2_probe_pwd_table(g.ds);                                 // V2_PWD_DUMP=1: the password table as loaded
 
     // Post-chunk init: "STRT" marker + VGA/rendering constants
     // Original: lines 6454-6478 in seg000 (eip 0x2C12..0x2CA2)
-    v2gs(s).pw_chars(0, 0x53); // 'S'
-    v2gs(s).pw_chars(1, 0x54); // 'T'
-    v2gs(s).pw_chars(2, 0x52); // 'R'
-    v2gs(s).pw_chars(3, 0x54); // 'T'
-    v2gs(s).spec_mask_27c(0x800);
-    v2gs(s).spec_mask_282(0x200);
-    v2gs(s).spec_mask_286(0x100);
-    v2gs(s).spec_mask_284(0x400);
-    v2gs(s).spec_mask_28c(0x400);
-    v2gs(s).spec_mask_226(0x20);
-    v2gs(s).spec_mask_27a(0x20);
-    v2gs(s).spec_mask_290(0x10);
-    v2gs(s).spec_mask_27e(0x10);
-    v2gs(s).spec_mask_1ee(0x1000);
-    v2gs(s).spec_mask_21e(0x1000);
-    v2gs(s).spec_mask_260(0x2000);
-    v2gs(s).spec_mask_20a(0x2000);
-    v2gs(s).spec_mask_22a(0x80);
-    v2gs(s).spec_mask_22e(0x8000);
-    v2gs(s).spec_mask_25e(0x8000);
-    v2gs(s).spec_mask_224(0x8000);
-    v2gs(s).spec_mask_288(0x8000);
-    v2gs(s).spec_mask_210(0x40);
-    v2gs(s).spec_mask_22c(0x4000);
+    g.pw_chars(0, 0x53); // 'S'
+    g.pw_chars(1, 0x54); // 'T'
+    g.pw_chars(2, 0x52); // 'R'
+    g.pw_chars(3, 0x54); // 'T'
+    g.spec_mask_27c(0x800);
+    g.spec_mask_282(0x200);
+    g.spec_mask_286(0x100);
+    g.spec_mask_284(0x400);
+    g.spec_mask_28c(0x400);
+    g.spec_mask_226(0x20);
+    g.spec_mask_27a(0x20);
+    g.spec_mask_290(0x10);
+    g.spec_mask_27e(0x10);
+    g.spec_mask_1ee(0x1000);
+    g.spec_mask_21e(0x1000);
+    g.spec_mask_260(0x2000);
+    g.spec_mask_20a(0x2000);
+    g.spec_mask_22a(0x80);
+    g.spec_mask_22e(0x8000);
+    g.spec_mask_25e(0x8000);
+    g.spec_mask_224(0x8000);
+    g.spec_mask_288(0x8000);
+    g.spec_mask_210(0x40);
+    g.spec_mask_22c(0x4000);
 
     // Apply DOS MCB headers into shadow buffers — DosMemAlloc placed MCBs at
     // (alloc_seg-1)*16 in m2c flat memory, which aliases into shadow buffers
     // via raddr_(seg, off) mapping. Without this, GS-FULL/FS-FULL verify shows
     // sparse 'M'/PSP/size byte diffs that are actually DOS plumbing, not game data.
-    v2_apply_mcb_snapshots(s);
+    v2_apply_mcb_snapshots(g.ds);
 }
 
 uint8_t* v2_vm_get_shadow_gs_tiledata() { return v2_vm_shadow_gs_tiledata; }
