@@ -24,7 +24,6 @@ void play_music(GameState& g, uint16_t bx_seg);
 void stop_all_sfx(GameState& g);
 }
 // they go when those callers take a GameState.
-inline void v2_music_start_178d6_v2(uint8_t* s) { GameState g{s}; v2_music_start_178d6_v2(g); }
 namespace fx {
 inline int  play_sfx(uint8_t* s, uint16_t seq, uint16_t obj) { GameState g{s}; return play_sfx(g, seq, obj); }
 }

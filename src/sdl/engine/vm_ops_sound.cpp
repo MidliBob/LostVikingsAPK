@@ -40,10 +40,10 @@ void v2_vm_sfx_core(V2VM& vm, uint16_t seq) {
     // Route through fx:: — audit log + sfx play + slot bookkeeping (inside
     // v2_sfx_play_177bb_v2). Slot writes live in the production helper so both this
     // VM opcode and anim cmd 0x77B2 inherit symmetric slot bookkeeping.
-    int handle = fx::play_sfx(v2_vm_shadow_ds, seq, cur_obj);
+    int handle = fx::play_sfx(vm.g, seq, cur_obj);
     v2_log(Log::Ail, "V2-SFX-REQ[f%d lv=%04X obj=%02X]: seq=%u det_handle=%04X 2E6D=%04X\n",
         v2_dbg_pre_vm_iter, v2_current_level, cur_obj, seq, (uint16_t)handle,
-        v2gs(v2_vm_shadow_ds).seg_sound2());
+        vm.g.seg_sound2());
 }
 
 // 0x04 (sub_1782a): Stop sound. 1 byte consumed.
@@ -66,7 +66,7 @@ void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
     // Native AIL: the orig slot scan calls fnAB stop + fn98 release per
     // matching slot and clears the DS words — no SDL fallback semantics.
     if (v2_ail_native_on() && v2_ail_booted()) {
-        v2_ail_sfx_stop_seq(vm.shadow, param);
+        v2_ail_sfx_stop_seq(vm.g.ds, param);
         return;
     }
     // Iterate slots, find ones matching seq=param. For each, selectively stop the
@@ -91,7 +91,7 @@ void v2_vm_op_D5_music_start(V2VM& vm) {
     uint8_t snes_id = vm.es[vm.pc];                      // UX stage 10: $C314 — function 3 (id, FFFF, 0x30) when music is on
     vm.pc += 1;
     if (v2_snes_sound_enabled()) v2_snes_snd_play_music(snes_id);
-    v2_music_start_178d6_v2(v2_vm_shadow_ds);
+    v2_music_start_178d6_v2(vm.g);
 }
 
 // 0xD6 (sub_178f1): The music fades out. 0 bytes consumed.
@@ -103,7 +103,7 @@ void v2_vm_op_D6_music_fade_out(V2VM& vm) {
     // ramps the sequence volume to 0 over 1000 ms. (This VM channel had
     // NO native branch and still called the SDL pool fade — divergence fixed.)
     if (vm.ds_read(DS_MUSIC_MUTE) != 0) return;  // music muted/off
-    if (v2_ail_booted()) v2_ail_music_fade(vm.shadow);
+    if (v2_ail_booted()) v2_ail_music_fade(vm.g.ds);
     // not-booted (unit world): the orig fnB1 CALLF is deaf — nothing to mirror
 }
 
@@ -127,7 +127,7 @@ void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq) {
     uint16_t hs[4] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
     // Native AIL: same shared slot-scan body as sub_1782a.
     if (!muted && v2_ail_native_on() && v2_ail_booted()) {
-        v2_ail_sfx_stop_seq(vm.shadow, seq);
+        v2_ail_sfx_stop_seq(vm.g.ds, seq);
         v2_log(Log::Ail, "V2-OP-D7[f%d obj=%02X]: stop_seq=%u native\n",
                 v2_dbg_pre_vm_iter, cur_obj, seq);
         return;
