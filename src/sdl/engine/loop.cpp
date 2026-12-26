@@ -482,7 +482,7 @@ int v2_dbg_post_vm_iter = 0;
 // objects of a new world did not travel from where the old world left them.
 uint32_t v2_world_gen = 0;
 // Set true ONLY while inside v2_phase_post_vm (NOT when game_loop_post_vm is called
-// from sub_11080 transition path or v2_run_animation_vm init). Used to gate
+// from sub_11080 transition path — a level's load, the game's entry included). Used to gate
 // check_hash so it doesn't compare against stale snapshot during level init.
 bool v2_in_phase_post_vm = false;
 
@@ -538,11 +538,14 @@ void v2_game_loop_post_render(GameState& g, bool include_anim_queue) {
 }
 
 // ============================================================================
-// Main entry point — parallel to sub_14207
-// Called each frame from the game loop.
-// ============================================================================
-
-// Exact replica of original main loop order:
+// The mirror's entry — the original's start-up code before its main loop
+// (seg000 0000h..001Dh), run once before the game thread starts — by v2_main.cpp
+// in the game build, by the original's side right behind its own 0018h in test
+// mode (seg000: the mirror's init result is then compared with the original's):
+//   0000..0012  CALL sub_12948 .. sub_108B8 — the one-time init chain (v2_startup),
+//   0015        CALL sub_11080 — the first level's load (the level sub_108B8 named: word_2AAA9),
+//   0018        MOV word_3287C, 1 — the vsync counter armed for the main loop's first iteration.
+// The frame itself is the twelve phases below, in the original's order:
 //   PRE-VM: sub_12352..sub_10813(+sub_1086f)..sub_1673c
 //   VM:     sub_14207
 //   POST-VM: sub_1386b..sub_1064b, sub_12fc6, sub_10130
@@ -550,7 +553,10 @@ void v2_game_loop_post_render(GameState& g, bool include_anim_queue) {
 //   POST-RENDER: sub_165aa, sub_16661, sub_1406d, sub_1DD9C, sub_1C8F1
 //   UI: sub_1E0C7
 //   PAGE FLIP: sub_16775
-void v2_run_animation_vm(uint16_t ds_val) {
+// (This function was the whole frame once, called every frame — v2_run_animation_vm — and kept a copy of that
+// frame behind its level-load branch; the branch was taken on its only call in either build, the copy never ran.)
+// ============================================================================
+void v2_game_entry(uint16_t ds_val) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
 #ifdef V2_RENDER_FROM_SHADOW
     v2_vm_in_frame = true;
@@ -567,265 +573,24 @@ void v2_run_animation_vm(uint16_t ds_val) {
     // One-time startup: load ds_static.bin + sub_12948..sub_108b8.
     v2_startup(g_game);
 
-    // Level change detection: if level changed, run full v2 init.
-    // Original: sub_10138 → sub_11080 when level transition happens.
+    // 0015 CALL sub_11080: the level the startup named.
     {
-        uint16_t cur_level = g_game.word(0x25C9);
-        if (cur_level != v2_current_level) {
-            v2_log_out(Log::Game, "V2: level change %d → %d, running v2_load_level_11080\n",
-                   v2_current_level, cur_level);
-            v2_load_level_11080(g_game);
-            // Mirror orig seg000.cpp:1934 eip 0x18 (right after CALL sub_11080):
-            //   MOV word_3287C, 1   ; arms vsync counter for first main-loop iteration
-            // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while
-            // real[0xA39C]=1 → 1-byte verify diff at frame 1.
-            g_game.vsync_count(1);
-            v2_current_level = cur_level;
+        uint16_t cur_level = g_game.level_load();
+        v2_log_out(Log::Game, "V2: level change %d → %d, running v2_load_level_11080\n",
+               v2_current_level, cur_level);
+        v2_load_level_11080(g_game);
+        // Mirror orig seg000.cpp:1934 eip 0x18 (right after CALL sub_11080):
+        //   MOV word_3287C, 1   ; arms vsync counter for first main-loop iteration
+        // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while
+        // real[0xA39C]=1 → 1-byte verify diff at frame 1.
+        g_game.vsync_count(1);
+        v2_current_level = cur_level;
+    }
 #ifdef V2_RENDER_FROM_SHADOW
-            v2_vm_in_frame = false;
+    // The level's load is not a frame: the frame window closes here and opens again at the first
+    // v2_phase_frame_begin.
+    v2_vm_in_frame = false;
 #endif
-            return;
-        }
-    }
-
-    // ====== PRE-VM (eip 0x001E..0x0036) ======
-    v2_game_loop_pre_vm(g_game, ds_val);
-    // sub_10813 + sub_1086f are inside v2_game_loop_pre_vm
-    // sub_1086f calls v2_do_render_and_swap for inter-command render
-
-    // ====== VM (eip 0x0039) ======
-    // Re-read ds:0x372 each iteration — VM opcode 0x14 creates objects
-    for (uint16_t si = 0; si < g_game.obj_count(); si += 2) {
-        v2_vm_execute_object(g_game, si);
-    }
-
-    // ====== POST-VM (eip 0x003C..0x004E) ======
-    v2_game_loop_post_vm(g_game);
-    // sub_12fc6 (resource tick) — NOP for v2
-    v2_vsync_wait_10130(g_game); // sub_10130: VGA vsync wait
-
-    v2_watch_init_frame_post_vm();
-
-    // ====== RENDER (eip 0x0051..0x0056) ======
-    // Original: CALLF sub_1DE05 (seg003 dirty rect update for sprite erase).
-    // V2 architecture: single-buffer + immediate v2_page_flip_16775 swap per pass causes
-    // flicker if intermediate sub_1DE05 erase happens. Orig avoids this via 3-page
-    // VGA + CRTC page-flip (each pass renders to different page, display switches
-    // on vsync). v2 doesn't replicate page-flip → cannot literally mirror per-pass
-    // dirty-rect erase. v2 uses full-frame redraw (v2_draw_tiles) for tile-based
-    // levels and chunk_bg restore for intro/menu — semantic equivalent of orig effect.
-    // sub_1de05_dirty_update_position(NULL); // seg003 — semantic-equivalent below
-    v2_do_render();
-
-    // ====== POST-RENDER (eip 0x0056..0x006C) ======
-    v2_game_loop_post_render(g_game);
-    // CALLF sub_1DD9C (seg003 sprite rendering to VGA)
-    // sub_1dd9c_main_render_loop_with_state(_state); // seg003 — commented for v2
-    // CALLF sub_1C8F1 (seg003 flagged/door tile rendering) — v2 equivalent:
-    // sub_1c8f1_door_rendering_with_state(_state); // seg003 — commented for v2
-    v2_dirty_tile_scan_1c8f1(g_game, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
-    // CALLF sub_1E0C7 (seg003 UI glyph rendering)
-    v2_glyph_flush_1e0c7(g_game);
-    v2_draw_ui(v2_current_ds_val);
-
-    // ====== PAGE FLIP 1 (eip 0x0071) ======
-    v2_page_flip_16775(g_game);
-
-    // ====== POST-FLIP 1 (eip 0x0074..0x00B8) — game logic between render passes ======
-    // sub_12e16: viking death check (extracted, wave B3c-II).
-    {
-        GameState& g = g_game;
-        v2_viking_death_next_12e16(g);
-        v2_coop_death(g);                   // UX stage 8: the other players' dead vikings (inert with one player)
-
-        // sub_15530: collision detection pass 2 (ds:0x390 = 0xFFFF)
-        v2_coll_sweep_15530(g);
-
-        // sub_10704: apply pending scroll, step 1 — reads scroll amounts from ds:0x3D8-0x3DE,
-        // looks up pixel amount from ds:[si*2+0x2B82], calls scroll functions.
-        // sub_17496/sub_1746c/loc_174E9/loc_174BF: clamp viewport + update scroll state.
-        // DS writes: ds:0x44/0x46, ds:0x257F/0x2581, ds:0x34E/0x350
-        // VGA OUT: CRTC start address (0x3D4) — commented for v2
-        {
-            // sub_10704 (eip 0x007A): consolidated into v2_scroll_step1_10704
-            // (v2_scroll_apply + v2_scroll_left_17496 mover family; lambdas removed).
-            // No VGA OUT in the movers — CRTC programming is in sub_16775.
-            v2_scroll_step1_10704(g);
-        }
-
-        // sub_12fcb (eip 0x007D): per-object sub-sprite position update, delta
-        // type 1 (bx=2 → sub_122c0). Consolidated into v2_subsprite_walk_12fcb (exact
-        // delta fns + object DO-WHILE + slot DO-WHILE).
-        // sub_12fc6(bx=0) is already called in POST-VM (v2_game_loop_post_vm).
-        v2_subsprite_walk_12fcb(g);
-        // sub_12d2c: invincibility/flash timer (called from eip 0x0080)
-        v2_flash_timers_12d2c(g);   // extracted (unit 69) — was an inline copy
-
-        // ====== PASS 2: RENDER 2 + POST-RENDER 2 (eip 0x0086..0x00A6) ======
-        // CALLF sub_1DE05 (eip 0x0086)
-        v2_bg_latch_1de05(g);
-        // sub_165aa + sub_16661 + sub_1406d (eip 0x008B..0x0091)
-        v2_game_loop_post_render(g);
-        // CALLF sub_1DD9C (eip 0x0094)
-        v2_late_sprites_1dd9c(g);
-        // sub_1C8F1 (eip 0x0099) — flagged tiles
-        v2_dirty_tile_scan_1c8f1(g_game, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
-        // sub_1E0C7 (eip 0x00A1) — UI
-        v2_glyph_flush_1e0c7(g_game);
-        v2_draw_ui(v2_current_ds_val);
-        // sub_16775 (eip 0x00A6) — page flip 2
-        v2_page_flip_16775(g);
-
-        // ====== POST-FLIP 2 (eip 0x00A9..0x00B8) ======
-        // sub_10753 (eip 0x00A9): scroll clamp 2 — consolidated into
-        // v2_scroll_step2_10753 (v2_scroll_apply, table 0x2B80; lambdas removed).
-        v2_scroll_step2_10753(g);
-
-        // sub_13c0c (eip 0x00AC): viewport bounds update + object visibility
-        // marking. Consolidated: was the second correct inline copy while
-        // v2_despawn_bounds_13c0c itself was dead code with a Y-clamp bug. Single
-        // implementation now, covered by FNSELFTEST.
-        v2_despawn_bounds_13c0c(g);
-
-        // sub_12fd0(bx=4): sub-sprite update, delta type 2 (eip 0x00AF) —
-        // consolidated into v2_subsprite_walk_12fd0.
-        v2_subsprite_walk_12fd0(g);
-
-        // sub_11792: per-frame HUD update — 120ff → 12199 → loc_1205B →
-        // 11b0b behind the [25CF]&1 && level!=0x2C gate. №56: the former
-        // inline copy here (4th one) skipped the CALL sub_120d1 inside the
-        // 12199 loop — orig calls it after every item sync (3 prev-selector
-        // writes + 6 renders + the DI clobber the loop inherits).
-        v2_hud_update_11792(g);
-
-        // sub_101be (eip 0x00D8): palette cycling — per-slot timer decrement +
-        // rotation of the 3-byte entries in BOTH ds:0x8202 and ds:0x7F02.
-        // №57: the former inline lambda kept the displaced entry on the C++
-        // stack — orig sub_10255/sub_1020f save it in DS (word_309E4 +
-        // byte_309E6 = ds:0x8504-0x8506). The extracted mirror does.
-        v2_pal_ui_cycle_101be(g);
-
-        // word_30C14 = 0 (eip 0x00DB — end of frame marker)
-        g.counter_8734(0);
-
-        // sub_108c8: sound crossfade management (eip 0x00E1). Exact replica.
-        // ds:0x302 (word_287E2) & ds:0x304 (word_287E4) bit 15 → skip.
-        {
-            if (!((g.music_mute() & g.sfx_mute()) & 0x8000)) {
-                // Part 1: crossfade check (byte_31684 ds:0x91A4 = ALT, byte_3166B ds:0x918B = S)
-                // Orig (eip 0x8DF): CMP byte_3166B, 1; JNZ loc_10935 (skip XOR if !=1).
-                // i.e. XOR fires ONLY when byte_3166B == 1. Previous inline had inverted
-                // branch — toggled DS[0x304] every frame when no key pressed → diverged.
-                V2_WRITE_91A4_SHAD(g_game, sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_108c8");
-                g.spec_key_s_b(sdl_spec_get(0x918B));  // SDL S — exact orig INT9
-                if (g.key_alt_b() == 1 && g.spec_key_s_b() == 1) {
-                    g.spec_key_s_b(0);   // byte_3166B = 0
-                    g.sfx_mute_lob((uint8_t)(g.sfx_mute_lob() ^ 1));   // word_287E4 ^= 1 (the member, and the image where there is one)
-                    if (v2_snes_sound_enabled()) v2_snes_snd_set_sfx_on(g.sfx_mute() == 0);   // UX stage 10: $0304 mirror
-                    if (g.sfx_mute_lob() & 1) {
-                        // Toggle set → stop sounds on channel si=2..8
-                        for (uint16_t si_s = 2; (int16_t)si_s < 0x0A; si_s += 2) {
-                            uint16_t h = (uint16_t)(si_s - 0x66F4);
-                            if (g.word(h) != 0xFFFF) {
-                                // sub_1C79F + sub_1C769 — AIL stop/release, skipped
-                                g.seq_handle_slots_at(si_s, 0xFFFF);   // [si-66F4h]: the member, and the image where there is one
-                                g.seq_seq_slots_at(si_s, 0xFFFF);      // [si-66EAh]
-                            }
-                        }
-                    }
-                }
-                // Part 2: music channel toggle (byte_3167E ds:0x919E)
-                g.spec_key_m_b(sdl_spec_get(0x919E));  // SDL M — exact orig INT9
-                if (g.spec_key_m_b() == 1) {
-                    g.spec_key_m_b(0);   // byte_3167E = 0
-                    g.music_mute_lob((uint8_t)(g.music_mute_lob() ^ 1));   // word_287E2 ^= 1 (the member, and the image where there is one)
-                    if (v2_snes_sound_enabled()) v2_snes_snd_set_music_on(g.music_mute() == 0);   // UX stage 10: $0302 mirror
-                    if (!(g.music_mute_lob() & 1)) {
-                        // sub_176bd(si=0, ax=0, bx=ds:0x2E6B) — AIL play, skipped
-                    } else if (!(g.music_mute() & 0x8000)) {
-                        // Stop channel 0 sounds (si=0 only)
-                        uint16_t h = (uint16_t)(0 - 0x66F4);
-                        if (g.word(h) != 0xFFFF) {
-                            g.seq_handle_slots_at(0, 0xFFFF);   // [990Ch]: the member, and the image where there is one
-                            g.seq_seq_slots_at(0, 0xFFFF);      // [9916h]
-                        }
-                    }
-                }
-            }
-        }
-
-        // sub_10350: level transition check (eip 0x00E4). Exact replica.
-        if (g.cmd_write() == 0) {
-            bool trigger = false;
-            // Frame-frozen snap mirror (see seg000.cpp sub_10350 notes).
-            g.key_f10_b(sdl_spec_get(DS_KEY_F10));  // F10
-            V2_WRITE_91A4_SHAD(g_game, sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_10350");
-            g.key_x_b(sdl_spec_get(DS_KEY_X));  // X
-            g.key_q_b(sdl_spec_get(DS_KEY_Q));  // Q
-            if (g.key_f10_b() == 1) trigger = true;
-            else if (g.key_alt_b() == 1) {
-                if (g.key_x_b() == 1 || g.key_q_b() == 1) trigger = true;
-            }
-            if (trigger) {
-                if (g.game_mode_ac() == GAME_MODE_DEMO || (g.level_flags_b() & 8)) {
-                    // 037C / 0386 JMP loc_10e35: the quit to DOS, NOT a level reload — the chain (the
-                    // archive close, sub_1686f, sub_1292f, the exit) is listed at v2_quit_to_dos_10e35.
-                    v2_quit_to_dos_10e35(g);
-                } else {
-                    // Normal quit prompt (orig loc_10389 tail, seg000 3411-3438):
-                    // DAC color 3 = black, [303EB]/[303ED] = 0, then the shade
-                    // check picks the need_save path: shade==0 -> loc_103b7
-                    //   (sub_1450b(4,4,4) + sub_103ca + tail JMP sub_14590),
-                    // shade!=0 -> plain JMP sub_103ca. All of that lives in
-                    // v2_pw_pre_loop/iter/post_loop — the same helpers the
-                    // V2_PHASE_PW_* barriers and the pre_vm V2_ONLY path use
-                    // (this branch was an old inline copy with a cap=1
-                    // blocking loop, an invented sub_1450b(5,0x10,0xF) call, a
-                    // wrong sub_14590 mirror and a direct sub_11080 call).
-                    bool need_save = !(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b());
-                    v2_pw_pre_loop(g);
-                    for (;;) {                       // (loc_104c3: no count — the pre_vm prompt's note)
-                        if (need_quit) break;
-                        if (v2_pw_iter_body(g)) break;
-                        v2_do_render();
-#ifdef V2_ONLY
-                        v2_tick_sleep();  // stage 6.3: single pacing source
-#endif
-                    }
-                    v2_pw_post_loop(g);
-                    if (need_save) {
-                        // tail JMP sub_14590 (orig loc_103b7 eip 0x3C6)
-                        v2_cc_v2_hit(CC_14590);
-                        g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
-                        g.pal_flags_b(g.pal_flags_b() & (0xFE));
-                        if (g.pal_flags_b() == 0)
-                            g.pal_src_ptr(DS_PAL_SRC);
-                        v2_probe_ladder_req4(5);
-                        g.pal_req(4);
-                        v2_pal_correct_10e99(g);            // JMP sub_10E99 tail
-                    }
-                    // orig sub_103ca quit-path epilogue: TEST word_28814, 2 →
-                    // JMP loc_10e35 (DOS quit) when the prompt ended with "End
-                    // game" (or no input → the [334]|=2 default).
-                    if (g.frame_flags() & 2) v2_quit_to_dos_10e35(g);   // 0418 JMP loc_10e35: the quit to DOS
-                }
-            }
-        }
-    }
-
-    // ====== Verify ======
-    // v2_vm_verify_game_loop called from seg000 AFTER original VM (line 1918) — correct timing.
-    v2_watch_init_frame_end(g_game);
-
-    // NOTE: do NOT clear v2_vm_in_frame here. This function was
-    // once the monolithic per-frame path (drew inside itself, so closing the
-    // window at its exit was correct — 840ad4e); after the phase split it runs
-    // as the VM phase, and clearing here shut the gate BEFORE the render
-    // phases — v2_draw_tiles/sprites never executed and v2_render_buf stayed
-    // frozen on the first transitional frame (the A2 "starfield" divergence).
-    // The frame window now closes only in v2_phase_frame_end; the level-
-    // transition early-out above keeps its own clear (that frame legitimately
-    // skips the normal render, matching orig).
 }
 
 // ============================================================================

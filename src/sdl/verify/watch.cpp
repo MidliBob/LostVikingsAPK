@@ -396,29 +396,6 @@ void v2_watch_phase_done(const char* phase_name, bool frame_end) {
     if (frame_end) v2_phase_verify_frame++;
 }
 
-// The init path's full frame (v2_run_animation_vm): after its post-VM chain and sub_10130's vsync wait.
-void v2_watch_init_frame_post_vm(void) {
-    // POST-VM DS scan: catch divergences created by VM phase that PRE-VM-CMP misses
-    // (when divergence resolved by next pre-vm boundary — e.g., POST-FLIP1 hash mismatches)
-    if (v2_vm_real_ds_ptr) {
-        static int _pvf = 0; _pvf++;
-        {
-            int pvm_diffs = 0;
-            for (uint32_t i = 0; i < 0x10000 && pvm_diffs < 10; i += 2) {
-                uint16_t rv = ld16u(v2_vm_real_ds_ptr + i);
-                uint16_t sv = g_game.word(i);
-                if (rv != sv) {
-                    if (v2_ds_hash_skip(i)) continue;
-                    if (pvm_diffs == 0)
-                        fprintf(stderr, "POSTVM-CMP[f%d]: DS DIFFS:\n", _pvf);
-                    fprintf(stderr, "  0x%04X: real=%04X v2=%04X\n", (uint16_t)i, rv, sv);
-                    pvm_diffs++;
-                }
-            }
-        }
-    }
-}
-
 // The first frame of a freshly loaded level (v2_level_init_render_115d2, the mirror of sub_115d2): the mirror
 // against the original's transition-frame snapshots.
 void v2_watch_level_init_render(V2LevelInitPoint at) {

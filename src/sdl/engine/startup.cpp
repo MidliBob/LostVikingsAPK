@@ -106,7 +106,7 @@ static void v2_dos_init_12948(GameState& g) {
 //   0E30 INT 21h/4C al=0 — back to DOS, exit code 0
 // The port writes the same bytes to stderr (the DOS console) and, where it has a window, shows them
 // in a message box before the exit (v2_fatal_box_at_exit — a desktop launch has no console to read):
-// the startup runs on the main thread, before the game thread exists (v2_main.cpp: v2_run_animation_vm
+// the startup runs on the main thread, before the game thread exists (v2_main.cpp: v2_game_entry
 // → v2_startup, then v2_game_thread_start, then the presenter loop), so a fatal there shows the box at once; a fatal
 // raised by the game thread parks that thread and the presenter shows the box after its loop. The
 // dummy video driver (the stands) has no display: the console text is all there is. Until 2026-10-13 the

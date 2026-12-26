@@ -56,9 +56,6 @@ void v2_watch_ds_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, c
     v2_probe_nextlvl_write(obj, pc, addr, val, g);
 }
 
-// The end of the init path's full frame (v2_run_animation_vm).
-void v2_watch_init_frame_end(GameState& g) { v2_watch_invariants(g); }
-
 // The end of a frame (v2_phase_frame_end, its work done).
 void v2_watch_frame_end(GameState& g) { v2_watch_invariants(g); }
 

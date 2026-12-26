@@ -272,10 +272,10 @@ void v2_cmd_loop_1086f(GameState& g) {
         bx_read += 0x08;
     } else if (cmd_type == 6) {
         // off_2B086[6] = loc_127e4: palette color 3 update (orig OUT 0x3C8,3 +
-        // three OUT 0x3C9). Second copy of the handler (first: v2_run_animation_vm
-        // transition path) — root cause: this copy updated ds:0x7F0B/C/D but
-        // NOT the shadow DAC, so the intro's color-3 pulse froze in v2's DAC
-        // model while orig's setPalette mirror kept pulsing.
+        // three OUT 0x3C9). The handler's one copy now (a first one stood in the
+        // transition path of the old whole-frame function); this one once updated
+        // ds:0x7F0B/C/D but NOT the shadow DAC, so the intro's color-3 pulse froze
+        // in v2's DAC model while orig's setPalette mirror kept pulsing.
         uint16_t cx = g.word((uint16_t)(bx_read + DS_CMD_ENTRY_SI));
         cx <<= 1;
         uint8_t r = (uint8_t)(cx & 0x3E); g.pal_src_bset(DS_DAC_R - DS_PAL_SRC, r);

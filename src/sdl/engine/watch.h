@@ -88,9 +88,6 @@ V2_WATCH(void v2_watch_post_flip1_end(void))
 V2_WATCH(void v2_watch_render3_end(void))
 V2_WATCH(void v2_watch_post_flip3_end(void))
 
-// The init path's full frame (v2_run_animation_vm): after its post-VM chain and sub_10130's vsync wait.
-V2_WATCH(void v2_watch_init_frame_post_vm(void))
-
 // The first frame of a freshly loaded level (v2_level_init_render_115d2, the mirror of sub_115d2): after its VM pass,
 // after the post-VM chain with sub_12fc6, and after each of its five page flips.
 enum V2LevelInitPoint {
@@ -131,9 +128,7 @@ enum V2FrameBeginPoint {
 };
 void v2_watch_frame_begin(V2FrameBeginPoint at);
 
-// The end of the init path's full frame (v2_run_animation_vm), the end of a frame (v2_phase_frame_end, its work
-// done), and a level loaded (the end of v2_load_level_11080).
-void v2_watch_init_frame_end(GameState& g);
+// The end of a frame (v2_phase_frame_end, its work done), and a level loaded (the end of v2_load_level_11080).
 void v2_watch_frame_end(GameState& g);
 void v2_watch_level_loaded(GameState& g);
 

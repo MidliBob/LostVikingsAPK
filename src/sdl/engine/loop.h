@@ -70,7 +70,7 @@ enum V2Phase {
 void v2_signal_phase(V2Phase phase, uint16_t ds_val);  // signal v2 thread + wait
 void v2_game_thread_start();   // launch v2 thread (called once at startup)
 void v2_game_thread_stop();    // stop v2 thread
-void v2_run_animation_vm(uint16_t ds_val);  // legacy: full frame (used during init)
+void v2_game_entry(uint16_t ds_val);   // the mirror's entry: the one-time init chain and the first level's load (the original's 0000h..001Dh)
 
 // The render thread's tick counter — bumped by render.cpp's render thread after each (orig + v2) render_callback pair;
 // v2_phase_post_vm waits for one tick so the palette flag is cleared before the trace compare.

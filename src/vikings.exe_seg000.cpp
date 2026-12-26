@@ -2712,7 +2712,7 @@ cs=0x1a2;eip=0x000006; 	J(CALL(sub_12ab8,0));	// 38 call    sub_12AB8 ;~ 01A2:00
 	// --debug CLI flag: enable orig debug-build cheats (F4 INT 3, F5/F6 level
 	// cheats). Orig conditional at eip 0xFE: TEST word_286E2, 0xFFFFh; JZ skip.
 	// Real DS only — shadow_ds is set later in v2_startup() (which runs from
-	// v2_run_animation_vm at line ~1937). Setting shadow here would be
+	// v2_game_entry at line ~1937). Setting shadow here would be
 	// overwritten by v2_startup's ds_static.bin load.
 	{
 	  if (g_debug_mode) {
@@ -2731,9 +2731,9 @@ cs=0x1a2;eip=0x000012; 	J(CALL(sub_108b8,0));	// 42 call    sub_108B8 ;~ 01A2:00
 	if (myDrawInfo_v2) { v2_set_m2c_base((void*)raddr(0,0)); v2_vm_init_shadow_early(ds); }
 cs=0x1a2;eip=0x000015; 	J(CALL(sub_11080,0));	// 43 call    sub_11080 ;~ 01A2:0015
 cs=0x1a2;eip=0x000018; 	X(MOV(word_3287c, 1));	// 44 mov     word_3287C, 1 ;~ 01A2:0018
-	// V2: run v2_run_animation_vm — level change detection triggers v2_load_level_11080 on shadow.
+	// V2: run v2_game_entry — the mirror's init chain and its first level load (v2_load_level_11080) on shadow.
 	// Then verify compares shadow (v2 init result) vs real (original init result).
-	if (myDrawInfo_v2) { v2_run_animation_vm(ds); v2_vm_verify_after_init(ds); v2_game_thread_start(); }
+	if (myDrawInfo_v2) { v2_game_entry(ds); v2_vm_verify_after_init(ds); v2_game_thread_start(); }
 loc_1001e:
 	// 4370
  if (need_quit) {
