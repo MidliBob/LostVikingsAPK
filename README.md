@@ -74,7 +74,10 @@ build you need a legal copy:
 
 Place `DATA.DAT` next to the `vikings` binary and launch (the game looks in
 the directory it was started from first, then next to the binary; the name is
-matched without regard to case, as DOS did, so a `data.dat` works too).
+matched without regard to case, as DOS did, so a `data.dat` works too). The
+two images the bundle carries, `ds_static.bin` and `exe_static.bin`, are
+looked for in the same two places; without either the game says which one
+is missing and ends.
 
 If the archive cannot be opened or is not the right one, the game stops the
 way the original did — its message on the terminal and in a message box:
@@ -672,14 +675,29 @@ bash tests/stale_flip_check.sh                # a flip shown late is the flip as
                                               # and nothing of the game's state of the moment (the two content
                                               # scenes need content/)
 bash tests/tsan_check.sh                      # the game's three threads under ThreadSanitizer (TSAN=1 make):
-                                              # a canon replay, then the title with a scripted controller in the
+                                              # a canon replay, the title with a scripted controller in the
                                               # options menu and the language switched under way (needs
-                                              # content/) — no report
+                                              # content/), and the replay's first frames with the MT-32 world,
+                                              # which the audio thread builds at the first music while the game
+                                              # runs on — no report
 bash tests/blocking_loop_check.sh             # a menu left alone waits: the inventory and the level's Yes/No
                                               # prompt opened and nothing pressed for 10400 frames — the loop is
                                               # still turning when the run's frame budget ends it
 bash tests/sound_keys_check.sh                # the original's sound hotkeys: ALT+S and ALT+M on the first level —
-                                              # the run goes on, and the end state has the key's mute word set
+                                              # the run goes on, and the end state has the key's mute word set;
+                                              # a key held down switches once, and once more at each typematic
+                                              # repeat, as the keyboard interrupt sets its byte
+bash tests/state_image_check.sh               # a state image is a function of the world and the whole of it: two
+                                              # runs of a replay — one image; a fresh process started from a saved
+                                              # state goes on as the saver did, flip for flip (the HUD band, the
+                                              # parallax layer); and the SNES sound world leaves the game's image
+                                              # as the PC's sound does (the two content scenes need content/)
+bash tests/bundle_dir_check.sh                # the game finds ds_static.bin and exe_static.bin beside its binary
+                                              # when it is started from another directory, and ends with a message
+                                              # and status 1 when one of them is missing
+bash tests/snes_sfx_map_check.sh              # tools/assets/snes_sfx_map.json is what its tool derives: the anim
+                                              # corpus of every canon replay (V2_ANIM_DUMP), then snes_sfx_map.py
+                                              # --check (needs the SNES DE ROM and assets_raw/)
 bash tests/mt32_dump.sh                       # the MT-32 world: its MIDI stream against the level's MT-32 track
 bash tests/wide_canon.sh                      # the wide view: the canon replays at 320 px, byte for byte
 bash tests/quit_chain_check.sh                # the quit to DOS (make quit-chain-check): the title's F10 and the
