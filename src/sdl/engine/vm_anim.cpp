@@ -62,7 +62,7 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
         uint16_t bx_before = anim_bx;
         uint8_t cmd = vm.es[anim_bx++];
         if (cmd <= 0x1A) v2_op_anim_count[cmd]++;  // B5 coverage
-        uint16_t handler = v2gs(vm.shadow).cmd_handler_tbl(cmd);
+        uint16_t handler = vm.g.cmd_handler_tbl(cmd);
         // Debug: catch invalid anim commands
         if (cmd > 0x1A) {
             static bool dbg = false;
@@ -97,7 +97,7 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
         bool _ok = v2_vm_exec_anim_cmd(vm, handler, anim_bx, cmd);
         // Stage-1 anim-VM ground truth (V2_ANIM_DUMP): shared helper —
         // the gencode anim executors record the same stream.
-        v2_animdump_note(vm.shadow, _anim_bx_before, cmd, anim_bx);
+        v2_animdump_note(vm.g.ds, _anim_bx_before, cmd, anim_bx);
 
         if (!_ok) {
             // Record trace entry
@@ -147,7 +147,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint16_t seq = ax_word & 0xFF;
             if (vm.ds_read(DS_SFX_MUTE) == 0) {  // mute check (mirror sub_177bb)
                 v2_snes_sfx_vol_hint = ax_word >> 8;     // UX stage 10: the console's volume byte ($D6CF path)
-                fx::play_sfx(vm.shadow, seq, vm.global_r(DS_CUR_OBJ));
+                fx::play_sfx(vm.g, seq, vm.global_r(DS_CUR_OBJ));
                 v2_snes_sfx_vol_hint = -1;
             }
             return true;
@@ -654,7 +654,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 // the level loads no such anim chunk: the object takes entry 0's sprites —
                 // reported for the content checks (the original has a few such dormant
                 // lookups of its own; content_check.py lists them, v2_content_miss_report)
-                v2_content_miss_report("V2-ANIM-RES-MISS", vm.shadow,
+                v2_content_miss_report("V2-ANIM-RES-MISS", vm.g.ds,
                                        ObjRef{vm, (uint16_t)vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ANIM_IDX), res_id, 0xFFFF);
                 di_r = 0; // not found → use entry 0
             }
@@ -671,12 +671,11 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 sub.w16(OBJ_SUB_SRC_BASE, base_off);   // 0x0A4D: sprite source base (unnamed)
                 sub.w16(OBJ_SUB_SRC_SEG, base_seg);   // 0x0B4D: sprite source seg (unnamed)
                 sub.w16(OBJ_SPRITE_SEG, sprite_seg);
-                // Data ptr: bp = ds:[(si-0x30)-0x78E4] — addr typically outside shadow, use real DS
+                // Data ptr: bp = ds:[(si-0x30)-0x78E4] — a word of the DS at a computed address
                 uint16_t bp_addr = (uint16_t)((si_r - 0x30) - 0x78E4);
-                // vm.ds points to either real DS or ds_before snapshot (in replay).
-                // For addresses outside shadow range, MUST read from real DS.
-                // Use ds_read which handles shadow/real split correctly.
-                uint16_t data_ptr = ld16u(vm.shadow +bp_addr);
+                // (The VM's state holds the whole 64K of the DS — the game's, a replay's copy or a unit's case —
+                // so the word is read from that state wherever the address falls.)
+                uint16_t data_ptr = vm.g.word(bp_addr);
                 sub.w16(OBJ_SPRITE_OFF, data_ptr);
                 sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) | 0x0A);
                 vm.ds_write_b(si_r + OBJ_DIRTY_MODE, 2);

@@ -39,7 +39,7 @@ MOVED = ['engine/camera', 'engine/hud', 'engine/input', 'engine/level', 'engine/
          'engine/palette', 'engine/resources', 'engine/sound', 'engine/startup', 'engine/text', 'engine/video',
          'net/coop_engine', 'v2_coop', 'app/locale', 'app/lvx', 'app/parallax', 'app/state_image', 'app/ui_service',
          'engine/vm_core', 'engine/vm_collision', 'engine/vm_ops', 'engine/vm_ops_compare', 'engine/vm_ops_logic',
-         'engine/vm_ops_sound']
+         'engine/vm_ops_sound', 'engine/vm_anim']
 
 # (file, a piece of the line as it stands in the source): why this line may address the image
 EXCEPTIONS = [

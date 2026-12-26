@@ -25,5 +25,4 @@ void stop_all_sfx(GameState& g);
 }
 // they go when those callers take a GameState.
 namespace fx {
-inline int  play_sfx(uint8_t* s, uint16_t seq, uint16_t obj) { GameState g{s}; return play_sfx(g, seq, obj); }
 }
