@@ -3,7 +3,41 @@
 // functions; g = the state of the world the call belongs to.
 #pragma once
 #include <cstdint>
+#include <map>
 #include "v2_gamestate.h"   // GameState
+
+// The sound world of an engine: one driver, and what the game's sound calls keep beside the DS. The game's own
+// world is the audible one — its driver's port writes reach the chip, and the MT-32 and SNES lanes hear its calls.
+// The world of another engine of the process is not: the same driver on a silent chip, ticked by its engine's
+// frame counter (v2_ail_pump).
+struct V2NatWorld;   // v2_ail_native.h: an instance of the native driver
+struct V2SilentOpl { uint8_t idx[2] = {0, 0}; uint8_t regs[2][256] = {{0}}; uint8_t mixer_idx = 0; uint8_t mixer[256] = {0}; };
+struct V2SoundWorld {
+    bool audible = false;                        // the game's own world
+    bool booted = false;                         // the driver is up: sub_17561's tail has run on this world
+    double tick_hz = 0.0;                        // the driver's tick rate: two per refresh (v2_timing.h); 0 before the boot
+    // The timbre cache fn9A hands to the driver. Original: sub_10d96(0, 0xE00) →
+    // a DOS allocation recorded in [9934]:[9932]. Our cache lives in a private
+    // arena mapped at a fake paragraph above 640K (no collision with real
+    // game segments, see v2_ail_interp service paragraphs).
+    // UX stage 8 tails: the cache is part of the state image (the "AILC" block) —
+    // without it a loaded state (or a joining lockstep client) runs the sound
+    // driver on another timbre cache than the world it copies and the driver's DS
+    // words (slots, timbre offsets) drift apart.
+    uint8_t cache[0x10000 + 16] = {};
+    std::map<uint16_t, uint32_t> chunk_sizes;    // the sound chunks' sizes by their segment (engine/sound.cpp)
+    int id_music = 0;                            // the handle of the music playing; 0 = none (engine/sound.cpp)
+    // --- a world that is not the audible one ---
+    V2NatWorld* nat = nullptr;                   // its driver (the audible world's is the native module's own instance)
+    V2SilentOpl chip;                            // its chip: the latches and the timer status, no sound
+    uint32_t opl_hash = 0x811C9DC5u;             // what its driver sent to the chip: FNV-1a over every (port, value) ...
+    uint32_t opl_count = 0;                      // ... and how many writes
+    double tick_acc = 0.0; int tick_frame = -1;  // its ticks, accrued by its engine's frame counter
+    explicit V2SoundWorld(bool is_audible = false) : audible(is_audible) {}
+    ~V2SoundWorld();
+    V2SoundWorld(const V2SoundWorld&) = delete;
+    V2SoundWorld& operator=(const V2SoundWorld&) = delete;
+};
 
 // The gate: 1 everywhere but in the unit world (the function tests' synthetic DS holds garbage segment words and
 // must never boot the driver).
@@ -13,7 +47,7 @@ extern int v2_fntest_running;
 
 // boot — the exact sub_17561 tail over the driver; 1 once a world's driver is up
 int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size, uint16_t ds_val, uint32_t blob_size, uint32_t bank_size);
-int v2_ail_booted();
+int v2_ail_booted(const GameState& g);
 
 // music / sequence start — the exact sub_176bd tail. si selects the slot family: 0 = music, 2/4/6/8 = the SFX
 // slots. Returns the driver handle (0xFFFF on failure).
@@ -31,8 +65,13 @@ void v2_ail_sfx_stop_seq(GameState& g, uint16_t ax_seq);
 // MUSIC VOL / SFX VOL (2026-09-11, the game build only): fnB1(handle, pct, 0), the sequence volume set at once
 void v2_ail_seq_set_volume(GameState& g, uint16_t handle, uint16_t pct);
 
-// the timer tick — one fn67 of the driver, on every live instance under one lock
+// the timer tick — one fn67 of the game's driver, on every live instance of it under one lock
 void v2_ail_tick();
+// The game thread's pump of a world's ticks, called where the original's timer interrupt would have fired between
+// two of the game's steps (the frame's begin, a turn of the retrace wait, an iteration of a blocking loop): the
+// audible world's goes to the chip's module (v2_nopl_pump — the frame mode's ticks; the real-time mode ticks on the
+// audio thread), another world's ticks are accrued here by its engine's frame counter, the frame mode's schedule.
+void v2_ail_pump(GameState& g);
 // what the AIL timer callback returns (the PIT divisor snapshot): the MT-32 instance's timer callback
 uint16_t v2_ail_pit_cb_value(void);
 
@@ -50,5 +89,7 @@ uint16_t v2_ail_orig_last_dx();
 // FRAME_BEGIN barrier verify of the test build: AIL call parity + OPL stream parity of the two worlds
 void v2_ail_parity_verify(int frame);
 
-// the timbre cache the driver was handed — a block of the state image ("AILC")
+// the timbre cache the game's driver was handed — a block of the state image ("AILC")
 uint8_t* v2_ail_cache_data(uint32_t* size);
+// the timbre cache of the world a state belongs to: the far model's tenth block (engine/memory.cpp)
+uint8_t* v2_ail_cache_of(const GameState& g);

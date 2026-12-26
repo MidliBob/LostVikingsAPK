@@ -18,7 +18,7 @@ struct World {
     V2EngineParts parts;                                   // every part new, as an engine's start
     V2FarMemory* const mem = parts.mem;
     std::unique_ptr<V2GsEvac> fields{new V2GsEvac()};
-    Engine eng{*parts.mem, *parts.frame, *parts.pages, *parts.video};
+    Engine eng{*parts.mem, *parts.frame, *parts.pages, *parts.video, *parts.sound};
     GameState g{*fields, eng};
     World() {
         // the segment words as the game build numbers them (v2_alloc_segments_12ab8), without the loads behind them

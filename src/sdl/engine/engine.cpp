@@ -1,6 +1,7 @@
 // engine.cpp — the game's own engine: its parts and the object that names them.
 #include "engine/engine.h"
 #include "engine/memory.h"
+#include "v2_ail.h"
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"
 
@@ -13,8 +14,10 @@ V2FarMemory g_far_memory;
 V2Frame g_frame;
 V2Pages g_pages;
 V2Video g_video;
+V2SoundWorld g_sound{true};   // the game's world is the audible one: its driver's port writes reach the chip (v2_ail.h)
 }
-Engine g_engine{g_far_memory, g_frame, g_pages, g_video};
+Engine g_engine{g_far_memory, g_frame, g_pages, g_video, g_sound};
 
-V2EngineParts::V2EngineParts() : mem(new V2FarMemory()), frame(new V2Frame()), pages(new V2Pages()), video(new V2Video()) {}
-V2EngineParts::~V2EngineParts() { delete video; delete pages; delete frame; delete mem; }
+V2EngineParts::V2EngineParts()
+    : mem(new V2FarMemory()), frame(new V2Frame()), pages(new V2Pages()), video(new V2Video()), sound(new V2SoundWorld()) {}
+V2EngineParts::~V2EngineParts() { delete sound; delete video; delete pages; delete frame; delete mem; }

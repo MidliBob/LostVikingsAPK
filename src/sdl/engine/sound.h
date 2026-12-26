@@ -11,7 +11,7 @@ uint16_t v2_ail_get_real_ds(void);
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
 extern thread_local bool v2_in_replay_anim;
-extern std::map<uint16_t, uint32_t> v2_chunk_sizes_by_seg;
+bool v2_snes_lane(const GameState& g);   // the console's sound lane hears this state's calls: the option is on and its world is the audible one
 // orig sub_178d6 (vikings.exe_seg000.cpp:16062): if music not muted, replay it.
 void v2_music_start_178d6_v2(GameState& g);
 void v2_audio_tick_108c8(GameState& g);   // sub_108c8 (seg000): Sound state toggle + cleanup.

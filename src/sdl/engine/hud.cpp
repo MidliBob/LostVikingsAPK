@@ -709,7 +709,7 @@ static void v2_pause_switch_viking(GameState& g, uint16_t viking) {
     g.quit_blink(0x11);                         // 3851
     v2_viking_proximity_11f47(g);                                   // 3852 call sub_11F47
     if (g.sfx_mute_lob() == 0) {
-        if (v2_snes_sound_enabled()) v2_snes_sys_id_hint = viking_changed ? 0x83 : 0x100;
+        if (v2_snes_lane(g)) v2_snes_sys_id_hint = viking_changed ? 0x83 : 0x100;
         fx::play_sfx_no_audit(g, 1);                                // 3853-3854
     }
 }

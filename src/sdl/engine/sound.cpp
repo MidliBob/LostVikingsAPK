@@ -42,14 +42,18 @@ thread_local bool v2_in_replay_anim = false;
 //     Populated in read_chunk (sub_10982) line 1266.
 //   - static int id_music inside sub_176bd — tracks current music player num.
 //
-// In V2_ONLY mode the orig sub_10982 doesn't run, so v2_chunk_sizes_by_seg is
+// In V2_ONLY mode the orig sub_10982 doesn't run, so g.eng.sound.chunk_sizes is
 // populated by v2_read_chunk callers when loading sound chunks. Lookup is by
 // segment value (start offset is always 0 for sound chunks per orig sub_12ab8).
 //
 // In test mode v2 sound calls are no-ops (orig handles real sound emission).
 // ============================================================================
-std::map<uint16_t, uint32_t> v2_chunk_sizes_by_seg;
-static int v2_id_music = 0;  // 0 = no music (matches handle convention: 0/0xFFFF reserved)
+// (Both are the state's sound world's — v2_ail.h V2SoundWorld: chunk_sizes, and id_music, 0 = no music, matching
+// the handle convention: 0/0xFFFF reserved.)
+
+// The console's sound lane (UX stage 10) and the MT-32 world (UX stage 11) hear the game's own engine alone: the
+// world of the state the call is made for must be the audible one.
+bool v2_snes_lane(const GameState& g) { return g.eng.sound.audible && v2_snes_sound_enabled(); }
 
 // Resolve a sound segment value to (pointer-into-shadow, recorded-size).
 // Returns nullptr if seg is outside the window of the engine's sound arena (mem.sound).
@@ -61,8 +65,8 @@ static uint8_t* v2_resolve_snd_seg(const GameState& g, uint16_t seg, uint32_t* o
         return nullptr;
     }
     if (out_size) {
-        auto it = v2_chunk_sizes_by_seg.find(seg);
-        *out_size = (it != v2_chunk_sizes_by_seg.end()) ? it->second : 0;
+        auto it = g.eng.sound.chunk_sizes.find(seg);
+        *out_size = (it != g.eng.sound.chunk_sizes.end()) ? it->second : 0;
     }
     return g.eng.mem.sound + off;
 }
@@ -94,11 +98,11 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
         uint16_t ail_ds = v2_current_ds_val ? v2_current_ds_val : 0x19F0;
         uint16_t snd_base = g.seg_sound_base();
         uint32_t blob_size = 0, bank_size = 0;
-        {   auto it = v2_chunk_sizes_by_seg.find(snd_base);
-            if (it != v2_chunk_sizes_by_seg.end()) blob_size = it->second;
+        {   auto it = g.eng.sound.chunk_sizes.find(snd_base);
+            if (it != g.eng.sound.chunk_sizes.end()) blob_size = it->second;
             uint16_t bank_seg = g.seg_sound3();
-            auto ib = v2_chunk_sizes_by_seg.find(bank_seg);
-            if (ib != v2_chunk_sizes_by_seg.end()) bank_size = ib->second; }
+            auto ib = g.eng.sound.chunk_sizes.find(bank_seg);
+            if (ib != g.eng.sound.chunk_sizes.end()) bank_size = ib->second; }
         v2_log(Log::Ail, "V2-AIL-MUSIC-PLAY: bx_seg=%04X ds_val=%04X blob=%u bank=%u\n",
                 bx_seg, ail_ds, blob_size, bank_size);
         if (v2_ail_boot(g, g.eng.mem.sound, V2_SOUND_SHADOW_SIZE,
@@ -114,7 +118,7 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
             // 4-op Connection-Select (0x104) pattern changed — audibly wrong
             // instruments versus the DOSBox reference.
             uint16_t h = v2_ail_seq_start(g, ail_ds, bx_seg, /*seq*/0, /*si*/0);
-            v2_id_music = (h != 0xFFFF) ? (int)h : 0;
+            g.eng.sound.id_music = (h != 0xFFFF) ? (int)h : 0;
 #ifdef V2_ONLY
             // MUSIC VOL (2026-09-11): the sequence volume of the track just started;
             // nothing at 100 %, so the default keeps the original's call stream
@@ -188,7 +192,7 @@ static int v2_sfx_play_177bb_v2(GameState& g, uint16_t ax_seq) {
     // WHOLE body (audit hook, play, slot bookkeeping) sits behind the SFX-mute
     // gate. Mirror it first so muted fires neither log nor touch DS slots.
     if (g.sfx_mute() != 0) { v2_snes_sys_id_hint = -1; return -1; }
-    if (v2_snes_sound_enabled()) {                       // UX stage 10: the console's $88E5 — function 3 (id, FFFF, volume)
+    if (v2_snes_lane(g)) {                       // UX stage 10: the console's $88E5 — function 3 (id, FFFF, volume)
         // Every id the PC passes here is a PC number: the scripts' effects are XMIDI
         // sequence numbers (0x05..0x5D) that chunk 0x317 maps to the console's
         // sequences (0x80..), the PC's system clicks (0..4, played by the pause /
@@ -239,7 +243,7 @@ static int v2_sfx_play_177bb_v2(GameState& g, uint16_t ax_seq) {
     // Native AIL: exact sub_177bb tail on the interpreted driver — the
     // slot scan/status/release/reuse logic AND the DS slot words are the
     // driver chain's own; skip the SDL pool entirely.
-    if (v2_ail_native_on() && v2_ail_booted()) {
+    if (v2_ail_native_on() && v2_ail_booted(g)) {
         uint16_t ail_ds = v2_current_ds_val ? v2_current_ds_val : 0x19F0;
         uint16_t h = v2_ail_sfx_play(g, ail_ds, ax_seq);
         return (h != 0xFFFF) ? (int)h : -1;
@@ -277,7 +281,7 @@ static void v2_seq_stop_all_17912_v2(GameState& g) {
     if (g.music_mute() != 0 && g.sfx_mute() != 0) return;
     uint16_t si = (g.snd_flag_b() == 1) ? 2 : 0;
 #ifndef HEADLESS
-    v2_mt32_note_stop_all(si, g.word(0x990C));   // UX stage 11: the MT-32 world's slot 0 (the preload handle the FM world never had)
+    if (g.eng.sound.audible) v2_mt32_note_stop_all(si, g.word(0x990C));   // UX stage 11: the MT-32 world's slot 0 (the preload handle the FM world never had)
 #endif
     while ((int16_t)si < 0x0A) {
         uint16_t handle_off = (uint16_t)(si - 0x66F4); // wraps to 0x990C+
@@ -285,15 +289,15 @@ static void v2_seq_stop_all_17912_v2(GameState& g) {
         if (handle != 0xFFFF) {
             // Native AIL: every slot is driver-owned — stop through the
             // orig fnAB/fn98 chain (which also clears the DS slot words).
-            if (v2_ail_native_on() && v2_ail_booted()) {
-                if (si == 0 && (int)handle == v2_id_music) v2_id_music = 0;
+            if (v2_ail_native_on() && v2_ail_booted(g)) {
+                if (si == 0 && (int)handle == g.eng.sound.id_music) g.eng.sound.id_music = 0;
                 v2_ail_seq_stop_slot(g, si);
                 si += 2;
                 continue;
             }
             // not-booted path (unit world / pre-boot): DS bookkeeping only —
             // mirrors the orig loop whose fnAB/fn98 CALLFs are deaf there.
-            if (si == 0 && (int)handle == v2_id_music) v2_id_music = 0;
+            if (si == 0 && (int)handle == g.eng.sound.id_music) g.eng.sound.id_music = 0;
             g.seq_handle_slots_at(si, 0xFFFF);   // [si-66F4h] = FFFFh: the word at 990Ch + si, the member, and the image where there is one
             g.seq_seq_slots_at(si, 0xFFFF);      // [si-66EAh] = FFFFh: 9916h + si
         }
@@ -323,7 +327,7 @@ void v2_audio_tick_108c8(GameState& g) {
         // The XOR goes into the byte's member, and into the image where there is one (the accessor's store). Through a reference into the
         // image it left the member behind, and the frame's check ended the game at ALT+S.
         g.sfx_mute_lob((uint8_t)(g.sfx_mute_lob() ^ 1));                                // XOR byte ptr word_287E4, 1
-        if (v2_snes_sound_enabled()) v2_snes_snd_set_sfx_on(g.sfx_mute() == 0);         // UX stage 10: $0304 mirror
+        if (v2_snes_lane(g)) v2_snes_snd_set_sfx_on(g.sfx_mute() == 0);         // UX stage 10: $0304 mirror
         if (g.sfx_mute_lob() != 0) {                                                    // JZ skips stop → do stop when nonzero
             // Mute toggled ON: stop SFX channels. Orig eip 0x8F5-0x933: per
             // occupied slot fnAB (1c79f) + fn98 (1c769) + FFFF/FFFF words —
@@ -332,7 +336,7 @@ void v2_audio_tick_108c8(GameState& g) {
                 uint16_t h_off = (uint16_t)(si - 0x66F4);
                 uint16_t handle = g.word(h_off);
                 if (handle != 0xFFFF) {
-                    if (v2_ail_native_on() && v2_ail_booted()) {
+                    if (v2_ail_native_on() && v2_ail_booted(g)) {
                         v2_ail_seq_stop_slot(g, si);
                         continue;
                     }
@@ -349,19 +353,19 @@ void v2_audio_tick_108c8(GameState& g) {
     g.spec_key_m_b(0);                                                       // MOV byte_3167E, 0
     v2_host_key_consumed(g, DS_SPEC_KEY_M);                                   // (the port's INT 9: the byte stays 0 until M's next make code)
     g.music_mute_lob((uint8_t)(g.music_mute_lob() ^ 1));                                // XOR byte ptr word_287E2, 1 (the member, and the image where there is one, as at ALT+S)
-    if (v2_snes_sound_enabled()) v2_snes_snd_set_music_on(g.music_mute() == 0);         // UX stage 10: $0302 mirror
+    if (v2_snes_lane(g)) v2_snes_snd_set_music_on(g.music_mute() == 0);         // UX stage 10: $0302 mirror
     if (g.music_mute_lob() != 0) {                                                      // JNZ loc_10959 (music STOP path)
         // loc_10959: music OFF. Skip if bit 15 set.
         if (!(g.music_mute() & 0x8000)) {
             // Orig eip 0x961-0x97B: fnAB + fn98 on [990C] WITHOUT clearing
             // the slot words (unmute restarts via 176bd and overwrites).
-            if (v2_ail_booted()) v2_ail_music_mute_stop(g);
+            if (v2_ail_booted(g)) v2_ail_music_mute_stop(g);
             // not-booted: orig fnAB/fn98 are deaf too — nothing to mirror
         }
     } else {                                                              // music ON path
         // sub_176BD(si=0, ax=0, bx=word_2B34B): play music with sequence from ds:0x2E6B
         // (orig fall-through path at eip 0x947). v2_music_play_176bd_v2 handles SDL replacement
-        // and updates v2_id_music + dontstop.
+        // and updates g.eng.sound.id_music + dontstop.
         uint16_t bx_seg = g.seg_sound();  // word_2B34B at ds:0x2E6B
         fx::play_music(g, bx_seg);
     }
@@ -446,7 +450,7 @@ void v2_ail_init_17561(GameState& g) {
             // Decompress chunk 0x215 → sound data segment ds:2E6B (the track's place: the sequence of the MT-32's
             // timbres, played once to load them — its timbre requests are installed, [A378] being 0)
             const uint16_t es_seg = g.seg_sound();                         // 765B mov es, [2E6Bh]
-            v2_chunk_sizes_by_seg[es_seg] = v2_read_chunk(g, 0x215, es_seg, 0);   // 7658 mov ax, 215h / 765F mov di, 0 / call sub_10982
+            g.eng.sound.chunk_sizes[es_seg] = v2_read_chunk(g, 0x215, es_seg, 0);   // 7658 mov ax, 215h / 765F mov di, 0 / call sub_10982
             // Mirror orig sub_176bd(ax=0, bx=ds:2E6B, si=0) — play music
             fx::play_music(g, g.seg_sound());                              // 7665 mov ax, 0 / mov bx, [2E6Bh] / mov si, 0 / call sub_176BD
             g.ail_music_state(1);                                          // 7672 mov word ptr [0A378h], 1
@@ -472,9 +476,9 @@ static void v2_music_load_1775d_helper(GameState& g) {
     // class #46) must land on the DS it operates on (in battle that IS the
     // game's; the unit runs it on a private image).
     uint32_t sz = v2_read_chunk(g, chunk_id, es_seg, 0);        // 778A mov di, 0 / 778D call sub_10982
-    v2_chunk_sizes_by_seg[es_seg] = sz;
+    g.eng.sound.chunk_sizes[es_seg] = sz;
 #ifndef HEADLESS
-    v2_mt32_note_track(chunk_rel);   // UX stage 11: the MT-32 world loads the track's MT-32 variant (table[track]+3)
+    if (g.eng.sound.audible) v2_mt32_note_track(chunk_rel);   // UX stage 11: the MT-32 world loads the track's MT-32 variant (table[track]+3)
 #endif
 }
 
@@ -494,7 +498,7 @@ static void v2_music_fade_178f1_helper(GameState& g) {
     // Native AIL: the orig fade is fnB1 (CALLF sub_1C7BD = mov ax,0B1h):
     // fnB1(drv, handle, 0, 0x3E8) — the DRIVER ramps the sequence volume to 0
     // over 1000 ms and silences itself. Exact chain.
-    if (v2_ail_native_on() && v2_ail_booted()) {
+    if (v2_ail_native_on() && v2_ail_booted(g)) {
         v2_ail_music_fade(g);
         return;
     }

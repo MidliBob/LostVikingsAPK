@@ -26,7 +26,7 @@ static const uint16_t SEQFIX_PARA = 0xE000;
 static uint8_t g_seqfix_i[0x10000];   // mapped into the interpreter
 static uint8_t g_seqfix_n[0x10000];   // the native far view
 static uint8_t nat_far_fixture_rd(uint16_t seg, uint16_t off) {
-    if (seg == g_fix_seg) return g_nat[off];
+    if (seg == g_fix_seg) return g_natw->mem[off];
     uint32_t d = (uint32_t)(uint16_t)(seg - SEQFIX_PARA) << 4;
     if (seg >= SEQFIX_PARA && d + off < sizeof(g_seqfix_n))
         return g_seqfix_n[d + off];
@@ -74,11 +74,11 @@ int v2_ailnat_selftest(void) {
         }
         v2_ail_interp_set_io_hooks(old_o, old_i);
         g_capw = 1;
-        nat_out_fn so = g_nat_out; nat_in_fn si_ = g_nat_in;
-        g_nat_out = cap_out; g_nat_in = cap_in;
+        nat_out_fn so = g_natw->out; nat_in_fn si_ = g_natw->in;
+        g_natw->out = cap_out; g_natw->in = cap_in;
         if (use_voice) v2_ailnat_send_byte_13c4(op, rb, vl);
         else           v2_ailnat_write_register_13a8(op, rb, vl);
-        g_nat_out = so; g_nat_in = si_;
+        g_natw->out = so; g_natw->in = si_;
         cases++;
         if (g_capn[0] != g_capn[1] ||
             memcmp(g_cap[0], g_cap[1], sizeof(g_cap[0][0]) * g_capn[0]) != 0) {
@@ -99,9 +99,9 @@ int v2_ailnat_selftest(void) {
             idata[0xACB + s] = (uint8_t)(xrnd() & 0x0F);
             idata[0xB8B + s] = (uint8_t)(xrnd() & 0x7F);
         }
-        memcpy(g_nat + 0xC4B, idata + 0xC4B, 0xC0);
-        memcpy(g_nat + 0xACB, idata + 0xACB, 0xC0);
-        memcpy(g_nat + 0xB8B, idata + 0xB8B, 0xC0);
+        memcpy(g_natw->mem + 0xC4B, idata + 0xC4B, 0xC0);
+        memcpy(g_natw->mem + 0xACB, idata + 0xACB, 0xC0);
+        memcpy(g_natw->mem + 0xB8B, idata + 0xB8B, 0xC0);
         uint16_t ax = (uint16_t)(((xrnd() & 0x0F) << 8) | (xrnd() & 0x7F));
         uint16_t args[1] = { ax };
         uint16_t ri = v2_ail_interp_call(0x15E9, args, 1);
@@ -131,29 +131,29 @@ int v2_ailnat_selftest(void) {
         else if ((t & 7) == 1) idata[0xDBD + sl] = (uint8_t)(vr & 0xFF);
         else                   idata[0xDBD + sl] = (uint8_t)(vr % 9);
         idata[0xDA9 + sl] = (uint8_t)(xrnd() & 0x3);   // voice mode 0..3
-        memcpy(g_nat, idata, isave_n);                 // identical full images
+        memcpy(g_natw->mem, idata, isave_n);                 // identical full images
         g_capn[0] = g_capn[1] = 0;
         g_capw = 0;
         v2_ail_interp_set_io_hooks(cap_out, cap_in);
         { uint16_t args[1] = { sl }; v2_ail_interp_call(0x1B7C, args, 1); }
         v2_ail_interp_set_io_hooks(old_o, old_i);
         g_capw = 1;
-        nat_out_fn so = g_nat_out; nat_in_fn si_ = g_nat_in;
-        g_nat_out = cap_out; g_nat_in = cap_in;
+        nat_out_fn so = g_natw->out; nat_in_fn si_ = g_natw->in;
+        g_natw->out = cap_out; g_natw->in = cap_in;
         v2_ailnat_update_voice_1b7c(sl);
-        g_nat_out = so; g_nat_in = si_;
+        g_natw->out = so; g_natw->in = si_;
         cases++;
         int bad = (g_capn[0] != g_capn[1] ||
                    memcmp(g_cap[0], g_cap[1], sizeof(g_cap[0][0]) * g_capn[0]) != 0);
         // whole-image equality (code included) — in-domain writes must match
-        if (!bad) bad = memcmp(g_nat, idata, isave_n) != 0;
+        if (!bad) bad = memcmp(g_natw->mem, idata, isave_n) != 0;
         if (bad) {
             fails++;
             if (fails <= 4)
                 fprintf(stderr, "AILNAT-DIFF 1B7C sl=%u outs i=%d n=%d mask i=%02X n=%02X e5d i=%02X n=%02X\n",
                         sl, g_capn[0], g_capn[1],
-                        idata[0xE49 + sl], g_nat[0xE49 + sl],
-                        idata[0xE5D + sl], g_nat[0xE5D + sl]);
+                        idata[0xE49 + sl], g_natw->mem[0xE49 + sl],
+                        idata[0xE5D + sl], g_natw->mem[0xE5D + sl]);
         }
     }
 
@@ -198,7 +198,7 @@ int v2_ailnat_selftest(void) {
         uint8_t cap = 0;
         for (uint8_t v = 0; v < 0x12; v++) if (idata[0x5D7 + v]) { cap = v; break; }
         idata[0xD95 + 0] = 1; idata[0xDBD + 0] = cap; idata[0xDA9 + 0] = 1;
-        memcpy(g_nat, idata, isave_n);                 // identical full images
+        memcpy(g_natw->mem, idata, isave_n);                 // identical full images
         uint16_t sl = (uint16_t)(xrnd() % 0x14);
         int op = (int)(xrnd() % 3);
         g_capn[0] = g_capn[1] = 0;
@@ -209,25 +209,25 @@ int v2_ailnat_selftest(void) {
                              args, op == 2 ? 0 : 1); }
         v2_ail_interp_set_io_hooks(old_o, old_i);
         g_capw = 1;
-        nat_out_fn so = g_nat_out; nat_in_fn si_ = g_nat_in;
-        g_nat_out = cap_out; g_nat_in = cap_in;
+        nat_out_fn so = g_natw->out; nat_in_fn si_ = g_natw->in;
+        g_natw->out = cap_out; g_natw->in = cap_in;
         if (op == 0)      v2_ailnat_assign_voice_1a5a(sl);
         else if (op == 1) v2_ailnat_release_voice_1b11(sl);
         else              v2_ailnat_update_priority_2155();
-        g_nat_out = so; g_nat_in = si_;
+        g_natw->out = so; g_natw->in = si_;
         cases++;
         int bad = (g_capn[0] != g_capn[1] ||
                    memcmp(g_cap[0], g_cap[1], sizeof(g_cap[0][0]) * g_capn[0]) != 0);
-        if (!bad) bad = memcmp(g_nat, idata, isave_n) != 0;
+        if (!bad) bad = memcmp(g_natw->mem, idata, isave_n) != 0;
         if (bad) {
             fails++;
             if (fails <= 4) {
                 uint32_t da = 0;
                 for (uint32_t a = 0; a < isave_n; a++)
-                    if (g_nat[a] != idata[a]) { da = a; break; }
+                    if (g_natw->mem[a] != idata[a]) { da = a; break; }
                 fprintf(stderr, "AILNAT-DIFF vmgmt op=%d sl=%u outs i=%d n=%d first-diff @%04X i=%02X n=%02X\n",
                         op, sl, g_capn[0], g_capn[1], da,
-                        da ? idata[da] : 0, da ? g_nat[da] : 0);
+                        da ? idata[da] : 0, da ? g_natw->mem[da] : 0);
             }
         }
     }
@@ -295,7 +295,7 @@ int v2_ailnat_selftest(void) {
             idata[0xACB + s2] = (xrnd() & 1) ? 0x7F : (uint8_t)(xrnd() & 0x0F);
             idata[0xB8B + s2] = (uint8_t)(xrnd() & 0x7F);
         }
-        memcpy(g_nat, idata, isave_n);
+        memcpy(g_natw->mem, idata, isave_n);
         // random MIDI event (data bytes 7-bit, as the wire format guarantees)
         static const uint8_t fam[8] = {0x80,0x90,0x90,0xB0,0xB0,0xC0,0xE0,0xA0};
         static const uint8_t ctl[10] = {0x01,0x07,0x0A,0x0B,0x40,0x70,0x71,0x72,0x79,0x7B};
@@ -311,23 +311,23 @@ int v2_ailnat_selftest(void) {
         { uint16_t args[3] = { st, d1, d2 }; v2_ail_interp_call(0x2629, args, 3); }
         v2_ail_interp_set_io_hooks(old_o, old_i);
         g_capw = 1;
-        nat_out_fn so = g_nat_out; nat_in_fn si_ = g_nat_in;
-        g_nat_out = cap_out; g_nat_in = cap_in;
+        nat_out_fn so = g_natw->out; nat_in_fn si_ = g_natw->in;
+        g_natw->out = cap_out; g_natw->in = cap_in;
         v2_ailnat_send_midi_message_2629(st, d1, d2);
-        g_nat_out = so; g_nat_in = si_;
+        g_natw->out = so; g_natw->in = si_;
         cases++;
         int bad = (g_capn[0] != g_capn[1] ||
                    memcmp(g_cap[0], g_cap[1], sizeof(g_cap[0][0]) * g_capn[0]) != 0);
-        if (!bad) bad = memcmp(g_nat, idata, isave_n) != 0;
+        if (!bad) bad = memcmp(g_natw->mem, idata, isave_n) != 0;
         if (bad) {
             fails++;
             if (fails <= 4) {
                 uint32_t da = 0;
                 for (uint32_t a = 0; a < isave_n; a++)
-                    if (g_nat[a] != idata[a]) { da = a; break; }
+                    if (g_natw->mem[a] != idata[a]) { da = a; break; }
                 fprintf(stderr, "AILNAT-DIFF midi st=%02X d1=%02X d2=%02X outs i=%d n=%d first-diff @%04X i=%02X n=%02X\n",
                         st, d1, d2, g_capn[0], g_capn[1], da,
-                        da ? idata[da] : 0, da ? g_nat[da] : 0);
+                        da ? idata[da] : 0, da ? g_natw->mem[da] : 0);
             }
         }
     }
@@ -532,7 +532,7 @@ int v2_ailnat_selftest(void) {
             for (int o = 0; o < 0x20; o++)
                 g_seqfix_i[0x2000 + o] = (uint8_t)(xrnd() & 0x7F);
         }
-        memcpy(g_nat, idata, isave_n);
+        memcpy(g_natw->mem, idata, isave_n);
         memcpy(g_seqfix_n, g_seqfix_i, sizeof(g_seqfix_i));
         int ticks = 1 + (int)(xrnd() & 3);
         g_capn[0] = g_capn[1] = 0;
@@ -542,22 +542,22 @@ int v2_ailnat_selftest(void) {
             v2_ail_interp_call(0x331E, (const uint16_t*)0, 0);
         v2_ail_interp_set_io_hooks(old_o, old_i);
         g_capw = 1;
-        nat_out_fn so_ = g_nat_out; nat_in_fn si_ = g_nat_in;
-        g_nat_out = cap_out; g_nat_in = cap_in;
+        nat_out_fn so_ = g_natw->out; nat_in_fn si_ = g_natw->in;
+        g_natw->out = cap_out; g_natw->in = cap_in;
         for (int tk = 0; tk < ticks; tk++)
             v2_ailnat_fn67_serve_driver_331e();
-        g_nat_out = so_; g_nat_in = si_;
+        g_natw->out = so_; g_natw->in = si_;
         cases++;
         int bad = (g_capn[0] != g_capn[1] ||
                    memcmp(g_cap[0], g_cap[1], sizeof(g_cap[0][0]) * g_capn[0]) != 0);
-        if (!bad) bad = memcmp(g_nat, idata, isave_n) != 0;
+        if (!bad) bad = memcmp(g_natw->mem, idata, isave_n) != 0;
         if (!bad) bad = memcmp(g_seqfix_n, g_seqfix_i, sizeof(g_seqfix_i)) != 0;
         if (bad) {
             fails++;
             if (fails <= 4) {
                 uint32_t da = 0xFFFFFFFFu;
                 for (uint32_t a = 0; a < isave_n; a++)
-                    if (g_nat[a] != idata[a]) { da = a; break; }
+                    if (g_natw->mem[a] != idata[a]) { da = a; break; }
                 uint32_t sa = 0xFFFFFFFFu;
                 for (uint32_t a = 0; a < sizeof(g_seqfix_i); a++)
                     if (g_seqfix_n[a] != g_seqfix_i[a]) { sa = a; break; }
@@ -654,7 +654,7 @@ int v2_ailnat_selftest(void) {
             q[b2] = (uint8_t)tl; q[b2+1] = (uint8_t)(tl >> 8);
             for (uint32_t o = 2; o < tl; o++) q[b2+o] = (uint8_t)(xrnd() & 0x7F);
         }
-        memcpy(g_nat, idata, isave_n);
+        memcpy(g_natw->mem, idata, isave_n);
         memcpy(g_seqfix_n, g_seqfix_i, sizeof(g_seqfix_i));
         g_capn[0] = g_capn[1] = 0;
         int ticks1 = 1 + (int)(xrnd() & 3);
@@ -703,8 +703,8 @@ int v2_ailnat_selftest(void) {
         v2_ail_interp_set_io_hooks(old_o, old_i);
         // ---- native side ----
         g_capw = 1;
-        nat_out_fn so_ = g_nat_out; nat_in_fn si_ = g_nat_in;
-        g_nat_out = cap_out; g_nat_in = cap_in;
+        nat_out_fn so_ = g_natw->out; nat_in_fn si_ = g_natw->in;
+        g_natw->out = cap_out; g_natw->in = cap_in;
         nax[0] = v2_ailnat_fn64_describe_driver_27c8();
         nax[1] = v2_ailnat_fn65_detect_device_140e(0x388);
         v2_ailnat_fn66_init_driver_35d8(0x388);
@@ -732,19 +732,19 @@ int v2_ailnat_selftest(void) {
             v2_ailnat_fnAB_stop_seq_3a15(nh);
             nax[3] = v2_ailnat_fnAE_get_seq_status_3a9e(nh);
         }
-        g_nat_out = so_; g_nat_in = si_;
+        g_natw->out = so_; g_natw->in = si_;
         cases++;
         int bad = (ih != nh || memcmp(iax, nax, sizeof(iax)) != 0);
         if (!bad) bad = (g_capn[0] != g_capn[1] ||
                    memcmp(g_cap[0], g_cap[1], sizeof(g_cap[0][0]) * g_capn[0]) != 0);
-        if (!bad) bad = memcmp(g_nat, idata, isave_n) != 0;
+        if (!bad) bad = memcmp(g_natw->mem, idata, isave_n) != 0;
         if (!bad) bad = memcmp(g_seqfix_n, g_seqfix_i, sizeof(g_seqfix_i)) != 0;
         if (bad) {
             fails++;
             if (fails <= 4) {
                 uint32_t da = 0xFFFFFFFFu, sa = 0xFFFFFFFFu;
                 for (uint32_t a = 0; a < isave_n; a++)
-                    if (g_nat[a] != idata[a]) { da = a; break; }
+                    if (g_natw->mem[a] != idata[a]) { da = a; break; }
                 for (uint32_t a = 0; a < sizeof(g_seqfix_i); a++)
                     if (g_seqfix_n[a] != g_seqfix_i[a]) { sa = a; break; }
                 fprintf(stderr, "AILNAT-DIFF fnsurf t=%d h i=%04X n=%04X ax %04X/%04X %04X/%04X %04X/%04X %04X/%04X outs i=%d n=%d blob@%04X seq@%04X\n",
@@ -838,7 +838,7 @@ int v2_ailnat_selftest(void) {
             q[b2] = (uint8_t)tl; q[b2+1] = (uint8_t)(tl >> 8);
             for (uint32_t o = 2; o < tl; o++) q[b2+o] = (uint8_t)(xrnd() & 0x7F);
         }
-        memcpy(g_nat, idata, isave_n);
+        memcpy(g_natw->mem, idata, isave_n);
         memcpy(g_seqfix_n, g_seqfix_i, sizeof(g_seqfix_i));
         g_capn[0] = g_capn[1] = 0;
         // the deterministic fn batch parameters
@@ -920,8 +920,8 @@ int v2_ailnat_selftest(void) {
         v2_ail_interp_set_io_hooks(old_o, old_i);
         // ---- native side ----
         g_capw = 1;
-        nat_out_fn so_ = g_nat_out; nat_in_fn si_ = g_nat_in;
-        g_nat_out = cap_out; g_nat_in = cap_in;
+        nat_out_fn so_ = g_natw->out; nat_in_fn si_ = g_natw->in;
+        g_natw->out = cap_out; g_natw->in = cap_in;
         v2_ailnat_fn66_init_driver_35d8(0x388);
         v2_ailnat_fn9A_define_cache_16f0(0x4000, SEQFIX_PARA, 0xE00);
         uint16_t nh = v2_ailnat_fn97_register_seq_37f6(0x1000, SEQFIX_PARA, 0,
@@ -962,19 +962,19 @@ int v2_ailnat_selftest(void) {
             for (int tk = 0; tk < ticks1; tk++) v2_ailnat_fn67_serve_driver_331e();
             v2_ailnat_fn68_shutdown_driver_3709(0, 0);
         }
-        g_nat_out = so_; g_nat_in = si_;
+        g_natw->out = so_; g_natw->in = si_;
         cases++;
         int bad = (ih != nh || memcmp(iax, nax, sizeof(iax)) != 0);
         if (!bad) bad = (g_capn[0] != g_capn[1] ||
                    memcmp(g_cap[0], g_cap[1], sizeof(g_cap[0][0]) * g_capn[0]) != 0);
-        if (!bad) bad = memcmp(g_nat, idata, isave_n) != 0;
+        if (!bad) bad = memcmp(g_natw->mem, idata, isave_n) != 0;
         if (!bad) bad = memcmp(g_seqfix_n, g_seqfix_i, sizeof(g_seqfix_i)) != 0;
         if (bad) {
             fails++;
             if (fails <= 4) {
                 uint32_t da = 0xFFFFFFFFu, sa = 0xFFFFFFFFu;
                 for (uint32_t a = 0; a < isave_n; a++)
-                    if (g_nat[a] != idata[a]) { da = a; break; }
+                    if (g_natw->mem[a] != idata[a]) { da = a; break; }
                 for (uint32_t a = 0; a < sizeof(g_seqfix_i); a++)
                     if (g_seqfix_n[a] != g_seqfix_i[a]) { sa = a; break; }
                 int ax_d = -1;

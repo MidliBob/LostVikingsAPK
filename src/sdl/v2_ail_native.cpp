@@ -33,27 +33,58 @@ using ST = ail::state_table;   // a sequence's state: [si].status of the source 
 // ---------------------------------------------------------------------------
 // Native instance state
 // ---------------------------------------------------------------------------
-static uint8_t  g_nat[0x10000];     // blob image copy (code+data; data is live)
-static uint32_t g_nat_size = 0;
+// Far memory (timbre cache, sequence state) lives OUTSIDE the blob — the
+// native port reaches it through a read hook (seg:off -> byte), far writes (the sequence state struct is game
+// memory) through a write hook; the XMIDI callback (controller 0x77) — the blob far-calls cs:0x2957 with
+// ds=cs:0x2955 — is routed through a hook as well.
+typedef uint8_t (*nat_far_rd_fn)(uint16_t seg, uint16_t off);
+typedef void (*nat_far_wr_fn)(uint16_t seg, uint16_t off, uint8_t val);
+typedef void (*nat_cb77_fn)(uint16_t seq_handle, uint16_t value);
+// Built-in far resolver for the LIVE integration: paragraph ranges into
+// host memory, the same shape as the interpreter's segment map. Explicit
+// hooks (the unit judge) take precedence when installed.
+// A range is host memory (ptr), or a game state (is_state): the game's DS — its bytes go through the state's
+// accessors (the field that owns a byte, and the image where the state has one). The handle is kept by value.
+struct NatSeg { uint16_t para; uint8_t* ptr; uint32_t size; bool is_state = false; V2StateView state{static_cast<uint8_t*>(nullptr)}; };
 
-// OUT capture for the unit judge (and later the real OPL feed).
-static nat_out_fn g_nat_out = nullptr;
-static nat_in_fn  g_nat_in  = nullptr;
+// One driver (v2_ail_native.h V2NatWorld): everything the port keeps for it. The functions of this file work on
+// the instance in use — the game's own, unless another is selected around a call (v2_ailnat_use: the driver of
+// a second engine of the process, v2_ail.cpp).
+struct V2NatWorld {
+    uint8_t  mem[0x10000] = {};         // blob image copy (code+data; data is live)
+    uint32_t size = 0;
+    nat_out_fn out = nullptr;           // OUT capture for the unit judge, the real OPL feed, a silent chip
+    nat_in_fn  in  = nullptr;
+    nat_far_rd_fn far_rd = nullptr;
+    nat_far_wr_fn far_wr = nullptr;
+    NatSeg map[8]; int map_n = 0;
+    nat_cb77_fn cb77 = nullptr;
+    // The blob records its own code segment (fn64 stores cs at device_name_s,
+    // cs:0xD1, and returns the descriptor DDT as cs:0xC7). The native port carries that identity
+    // as a configurable value so images stay byte-comparable with any executor.
+    uint16_t self_seg = 0;
+    uint16_t last_dx = 0;
+};
+static V2NatWorld g_nat_game;                // the game's driver
+static V2NatWorld* g_natw = &g_nat_game;     // the instance in use
+V2NatWorld* v2_ailnat_world_new() { return new V2NatWorld(); }
+void v2_ailnat_world_delete(V2NatWorld* w) { delete w; }
+V2NatWorld* v2_ailnat_use(V2NatWorld* w) { V2NatWorld* was = g_natw; g_natw = w ? w : &g_nat_game; return was; }
 
-void v2_ailnat_set_io(nat_out_fn o, nat_in_fn i) { g_nat_out = o; g_nat_in = i; }
+void v2_ailnat_set_io(nat_out_fn o, nat_in_fn i) { g_natw->out = o; g_natw->in = i; }
 
 void v2_ailnat_load(const uint8_t* blob, uint32_t size) {
-    if (size > sizeof(g_nat)) size = sizeof(g_nat);
-    memcpy(g_nat, blob, size);
-    g_nat_size = size;
+    if (size > sizeof(g_natw->mem)) size = sizeof(g_natw->mem);
+    memcpy(g_natw->mem, blob, size);
+    g_natw->size = size;
 }
-uint8_t* v2_ailnat_data() { return g_nat; }
-uint32_t v2_ailnat_size() { return g_nat_size; }
+uint8_t* v2_ailnat_data() { return g_natw->mem; }
+uint32_t v2_ailnat_size() { return g_natw->size; }
 
-static inline uint8_t  rd8n(uint16_t off) { return g_nat[off]; }
-static inline uint16_t rd16n(uint16_t off) { return ld16u_wrap(g_nat, off); }
-static inline void     wr8n(uint16_t off, uint8_t v) { g_nat[off] = v; }
-static inline void     wr16n(uint16_t off, uint16_t v) { st16_wrap(g_nat, off, v); }
+static inline uint8_t  rd8n(uint16_t off) { return g_natw->mem[off]; }
+static inline uint16_t rd16n(uint16_t off) { return ld16u_wrap(g_natw->mem, off); }
+static inline void     wr8n(uint16_t off, uint8_t v) { g_natw->mem[off] = v; }
+static inline void     wr16n(uint16_t off, uint16_t v) { st16_wrap(g_natw->mem, off, v); }
 
 // ---------------------------------------------------------------------------
 // 13DF update_reg: write value CL to register BX — the OPL OUT every register write ends in. write_register
@@ -68,12 +99,12 @@ static void nat_update_reg_13df(uint8_t reg_bl, uint8_t bank_bh, uint8_t val_cl)
     uint16_t dx = rd16n(ail::ADDR_STAT);                    // mov dx, cs:[0x645]
     dx = (uint16_t)(dx + bank_bh);                 // add dl,bh; adc dh,0
     dx = (uint16_t)(dx + bank_bh);                 // add dl,bh; adc dh,0
-    if (g_nat_out) g_nat_out(dx, reg_bl);          // mov al,bl; out dx,al
+    if (g_natw->out) g_natw->out(dx, reg_bl);          // mov al,bl; out dx,al
     for (int i = 0; i < 6; i++)                    // mov ah,6; in al,dx; dec ah; jne
-        if (g_nat_in) (void)g_nat_in(dx);
-    if (g_nat_out) g_nat_out((uint16_t)(dx + 1), val_cl); // inc dx; out dx,al(cl); dec dx
+        if (g_natw->in) (void)g_natw->in(dx);
+    if (g_natw->out) g_natw->out((uint16_t)(dx + 1), val_cl); // inc dx; out dx,al(cl); dec dx
     for (int i = 0; i < ail::IOWVAL; i++)                    // mov ah,8; in al,dx; dec ah; jne
-        if (g_nat_in) (void)g_nat_in(dx);
+        if (g_natw->in) (void)g_natw->in(dx);
 }
 
 // ---------------------------------------------------------------------------
@@ -470,41 +501,31 @@ void v2_ailnat_assign_voice_1a5a(uint16_t si) {
 }
 
 // ---------------------------------------------------------------------------
-// Far memory (timbre cache, sequence state) lives OUTSIDE the blob — the
-// native port reaches it through a read hook (seg:off -> byte).
+// Far memory (timbre cache, sequence state): the instance's hooks and its map (V2NatWorld above).
 // ---------------------------------------------------------------------------
-typedef uint8_t (*nat_far_rd_fn)(uint16_t seg, uint16_t off);
-static nat_far_rd_fn g_nat_far_rd = nullptr;
-void v2_ailnat_set_far_read(nat_far_rd_fn f) { g_nat_far_rd = f; }
+void v2_ailnat_set_far_read(nat_far_rd_fn f) { g_natw->far_rd = f; }
 
-// Built-in far resolver for the LIVE integration: paragraph ranges into
-// host memory, the same shape as the interpreter's segment map. Explicit
-// hooks (the unit judge) take precedence when installed.
-// A range is host memory (ptr), or a game state (is_state): the game's DS — its bytes go through the state's
-// accessors (the field that owns a byte, and the image where the state has one). The handle is kept by value.
-struct NatSeg { uint16_t para; uint8_t* ptr; uint32_t size; bool is_state = false; V2StateView state{static_cast<uint8_t*>(nullptr)}; };
-static NatSeg g_nat_map[8];
-static int g_nat_map_n = 0;
 void v2_ailnat_map_segment(uint16_t para, uint8_t* ptr, uint32_t size) {
-    if (g_nat_map_n < 8) g_nat_map[g_nat_map_n++] = { para, ptr, size };
+    if (g_natw->map_n < 8) g_natw->map[g_natw->map_n++] = { para, ptr, size };
 }
 void v2_ailnat_map_state(uint16_t para, const V2StateView& st) {
-    if (g_nat_map_n < 8) g_nat_map[g_nat_map_n++] = { para, nullptr, 0x10000u, true, st };
+    if (g_natw->map_n < 8) g_natw->map[g_natw->map_n++] = { para, nullptr, 0x10000u, true, st };
 }
 // the host byte at a far address — or, inside a range that is a game state, null with *st that state and *at
 // the offset in its DS
 static uint8_t* nat_map_mem(uint16_t seg, uint16_t off, const V2StateView** st, uint16_t* at) {
-    for (int i = 0; i < g_nat_map_n; i++) {
-        uint32_t d = (uint32_t)(uint16_t)(seg - g_nat_map[i].para) << 4;
-        if (seg >= g_nat_map[i].para && d + off < g_nat_map[i].size) {
-            if (g_nat_map[i].is_state) { *st = &g_nat_map[i].state; *at = (uint16_t)(d + off); return nullptr; }
-            return g_nat_map[i].ptr + d + off;
+    NatSeg* const map = g_natw->map;
+    for (int i = 0; i < g_natw->map_n; i++) {
+        uint32_t d = (uint32_t)(uint16_t)(seg - map[i].para) << 4;
+        if (seg >= map[i].para && d + off < map[i].size) {
+            if (map[i].is_state) { *st = &map[i].state; *at = (uint16_t)(d + off); return nullptr; }
+            return map[i].ptr + d + off;
         }
     }
     return nullptr;
 }
 static inline uint8_t  fr8(uint16_t seg, uint16_t off) {
-    if (g_nat_far_rd) return g_nat_far_rd(seg, off);
+    if (g_natw->far_rd) return g_natw->far_rd(seg, off);
     const V2StateView* st = nullptr; uint16_t at = 0;
     uint8_t* p = nat_map_mem(seg, off, &st, &at);
     if (st) return st->byte(at);
@@ -515,11 +536,9 @@ static inline uint16_t fr16(uint16_t seg, uint16_t off) {
 }
 
 // Far writes (the sequence state struct is game memory).
-typedef void (*nat_far_wr_fn)(uint16_t seg, uint16_t off, uint8_t val);
-static nat_far_wr_fn g_nat_far_wr = nullptr;
-void v2_ailnat_set_far_write(nat_far_wr_fn f) { g_nat_far_wr = f; }
+void v2_ailnat_set_far_write(nat_far_wr_fn f) { g_natw->far_wr = f; }
 static inline void fw8(uint16_t seg, uint16_t off, uint8_t v) {
-    if (g_nat_far_wr) { g_nat_far_wr(seg, off, v); return; }
+    if (g_natw->far_wr) { g_natw->far_wr(seg, off, v); return; }
     const V2StateView* st = nullptr; uint16_t at = 0;
     uint8_t* p = nat_map_mem(seg, off, &st, &at);
     // A far store into the game's DS goes through the state, exactly like the interpreter's wr8: the field that
@@ -534,9 +553,7 @@ static inline void fw16(uint16_t seg, uint16_t off, uint16_t v) {
 
 // XMIDI callback (controller 0x77) — the blob far-calls cs:0x2957 with
 // ds=cs:0x2955; the native port routes it through a hook.
-typedef void (*nat_cb77_fn)(uint16_t seq_handle, uint16_t value);
-static nat_cb77_fn g_nat_cb77 = nullptr;
-void v2_ailnat_set_cb77(nat_cb77_fn f) { g_nat_cb77 = f; }
+void v2_ailnat_set_cb77(nat_cb77_fn f) { g_natw->cb77 = f; }
 
 // ---------------------------------------------------------------------------
 // 2477: note-off scan — every active slot holding (channel, note).
@@ -929,8 +946,8 @@ uint16_t v2_ailnat_xmidi_control_2ee9(uint16_t sg, uint16_t so,
     case ail::CALLBACK_TRIG:                      // 2FD7 callback trigger
         fw16(sg, (uint16_t)(so + ST::cur_callback), dl);
         if ((uint16_t)(rd16n(ail::trigger_fn) | rd16n((ail::trigger_fn + 2))) != 0) {
-            if (g_nat_cb77)
-                g_nat_cb77(fr16(sg, (uint16_t)(so + ST::seq_handle)), dl);
+            if (g_natw->cb77)
+                g_natw->cb77(fr16(sg, (uint16_t)(so + ST::seq_handle)), dl);
         }
         return 3;
     case ail::FOR_LOOP: {                         // 3004 FOR: push loop point
@@ -1410,13 +1427,10 @@ void v2_ailnat_send_midi_message_2629(uint16_t status, uint16_t d1, uint16_t d2)
 // ---------------------------------------------------------------------------
 // fn surface — the driver entry points the game calls (plus their helpers).
 // ---------------------------------------------------------------------------
-// The blob records its own code segment (fn64 stores cs at device_name_s,
-// cs:0xD1, and returns the descriptor DDT as cs:0xC7). The native port carries that identity
-// as a configurable value so images stay byte-comparable with any executor.
-static uint16_t g_nat_self_seg = 0;
-static uint16_t g_nat_last_dx = 0;
-void v2_ailnat_set_self_seg(uint16_t seg) { g_nat_self_seg = seg; }
-uint16_t v2_ailnat_last_dx(void) { return g_nat_last_dx; }
+// (The code segment the blob records as its own — fn64 stores cs at device_name_s, cs:0xD1, and returns the
+// descriptor DDT as cs:0xC7 — is the instance's self_seg, V2NatWorld above.)
+void v2_ailnat_set_self_seg(uint16_t seg) { g_natw->self_seg = seg; }
+uint16_t v2_ailnat_last_dx(void) { return g_natw->last_dx; }
 
 // 1383 set_IO_parms: the adapter's I/O addresses from the io base ([bp+6]): the Sound Blaster Pro's mixer chip at
 // io+4 (address) / io+5 (data), the FM chip's address-and-status port at io, its data port at io+1.
@@ -1430,17 +1444,17 @@ void v2_ailnat_set_io_parms_1383(uint16_t io) {
 // 1486: boot-time raw register write (long settle: 6 reads, then 0x2A).
 static void nat_detect_send_1486(uint8_t reg, uint8_t val) {
     uint16_t dx = rd16n(ail::ADDR_STAT);
-    if (g_nat_out) g_nat_out(dx, reg);
-    for (int i = 0; i < 6; i++) if (g_nat_in) (void)g_nat_in(dx);
+    if (g_natw->out) g_natw->out(dx, reg);
+    for (int i = 0; i < 6; i++) if (g_natw->in) (void)g_natw->in(dx);
     dx = rd16n(ail::DATA_OUT);
-    if (g_nat_out) g_nat_out(dx, val);
+    if (g_natw->out) g_natw->out(dx, val);
     dx = rd16n(ail::ADDR_STAT);
-    for (int i = 0; i < 0x2A; i++) if (g_nat_in) (void)g_nat_in(dx);
+    for (int i = 0; i < 0x2A; i++) if (g_natw->in) (void)g_natw->in(dx);
 }
 
 // 1405: read the status register.
 static uint8_t nat_read_status_1405(void) {
-    return g_nat_in ? g_nat_in(rd16n(ail::ADDR_STAT)) : 0;
+    return g_natw->in ? g_natw->in(rd16n(ail::ADDR_STAT)) : 0;
 }
 
 // 14AE: classic AdLib detect via timer 1 (status bits 0xE0: 0 -> 0xC0).
@@ -1469,17 +1483,17 @@ uint16_t v2_ailnat_fn65_detect_device_140e(uint16_t io) {
     uint16_t ax = nat_detect_adlib_14ae();              // 1434
     if (ax != 0) {
         uint16_t dx = rd16n(ail::MIXADDR);               // 143D the mixer: select Mic Vol (0Ah)
-        if (g_nat_out) { g_nat_out(dx, 0x0A);     // out dx,ax (word: AL,AH)
-                         g_nat_out((uint16_t)(dx + 1), 0x00); }
+        if (g_natw->out) { g_natw->out(dx, 0x0A);     // out dx,ax (word: AL,AH)
+                         g_natw->out((uint16_t)(dx + 1), 0x00); }
         dx = rd16n(ail::MIXDATA);
-        uint8_t st = g_nat_in ? g_nat_in(dx) : 0; // 144C
+        uint8_t st = g_natw->in ? g_natw->in(dx) : 0; // 144C
         uint8_t ah = st;
         uint8_t al = (uint8_t)(st ^ 0x6);
-        if (g_nat_out) g_nat_out(dx, al);         // 1453
-        al = g_nat_in ? g_nat_in(dx) : 0;         // 1456
+        if (g_natw->out) g_natw->out(dx, al);         // 1453
+        al = g_natw->in ? g_natw->in(dx) : 0;         // 1456
         al = (uint8_t)(al ^ 0x6);
         int equal = (al == ah);                   // 1459 cmp; 145E..1463
-        if (g_nat_out) g_nat_out(dx, ah);         // 145D restore
+        if (g_natw->out) g_natw->out(dx, ah);         // 145D restore
         ax = equal ? 1 : 0;                       // the register took the toggled bits: a Sound Blaster Pro
     }
     wr16n(ail::MIXADDR, s63F); wr16n(ail::MIXDATA, s641);       // 1466 restore cells
@@ -1526,8 +1540,8 @@ void v2_ailnat_fnBE_cancel_callback_37d4(void) {
 
 // fn64 27C8: return the descriptor far pointer (cs:0xC7), recording cs.
 uint16_t v2_ailnat_fn64_describe_driver_27c8(void) {
-    wr16n(ail::device_name_s, g_nat_self_seg);    // 27D2 mov device_name_s,dx (27D0 mov dx,cs)
-    g_nat_last_dx = g_nat_self_seg;
+    wr16n(ail::device_name_s, g_natw->self_seg);    // 27D2 mov device_name_s,dx (27D0 mov dx,cs)
+    g_natw->last_dx = g_natw->self_seg;
     return ail::DDT;                              // 27D7 lea ax,DDT
 }
 

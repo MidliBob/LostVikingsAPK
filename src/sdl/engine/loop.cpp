@@ -114,7 +114,7 @@ void v2_vsync_wait_10130(GameState& g) {
         // FRAME_BEGIN barrier so both worlds observe identical tick counts
         // at every mirrored chain call (deterministic frame pacing).
 #ifdef V2_ONLY
-        v2_nopl_pump();
+        v2_ail_pump(g);
 #endif
         v2_host_retrace_wait(g);      // the display's pace (engine/host.h)
         v2_render_callback(g);        // mirrors orig sub_10130 → sub_1797b call
@@ -219,7 +219,7 @@ void v2_run_transition_chain(GameState& g) {
     g.frame_flags(0);
     // 2. sub_1774f: level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF]
     v2_music_dispatch(g, 0x25B9);
-            if (v2_snes_sound_enabled()) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
+            if (v2_snes_lane(g)) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
     // 3. INC word_2880F (ds:0x032F)
     g.transition((uint16_t)(g.transition() + 1));
     // 4. sub_14207: full VM pass (with priority object loop)
@@ -364,7 +364,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
             // instead of ds:0x25B7. Typically case 2 (fade) here; sub_11080 will reload
             // the new level's track via sub_17749 with new ds:0x25B7.
             v2_music_dispatch(g, 0x25B9);
-            if (v2_snes_sound_enabled()) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
+            if (v2_snes_lane(g)) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
             g.transition((uint16_t)(g.transition() + 1)); // INC word_2880F
             // sub_14207: full VM pass (with priority object loop)
             v2_watch_transition(g, V2_TRANSITION_BEFORE_VM);
@@ -581,7 +581,7 @@ void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
     // Native AIL: pump the verify-pair sequencer (V2_ONLY: the audible
     // one). Default is frame-based again — the audible sink ticks on
     // the audio thread instead.
-    v2_nopl_pump();
+    v2_ail_pump(g);
     v2_watch_frame_begin(V2_FRAME_BEGIN_AFTER_PUMP);
     // v2_input_snapshot set by seg000 right after orig sub_12352 reads input_keys
     // The keys' bytes are latched for the frame (engine/host.h v2_host_keys_latch).
@@ -1208,7 +1208,7 @@ static inline void v2_blocking_loop_tick(GameState& g, const char* site) {   // 
     // Native AIL: the DOS INT8 kept ticking through blocking loops —
     // pump the (frame-based) verify-pair sequencer here too; in V2_ONLY this
     // is the audible instance.
-    v2_nopl_pump();
+    v2_ail_pump(g);
     v2_host_frame_limit(g);                 // the run's frame budget: the same deterministic stop inside the blocking loops
 }
 
@@ -1452,7 +1452,7 @@ bool v2_run_pause_loop_iter_exit(GameState& g) {
     }
     // UX stage 10: the console restarts the looping effects when its menu closes on
     // the continue path ($84AC / $EF75) and not on the quit exit ($84A2: $0338 |= 2).
-    if (cbb_exit && !esc_quit && v2_snes_sound_enabled()) v2_snes_snd_menu_close();
+    if (cbb_exit && !esc_quit && v2_snes_lane(g)) v2_snes_snd_menu_close();
     return cbb_exit;
 }
 
@@ -1694,7 +1694,7 @@ static void v2_pw_post_loop(GameState& g) {
     if (exit_ax == 0) g.frame_flags(g.frame_flags() | (2));   // OR word_28814, 2
     // UX stage 10: the prompt opened with the console's menu sound (SFX 0 -> $890A + 0xE7);
     // its continue exit restarts the looping effects ($8943), the quit exit (Y) does not.
-    if (exit_ax != 0 && v2_snes_sound_enabled()) v2_snes_snd_menu_close();
+    if (exit_ax != 0 && v2_snes_lane(g)) v2_snes_snd_menu_close();
     // loc_104FF: cleanup renders (orig lines 2779-2807, two iterations of full render block)
     g.text_fullscreen(1);        // word_31A49 = 1
     g.ui_throttle(0);            // word_31DBC = 0

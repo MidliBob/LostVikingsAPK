@@ -48,6 +48,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include "engine/engine.h"
 #include "engine/memory.h"   // the far model: sub_17512's scan reads the bank as the original addresses it
 #include "engine/startup.h"  // v2_fatal_10dba: the scan's miss
 #include "v2_ds_layout.h"
@@ -167,20 +168,13 @@ static constexpr uint16_t DS_992C_SND  = 0x992C;  // sound window base segment
 static constexpr uint16_t DS_A378_BUSY = 0xA378;  // async-install busy flag
 static constexpr uint16_t DS_A39A_INIT = 0xA39A;  // sound-init done flag
 
-// The timbre cache fn9A hands to the driver. Original: sub_10d96(0, 0xE00) →
-// a DOS allocation recorded in [9934]:[9932]. Our cache lives in a private
-// arena mapped at a fake paragraph above 640K (no collision with real
-// game segments, see v2_ail_interp service paragraphs).
+// The timbre cache fn9A hands to the driver is the world's own (v2_ail.h V2SoundWorld::cache, which says where
+// the original has it), mapped at a fake paragraph above 640K.
 static constexpr uint16_t CACHE_PARA = 0xEC00;
-static uint8_t g_cache[0x10000 + 16];
-// UX stage 8 tails: the cache is part of the state image (the "AILC" block) —
-// without it a loaded state (or a joining lockstep client) runs the sound
-// driver on another timbre cache than the world it copies and the driver's DS
-// words (slots, timbre offsets) drift apart.
-uint8_t* v2_ail_cache_data(uint32_t* size) { if (size) *size = (uint32_t)sizeof(g_cache); return g_cache; }
-
-static bool     g_booted = false;
-static double   g_tick_hz = 0.0;
+uint8_t* v2_ail_cache_data(uint32_t* size) { if (size) *size = (uint32_t)sizeof(g_engine.sound.cache); return g_engine.sound.cache; }
+uint8_t* v2_ail_cache_of(const GameState& g) { return g.eng.sound.cache; }
+// (Whether a world's driver is up and its tick rate are the world's booted and tick_hz.)
+V2SoundWorld::~V2SoundWorld() { if (nat) v2_ailnat_world_delete(nat); }
 
 // ---------------------------------------------------------------------------
 // Silent SBPro port model — for the world that must NOT reach the audible
@@ -188,12 +182,7 @@ static double   g_tick_hz = 0.0;
 // the smoke rig validated; writes go nowhere but the detect probe still
 // reads its own timer bits back.
 // ---------------------------------------------------------------------------
-struct SilentOpl {
-    uint8_t idx[2] = {0, 0};
-    uint8_t regs[2][256] = {{0}};
-    uint8_t mixer_idx = 0;
-    uint8_t mixer[256] = {0};
-};
+using SilentOpl = V2SilentOpl;   // (v2_ail.h: the latches and the timer status)
 // Per-instance silent state: both worlds run on silent IO now (the
 // audible path is the sink) — a SHARED latch would let one world's index
 // write leak into the other's data write. Indexed by the interp cursor.
@@ -239,19 +228,76 @@ static uint8_t silent_in(uint16_t port) {
     return 0xFF;
 }
 
+// The chip of a world that is not the audible one (V2SoundWorld::chip): the same model as the silent instances
+// above, on the world a call is made for — set around the call, under the driver's lock (sh_call).
+static V2SoundWorld* g_dry_world = nullptr;
+static void dry_out(uint16_t port, uint8_t val) {
+    V2SoundWorld& w = *g_dry_world;
+    w.opl_hash = (w.opl_hash ^ port) * 16777619u;
+    w.opl_hash = (w.opl_hash ^ val) * 16777619u;
+    w.opl_count++;
+    SilentOpl& s = w.chip;
+    if (port >= 0x220 && port <= 0x223) {
+        int b = (port - 0x220) >> 1;
+        if ((port & 1) == 0) s.idx[b] = val;
+        else s.regs[b][s.idx[b]] = val;
+        return;
+    }
+    if (port == 0x224) { s.mixer_idx = val; return; }
+    if (port == 0x225) { s.mixer[s.mixer_idx] = val; return; }
+}
+static uint8_t dry_in(uint16_t port) {
+    SilentOpl& s = g_dry_world->chip;
+    if (port >= 0x220 && port <= 0x223) {
+        uint8_t ctl = s.regs[0][4];
+        if (ctl & 0x80) return 0x00;
+        if (ctl & 0x01) return 0xC0 | 0x40;
+        return 0x00;
+    }
+    if (port == 0x225) return s.mixer[s.mixer_idx];
+    return 0xFF;
+}
+
 // All shadow-chain fn calls go through here: CLI-model lock + instance 0.
-static uint16_t sh_call(uint16_t fn_code, const uint16_t* args, int argc) {
+// w: the world the call is made for. The audible world's driver is the module's own instance (the native surface,
+// or the interpreter's instance 0); another world's is its native instance, selected for the length of the call.
+// dx: where the call's dx goes (a far value returns in dx:ax), when asked for.
+static uint16_t sh_call(V2SoundWorld& w, uint16_t fn_code, const uint16_t* args, int argc, uint16_t* dx = nullptr) {
     v2_ail_interp_lock();
-    v2_ail_interp_use(0);
-    v2_ailpar_note(0, v2_ail_fn_lookup(fn_code));   // call parity, shadow leg
-    uint16_t ax = v2_ailnat_mode()
-        ? v2_ailnat_dispatch(fn_code, args, argc)   // increment 7: native surface
-        : v2_ail_call_fn_code(fn_code, args, argc);
+    uint16_t ax;
+    if (w.audible) {
+        v2_ail_interp_use(0);
+        v2_ailpar_note(0, v2_ail_fn_lookup(fn_code));   // call parity, shadow leg
+        ax = v2_ailnat_mode()
+            ? v2_ailnat_dispatch(fn_code, args, argc)   // increment 7: native surface
+            : v2_ail_call_fn_code(fn_code, args, argc);
+        if (dx) *dx = v2_ailnat_mode() ? v2_ailnat_last_dx() : v2_ail_interp_last_dx();
+    } else {
+        V2NatWorld* const was = v2_ailnat_use(w.nat);
+        g_dry_world = &w;
+        ax = v2_ailnat_dispatch(fn_code, args, argc);
+        if (dx) *dx = v2_ailnat_last_dx();
+        g_dry_world = nullptr;
+        v2_ailnat_use(was);
+    }
     v2_ail_interp_unlock();
 #if defined(V2_ONLY) && !defined(HEADLESS)
-    v2_mt32_note_call(fn_code, args, argc, ax);     // UX stage 11: the MT-32 world hears the same calls (audio thread consumes)
+    if (w.audible) v2_mt32_note_call(fn_code, args, argc, ax);     // UX stage 11: the MT-32 world hears the same calls (audio thread consumes)
 #endif
     return ax;
+}
+
+// A word of the driver's own memory (the descriptor's fields): the interpreter's arena for the audible world — as
+// before — and the native instance's image for another world (the same blob, the same static words).
+static uint16_t drv_peek(V2SoundWorld& w, uint16_t off) {
+    if (w.audible) return v2_ail_interp_peek(off);
+    v2_ail_interp_lock();
+    V2NatWorld* const was = v2_ailnat_use(w.nat);
+    const uint8_t* const m = v2_ailnat_data();
+    const uint16_t v = (uint16_t)(m[off] | (m[(uint16_t)(off + 1)] << 8));
+    v2_ailnat_use(was);
+    v2_ail_interp_unlock();
+    return v;
 }
 
 // Host-side AIL DS reads and writes. A word wraps at FFFFh: byte by byte — a store puts each byte into the member
@@ -305,7 +351,8 @@ static uint16_t v2_ail_pit_callback() { return 0x7FFF; }
 // ---------------------------------------------------------------------------
 int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
                            uint16_t ds_val, uint32_t blob_size, uint32_t bank_size) {
-    if (g_booted) return 1;
+    V2SoundWorld& w = g.eng.sound;
+    if (w.booted) return 1;
     if (!blob_size) {
         v2_log(Log::Ail, "V2-AIL: boot without a blob (chunk not loaded?)\n");
         return 0;
@@ -321,6 +368,26 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     uint32_t bank_off = (uint32_t)(uint16_t)(bank_seg - snd_base) << 4;
     if (bank_off >= snd_size) { v2_log(Log::Ail, "V2-AIL: bank segment %04X outside the sound window\n", bank_seg); return 0; }
 
+    if (!w.audible) {
+        // The world of another engine of the process: a native driver of its own on the silent chip — its own copy
+        // of the blob, its own far map (this engine's sound arena, this state's DS, this world's cache), the same
+        // self-segment as the game's driver, so that the DS cells of the two stay byte-equal.
+        if (!v2_ailnat_mode()) {
+            v2_log(Log::Ail, "V2-AIL: a second engine's driver is the native one: none while V2_AIL_NATIVE=0\n");
+            return 0;
+        }
+        if (!w.nat) w.nat = v2_ailnat_world_new();
+        v2_ail_interp_lock();
+        V2NatWorld* const was = v2_ailnat_use(w.nat);
+        v2_ailnat_load(snd, blob_size);
+        v2_ailnat_set_io(dry_out, dry_in);
+        v2_ailnat_map_segment(snd_base, snd, snd_size);
+        v2_ailnat_map_state(ds_val, g);
+        v2_ailnat_map_segment(CACHE_PARA, w.cache, sizeof(w.cache));
+        v2_ailnat_set_self_seg(v2_ail_interp_drv_para());
+        v2_ailnat_use(was);
+        v2_ail_interp_unlock();
+    } else {
     // The interpreter works on its own copies of blob+bank (code arena); far
     // pointers arriving from the game resolve into the mapped REAL windows.
     // Instance 0 = shadow world. Audible only in V2_ONLY; in test mode the
@@ -342,7 +409,7 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
 #endif
     v2_ail_interp_map_segment(snd_base, snd, snd_size);       // whole sound arena
     v2_ail_interp_map_state(ds_val, g);                       // the game DS (state blocks!): the state itself
-    v2_ail_interp_map_segment(CACHE_PARA, g_cache, sizeof(g_cache));
+    v2_ail_interp_map_segment(CACHE_PARA, w.cache, sizeof(w.cache));
 #ifndef HEADLESS
     // UX stage 11: the MT-32 world — the paragraphs the game's pointers use (bank [2E6F], SFX set [2E6D], track [2E6B])
     v2_mt32_publish(g, ds_val, snd, snd_base, snd_size, bank_seg, rdw(g, 0x2E6D), rdw(g, 0x2E6B));
@@ -355,10 +422,11 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         v2_ailnat_set_io(v2_nopl_sbpro_out, v2_nopl_sbpro_in);
         v2_ailnat_map_segment(snd_base, snd, snd_size);
         v2_ailnat_map_state(ds_val, g);
-        v2_ailnat_map_segment(CACHE_PARA, g_cache, sizeof(g_cache));
+        v2_ailnat_map_segment(CACHE_PARA, w.cache, sizeof(w.cache));
         v2_ailnat_set_self_seg(v2_ail_interp_drv_para());
         v2_log(Log::Ail, "V2-AILNAT: native sequencer surface armed\n");
     }
+    }   // (the audible world)
 
     // --- sub_17561 tail, DS effects included --------------------------------
     // (eip 0x7561 [A39A] = 0 and 0x7567 [A378] = 0 are the function's entry: v2_ail_init_17561 stored them at
@@ -374,9 +442,8 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     // only round-trips through cs:0x2957. Pass a recognizable marker pair.
     {
         uint16_t a[3] = { drv, 0x0A53, 0x0D4F };
-        uint16_t ax = sh_call(0x64, a, 3);
-        uint16_t dx = v2_ailnat_mode() ? v2_ailnat_last_dx()
-                                       : v2_ail_interp_last_dx();
+        uint16_t dx = 0;
+        uint16_t ax = sh_call(w, 0x64, a, 3, &dx);
         wrw(g, (uint16_t)(DS_98E8_DESC + 2), dx);    // eip 0x75A5 [98EA]=seg
         wrw(g, DS_98E8_DESC, ax);                    // eip 0x75A9 [98E8]=off
     }
@@ -385,7 +452,7 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     {
         uint16_t a[5] = { drv, rdw(g, DS_86BA_IO), rdw(g, (uint16_t)(DS_86BA_IO + 2)),
                           rdw(g, (uint16_t)(DS_86BA_IO + 4)), rdw(g, (uint16_t)(DS_86BA_IO + 6)) };
-        uint16_t ax = sh_call(0x65, a, 5);
+        uint16_t ax = sh_call(w, 0x65, a, 5);
         if (ax == 0) {
             // eip 0x75CC or ax, ax / jnz / jmp loc_17679 — the device is not there. The original's exit:
             //   7679 mov word ptr [302h], 8000h / 767F mov word ptr [304h], 8000h   both mute words: no sound
@@ -410,11 +477,11 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     {
         uint16_t doff = rdw(g, DS_98E8_DESC);
         uint16_t a[5] = { drv,
-                          v2_ail_interp_peek((uint16_t)(doff + (ail::default_IO - ail::DDT))),    // [desc+0Ch]
-                          v2_ail_interp_peek((uint16_t)(doff + (ail::default_IRQ - ail::DDT))),   // [desc+0Eh]
-                          v2_ail_interp_peek((uint16_t)(doff + (ail::default_DMA - ail::DDT))),   // [desc+10h]
-                          v2_ail_interp_peek((uint16_t)(doff + (ail::default_DRQ - ail::DDT))) }; // [desc+12h]
-        sh_call(0x66, a, 5);
+                          drv_peek(w, (uint16_t)(doff + (ail::default_IO - ail::DDT))),    // [desc+0Ch]
+                          drv_peek(w, (uint16_t)(doff + (ail::default_IRQ - ail::DDT))),   // [desc+0Eh]
+                          drv_peek(w, (uint16_t)(doff + (ail::default_DMA - ail::DDT))),   // [desc+10h]
+                          drv_peek(w, (uint16_t)(doff + (ail::default_DRQ - ail::DDT))) }; // [desc+12h]
+        sh_call(w, 0x66, a, 5);
         // Tick rate. The fn66 stub reads [desc+0x14] and adds 5 (sub_1c61b eip
         // 0xB71-0xB7A) for the seg002 timer slot (SBPFM: 120+5, PIT count 9546),
         // but the slot does not run free: the timer interrupt (0D4F:044B) calls
@@ -423,18 +490,18 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         // count and runs the frame callback sub_1797b — the tick is two per
         // refresh (v2_timing.h V2_AIL_TICKS_PER_REFRESH; the DOS game under
         // DOSBox: 8.373 ms per XMIDI unit, a free 125 Hz would be 8.000).
-        uint16_t hz = v2_ail_interp_peek((uint16_t)(doff + (ail::service_rate - ail::DDT)));
+        uint16_t hz = drv_peek(w, (uint16_t)(doff + (ail::service_rate - ail::DDT)));
         if (hz != 0xFFFF && hz) {
-            g_tick_hz = v2_ail_tick_hz();
-            if (hz != 120) v2_log(Log::Ail, "V2-AIL: descriptor rate %u (+5) — the tick stays two per refresh, %.1f Hz\n", hz, g_tick_hz);
-            v2_nopl_set_tick_hz(g_tick_hz);
+            w.tick_hz = v2_ail_tick_hz();
+            if (hz != 120) v2_log(Log::Ail, "V2-AIL: descriptor rate %u (+5) — the tick stays two per refresh, %.1f Hz\n", hz, w.tick_hz);
+            if (w.audible) v2_nopl_set_tick_hz(w.tick_hz);
         }
     }
     // fn99 cache-size → [9942]; [A39A]=1 (eip 0x75FF-0x7602)
     uint16_t cache_size;
     {
         uint16_t a[1] = { drv };
-        cache_size = sh_call(0x99, a, 1);
+        cache_size = sh_call(w, 0x99, a, 1);
         wrw(g, DS_9942_SIZE, cache_size);
         wrw(g, DS_A39A_INIT, 1);
     }
@@ -443,19 +510,19 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         wrw(g, DS_9934_SEG, CACHE_PARA);            // eip 0x7615
         wrw(g, DS_9932_OFF, 0);                     // eip 0x7618
         uint16_t a[4] = { drv, 0, CACHE_PARA, cache_size };
-        sh_call(0x9A, a, 4);
+        sh_call(w, 0x9A, a, 4);
     }
     // (orig eip 0x7636: the [86B6]==8 case and, with [86B8]==3, the MT-32's timbre sequence — chunk 215h loaded
     // to [2E6B]:0 and played — are the game's side of sub_17561: v2_ail_init_17561, engine/sound.cpp.)
     // (under the lock: v2_ail_tick reads the flag on the audio thread, which
     // ticks the game build's driver from here on — v2_native_opl.cpp)
     v2_ail_interp_lock();
-    g_booted = true;
+    w.booted = true;
     v2_ail_interp_unlock();
 #ifndef V2_ONLY
     // stage 6.1 w3: native-port self-test (unit sweeps vs the interpreter) — the test build's
     // (v2_ail_native_selftest.inc; tests/ailnat_selftest.sh runs it on the canon binary).
-    if (dbg::is_set("V2_AILNAT_SELFTEST")) {
+    if (w.audible && dbg::is_set("V2_AILNAT_SELFTEST")) {
         v2_ail_interp_lock();
         v2_ail_interp_use(0);
         int ok = v2_ailnat_selftest();
@@ -464,7 +531,7 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     }
 #endif
     v2_log(Log::Ail, "V2-AIL: boot OK — drv=0 desc=%04X:%04X tick=%.0f Hz cache=%04X\n",
-            rdw(g, (uint16_t)(DS_98E8_DESC + 2)), rdw(g, DS_98E8_DESC), g_tick_hz, cache_size);
+            rdw(g, (uint16_t)(DS_98E8_DESC + 2)), rdw(g, DS_98E8_DESC), w.tick_hz, cache_size);
     return 1;
 }
 
@@ -503,17 +570,17 @@ static int v2_ail_scan_bank_17512(GameState& g) {
 // ---------------------------------------------------------------------------
 uint16_t v2_ail_seq_start(GameState& g, uint16_t ds_val, uint16_t bx_seg,
                                      uint16_t ax_seq, uint16_t si) {
-    if (!g_booted) return 0xFFFF;
+    if (!g.eng.sound.booted) return 0xFFFF;
     uint16_t drv = rdw(g, DS_98E6_DRV);
     // fn97 register(drv, 0, xmid_seg, seq, state_off=[si-66E0], state_seg=ds, 0, 0)
     uint16_t state_off = rdw(g, (uint16_t)(si - 0x66E0));
     uint16_t handle;
     {
         uint16_t a[8] = { drv, 0, bx_seg, ax_seq, state_off, ds_val, 0, 0 };
-        handle = sh_call(0x97, a, 8);
+        handle = sh_call(g.eng.sound, 0x97, a, 8);
         wrw(g, (uint16_t)(si - 0x66F4), handle);    // eip 0x76DA
     }
-    {   // the three words of the driver's memory for the log line: read with its lock held (a tick of the audio
+    if (g.eng.sound.audible) {   // the three words of the driver's memory for the log line: read with its lock held (a tick of the audio
         // thread selects another instance and moves these words)
         v2_ail_interp_lock();
         v2_ail_interp_use(0);
@@ -527,7 +594,7 @@ uint16_t v2_ail_seq_start(GameState& g, uint16_t ds_val, uint16_t bx_seg,
     int n_timbres = 0;
     for (;;) {
         uint16_t a[2] = { drv, handle };
-        uint16_t req = sh_call(0x9B, a, 2);
+        uint16_t req = sh_call(g.eng.sound, 0x9B, a, 2);
         wrw(g, DS_9946_REQ, req);                   // eip 0x76F0
         if (req == 0xFFFF) break;
         if (rdw(g, DS_A378_BUSY) != 0) continue;    // eip 0x76F8 (async wait)
@@ -536,14 +603,14 @@ uint16_t v2_ail_seq_start(GameState& g, uint16_t ds_val, uint16_t bx_seg,
         if (!v2_ail_scan_bank_17512(g)) return 0xFFFF;
         uint16_t c[5] = { drv, rdw(g, DS_993E_BANK), rdw(g, DS_9940_PATCH),
                           rdw(g, DS_992E_TOFF), rdw(g, DS_9930_TSEG) };
-        sh_call(0x9C, c, 5);
+        sh_call(g.eng.sound, 0x9C, c, 5);
         n_timbres++;
     }
     v2_log(Log::Ail, "V2-AIL-TIMBRES: %d installed for seq=%u si=%u\n", n_timbres, ax_seq, si);
     // fnAA start(drv, handle) (loc_17735)
     {
         uint16_t a[2] = { drv, rdw(g, (uint16_t)(si - 0x66F4)) };
-        sh_call(0xAA, a, 2);
+        sh_call(g.eng.sound, 0xAA, a, 2);
     }
     return handle;
 }
@@ -554,14 +621,14 @@ uint16_t v2_ail_seq_start(GameState& g, uint16_t ds_val, uint16_t bx_seg,
 // [25B9]) stays with the caller — this is the single-slot primitive.
 // ---------------------------------------------------------------------------
 void v2_ail_seq_stop_slot(GameState& g, uint16_t si) {
-    if (!g_booted) return;
+    if (!g.eng.sound.booted) return;
     uint16_t handle = rdw(g, (uint16_t)(si - 0x66F4));
     if (handle == 0xFFFF) return;
 
     uint16_t drv = rdw(g, DS_98E6_DRV);
     uint16_t a[2] = { drv, handle };
-    sh_call(0xAB, a, 2);    // sub_1C79F stop_sequence
-    sh_call(0x98, a, 2);    // sub_1C769 release_sequence
+    sh_call(g.eng.sound, 0xAB, a, 2);    // sub_1C79F stop_sequence
+    sh_call(g.eng.sound, 0x98, a, 2);    // sub_1C769 release_sequence
     wrw(g, (uint16_t)(si - 0x66F4), 0xFFFF);
     wrw(g, (uint16_t)(si - 0x66EA), 0xFFFF);
 }
@@ -573,14 +640,14 @@ void v2_ail_seq_stop_slot(GameState& g, uint16_t si) {
 // to 0 over 1000 ms and silences itself.
 // ---------------------------------------------------------------------------
 void v2_ail_music_fade(GameState& g) {
-    if (!g_booted) return;
+    if (!g.eng.sound.booted) return;
     // (call-parity catch) NO handle gate: orig sub_178f1 tests only
     // [302] and always issues fnB1 with [990C] as-is — a stopped-music
     // transition passes handle 0xFFFF and the driver no-ops it itself.
     // The old `handle==FFFF return` here broke per-frame call parity.
     uint16_t handle = rdw(g, (uint16_t)(0 - 0x66F4));   // [990C] (si=0 family)
     uint16_t a[4] = { rdw(g, DS_98E6_DRV), handle, 0, 0x3E8 };
-    sh_call(0xB1, a, 4);    // sub_1C7BD
+    sh_call(g.eng.sound, 0xB1, a, 4);    // sub_1C7BD
 }
 
 // ---------------------------------------------------------------------------
@@ -606,9 +673,9 @@ void v2_ail_music_fade(GameState& g) {
 // ---------------------------------------------------------------------------
 static int vol_trace_on() { static const bool on = dbg::is_one("V2_VOL_TRACE"); return on; }
 void v2_ail_seq_set_volume(GameState& g, uint16_t handle, uint16_t pct) {
-    if (!g_booted || handle == 0xFFFF) return;
+    if (!g.eng.sound.booted || handle == 0xFFFF) return;
     uint16_t a[4] = { rdw(g, DS_98E6_DRV), handle, pct, 0 };
-    sh_call(0xB1, a, 4);    // sub_1C7BD, instant (ms = 0)
+    sh_call(g.eng.sound, 0xB1, a, 4);    // sub_1C7BD, instant (ms = 0)
     if (vol_trace_on()) v2_log(Log::Ail, "V2-VOL: fnB1 handle %04X -> %u%% (slot0 %04X)\n", handle, pct, rdw(g, 0x990C));
 }
 static uint16_t v2_ail_sfx_started(GameState& g, uint16_t h) {
@@ -621,7 +688,7 @@ static uint16_t v2_ail_sfx_started(GameState& g, uint16_t h) {
     return h;
 }
 uint16_t v2_ail_sfx_play(GameState& g, uint16_t ds_val, uint16_t ax_seq) {
-    if (!g_booted) return 0xFFFF;
+    if (!g.eng.sound.booted) return 0xFFFF;
     if (rdw(g, 0x304) != 0) return 0xFFFF;          // eip 0x77BD SFX muted
     uint16_t sfx_seg = rdw(g, 0x2E6D);              // SFX XMID catalog segment
     uint16_t drv = rdw(g, DS_98E6_DRV);
@@ -632,9 +699,9 @@ uint16_t v2_ail_sfx_play(GameState& g, uint16_t ds_val, uint16_t ax_seq) {
             return v2_ail_sfx_started(g, v2_ail_seq_start(g, ds_val, sfx_seg, ax_seq, (uint16_t)si));
         }
         uint16_t a[2] = { drv, handle };
-        uint16_t status = sh_call(0xAE, a, 2);      // eip 0x77EC status
+        uint16_t status = sh_call(g.eng.sound, 0xAE, a, 2);      // eip 0x77EC status
         if (status == 1) continue;                              // eip 0x77F6 playing
-        sh_call(0x98, a, 2);                        // eip 0x7806 release
+        sh_call(g.eng.sound, 0x98, a, 2);                        // eip 0x7806 release
         wrw(g, (uint16_t)(si - 0x66EA), ax_seq);    // eip 0x7811
         return v2_ail_sfx_started(g, v2_ail_seq_start(g, ds_val, sfx_seg, ax_seq, (uint16_t)si));
     }
@@ -654,14 +721,14 @@ uint16_t v2_ail_sfx_play(GameState& g, uint16_t ds_val, uint16_t ax_seq) {
 // the scan).
 // ---------------------------------------------------------------------------
 void v2_ail_sfx_stop_seq(GameState& g, uint16_t ax_seq) {
-    if (!g_booted) return;
+    if (!g.eng.sound.booted) return;
     uint16_t drv = rdw(g, DS_98E6_DRV);
     for (int16_t si = 8; si > 0; si -= 2) {
         if (rdw(g, (uint16_t)(si - 0x66EA)) != ax_seq) continue;
         uint16_t a[2] = { drv, rdw(g, (uint16_t)(si - 0x66F4)) };
-        sh_call(0xAB, a, 2);                                // eip 0x7850 stop
+        sh_call(g.eng.sound, 0xAB, a, 2);                                // eip 0x7850 stop
         a[1] = rdw(g, (uint16_t)(si - 0x66F4));             // re-read (0x7859)
-        sh_call(0x98, a, 2);                                // eip 0x7861 release
+        sh_call(g.eng.sound, 0x98, a, 2);                                // eip 0x7861 release
         wrw(g, (uint16_t)(si - 0x66F4), 0xFFFF);
         wrw(g, (uint16_t)(si - 0x66EA), 0xFFFF);
     }
@@ -674,10 +741,10 @@ void v2_ail_sfx_stop_seq(GameState& g, uint16_t ax_seq) {
 // unmute start overwrites [990C] through the fn97 chain).
 // ---------------------------------------------------------------------------
 void v2_ail_music_mute_stop(GameState& g) {
-    if (!g_booted) return;
+    if (!g.eng.sound.booted) return;
     uint16_t a[2] = { rdw(g, DS_98E6_DRV), rdw(g, (uint16_t)(0 - 0x66F4)) };
-    sh_call(0xAB, a, 2);
-    sh_call(0x98, a, 2);
+    sh_call(g.eng.sound, 0xAB, a, 2);
+    sh_call(g.eng.sound, 0x98, a, 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -734,11 +801,11 @@ static int v2_ail_orig_lazy_init() {
     // ptr came back F000:00C7 → fn66 got zero IO base → silent OPL.
     v2_ail_interp_set_code_para(blob_seg);
     g_orig_inited = true;
-    if (g_tick_hz <= 0.0) {
+    if (g_engine.sound.tick_hz <= 0.0) {
         // two ticks per refresh (v2_timing.h), as the game build above; the
         // descriptor's own rate is [desc+0x14] (120) + the stub's 5.
         uint16_t hz = v2_ail_interp_peek(ail::service_rate);   // [desc+0x14] of the descriptor at DDT, cs:00C7
-        if (hz && hz != 0xFFFF) { g_tick_hz = v2_ail_tick_hz(); v2_nopl_set_tick_hz(g_tick_hz); }
+        if (hz && hz != 0xFFFF) { g_engine.sound.tick_hz = v2_ail_tick_hz(); v2_nopl_set_tick_hz(g_engine.sound.tick_hz); }
     }
     v2_log(Log::Ail, "V2-AIL-ORIG: bridge instance up (blob seg=%04X ds=%04X)\n",
             blob_seg, ds_val);
@@ -801,7 +868,7 @@ void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg,
 // --- everything below runs on the AUDIO thread only ------------------------
 static bool     g_sink_built = false;
 static uint8_t  g_sink_ds[0x10000];
-static uint8_t  g_sink_cache[sizeof(g_cache)];
+static uint8_t  g_sink_cache[sizeof(V2SoundWorld::cache)];
 static uint16_t g_sink_fn9a_off = 0;     // resolved after build for the cache hook
 static uint64_t g_sink_ticks = 0;
 static uint64_t g_sink_tick_base = 0;    // sample position of the sink build
@@ -940,7 +1007,7 @@ void v2_ail_tick() {
             _cnt++;
         }
     }
-    if (g_booted) sh_call(0x67, a, 1);              // parity noted inside
+    if (g_engine.sound.booted) sh_call(g_engine.sound, 0x67, a, 1);   // parity noted inside
     {
         if (v2_ail_pctrace_full_on && v2_ail_pctrace_full_f)
             fflush(v2_ail_pctrace_full_f);
@@ -955,7 +1022,30 @@ void v2_ail_tick() {
     }
 }
 
-int v2_ail_booted() { return (g_booted || g_orig_inited) ? 1 : 0; }
+int v2_ail_booted(const GameState& g) {
+    const V2SoundWorld& w = g.eng.sound;
+    return (w.booted || (w.audible && g_orig_inited)) ? 1 : 0;
+}
+
+// A world that is not the audible one: its ticks by its engine's frame counter — the frame mode's schedule
+// (v2_nopl_pump: the accrual per frame-counter delta, not per call), on the world's own accumulator.
+void v2_ail_pump(GameState& g) {
+    V2SoundWorld& w = g.eng.sound;
+    if (w.audible) { v2_nopl_pump(); return; }
+    if (w.tick_hz <= 0.0) return;
+    const int cur = g.eng.render_frame;
+    if (w.tick_frame < 0) w.tick_frame = cur;
+    if (cur != w.tick_frame) {
+        w.tick_acc += (double)(cur - w.tick_frame) * w.tick_hz / 60.0;   // (v2_native_opl.cpp NOPL_FRAME_HZ)
+        w.tick_frame = cur;
+    }
+    int guard = 0;
+    const uint16_t a[1] = { 0 };
+    while (w.tick_acc >= 1.0 && guard++ < 64) {
+        w.tick_acc -= 1.0;
+        if (w.booted) sh_call(w, 0x67, a, 1);
+    }
+}
 
 // ---------------------------------------------------------------------------
 // FRAME_BEGIN barrier verify: AIL call parity + OPL stream parity.
@@ -969,7 +1059,7 @@ void v2_ail_parity_verify(int frame) {
 #else
     if (v2_fntest_running) return;
     static bool boot_frame_skipped = false;
-    if (!(g_booted && g_orig_inited)) {   // pre-boot frames: both silent
+    if (!(g_engine.sound.booted && g_orig_inited)) {   // pre-boot frames: both silent
         // still reset so a lone early call can't linger into the booted era
         memset(g_ailpar, 0, sizeof(g_ailpar));
         g_oplhash[0] = g_oplhash[1] = 0x811C9DC5u;

@@ -706,7 +706,7 @@ void v2_load_level_11080(GameState& g) {
     v2_lvx_pin_camera(g);
     // sub_17749: music/sound init at level enter. Dispatches via off_3285A[ds:0x25B7 & 0xFF].
     v2_music_dispatch(g, 0x25B7);
-    if (v2_snes_sound_enabled()) {                       // UX stage 10: the console's level-entry glue ($00:9BCC)
+    if (v2_snes_lane(g)) {                       // UX stage 10: the console's level-entry glue ($00:9BCC)
         v2_snes_sound_start();
         v2_snes_snd_set_music_on(g.music_mute() == 0);
         v2_snes_snd_set_sfx_on(g.sfx_mute() == 0);

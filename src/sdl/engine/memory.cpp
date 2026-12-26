@@ -179,7 +179,7 @@ const V2DosBlock g_dos_blocks[V2_DOS_BLOCKS] = {
     { DS_SEG_SOUND_BASE, 0xE47,  [](V2FarMemory& m) -> uint8_t* { return m.sound; }       },   // 2AFDh (sound on)
     { DS_SEG_CHUNK,      0x2ABA, [](V2FarMemory& m) -> uint8_t* { return m.chunk; }       },   // 2B4Ah
     { DS_SEG_ANIM,       0xC00,  [](V2FarMemory& m) -> uint8_t* { return m.animdata; }    },   // 2B62h
-    { DS_XMI_BUF_PTR,    0,      nullptr                                                   },   // 7612h: the timbre cache (v2_ail_cache_data)
+    { DS_XMI_BUF_PTR,    0,      nullptr                                                   },   // 7612h: the timbre cache (v2_ail_cache_of: the state's sound world's)
 };
 // every buffer holds its block whole
 static_assert(0x8B8 * 16 <= V2_TILEGFX_SHADOW_SIZE && 0x200 * 16 <= V2_GS_SHADOW_SIZE && 0x360 * 16 <= V2_GS_TILEDATA_SIZE &&
@@ -268,7 +268,7 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t*
             const uint32_t loaded = *ext.end < ext.room ? *ext.end : ext.room;
             if (loaded > held) held = loaded;
         } else if (b == V2_DOS_CACHE) {
-            buf = v2_ail_cache_data(nullptr);
+            buf = v2_ail_cache_of(g);
         }
         if (x < held) { *run = held - x; return buf + x; }
         x -= bytes;                                                             // past the block as DOS sized it
@@ -497,17 +497,17 @@ void v2_alloc_segments_12ab8(GameState& g) {
         // Chunk 1: 0x1C7 + ds:0x86B6 → at offset 0 (sound driver)
         uint16_t es = sound_buf_seg;                                                  // 2B09 mov es, ax / mov di, 0
         uint32_t sz = v2_read_chunk(g, (uint16_t)(0x1C7 + g.sound_card()), es, 0);    // 2B0E mov ax, 1C7h / add ax, [86B6h] / call sub_10982
-        v2_chunk_sizes_by_seg[es] = sz;  // mirror orig chunk_sizes record
+        g.eng.sound.chunk_sizes[es] = sz;  // mirror orig chunk_sizes record
         es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B18 call sub_10E85
         g.seg_sound3(es);                                                             // 2B1B mov [2E6Fh], es
         // Chunk 2: 0x20C + ds:0x86B8 (sound bank)
         sz = v2_read_chunk(g, (uint16_t)(0x20C + g.music_card()), es, 0);             // 2B1F mov di, 0 / mov ax, 20Ch / add ax, [86B8h] / call sub_10982
-        v2_chunk_sizes_by_seg[es] = sz;
+        g.eng.sound.chunk_sizes[es] = sz;
         es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B2C call sub_10E85
         g.seg_sound2(es);                                                             // 2B2F mov [2E6Dh], es
         // Chunk 3: 0x207 + ds:0x86B8
         sz = v2_read_chunk(g, (uint16_t)(0x207 + g.music_card()), es, 0);             // 2B33 mov di, 0 / mov ax, 207h / add ax, [86B8h] / call sub_10982
-        v2_chunk_sizes_by_seg[es] = sz;
+        g.eng.sound.chunk_sizes[es] = sz;
         es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B40 call sub_10E85
         g.seg_sound(es);                                                              // 2B43 mov [2E6Bh], es
         g.eng.mem.sound_valid = true;

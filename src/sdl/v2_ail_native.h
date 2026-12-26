@@ -11,6 +11,13 @@
 typedef void (*nat_out_fn)(uint16_t port, uint8_t val);
 typedef uint8_t (*nat_in_fn)(uint16_t port);
 
+// An instance is one driver. The functions below work on the instance in use: the game's own, unless another is
+// selected around a call — the driver of a second engine of the process (v2_ail.cpp selects it under the
+// driver's lock and puts the one before back).
+struct V2NatWorld;
+V2NatWorld* v2_ailnat_world_new();              // a new instance: nothing loaded, no hooks, no map
+void v2_ailnat_world_delete(V2NatWorld* w);
+V2NatWorld* v2_ailnat_use(V2NatWorld* w);       // w is in use from here (null: the game's own); returns the one that was
 void v2_ailnat_load(const uint8_t* blob, uint32_t size);
 void v2_ailnat_set_io(nat_out_fn o, nat_in_fn i);
 void v2_ailnat_map_segment(uint16_t para, uint8_t* ptr, uint32_t size);   // far memory: a paragraph range of host memory
