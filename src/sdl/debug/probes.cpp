@@ -13,6 +13,7 @@
 #include "app/lvx.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/objects.h"
@@ -192,7 +193,7 @@ void v2_hw_wp_drain() {
     // Peek: if the watched byte ever changes value, writes ARE happening.
     if (v2_hw_wp_ptr) {
         uint8_t cur = *(volatile uint8_t*)v2_hw_wp_ptr;
-        uint8_t shadow_cur = v2_vm_shadow_gs_tiledata[0x3600];
+        uint8_t shadow_cur = g_engine.mem.gs_tiledata[0x3600];
         static uint8_t last_shadow = 0;
         if (cur != last_val || shadow_cur != last_shadow || (call_count % 100) == 1) {
             v2_log(Log::Probe, "HW-WP-PEEK[call=%d]: real=%s=0x%02X (was 0x%02X) shadow_gs[0x3600]=0x%02X (was 0x%02X)\n",
@@ -343,22 +344,22 @@ void v2_chunk_trace_note(char kind, uint16_t chunk_id,
     const char* cls = "ext"; long off = -1;
     if (ds_off >= 0)
         { cls = "ds"; off = ds_off; }
-    else if (dest >= v2_sprite_shadow && dest < v2_sprite_shadow + V2_SPRITE_SHADOW_SIZE)
-        { cls = "sprite"; off = dest - v2_sprite_shadow; }
-    else if (dest >= v2_vm_shadow_chunk && dest < v2_vm_shadow_chunk + V2_CHUNK_SHADOW_SIZE)
-        { cls = "chunk"; off = dest - v2_vm_shadow_chunk; }
-    else if (dest >= v2_vm_shadow_animdata && dest < v2_vm_shadow_animdata + V2_ANIMDATA_SHADOW_SIZE)
-        { cls = "animdata"; off = dest - v2_vm_shadow_animdata; }
-    else if (dest >= v2_vm_shadow_sound && dest < v2_vm_shadow_sound + V2_SOUND_SHADOW_SIZE)
-        { cls = "sound"; off = dest - v2_vm_shadow_sound; }
-    else if (dest >= v2_vm_shadow_tilegfx && dest < v2_vm_shadow_tilegfx + V2_TILEGFX_SHADOW_SIZE)
-        { cls = "tilegfx"; off = dest - v2_vm_shadow_tilegfx; }
-    else if (dest >= v2_vm_shadow_tilemap && dest < v2_vm_shadow_tilemap + V2_TILEMAP_SHADOW_SIZE)
-        { cls = "tilemap"; off = dest - v2_vm_shadow_tilemap; }
-    else if (dest >= v2_vm_shadow_gs && dest < v2_vm_shadow_gs + V2_GS_SHADOW_SIZE)
-        { cls = "gsmask"; off = dest - v2_vm_shadow_gs; }
-    else if (dest >= v2_vm_shadow_gs_tiledata && dest < v2_vm_shadow_gs_tiledata + V2_GS_TILEDATA_SIZE)
-        { cls = "gstiledata"; off = dest - v2_vm_shadow_gs_tiledata; }
+    else if (dest >= g_engine.mem.sprite && dest < g_engine.mem.sprite + V2_SPRITE_SHADOW_SIZE)
+        { cls = "sprite"; off = dest - g_engine.mem.sprite; }
+    else if (dest >= g_engine.mem.chunk && dest < g_engine.mem.chunk + V2_CHUNK_SHADOW_SIZE)
+        { cls = "chunk"; off = dest - g_engine.mem.chunk; }
+    else if (dest >= g_engine.mem.animdata && dest < g_engine.mem.animdata + V2_ANIMDATA_SHADOW_SIZE)
+        { cls = "animdata"; off = dest - g_engine.mem.animdata; }
+    else if (dest >= g_engine.mem.sound && dest < g_engine.mem.sound + V2_SOUND_SHADOW_SIZE)
+        { cls = "sound"; off = dest - g_engine.mem.sound; }
+    else if (dest >= g_engine.mem.tilegfx && dest < g_engine.mem.tilegfx + V2_TILEGFX_SHADOW_SIZE)
+        { cls = "tilegfx"; off = dest - g_engine.mem.tilegfx; }
+    else if (dest >= g_engine.mem.tilemap && dest < g_engine.mem.tilemap + V2_TILEMAP_SHADOW_SIZE)
+        { cls = "tilemap"; off = dest - g_engine.mem.tilemap; }
+    else if (dest >= g_engine.mem.gs && dest < g_engine.mem.gs + V2_GS_SHADOW_SIZE)
+        { cls = "gsmask"; off = dest - g_engine.mem.gs; }
+    else if (dest >= g_engine.mem.gs_tiledata && dest < g_engine.mem.gs_tiledata + V2_GS_TILEDATA_SIZE)
+        { cls = "gstiledata"; off = dest - g_engine.mem.gs_tiledata; }
     fprintf(_ct, "%c %04X %s %ld %u %p\n", kind, chunk_id, cls, off, size, ra);
     fflush(_ct);
 }
@@ -454,8 +455,8 @@ void v2_flipring_dump(void) {
 
 // Content diagnostics, the dynamic half (tests/content_smoke.sh; the static judge is
 // tools/assets/content_check.py): V2_SPAWN_SWEEP=1 spawns every entry of the level's spawn
-// table once, one entry per frame, SWEEP_SETTLE frames after each new world (engine/loop.h
-// v2_world_gen). An entry goes through the game's own path — sub_13ae0 under a spawn window
+// table once, one entry per frame, SWEEP_SETTLE frames after each new world (the engine's
+// world_gen). An entry goes through the game's own path — sub_13ae0 under a spawn window
 // ds:34..3A closed on that entry, [42] = FFFF as loc_13a94 holds it — so a sprite bank the
 // level does not load prints V2-SPAWN-FAIL from sub_13e52, and an anim chunk it does not load
 // V2-ANIM-RES-MISS from the object's first anim step, which runs in this frame's VM. An
@@ -473,8 +474,8 @@ void v2_content_sweep_tick(GameState& g) {
     static uint32_t gen = 0;
     static int settle = 0, idx = -1, retry = 0, n_spawned = 0, n_denied = 0, n_failed = 0;
     static int mine_slot = -1, mine_idx = -1;
-    if (gen != v2_world_gen) {
-        gen = v2_world_gen; settle = SWEEP_SETTLE; idx = 0; retry = 0;
+    if (gen != g.eng.world_gen) {
+        gen = g.eng.world_gen; settle = SWEEP_SETTLE; idx = 0; retry = 0;
         n_spawned = n_denied = n_failed = 0; mine_slot = mine_idx = -1;
     }
     if (settle > 0) { settle--; return; }

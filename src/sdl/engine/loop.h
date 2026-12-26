@@ -87,10 +87,10 @@ extern std::atomic<int> v2_frame_seen;
 inline int v2_frame_now() { return v2_frame_seen.load(std::memory_order_relaxed); }
 inline void v2_frame_step() { v2_frame_seen.store(++v2_dbg_pre_vm_iter, std::memory_order_relaxed); }
 extern int v2_dbg_post_vm_iter;   // its pair for the diagnostics: bumped at the post-VM phase's entry
-// The deterministic render-frame index: one per game frame, not inflated by the blocking loops.
-extern int v2_render_frame;
+// (The deterministic render-frame index — one per game frame, not inflated by the blocking loops — is the engine's
+// render_frame, engine/engine.h.)
 
-// The world generation (loop.cpp): bumped on the game thread wherever the world is rebuilt
+// The world generation (the engine's world_gen, engine/engine.h): bumped on the game thread wherever the world is rebuilt
 // wholesale — the level load (the sub_11080 mirror, right after the fade-out of the old world:
 // a transition, a death restart of the same level number, the password / debug / START_LEVEL
 // jumps), a state image (debug LOAD, the lockstep's images), a rewind step — and carried by
@@ -101,7 +101,6 @@ extern int v2_render_frame;
 // the same frame, so the new level's first sub-frames carried the frame counter of the old
 // screen's last frame + 1 — the exact logical camera was the line from the old camera to the
 // new one, and the picture jumped and slid back at every level start.)
-extern uint32_t v2_world_gen;
 
 // The engine's side of MOTION EXACT (compose.h): 1..3 inside render1..3, else 0 (the game thread, at the flip).
 int v2_flip_subframe(void);
@@ -115,13 +114,9 @@ extern std::atomic<int64_t> v2_dbg_sub10130_exits;
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
-extern bool v2_frame_active;
-extern bool v2_in_115d2_transition_render;
 void v2_vsync_wait_10130(GameState& g);   // sub_10130: VGA vsync wait.
 extern std::atomic<bool> v2_render_cb_enabled;
-extern uint16_t v2_current_level;
 void v2_run_transition_chain(GameState& g);
-extern bool v2_in_phase_post_vm;
 void v2_game_loop_post_vm(GameState& g);
 void v2_game_loop_post_render(GameState& g, bool include_anim_queue = true);
 bool v2_run_viking_switch_loop(GameState& g);

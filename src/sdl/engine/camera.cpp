@@ -7,6 +7,7 @@
 #include "app/lvx.h"
 #include "debug/probes.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -143,8 +144,8 @@ void v2_scroll_init_173c7(GameState& g) {
     if (g.level_flags_b() & 0x42) {
         // loc_1744f: chunk/intro level — clear FS segment
         // es = fs = ds:0x2E69, clear 0x3020 dwords = 0xC080 bytes
-        memset(v2_vm_shadow_fs, 0, 0x3020 * 4);
-        v2_fs_shadow_valid = true;
+        memset(g.eng.mem.fs, 0, 0x3020 * 4);
+        g.eng.mem.fs_valid = true;
         return;
     }
     // Normal tile level: build FS from ES (tilemap) + GS (tile masks)
@@ -152,9 +153,9 @@ void v2_scroll_init_173c7(GameState& g) {
     v2_probe_173c7_dims(g, cols);
     uint16_t rows = g.map_height();  // map height in tiles
     uint16_t bp = cols * 4;  // FS row stride (4 bytes per tile in FS)
-    uint8_t* es = v2_vm_shadow_tilemap;       // tilemap (ES = ds:0x2E63)
-    uint8_t* fs = v2_vm_shadow_fs;            // render tilemap (FS = ds:0x2E69)
-    uint8_t* gs = v2_vm_shadow_gs_tiledata;   // tile data (GS = ds:0x2E5D, NOT ds:0x2E61!)
+    uint8_t* es = g.eng.mem.tilemap;       // tilemap (ES = ds:0x2E63)
+    uint8_t* fs = g.eng.mem.fs;            // render tilemap (FS = ds:0x2E69)
+    uint8_t* gs = g.eng.mem.gs_tiledata;   // tile data (GS = ds:0x2E5D, NOT ds:0x2E61!)
     uint16_t bx = 0;  // offset in tilemap
     uint16_t di = 0;  // offset in FS
     uint16_t row_counter = rows;
@@ -177,7 +178,7 @@ void v2_scroll_init_173c7(GameState& g) {
         di += bp;
         row_counter--;
     }
-    v2_fs_shadow_valid = true;
+    g.eng.mem.fs_valid = true;
     // GS→ES copy: rep movsw, cx=0x78 (240 bytes)
     // Source: GS (ds:0x2E5D) at offset 0
     // Dest: ES (tilemap ds:0x2E63) at offset ds:0x2E65 (= decompressed tilemap size)

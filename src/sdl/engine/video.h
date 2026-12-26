@@ -24,5 +24,4 @@ void v2_mark_dirty_right_16710(GameState& g);
 void v2_mark_dirty_top_16694(GameState& g);
 void v2_mark_dirty_bottom_166bc(GameState& g);
 void v2_do_render();
-extern int v2_pageflip_count;
 void v2_page_flip_16775(GameState& g);

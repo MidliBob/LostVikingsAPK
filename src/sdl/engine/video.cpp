@@ -14,6 +14,7 @@
 #include "app/lvx.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -158,7 +159,7 @@ static void v2_tile_row_16dc1(GameState& g, uint16_t bx_fs, uint16_t /*unused*/)
     for (int c = 0; c < 0x2B; c++) {
         uint16_t moff = (uint16_t)(bx_fs + c * 2);
         uint16_t tw = (moff < V2_FS_SHADOW_SIZE - 1)
-                    ? ld16u(v2_vm_shadow_fs + moff) : 0;
+                    ? ld16u(g.eng.mem.fs + moff) : 0;
         v2_vga_tile_1689e(g, tw, (uint16_t)(di_vga + c * 2));
         v2_page_tile_set_all(moff, tw);   // the page lists (v2_render_funcs.h): the word every page now shows there
     }
@@ -214,7 +215,7 @@ static void v2_tile_col_16dd9(GameState& g, uint16_t bx_fs) {
     v2_page_lists_erase_cells_all(bx_fs, v2_erase_rows(), stride, "16DD9");
     for (int r = 0; r < 0x19; r++) {
         uint16_t tw = (bx_fs < V2_FS_SHADOW_SIZE - 1)
-                    ? ld16u(v2_vm_shadow_fs + bx_fs) : 0;
+                    ? ld16u(g.eng.mem.fs + bx_fs) : 0;
         v2_vga_tile_1689e(g, tw, di_vga);
         v2_page_tile_set_all(bx_fs, tw);   // the page lists (v2_render_funcs.h): the word every page now shows there
         bx_fs = (uint16_t)(bx_fs + stride);
@@ -471,11 +472,11 @@ void v2_dirty_tile_scan_1c8f1(GameState& g, uint16_t ax_mask) {
     for (uint16_t row = 0; row < bx; row++) {                       // outer loop (rows)
         for (uint16_t col = 0; col < cx; col++) {                   // inner loop (columns)
             if (di < V2_FS_SHADOW_SIZE - 1) {
-                uint16_t fs_val = ld16u(v2_vm_shadow_fs + di);
+                uint16_t fs_val = ld16u(g.eng.mem.fs + di);
                 // line 46-49: TEST fs:[di], 9; JZ skip; TEST fs:[di], 1; JZ skip
                 if ((fs_val & 9) && (fs_val & 1)) {
                     // line 50: AND fs:[di], ax (clear dirty flag)
-                    st16(v2_vm_shadow_fs + di, ld16u(v2_vm_shadow_fs + di) & ax_mask);   // AND fs:[di], ax
+                    st16(g.eng.mem.fs + di, ld16u(g.eng.mem.fs + di) & ax_mask);   // AND fs:[di], ax
                     // line 51-52: TEST fs:[di], 8; JNZ loc_1C939 — the orig
                     // TESTs (and later MOV si, fs:[di]) read the word AFTER
                     // the AND, so the draw leg gets the post-AND value.
@@ -552,7 +553,7 @@ static void v2_sprite_draw_1cd7d(GameState& g, int16_t cx_x, int16_t dx_y, int16
     for (int16_t row = 0; row < ax_h; row++) {                      // loc_1CDDE
         for (int16_t col = 0; col < bp_w; col++) {                  // loc_1CDE0
             if ((uint16_t)si_off < V2_FS_SHADOW_SIZE - 1) {
-                st16(v2_vm_shadow_fs + (uint16_t)si_off, ld16u(v2_vm_shadow_fs + (uint16_t)si_off) | 3); // OR fs:[si], 3
+                st16(g.eng.mem.fs + (uint16_t)si_off, ld16u(g.eng.mem.fs + (uint16_t)si_off) | 3); // OR fs:[si], 3
             }
             si_off += 2;                                              // ADD si, 2
         }
@@ -652,7 +653,7 @@ void v2_glyph_flush_1e0c7(GameState& g) {
             }
             // loc_1E142: OR word ptr fs:[bp], 1
             if (set_dirty && bp < V2_FS_SHADOW_SIZE - 1) {
-                st16(v2_vm_shadow_fs + bp, ld16u(v2_vm_shadow_fs + bp) | 1);            // OR fs:[bp+0], 1
+                st16(g.eng.mem.fs + bp, ld16u(g.eng.mem.fs + bp) | 1);            // OR fs:[bp+0], 1
             }
 
             // loc_1E147: render glyph to VGA (if not full-screen text mode)
@@ -738,7 +739,7 @@ void v2_bg_latch_1de05(GameState& g) {
             bool found = false;
             while (cols_left != 0) {
                 if (fs_cur < V2_FS_SHADOW_SIZE - 1 &&
-                    (ld16u(v2_vm_shadow_fs + fs_cur) & 1)) { found = true; break; }
+                    (ld16u(g.eng.mem.fs + fs_cur) & 1)) { found = true; break; }
                 fs_cur += 2;
                 cols_left--;
             }
@@ -753,7 +754,7 @@ void v2_bg_latch_1de05(GameState& g) {
             // loc_1DEAA (orig 38121-38131): start a span at the found tile —
             // clear its bit1, remember the tile's window coordinates.
             if (fs_cur < V2_FS_SHADOW_SIZE - 1)
-                st16(v2_vm_shadow_fs + fs_cur, ld16u(v2_vm_shadow_fs + fs_cur) & 0xFFFD);
+                st16(g.eng.mem.fs + fs_cur, ld16u(g.eng.mem.fs + fs_cur) & 0xFFFD);
             const uint16_t span_fs0 = fs_cur;                // the page lists: the span's first cell (render-map offset)
             fs_cur += 2;
             uint16_t span_bytes = 2;                         // 2 VGA bytes per tile
@@ -770,8 +771,8 @@ void v2_bg_latch_1de05(GameState& g) {
             if (!row_done) {
                 while (cols_left != 0) {
                     if (fs_cur < V2_FS_SHADOW_SIZE - 1 &&
-                        (ld16u(v2_vm_shadow_fs + fs_cur) & 1)) {
-                        st16(v2_vm_shadow_fs + fs_cur, ld16u(v2_vm_shadow_fs + fs_cur) & 0xFFFD);
+                        (ld16u(g.eng.mem.fs + fs_cur) & 1)) {
+                        st16(g.eng.mem.fs + fs_cur, ld16u(g.eng.mem.fs + fs_cur) & 0xFFFD);
                         fs_cur += 2;
                         span_bytes += 2;
                         cols_left--;
@@ -814,7 +815,7 @@ void v2_bg_latch_1de05(GameState& g) {
                                      (uint16_t)(src_row + byte_col + r * 0x56), vga_bytes);
                 // The page lists (v2_render_funcs.h): these cells of page [92F7] now show what the
                 // background page [92FB] shows there — its tile words, its (baked) sprites.
-                v2_page_cells_copy_span(span_fs0, (int)(span_bytes >> 1), (int)tile_col, (int)tile_row, v2_vm_shadow_fs);
+                v2_page_cells_copy_span(span_fs0, (int)(span_bytes >> 1), (int)tile_col, (int)tile_row, g.eng.mem.fs);
             }
         }
     }
@@ -879,7 +880,7 @@ static bool v2_sprite_visible_1cdef(GameState& g, int16_t slot) {
         for (int16_t c = 0; c < width; c++) {                      // loc_1CE64
             uint16_t off = (uint16_t)scan;
             if (off < V2_FS_SHADOW_SIZE - 1 &&
-                (ld16u(v2_vm_shadow_fs + off) & 1))         // 36409 test fs:[si], 1
+                (ld16u(g.eng.mem.fs + off) & 1))         // 36409 test fs:[si], 1
                 return true;                                       // 36410 jnz locret_1CE77
             scan += 2;                                             // 36411 add si, 2
         }
@@ -894,7 +895,7 @@ static bool v2_sprite_visible_1cdef(GameState& g, int16_t slot) {
 // The page lists (v2_render_funcs.h): what the type handler just painted — nothing (a window gate
 // returned), or the sprite with this column mask and these top/bottom strip clips. Filled
 // by the three handlers, read by the sub_1DD9C mirror right after the dispatch.
-static struct { uint8_t drawn, mand, clip_top, clip_bot; } g_draw_clip;
+// (It is the engine's draw_clip, engine/engine.h.)
 // The strip stream a type handler paints from: the n bytes its engine walks from seg:start — the masks at [si-1], the
 // data at [si+k], `add si, 9` — each where the original's memory has it (v2_far_read, engine/memory.h: the offset
 // wraps at 64K, the address runs on past the segment's allocation). A sprite whose data offset [slot+84Dh] is 0
@@ -927,7 +928,7 @@ static void v2_draw_type1_1ce78(GameState& g, int16_t slot) {
     if (py < edge)         { g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2)); return; }   // 36449
     // In viewport → sub_1CD7B(si=2)
     v2_sprite_draw_1cd7d(g, px, py, 2, 2);                         // 36450-36451
-    g_draw_clip.drawn = 1; g_draw_clip.mand = 0xFF; g_draw_clip.clip_top = 0; g_draw_clip.clip_bot = 0;   // the page lists: whole sprite
+    g.eng.draw_clip.drawn = 1; g.eng.draw_clip.mand = 0xFF; g.eng.draw_clip.clip_top = 0; g.eng.draw_clip.clip_bot = 0;   // the page lists: whole sprite
     // shadow-VGA: exact type-1 VGA render (seg003 eips 0x698..0x704 +
     // hflip 0x945..0x95B).
     uint16_t y = g.obj_at((uint16_t)slot).spr_y();            // + word_1C834(=0)
@@ -1041,7 +1042,7 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
             // hflip variant: SHR word_1C830, 8 (high byte holds the
             // mirrored clip mask — the 1379/138B LUT words carry both).
             uint8_t mand = hflip ? (uint8_t)(col_mask >> 8) : (uint8_t)(col_mask & 0xFF);
-            g_draw_clip.drawn = 1; g_draw_clip.mand = mand; g_draw_clip.clip_top = (uint8_t)clip_top; g_draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists
+            g.eng.draw_clip.drawn = 1; g.eng.draw_clip.mand = mand; g.eng.draw_clip.clip_top = (uint8_t)clip_top; g.eng.draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists
             // 4 plane passes of `rows` strips, skip_tail between the passes
             v2_vga_sprite32_type2(v2_sprite_strips(g, slot, spr_seg, (uint16_t)(spr_off + skip_top - 1), 4u * rows * 9u + 3u * skip_tail),
                                   di_vga, pan, hflip, mand, rows, skip_tail);
@@ -1125,7 +1126,7 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
         if (sp && (int16_t)units > 0) {
             int hflip = (g.obj_at((uint16_t)slot).spr_flags() & 0x200) ? 1 : 0; // 37060
             uint8_t mand = hflip ? (uint8_t)(col_mask >> 8) : (uint8_t)(col_mask & 0xFF);
-            g_draw_clip.drawn = 1; g_draw_clip.mand = mand; g_draw_clip.clip_top = (uint8_t)clip_top; g_draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists (units)
+            g.eng.draw_clip.drawn = 1; g.eng.draw_clip.mand = mand; g.eng.draw_clip.clip_top = (uint8_t)clip_top; g.eng.draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists (units)
             // 4 plane passes of `units` strips, skip_tail between the passes
             v2_vga_sprite16_type4(v2_sprite_strips(g, slot, spr_seg, (uint16_t)(spr_off + skip_top - 1), 4u * units * 9u + 3u * skip_tail),
                                   di_vga, pan, hflip, mand, units, skip_tail);
@@ -1178,11 +1179,11 @@ void v2_late_sprites_1dd9c(GameState& g) {
                                        + sprite_type * 2 + 0x15CB);
             if (handler == 0x0648 || handler == 0x1078 || handler == 0x0B82)
                 v2_late_list_add((uint16_t)slot);   // the display list: this object is drawn by the late layer
-            g_draw_clip.drawn = 0;                  // the page lists: the handler reports what it paints
+            g.eng.draw_clip.drawn = 0;                  // the page lists: the handler reports what it paints
             if      (handler == 0x0648) v2_draw_type1_1ce78(g, slot);
             else if (handler == 0x1078) v2_draw_type2_1d8a8(g, slot);
             else if (handler == 0x0B82) v2_draw_type4_1d3b2(g, slot);
-            if (g_draw_clip.drawn) {
+            if (g.eng.draw_clip.drawn) {
                 // The page lists (v2_render_funcs.h): the handler painted this object on page
                 // es=[92F9] — record the draw with the fields the layer's rasterizer uses
                 // and the handler's window clip (column mask, top/bottom strips).
@@ -1196,9 +1197,9 @@ void v2_late_sprites_1dd9c(GameState& g) {
                 c.strips = g.obj_at((uint16_t)slot).spr_strips();
                 c.late = 1;
                 c.type = (uint8_t)sprite_type;
-                c.mand = g_draw_clip.mand;
-                c.clip_top = g_draw_clip.clip_top;
-                c.clip_bot = g_draw_clip.clip_bot;
+                c.mand = g.eng.draw_clip.mand;
+                c.clip_top = g.eng.draw_clip.clip_top;
+                c.clip_bot = g.eng.draw_clip.clip_bot;
                 v2_pl_trace_ds(force_render ? "1DD9C-draw(force)" : (mode_pending ? "1DD9C-draw(114D)" : "1DD9C-draw(scan)"), g, slot);
                 v2_page_list_draw(g.word(0x92F9), c);
             } else
@@ -1267,7 +1268,7 @@ static void v2_dirty_obj_pos_1df6a(GameState& g) {
             bool found = false;
             while (cx != 0) {
                 if (di_fs < V2_FS_SHADOW_SIZE - 1 &&
-                    (ld16u(v2_vm_shadow_fs + di_fs) & 2)) { found = true; break; }
+                    (ld16u(g.eng.mem.fs + di_fs) & 2)) { found = true; break; }
                 di_fs += 2; cx--;
             }
             if (!found) {
@@ -1289,7 +1290,7 @@ static void v2_dirty_obj_pos_1df6a(GameState& g) {
                 uint16_t rem = cx;
                 while (rem != 0) {
                     if (di_fs < V2_FS_SHADOW_SIZE - 1 &&
-                        (ld16u(v2_vm_shadow_fs + di_fs) & 2)) {
+                        (ld16u(g.eng.mem.fs + di_fs) & 2)) {
                         di_fs += 2; dx_tl += 2; rem--;
                     } else break;
                 }
@@ -1313,7 +1314,7 @@ static void v2_dirty_obj_pos_1df6a(GameState& g) {
                                  (uint16_t)(srcrow + offb + r8 * 0x56), vga_bytes);
             // The page lists (v2_render_funcs.h): these cells of the rotated-in background page
             // [92FB] now show what the shown page [92F9] shows there.
-            v2_page_cells_copy_span(span_fs0, (int)(dx_tl >> 1), (int)ax_col, (int)si_row, v2_vm_shadow_fs);
+            v2_page_cells_copy_span(span_fs0, (int)(dx_tl >> 1), (int)ax_col, (int)si_row, g.eng.mem.fs);
         }
         v2_page_cells_copy_end();   // the page lists: one copy per shown-page record with pixels in the rotation's spans
     }
@@ -1710,7 +1711,6 @@ void v2_do_render() {
 // sub_1797b (render callback) fires from VGA vsync: pixel panning + DEC word_3287C + palette.
 // v2: word_3287C=1 triggers dispatch in next v2_vsync_wait_10130 call.
 // ======================================================================
-int v2_pageflip_count = 0;
 void v2_page_flip_16775(GameState& g) {
     v2_cc_v2_hit(1);   // M1 call-parity CC_16775
     v2_probe_frame_sum();                   // V2_FRAMESUM=1: a CRC of the frame at every page flip
@@ -1723,7 +1723,7 @@ void v2_page_flip_16775(GameState& g) {
                          g.vsync_count(), g.level(),
                          __builtin_return_address(0));
     }
-    v2_pageflip_count++;
+    g.eng.pageflip_count++;
     // shadow-VGA: v2 CRTC — the exact sub_16775 computation on SHADOW DS at this
     // phase point (seg000 eips 0x6775..: y/x eff clamp, flat page LUT, +8).
     {

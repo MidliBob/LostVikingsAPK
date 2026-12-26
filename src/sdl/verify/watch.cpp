@@ -10,10 +10,10 @@
 #include <cstring>
 #include <mutex>
 #include "engine/watch.h"
+#include "engine/engine.h"
 #include "engine/level.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
-#include "engine/vm_core.h"  // v2_pre_vm_32F_snapshot
 #include "engine/vm_gen.h"   // v2_ds_hash (the generated declarations)
 #include "engine/words.h"
 #include "v2_ail.h"
@@ -51,7 +51,7 @@ void v2_watch_main_step(GameState& g, V2MainStep step) {
     };
     if (step == V2_MAIN_AFTER_15546)
         v2_judge_fault("15546", g.ds);         // V2_JUDGE_FAULT: the judge's own test (tests/judge_alive.sh)
-    if (v2_in_115d2_transition_render) return;
+    if (g.eng.in_115d2_transition_render) return;
     v2_postvm_check_hash(g.ds, STEP[step].hash_label, (int)step);
     if (step == V2_MAIN_AFTER_15546) v2_vm_verify_collision(g.ds);
     v2_compare_phase_snap(STEP[step].snap, STEP[step].where);
@@ -227,7 +227,7 @@ void v2_watch_pre_vm_end(void) {
             int anim_diffs = 0;
             for (uint32_t j = 0; j < 0xC000 && anim_diffs < 5; j += 2) { // only bytecode range, 0xC000+ is VGA rendering data
                 uint16_t ra = ld16u(real_anim + j);
-                uint16_t sa = ld16u(v2_vm_shadow_animdata + j);
+                uint16_t sa = ld16u(g_engine.mem.animdata + j);
                 if (ra != sa) {
                     if (anim_diffs == 0)
                         fprintf(stderr, "V2-ANIM-CMP[f%d]: seg=%04X DIFFS:\n", pre_vm_frame, anim_seg);
@@ -251,7 +251,7 @@ void v2_watch_vm_begin(void) {
         if (anim_seg) {
             uint8_t* orig_anim = v2_m2c_base + (uint32_t)anim_seg * 16;
             uint8_t orig_byte = orig_anim[0x94D7];
-            uint8_t v2_byte = v2_vm_shadow_animdata[0x94D7];
+            uint8_t v2_byte = g_engine.mem.animdata[0x94D7];
             static bool _anim_diverged = false;
             if (orig_byte != v2_byte && !_anim_diverged) {
                 _anim_diverged = true;
@@ -261,7 +261,7 @@ void v2_watch_vm_begin(void) {
                 fprintf(stderr, "  orig[94D0..94DF]:");
                 for (int i = 0; i < 16; i++) fprintf(stderr, " %02X", orig_anim[0x94D0+i]);
                 fprintf(stderr, "\n  v2  [94D0..94DF]:");
-                for (int i = 0; i < 16; i++) fprintf(stderr, " %02X", v2_vm_shadow_animdata[0x94D0+i]);
+                for (int i = 0; i < 16; i++) fprintf(stderr, " %02X", g_engine.mem.animdata[0x94D0+i]);
                 fprintf(stderr, "\n");
             }
         }
@@ -456,7 +456,7 @@ void v2_watch_level_load_scroll_ready(GameState& g, uint16_t new_level) {
         int d = 0;
         for (uint32_t i = 0; i < fs_size; i += 2) {
             uint16_t rv = ld16u(v2_orig_fs_after_173c7 + i);
-            uint16_t sv = ld16u(v2_vm_shadow_fs + i);
+            uint16_t sv = ld16u(g.eng.mem.fs + i);
             if (rv != sv) { if(d<10) { if(d==0) fprintf(stderr,"V2-FS-SNAP-173c7:\n");
                 fprintf(stderr,"  FS[%04X]: snap=%04X v2=%04X\n",(uint16_t)i,rv,sv); } d++; }
         }
@@ -533,7 +533,7 @@ void v2_watch_vm_object_entry(GameState& g, uint16_t obj_idx) {
         if (obj_idx == 0 && shadow_update != real_update) {
             // ds:0x32F can differ at this verify point because v2 pre-VM INC's it
             // before original's sub_10138 does. Use snapshot taken before pre-VM.
-            uint16_t snap_32F = v2_pre_vm_32F_snapshot;
+            uint16_t snap_32F = g.eng.pre_vm_transition;
             bool snap_update = (shadow_flags & 0x200) || (snap_32F != 0);
             if (snap_update != real_update) {
                 static bool flag_dbg = false;

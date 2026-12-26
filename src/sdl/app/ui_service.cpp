@@ -12,6 +12,7 @@
 #include "app/parallax.h"
 #include "app/state_image.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "render.h"
@@ -64,7 +65,7 @@ void v2_ui_fill_levels(GameState& g) {
 }  // namespace
 void v2_ui_service(GameState& g) {
     v2_options_ensure_loaded();
-    if (v2_ui_nlevels.load() == 0 && v2_shadow_initialized) v2_ui_fill_levels(g);
+    if (v2_ui_nlevels.load() == 0 && g.eng.world_loaded) v2_ui_fill_levels(g);
     // the menu pauses the game at the tick boundary (the presenter keeps running) —
     // not in a network game (UX stage 8 tails): one player's menu must not stall everybody
     while (v2_ui_menu_open.load() && !need_quit && !v2_net_active()) SDL_Delay(8);

@@ -10,6 +10,7 @@
 #include <SDL2/SDL.h>
 #include "engine/startup.h"
 #include "app/log.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
 #include "engine/loop.h"
@@ -174,7 +175,7 @@ void v2_port_fatal(const std::string& text) {
 //        with need_quit — the audio pump's choke sees it (v2_native_opl.cpp) — and v2_midi_shutdown closes the
 //        MIDI dump
 //   0E3B..0E6F INT 21h/49 ×6 — es = [2E5F] [2E5D] [2E61] [2E63] [2E67] [2E77]: the DOS memory blocks (none here)
-//   0E71 INT 21h/3E bx=[2BB2] — closes the archive (v2_data_handle)
+//   0E71 INT 21h/3E bx=[2BB2] — closes the archive (the engine's archive)
 //   0E7A sub_1686f — the VGA mode restore: [92FF] = 0 unless [9300] == FF (v2_vga_mode_restore_1686f)
 //   0E7D sub_1292f — the INT 24h vector back (v2_dos_int24_restore_1292f: nothing saved in the port)
 //   0E80 INT 21h/4C al=0 — back to DOS
@@ -189,7 +190,7 @@ void v2_quit_to_dos_10e35(GameState& g) {
     // 0E38 sub_1754c: the sound stop — need_quit below
     // 0E3B..0E6F INT 21h/49 ×6: no DOS memory in the port
     const uint8_t page_flag_before = g.vga_page_flag_b();
-    if (v2_data_handle) { fclose(v2_data_handle); v2_data_handle = nullptr; }   // 0E71 INT 21h/3E [2BB2]
+    if (g.eng.archive) { fclose(g.eng.archive); g.eng.archive = nullptr; }   // 0E71 INT 21h/3E [2BB2]
     v2_vga_mode_restore_1686f(g);                                              // 0E7A sub_1686f
     v2_dos_int24_restore_1292f(g);                                             // 0E7D sub_1292f
     v2_log(Log::Game, "V2-QUIT: loc_10e35 at frame %d — the archive closed, [92FF] %02X -> %02X ([9300] %02X)\n",
@@ -211,7 +212,7 @@ void v2_fatal_10dba(GameState& g, uint16_t msg_off, uint16_t code) {
     // 0DC0 restores the DOS keyboard vector; SDL does not install one.
     // 0DC3 shuts down AIL if initialized. The native device is paused above;
     // process termination releases the remaining backend resources.
-    if (v2_data_handle) { fclose(v2_data_handle); v2_data_handle = nullptr; }   // 0DC6 INT 21h/3E [2BB2]
+    if (g.eng.archive) { fclose(g.eng.archive); g.eng.archive = nullptr; }   // 0DC6 INT 21h/3E [2BB2]
     v2_vga_mode_restore_1686f(g);                                              // 0DCF sub_1686f
     v2_dos_int24_restore_1292f(g);                                             // 0DD2 sub_1292f
     std::string text = v2_dos_string(g, 0x2BBE) + v2_dos_string(g, msg_off);  // 0DD5, 0DDE
@@ -252,10 +253,10 @@ static void v2_open_data_dat_12989(GameState& g) {
     // Stage 5.2: the asset branch must run BEFORE the archive-open gate —
     // the whole point is booting with DATA.DAT absent.
     if (!v2_assets_on()) {
-        if (!v2_data_handle) {
-            v2_data_handle = v2_open_data_dat();
+        if (!g.eng.archive) {
+            g.eng.archive = v2_open_data_dat();
         }
-        if (!v2_data_handle) {
+        if (!g.eng.archive) {
             // 2991 JC loc_12A8C: bx = ax = the DOS error of the open, the message DS:2C34
             // "Cannot find 'data.dat' file in the current directory."
             const int e = errno;
@@ -283,7 +284,7 @@ static void v2_open_data_dat_12989(GameState& g) {
         }
     }
     if (!hdr_from_assets) {
-        if (!v2_data_handle) {
+        if (!g.eng.archive) {
             // the open-asset tree without its record 0: nothing to read the header from — the
             // port's own case (the archive was never opened), reported as the read fault
             v2_fatal_10dba(g, 0x2CE7, 0x1E);
@@ -293,21 +294,21 @@ static void v2_open_data_dat_12989(GameState& g) {
         // DOS's — set by an error, not by a short read: DOS returned the bytes it had, the magic
         // check below catches a short file); 29A5 JC loc_12A84: bx = ax = the DOS error, the
         // message DS:2CE7 "Unable to read data file."
-        fseek(v2_data_handle, 0, SEEK_SET);
-        clearerr(v2_data_handle);
+        fseek(g.eng.archive, 0, SEEK_SET);
+        clearerr(g.eng.archive);
         uint8_t entry[8];
-        size_t got = fread(entry, 1, 8, v2_data_handle);
+        size_t got = fread(entry, 1, 8, g.eng.archive);
         g.store(DS_CHUNK_HDR, entry, (uint32_t)got);   // the bytes DOS returned, into ds:2BB4h on
-        if (got < 8 && ferror(v2_data_handle)) { v2_fatal_10dba(g, 0x2CE7, v2_dos_err_read(errno)); return; }
+        if (got < 8 && ferror(g.eng.archive)) { v2_fatal_10dba(g, 0x2CE7, v2_dos_err_read(errno)); return; }
 
         // 29A9 INT 21h/42 al=0 cx:dx = [2BB6]:[2BB4] (the seek, from the start); 29B7 JC loc_12A84
         // 29BB INT 21h/3F cx=20h dx=86B0 (the game header → ds:0x86B0..0x86CF); 29C6 JC loc_12A84
         uint32_t header_offset = (uint32_t)g.word(DS_CHUNK_HDR) | ((uint32_t)g.word(DS_CHUNK_HDR + 2) << 16);   // cx:dx = [2BB6]:[2BB4]
-        if (fseek(v2_data_handle, (long)header_offset, SEEK_SET)) { v2_fatal_10dba(g, 0x2CE7, v2_dos_err_seek(errno)); return; }
+        if (fseek(g.eng.archive, (long)header_offset, SEEK_SET)) { v2_fatal_10dba(g, 0x2CE7, v2_dos_err_seek(errno)); return; }
         uint8_t head[0x20];
-        got = fread(head, 1, 0x20, v2_data_handle);
+        got = fread(head, 1, 0x20, g.eng.archive);
         g.store(0x86B0, head, (uint32_t)got);          // the game header: mute_src/sound_card/music_card/magic
-        if (got < 0x20 && ferror(v2_data_handle)) { v2_fatal_10dba(g, 0x2CE7, v2_dos_err_read(errno)); return; }
+        if (got < 0x20 && ferror(g.eng.archive)) { v2_fatal_10dba(g, 0x2CE7, v2_dos_err_read(errno)); return; }
     }
 
     // 29CA CMP [86C4], 6969h; 29D0 JNZ loc_12A9D: bx = 0, the message DS:2D57
@@ -425,10 +426,9 @@ static void v2_start_level_set_108b8(GameState& g) {
 // 1. Load ds_static.bin (pristine EXE data segment)
 // 2. Run sub_12948..sub_108b8 on shadow DS (fills runtime data)
 // After this, shadow DS is equivalent to real DS after original startup.
-static bool v2_startup_done = false;
 void v2_startup(GameState& g) {
-    if (v2_startup_done) return;
-    v2_startup_done = true;
+    if (g.eng.startup_done) return;
+    g.eng.startup_done = true;
 
     // Step 1: Load static EXE data into shadow DS. Without it there is no game to run: the startup used to print
     // a line and go on with an empty data segment — a black window with the frame counter running.
@@ -487,14 +487,14 @@ void v2_vm_init_shadow_early(uint16_t ds_val) {
 }
 
 void v2_vm_run_init(uint16_t ds_val) {
-    if (!v2_shadow_initialized) return;
+    if (!g_engine.world_loaded) return;
     v2_vm_init_table(); // ensure VM opcode table initialized before sub_115d2
     v2_current_ds_val = ds_val;
 #ifndef V2_ONLY
     // Don't reset real_ds_ptr in V2_ONLY mode — keep nullptr to disable verify.
     v2_vm_real_ds_ptr = v2_m2c_base + ((uint32_t)ds_val << 4);
 #endif
-    v2_log_out(Log::Game, "V2: running v2_load_level_11080 on shadow DS (level=%d)...\n", v2_current_level);
+    v2_log_out(Log::Game, "V2: running v2_load_level_11080 on shadow DS (level=%d)...\n", g_engine.current_level);
     v2_log_out(Log::Game, "V2: shadow seg ptrs: ES=%04X TG=%04X AN=%04X GS=%04X FS=%04X CH=%04X\n",
            g_game.seg_tilemap(), g_game.seg_tilegfx(),
            g_game.seg_anim(), g_game.seg_gs(),
@@ -505,7 +505,7 @@ void v2_vm_run_init(uint16_t ds_val) {
     // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while
     // real[0xA39C]=1 → 1-byte verify diff at frame 1.
     g_game.vsync_count(1);
-    v2_log_out(Log::Game, "V2: v2_load_level_11080 complete, level=%d\n", v2_current_level);
+    v2_log_out(Log::Game, "V2: v2_load_level_11080 complete, level=%d\n", g_engine.current_level);
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

@@ -8,12 +8,10 @@
 #include "app/log.h"
 #include "app/state_image.h"
 #include "app/parallax.h"
+#include "engine/engine.h"
 #include "engine/input.h"
-#include "engine/level.h"     // v2_gen_tmpl_dirty
 #include "engine/loop.h"
 #include "engine/memory.h"
-#include "engine/palette.h"   // the console palette-tick accumulator
-#include "engine/vm_core.h"   // v2_vm_di_track
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "net/coop_engine.h"
 #include "render.h"
@@ -43,11 +41,11 @@ namespace {
 // The engine's own words beside the DS — the port's state that is neither in the original's data segment nor a
 // function of it — as the image's "ENGS" block, 16 bytes with an explicit layout (little-endian, no struct dump):
 //   +0  u16 version = 1
-//   +2  u16 the exit DI of the last script run (engine/vm_core.h v2_vm_di_track: the 8086's register, carried from
+//   +2  u16 the exit DI of the last script run (the engine's vm_di_track: the 8086's register, carried from
 //           one object's pass to the next and from frame to frame)
 //   +4  u8  the console palette-tick accumulator (engine/palette.cpp: the Genesis scenes' palette timers, LVX_PALTICK3)
 //   +5  u8  1 = the world's template is not one of the six canon ones as the generated executors know them, the
-//           interpreter runs it (engine/level.h v2_gen_tmpl_dirty: decided when a template is loaded)
+//           interpreter runs it (the engine's gen_tmpl_dirty: decided when a template is loaded)
 //   +6  u16 0
 //   +8  u32 the parallax layer's autoscroll accumulators, x then y (app/parallax.h)
 // A world restored without them ran on with whatever the process held: the executor of the level it stood on
@@ -57,17 +55,17 @@ uint8_t g_extra[16];
 void extra_gather() {
     memset(g_extra, 0, sizeof g_extra);
     st16(g_extra + 0, 1);
-    st16(g_extra + 2, v2_vm_di_track);
-    g_extra[4] = v2_pal_tick_get();
-    g_extra[5] = v2_gen_tmpl_dirty ? 1 : 0;
+    st16(g_extra + 2, g_engine.vm_di_track);
+    g_extra[4] = g_engine.pal_tick_acc;
+    g_extra[5] = g_engine.gen_tmpl_dirty ? 1 : 0;
     st32(g_extra + 8, v2_parallax.acc_x);
     st32(g_extra + 12, v2_parallax.acc_y);
 }
 void extra_apply() {
     if (ld16u(g_extra + 0) != 1) return;                 // another layout: the engine's words stay as they are
-    v2_vm_di_track = ld16u(g_extra + 2);
-    v2_pal_tick_set(g_extra[4]);
-    v2_gen_tmpl_dirty = g_extra[5] != 0;
+    g_engine.vm_di_track = ld16u(g_extra + 2);
+    g_engine.pal_tick_acc = g_extra[4];
+    g_engine.gen_tmpl_dirty = g_extra[5] != 0;
     v2_parallax.acc_x = ld32u(g_extra + 8);
     v2_parallax.acc_y = ld32u(g_extra + 12);
 }
@@ -78,25 +76,25 @@ void extra_apply() {
 bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     int k = 0;
     b[k++] = { "DS  ", ds_img,                   0x10000, false };
-    b[k++] = { "TMAP", v2_vm_shadow_tilemap,     V2_TILEMAP_SHADOW_SIZE, false };
-    b[k++] = { "TGFX", v2_vm_shadow_tilegfx,     V2_TILEGFX_SHADOW_SIZE, false };
-    b[k++] = { "ANIM", v2_vm_shadow_animdata,    V2_ANIMDATA_SHADOW_SIZE, false };
-    b[k++] = { "GS  ", v2_vm_shadow_gs,          V2_GS_SHADOW_SIZE, false };
-    b[k++] = { "GTLD", v2_vm_shadow_gs_tiledata, V2_GS_TILEDATA_SIZE, false };
-    b[k++] = { "SND ", v2_vm_shadow_sound,       V2_SOUND_SHADOW_SIZE, false };
-    b[k++] = { "CHNK", v2_vm_shadow_chunk,       V2_CHUNK_SHADOW_SIZE, false };
-    b[k++] = { "FS  ", v2_vm_shadow_fs,          V2_FS_SHADOW_SIZE, false };
-    b[k++] = { "SPRT", v2_sprite_shadow,         V2_SPRITE_SHADOW_SIZE, false };
+    b[k++] = { "TMAP", g_engine.mem.tilemap,     V2_TILEMAP_SHADOW_SIZE, false };
+    b[k++] = { "TGFX", g_engine.mem.tilegfx,     V2_TILEGFX_SHADOW_SIZE, false };
+    b[k++] = { "ANIM", g_engine.mem.animdata,    V2_ANIMDATA_SHADOW_SIZE, false };
+    b[k++] = { "GS  ", g_engine.mem.gs,          V2_GS_SHADOW_SIZE, false };
+    b[k++] = { "GTLD", g_engine.mem.gs_tiledata, V2_GS_TILEDATA_SIZE, false };
+    b[k++] = { "SND ", g_engine.mem.sound,       V2_SOUND_SHADOW_SIZE, false };
+    b[k++] = { "CHNK", g_engine.mem.chunk,       V2_CHUNK_SHADOW_SIZE, false };
+    b[k++] = { "FS  ", g_engine.mem.fs,          V2_FS_SHADOW_SIZE, false };
+    b[k++] = { "SPRT", g_engine.mem.sprite,         V2_SPRITE_SHADOW_SIZE, false };
     // where the level's sprite banks end in that segment (engine/memory.h v2_far_get). Optional: an image written
     // before the offset travelled with it loads with the whole 64K counted as loaded (v2_state_deserialize) — the
     // segment then reads as it did when that image was written
-    b[k++] = { "SPRE", &v2_sprite_loaded_end,    (uint32_t)sizeof(v2_sprite_loaded_end), true };
+    b[k++] = { "SPRE", &g_engine.mem.sprite_loaded_end,    (uint32_t)sizeof(g_engine.mem.sprite_loaded_end), true };
     // the same word of the tile graphics segment and of the tile map segment, which a console level's loads leave
     // longer than the original's blocks (engine/memory.h). Optional: an image written before they travelled with
     // it loads with both at 0 — the two segments end where the original's blocks do, as they did for the build
     // that wrote it
-    b[k++] = { "TGFE", &v2_tilegfx_loaded_end,   (uint32_t)sizeof(v2_tilegfx_loaded_end), true };
-    b[k++] = { "TMPE", &v2_tilemap_loaded_end,   (uint32_t)sizeof(v2_tilemap_loaded_end), true };
+    b[k++] = { "TGFE", &g_engine.mem.tilegfx_loaded_end,   (uint32_t)sizeof(g_engine.mem.tilegfx_loaded_end), true };
+    b[k++] = { "TMPE", &g_engine.mem.tilemap_loaded_end,   (uint32_t)sizeof(g_engine.mem.tilemap_loaded_end), true };
     {
       b[k++] = { "VGA ", v2_vga,     65536u * 4, false };
       b[k++] = { "VCOV", v2_vga_cov, 65536u * 4, false }; }
@@ -230,9 +228,9 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     }
     bool extra_seen = false;
     for (int j = 0; j < n; j++) {
-        if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) v2_sprite_loaded_end = 0x10000;   // an older image: no word of where its sprite banks end (see v2_state_blocks)
-        if (!seen[j] && memcmp(b[j].tag, "TGFE", 4) == 0) v2_tilegfx_loaded_end = 0;        // an older image: its tile graphics and its tile map end with the original's blocks
-        if (!seen[j] && memcmp(b[j].tag, "TMPE", 4) == 0) v2_tilemap_loaded_end = 0;
+        if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) g_engine.mem.sprite_loaded_end = 0x10000;   // an older image: no word of where its sprite banks end (see v2_state_blocks)
+        if (!seen[j] && memcmp(b[j].tag, "TGFE", 4) == 0) g_engine.mem.tilegfx_loaded_end = 0;        // an older image: its tile graphics and its tile map end with the original's blocks
+        if (!seen[j] && memcmp(b[j].tag, "TMPE", 4) == 0) g_engine.mem.tilemap_loaded_end = 0;
         if (seen[j] && memcmp(b[j].tag, "ENGS", 4) == 0) extra_seen = true;
     }
     if (!coop_seen) g_coop_sync_level = 0xFFFF;   // a one-player image: the assignments are re-derived at the next read
@@ -245,16 +243,16 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     g_game.behind_clear();                 // the image does not hold the bytes behind the segment: a loaded state has zeros there
     if (!pgls_seen) v2_page_lists_drop_records();   // an older image: the pages' sprite images are the old world's (v2_render_funcs.h)
     // Post-load fixups: world bookkeeping that lives outside the DS.
-    v2_shadow_initialized = true;
-    v2_current_level = g_game.level();
+    g_engine.world_loaded = true;
+    g_engine.current_level = g_game.level();
     v2_input_snapshot = 0;
     g_last_sub12352_new_keydowns = 0;
     v2_nopl_regs_replay();                 // the audible chip takes the image's register file
     v2_ail_interp_unlock();
     restored_world(extra_seen);            // the level's parallax layer, the engine's own words
-    v2_world_gen++;                        // a whole new world for the presenter (engine/loop.h v2_world_gen)
+    g_engine.world_gen++;                        // a whole new world for the presenter (the engine's world_gen)
     v2_log(Log::State, "V2-STATE: %s: %u blocks%s (level=%u, frame %d)\n", what, nn, coop_seen ? " incl. COOP" : "",
-            (unsigned)v2_current_level, v2_dbg_pre_vm_iter);
+            (unsigned)g_engine.current_level, v2_dbg_pre_vm_iter);
     return 0;
 }
 }  // namespace
@@ -347,11 +345,11 @@ bool v2_rw_restore(GameState& g) {
     if (!v2_page_lists_deserialize(v2_rw_pgls[v2_rw_head].data(), (uint32_t)v2_rw_pgls[v2_rw_head].size())) v2_page_lists_drop_records();   // the pages' records of that frame (v2_render_funcs.h)
     v2_nopl_regs_replay();                        // the chip follows the restored register file too
     v2_ail_interp_unlock();
-    v2_shadow_initialized = true;
-    v2_current_level = g.level();
+    g.eng.world_loaded = true;
+    g.eng.current_level = g.level();
     v2_input_snapshot = 0;
     g_last_sub12352_new_keydowns = 0;
     restored_world(true);                         // the level's parallax layer, the engine's own words (the ring's slots all carry them)
-    v2_world_gen++;                               // the presenter's history does not run backwards (engine/loop.h v2_world_gen)
+    g.eng.world_gen++;                               // the presenter's history does not run backwards (the engine's world_gen)
     return true;
 }

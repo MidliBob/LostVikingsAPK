@@ -6,6 +6,7 @@
 #include "engine/objects.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -348,7 +349,7 @@ static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
     // v2-only resolve guard: orig es=ds:2E67 is always mapped; outside verify
     // v2 needs the shadow animdata snapshot before templates can be read
     // (v2_resolve_segment maps the segment word onto it).
-    if (!v2_replay_verify_active && !v2_animdata_shadow_valid) return true;
+    if (!v2_replay_verify_active && !g.eng.mem.animdata_valid) return true;
     uint8_t* aes = v2_resolve_segment(g.seg_anim(), g); // 0x3e52 mov es, ds:2E67h
     ObjMem obj{g, si};   // spawned object slot view
     obj.anim_idx(g.scratch_34());            // 0x3e56 [si+16ED] = ds:34
@@ -683,7 +684,7 @@ static uint16_t v2_tile_type_at_14199(GameState& g, uint16_t x, uint16_t y) {
     if (sy >= g.map_height()) return 0;
     uint16_t s2 = (uint16_t)(sx << 1);
     s2 += g.word((uint16_t)((uint16_t)(sy << 1) - LUT_ROW_BASE));
-    uint16_t tv = ld16u(v2_vm_shadow_tilemap + s2);
+    uint16_t tv = ld16u(g.eng.mem.tilemap + s2);
     return (tv & 0xFC00) >> 10;
 }
 
@@ -887,7 +888,7 @@ void v2_anim_queue_1406d(GameState& g) {
                     auto rd_fs = [&](uint16_t off) -> uint16_t {
                         uint16_t mo = (uint16_t)(bp2 + off);
                         return (mo < V2_FS_SHADOW_SIZE - 1)
-                             ? ld16u(v2_vm_shadow_fs + mo) : 0;
+                             ? ld16u(g.eng.mem.fs + mo) : 0;
                     };
                     // The page lists (v2_render_funcs.h): each quadrant painted is a cell of this
                     // page that is a tile again (the page role value of this pass).

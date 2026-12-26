@@ -8,6 +8,7 @@
 #include "app/log.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
 #include "engine/memory.h"
@@ -49,7 +50,7 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
     // Unknown anim bx — the generated model is total on live data;
     // the loop below survives only for the fn-test units (and
     // for a modded template chunk the gen constants no longer describe).
-    if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !v2_gen_tmpl_dirty) {
+    if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !vm.g.eng.gen_tmpl_dirty) {
         fprintf(stderr, "FATAL: #96 anim bx 0x%04X outside the generated model "
                 "(obj=%d) — interpreter loop is retired\n", anim_bx, vm.obj);
         need_quit = true; SDL_Delay(50); _exit(1);
@@ -423,8 +424,8 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             // allocation is the next one's).
             uint16_t src_seg_val = vm.obj_at(si_s).spr_src_seg();
             uint16_t src_base = vm.obj_at(si_s).spr_src_base();
-            uint16_t lookup = v2_far_get16(src_seg_val, (uint16_t)(spr_idx * 2 + src_base));
-            V2FarCursor src(src_seg_val, (uint16_t)(src_base + lookup), false);   // ds:si of the LODSBs
+            uint16_t lookup = v2_far_get16(src_seg_val, (uint16_t)(spr_idx * 2 + src_base), vm.g);
+            V2FarCursor src(src_seg_val, (uint16_t)(src_base + lookup), false, vm.g);   // ds:si of the LODSBs
 
             // Destination setup in v2 shadow sprite buffer
             uint16_t dst_seg = subs.spr_seg();
@@ -433,9 +434,9 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
 
             // Resolve destination to correct shadow buffer via v2_resolve_segment.
             // dst_seg may be the sprite segment (0x2E73) OR another segment (gs_tiledata etc.)
-            uint8_t* dst_base = v2_resolve_segment(dst_seg);
+            uint8_t* dst_base = v2_resolve_segment(dst_seg, vm.g);
             if (!dst_base) return true;
-            V2FarCursor dst(dst_seg, dst_off, true);                              // es:di of the STOSBs (34FC mov di,[si+84Dh] / dec di)
+            V2FarCursor dst(dst_seg, dst_off, true, vm.g);                        // es:di of the STOSBs (34FC mov di,[si+84Dh] / dec di)
             uint8_t flags = (0x70 & (uint8_t)subs.spr_flags()) | 0x80;
             v2_probe_134dc_dest(vm, si_s, spr_idx, dst_seg, dst_off, dst_base);   // the first 30 loads landing near 2000h of the GS tile data
 

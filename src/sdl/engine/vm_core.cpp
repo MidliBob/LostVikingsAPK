@@ -14,6 +14,7 @@
 #include "debug/probes.h"
 #include "debug/vars.h"
 #include "engine/camera.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
 #include "engine/memory.h"
@@ -58,8 +59,6 @@ int v2_fntest_vm_soft = 0;
 extern "C" uint32_t v2_fntest_game_ds_linear(void) { return 0; }
 #endif
 
-uint16_t v2_pre_vm_32F_snapshot = 0; // ds:0x32F before pre-VM phase modifies it
-
 // (The accumulator lives in the DS at offset 0x8A — same as original: the word of the state a VM runs on, the
 // VM's `acc` — engine/vm_gen.h. A VM over the main shadow and one over a replay's or a unit's image each have
 // their own.)
@@ -71,10 +70,8 @@ uint16_t v2_pre_vm_32F_snapshot = 0; // ds:0x32F before pre-VM phase modifies it
 // Set to 0xFFFF to disable. Traces to stderr with PC, opcode, accumulator, key DS reads.
 uint16_t v2_trace_object = 0xFFFF;   // extern in engine/vm_gen.h (G_POST)
 
-// Carries the shadow DI across objects within a VM pass: the
-// dispatcher itself never writes di, so each object's entry di is the
-// previous object's exit di / the priority-loop counter at sub_14207.
-uint16_t v2_vm_di_track = 0;
+// (The shadow DI carried across objects within a VM pass — each object's entry di is the previous object's exit
+// di / the priority-loop counter at sub_14207 — is the engine's vm_di_track, engine/engine.h.)
 
 void v2_vm_pass_14207_init(GameState& g) {
     v2_clear_velocities_15517(g);
@@ -100,13 +97,13 @@ void v2_vm_pass_14207(GameState& g) {
             // drained object (ch3 field address etc.) skews the counter — the
             // orig then exits early / indexes [di+0x378] by the skewed value.
             // Divergence #28: v2 used an independent C counter here.
-            v2_vm_di_track = 0;                                   // MOV di,0
+            g.eng.vm_di_track = 0;                                   // MOV di,0
             while (true) {
-                uint16_t di = v2_vm_di_track;
+                uint16_t di = g.eng.vm_di_track;
                 uint16_t pobj = g.word((uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;
                 v2_vm_execute_object(g, pobj);                    // may skew di_track
-                v2_vm_di_track = (uint16_t)(v2_vm_di_track + 1);  // INC di
-                if (!((int16_t)v2_vm_di_track <
+                g.eng.vm_di_track = (uint16_t)(g.eng.vm_di_track + 1);  // INC di
+                if (!((int16_t)g.eng.vm_di_track <
                       (int16_t)g.prio_count()))                   // live CMP/JL
                     break;
             }
@@ -212,8 +209,8 @@ uint16_t v2_vm_tile_read_141ba(V2VM& vm, uint16_t si, uint16_t di) {
                             + ((uint32_t)vm.ds_read(DS_SEG_TILEMAP) << 4) + si2);
     }
     // Read from shadow tile map
-    if (v2_tilemap_shadow_valid && si2 < V2_TILEMAP_SHADOW_SIZE - 1) {
-        return ld16u(v2_vm_shadow_tilemap + si2);
+    if (vm.g.eng.mem.tilemap_valid && si2 < V2_TILEMAP_SHADOW_SIZE - 1) {
+        return ld16u(vm.g.eng.mem.tilemap + si2);
     }
     return 0;
 }
@@ -253,8 +250,8 @@ void v2_vm_tile_write_141e0(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
         st16(v2_fntest_ds_seg_ptr + si2, ax);
         return;
     }
-    if (v2_tilemap_shadow_valid && si2 < V2_TILEMAP_SHADOW_SIZE - 1) {
-        st16(v2_vm_shadow_tilemap + si2, ax);
+    if (vm.g.eng.mem.tilemap_valid && si2 < V2_TILEMAP_SHADOW_SIZE - 1) {
+        st16(vm.g.eng.mem.tilemap + si2, ax);
     }
 }
 
@@ -262,9 +259,8 @@ void v2_vm_tile_write_141e0(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
 // Writes: ds:0x32, ds:0x6C, ds:0x6E, tracking arrays at ds:[bx-0x78C*], ds:0x8734.
 // Also writes 4 tile words to FS (VGA) pages — skipped for v2.
 // Called with si=X_tile, di=Y_tile, ax=tile_value.
-int v2_13fc2_count = 0;
 void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
-    v2_13fc2_count++;
+    vm.g.eng.tile_dirty_calls++;
     vm.ds_write(DS_MODE_WORD, ax);
     uint16_t x_pix = si << 4;   // si * 16
     uint16_t y_pix = di << 4;   // di * 16
@@ -294,18 +290,18 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
         uint16_t bx_tile = (ax & 0x3FF) << 3;
         bx_tile += vm.ds_read(DS_DECOMP_DI_END);
         // READ from tilemap (ES) at GS copy area
-        uint16_t w0 = ld16u(v2_vm_shadow_tilemap + bx_tile);
-        uint16_t w1 = ld16u(v2_vm_shadow_tilemap + bx_tile + 2);
-        uint16_t w2 = ld16u(v2_vm_shadow_tilemap + bx_tile + 4);
-        uint16_t w3 = ld16u(v2_vm_shadow_tilemap + bx_tile + 6);
+        uint16_t w0 = ld16u(vm.g.eng.mem.tilemap + bx_tile);
+        uint16_t w1 = ld16u(vm.g.eng.mem.tilemap + bx_tile + 2);
+        uint16_t w2 = ld16u(vm.g.eng.mem.tilemap + bx_tile + 4);
+        uint16_t w3 = ld16u(vm.g.eng.mem.tilemap + bx_tile + 6);
         // WRITE to FS (render tilemap) with dirty bit OR 1
         // Page 1: fs:[bp], fs:[bp+2]
-        st16(v2_vm_shadow_fs + bp_val, w0 | 1);
-        st16(v2_vm_shadow_fs + (uint16_t)(bp_val + 2), w1 | 1);
+        st16(vm.g.eng.mem.fs + bp_val, w0 | 1);
+        st16(vm.g.eng.mem.fs + (uint16_t)(bp_val + 2), w1 | 1);
         // Page 2: fs:[bp + stride], fs:[bp + stride + 2]
         uint16_t bp2 = bp_val + vm.ds_read(DS_FS_PAGE_STRIDE);
-        st16(v2_vm_shadow_fs + bp2, w2 | 1);
-        st16(v2_vm_shadow_fs + (uint16_t)(bp2 + 2), w3 | 1);
+        st16(vm.g.eng.mem.fs + bp2, w2 | 1);
+        st16(vm.g.eng.mem.fs + (uint16_t)(bp2 + 2), w3 | 1);
         vm.si_track = w3;   // orig: last MOV si, es:[bx+6]
     }
 
@@ -361,7 +357,7 @@ int v2_gencode_enabled() {
 // includes chunk_01cN.gen.inc + anim_01cN.gen.inc and exports the _entry points.
 
 bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx) {
-    if (!v2_gencode_enabled() || v2_gen_tmpl_dirty) return false;
+    if (!v2_gencode_enabled() || vm.g.eng.gen_tmpl_dirty) return false;
     { static bool _logged = false;
       if (!_logged) { _logged = true;
           v2_log(Log::Vm, "V2-GEN: anim dispatch active (chunk 0x%X, bx=%04X)\n",
@@ -449,7 +445,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     // The generated model is TOTAL (rec_scan entries + anim continuations;
     // fallback counter 0/0 across canon 58 + monkey 37) — a false return
     // (pc outside the model) is a hard bug, not a fallback case.
-    if (v2_gencode_enabled() && !v2_gen_tmpl_dirty
+    if (v2_gencode_enabled() && !g.eng.gen_tmpl_dirty
         && es_seg != 0 && es_seg == g.seg_anim()) {
         bool g_ok = false, g_known = true;
         switch (g.template_chunk()) {
@@ -476,9 +472,9 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     }
     // The interpreter loop survives ONLY for the fn-test units (their
     // bytecode lives in a test segment the gen cannot claim) and
-    // for a modded template chunk (v2_gen_tmpl_dirty). Battle builds on canon
+    // for a modded template chunk (g.eng.gen_tmpl_dirty). Battle builds on canon
     // data never reach it — guard against silent regressions.
-    if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !v2_gen_tmpl_dirty) {
+    if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !g.eng.gen_tmpl_dirty) {
         fprintf(stderr, "FATAL: #96 interpreter loop entered outside fn-test "
                 "(obj=%d es=%04X pc=%04X)\n", obj_idx, es_seg, init_pc);
         need_quit = true; SDL_Delay(50); _exit(1);
@@ -523,7 +519,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         v2_watch_vm_step_end(step_watch, g, obj_idx, vm.slot, opcode, pc_before, vm.pc,
                              acc_before, vm.acc, vm.es);
     }
-    v2_vm_di_track = vm.di_track;   // persist exit di for the next object
+    g.eng.vm_di_track = vm.di_track;   // persist exit di for the next object
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

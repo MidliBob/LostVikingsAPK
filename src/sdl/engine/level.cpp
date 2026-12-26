@@ -14,6 +14,7 @@
 #include "app/parallax.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/hud.h"
 #include "engine/input.h"
@@ -41,9 +42,8 @@
 #include "v2_ui.h"
 #include "engine/words.h"
 
-// UX stage 9: the console-finale variant head is loaded (v2_load_template);
-// op 13/D9 then keeps palette row 192 for the crowd like the SNES does
-bool v2_console_variant = false;
+// (UX stage 9: whether the console-finale variant head is loaded — v2_load_template sets it, op 13/D9 then keeps
+// palette row 192 for the crowd like the SNES does — is the engine's console_variant, engine/engine.h.)
 
 // v2_load_chunk_10cd8: exact copy of orig sub_10cd8 (read_and_display_raw_chunk).
 // Orig flow:
@@ -160,12 +160,12 @@ static uint16_t v2_load_sprites_1167a(GameState& g, uint16_t di) {
     uint16_t spr_seg = g.seg_sprite();
     v2_probe_sprite_seg(spr_seg);           // a line when the sprite segment changes
     if (spr_seg) {
-        v2_sprite_shadow_base = (uint32_t)spr_seg << 4;
-        v2_sprite_shadow_active = true;
+        g.eng.mem.sprite_base = (uint32_t)spr_seg << 4;
+        g.eng.mem.sprite_active = true;
     }
     uint16_t si = 0;
     uint16_t bx = 0; // offset within sprite segment
-    v2_sprite_loaded_end = 0;   // this level's banks: where they end in the segment (engine/memory.h)
+    g.eng.mem.sprite_loaded_end = 0;   // this level's banks: where they end in the segment (engine/memory.h)
     while (true) {
         uint16_t chunk_id = g.word((uint16_t)(di + DS_SPAWN_TABLE));
         if (chunk_id == 0xFFFF) { di += 2; break; }
@@ -175,7 +175,7 @@ static uint16_t v2_load_sprites_1167a(GameState& g, uint16_t di) {
         g.sprite_res_base_at((uint16_t)(si), (uint16_t)(bx + 1));
         // Decompress chunk into the sprite segment at offset bx.
         // Original: es = word_2B353 (ds:0x2E73 = sprite segment), di = bx (168E mov di, bx / 1698 mov es, [2E73h] /
-        // 169C call sub_10982); behind the call bx = di (169F). The reader raises v2_sprite_loaded_end for the
+        // 169C call sub_10982); behind the call bx = di (169F). The reader raises g.eng.mem.sprite_loaded_end for the
         // bank before it stores it (engine/memory.h).
         uint32_t dest_sz = v2_read_chunk(g, chunk_id, g.seg_sprite(), bx);
         v2_probe_sprite_bank(chunk_id, bx, dest_sz);   // V2_SPRITE_TRACE=<file>: the bank layout record
@@ -443,7 +443,7 @@ static void v2_level_desc_init_116e3(GameState& g) {
 // (re)loaded and route that world through the classic interpreter instead.
 // Canon FNV-1a over the six template chunks' decompressed payloads
 // (assets == DATA.DAT stream, round-trip-judged in stage 5).
-bool v2_gen_tmpl_dirty = false;
+// (The mark is the engine's gen_tmpl_dirty, engine/engine.h.)
 static void v2_load_template(GameState& g);
 static void v2_load_level_data(GameState& g);
 
@@ -464,9 +464,9 @@ static void v2_level_init_render_115d2(GameState& g) {
     // Flag the transition path so the MAIN_AFTER_* snap compares inside
     // are skipped (they would pair against frame-head snaps of a different
     // execution point); the T_SF* series around this call keeps the coverage.
-    v2_in_115d2_transition_render = true;
+    g.eng.in_115d2_transition_render = true;
     v2_game_loop_post_vm(g);
-    v2_in_115d2_transition_render = false;
+    g.eng.in_115d2_transition_render = false;
     // sub_12fc6: sub-sprite position delta type 0
     // MUST be called — updates sub-sprite X/Y from world position deltas.
     // Exact same function as in game loop RENDER1 phase.
@@ -633,11 +633,11 @@ void v2_load_level_11080(GameState& g) {
     // The old world's last flip was the fade-out's; every flip from here on (sub_115d2's five,
     // the fade-in's 71, the frame's own render1..3 — all under THIS frame's counter, since the
     // load runs inside PRE_VM and the loop returns to the VM of the same frame) shows the new
-    // one: the presenter's cross-flip history starts over (engine/loop.h v2_world_gen; no page
+    // one: the presenter's cross-flip history starts over (the engine's world_gen; no page
     // flip lies between this point and sub_115d2's PF1). Without it the exact logical camera of
     // the new level's first sub-frames was the line from the previous screen's camera (the ring
     // entry of frame N-1) to the new one — the picture jumped and slid back at every level start.
-    v2_world_gen++;
+    g.eng.world_gen++;
     // sub_17912: stop active sounds + clear DS slots.
     // 100% mirror of orig (vikings.exe_seg000.cpp:16304-16350) — per-slot SDL
     // stop_xmidi_external(handle) + DS FFFF clear. Both orig and v2 now execute
@@ -735,7 +735,7 @@ void v2_load_level_11080(GameState& g) {
     // UX stage 2: the parallax layer of this level (display lane; before the
     // fade-in so the first shown frame already carries it).
     v2_parallax_load(g);
-    v2_pal_tick_reset();   // UX stage 1 tail: the console palette-tick accumulator (LVX_PALTICK3)
+    g.eng.pal_tick_acc = 0;   // UX stage 1 tail: the console palette-tick accumulator (LVX_PALTICK3)
     // CALL sub_10f5d (orig eip 0x118C): palette fade-in (extracted).
     v2_pal_fade_in_10f5d(g);
     // JMP sub_12345 (orig eip 0x118F, tail): input state clear (extracted).
@@ -743,7 +743,7 @@ void v2_load_level_11080(GameState& g) {
 
     {
     v2_log(Log::Game, "V2: sub_11080 level init complete for level %d, pageflip_count=%d, 92F7=%04X 92F9=%04X 92FB=%04X\n",
-        new_level, v2_pageflip_count,
+        new_level, g.eng.pageflip_count,
         g.page_draw(), g.page_shown(), g.page_bg()); }
     v2_watch_level_loaded(g);
 }
@@ -751,7 +751,7 @@ void v2_load_level_11080(GameState& g) {
 // sub_111b1: load template chunk + level header chunk
 static void v2_load_template(GameState& g) {
     uint16_t level = g.level_load(); // word_2AAA9
-    v2_current_level = level;
+    g.eng.current_level = level;
     uint16_t di_idx = level * 2;
     uint16_t level_chunk = g.word((uint16_t)(di_idx - 0x6BF4));
     uint16_t template_chunk = g.word((uint16_t)(di_idx - 0x6B94));
@@ -775,7 +775,7 @@ static void v2_load_template(GameState& g) {
     // and crowd on the PC concert (slot 0x2F), an LVX_CONSOLE variant head;
     // its LVX_TALL224 flag switches the view to the console's 224 rows
     v2_view_h_cur = 0xB0;
-    v2_console_variant = false;
+    g.eng.console_variant = false;
     // UX stage 1 (2026-09-06): an interlude scene carries LVX_TALL224 of its
     // own — the console's 224-row frame, with the room art the Genesis hides
     // under its lower window band (HInt 0x74B2) on show; same view machinery
@@ -785,7 +785,7 @@ static void v2_load_template(GameState& g) {
     if (v2_options.console_finale.load()) {
         if (const V2LvxEntry* alt = v2_lvx_find_alt(level, LVX_CONSOLE)) {
             level_chunk = alt->hdr_cid;
-            v2_console_variant = true;
+            g.eng.console_variant = true;
             if (alt->flags & LVX_TALL224) v2_view_h_cur = 224;
             // the variant's own script when the record names one: a copy of
             // the world script whose crowd class (4E) points at the converted
@@ -803,8 +803,8 @@ static void v2_load_template(GameState& g) {
     if (template_chunk != 0xFFFF && template_chunk != g.template_chunk()) {
         g.template_chunk(template_chunk);
         uint32_t sz = v2_read_chunk(g, template_chunk, g.seg_anim(), 0);   // 11CA mov di, 0 / mov es, [2E67h] / 11D1 call sub_10982
-        if (sz > 0) { v2_animdata_shadow_valid = true; }
-        v2_gen_tmpl_check(template_chunk, v2_vm_shadow_animdata, sz);
+        if (sz > 0) { g.eng.mem.animdata_valid = true; }
+        v2_gen_tmpl_check(g, template_chunk, g.eng.mem.animdata, sz);
     }
 
     // Load level chunk → DS at offset 0x25B3 (level header)
@@ -845,12 +845,12 @@ static void v2_load_level_data(GameState& g) {
         v2_load_chunk_10cd8(g, chunk, 0x66A8);
         v2_load_chunk_10cd8(g, chunk, 0xAC88);
         v2_load_chunk_10cd8(g, 0x180, 0);
-        v2_chunk_shadow_valid = true;
+        g.eng.mem.chunk_valid = true;
     } else if (flags & 0x20) {
         // loc_112a2 (HUD-only) — exact copy:
         //   ax=0x211, di=0, sub_10cd8; jmp loc_1121b
         v2_load_chunk_10cd8(g, 0x211, 0);
-        v2_chunk_shadow_valid = true;
+        g.eng.mem.chunk_valid = true;
         tile_based = true;
     } else if (flags & 0x40) {
         // loc_1127b (intro type 2) — exact copy:
@@ -861,7 +861,7 @@ static void v2_load_level_data(GameState& g) {
         v2_load_chunk_10cd8(g, chunk, 0x66A8);
         v2_load_chunk_10cd8(g, chunk, 0xAC88);
         v2_load_chunk_10cd8(g, 0x213, 0);
-        v2_chunk_shadow_valid = true;
+        g.eng.mem.chunk_valid = true;
     } else {
         tile_based = true;
     }
@@ -875,28 +875,28 @@ static void v2_load_level_data(GameState& g) {
         //   ax=word_2AAC5,   di=0, es=word_2B33D (=ds:0x2E5D gs_tiledata), JMP sub_10982 (tail)
         // V2: the segments are v2's own buffers, addressed as the original addresses its segments (engine/memory.h).
         // v2_read_chunk = sub_10982 (LZSS). The tile graphics and the tile map of a console level are longer than
-        // the original's blocks: each of the two is as long as the load that follows (v2_tilegfx_loaded_end,
-        // v2_tilemap_loaded_end — set to 0 here, raised by the reader).
+        // the original's blocks: each of the two is as long as the load that follows (g.eng.mem.tilegfx_loaded_end,
+        // g.eng.mem.tilemap_loaded_end — set to 0 here, raised by the reader).
         // (viewport chunk already cleared at v2_load_level_data entry)
 
         // 1. tile_chunk → tilegfx (ds:0x2E5F)
-        v2_tilegfx_loaded_end = 0;
+        g.eng.mem.tilegfx_loaded_end = 0;
         v2_read_chunk(g, g.chunk_tile() /* word_2AAC3 */, g.seg_tilegfx(), 0);
-        v2_tilegfx_shadow_valid = true;
+        g.eng.mem.tilegfx_valid = true;
 
         // 2. tile_chunk+1 → GS masks (ds:0x2E61)
         v2_read_chunk(g, (uint16_t)(g.chunk_tile() + 1), g.seg_gs(), 0);
-        v2_gs_shadow_valid = true;
+        g.eng.mem.gs_valid = true;
 
         // 3. main_chunk → tilemap (ds:0x2E63); save decompressed size to ds:0x2E65
-        v2_tilemap_loaded_end = 0;
+        g.eng.mem.tilemap_loaded_end = 0;
         uint32_t sz3 = v2_read_chunk(g, g.chunk_cur() /* word_2AAC1 */, g.seg_tilemap(), 0);
-        v2_tilemap_shadow_valid = true;
+        g.eng.mem.tilemap_valid = true;
         g.decomp_di_end((uint16_t)sz3); // word_2B345 = di after decomp
 
         // 4. bg_chunk → gs_tiledata (ds:0x2E5D) — tail call in orig
         v2_read_chunk(g, g.chunk_bg() /* word_2AAC5 */, g.seg_tiledata(), 0);
-        v2_gs_tiledata_valid = true;
+        g.eng.mem.gs_tiledata_valid = true;
 
         // Interludes: a TILE level with HUD off ([25CF] bit0 = 0) never
         // exists in the canon (every canonical tile level runs the HUD, the
@@ -914,7 +914,7 @@ static void v2_load_level_data(GameState& g) {
 // Combined loader for backward compatibility (called from game loop)
 [[maybe_unused]] static void v2_load_level(GameState& g) {
     uint16_t level = g.level_load();
-    if (level == v2_current_level) return;
+    if (level == g.eng.current_level) return;
     v2_load_template(g);
     v2_load_level_data(g);
 }
@@ -939,7 +939,7 @@ bool v2_load_exe_ds() {
         printf("V2: ERROR: ds_static.bin: read %zu bytes, expected %d\n", read, V2_VM_SHADOW_SIZE);
         return false;
     }
-    v2_shadow_initialized = true;
+    g_engine.world_loaded = true;
     // Sync race-prone async-modified bytes from real to shadow BEFORE enabling
     // v2_render_callback. Render thread has been DECing real[0xA39C] since
     // program start; shadow had cb_enabled=false → no DECs. To eliminate the

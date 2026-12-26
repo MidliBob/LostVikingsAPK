@@ -13,6 +13,7 @@
 #include "app/log.h"
 #include "app/parallax.h"
 #include "debug/probes.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/memory.h"
 #include "engine/startup.h"
@@ -31,14 +32,14 @@
 // The original's file access is INT 21h through sub_128a9 — 42h to seek, 3Fh to read — on the handle at ds:2BB2h;
 // v2's is the C library's on its own handle of the archive.
 // ============================================================================
-FILE* v2_data_handle = nullptr; // v2's own DATA.DAT handle
+// (v2's own DATA.DAT handle is the engine's archive, engine/engine.h.)
 
 namespace {
 // The handle for a reader that runs without the startup, where sub_12989 opens the archive: the fn-test's units,
 // the private reads.
-bool v2_archive_open() {
-    if (!v2_data_handle) v2_data_handle = v2_open_data_dat();
-    return v2_data_handle != nullptr;
+bool v2_archive_open(Engine& eng) {
+    if (!eng.archive) eng.archive = v2_open_data_dat();
+    return eng.archive != nullptr;
 }
 // INT 21h/42h (AL = 0) and 3Fh as the two readers use them: the handle's position is set to a 32-bit offset from
 // the file's start — any: DOS does not compare it with the file's length — and up to n bytes are read from there
@@ -49,14 +50,14 @@ bool v2_archive_open() {
 bool v2_dos_read_at(GameState& g, uint32_t pos, uint8_t* buf, uint32_t n, uint32_t* got) {
     *got = 0;
     if (pos > 0x7FFFFFFFu) return true;                         // behind the end of any file there is (and of what the C library's long seeks to)
-    if (fseek(v2_data_handle, (long)pos, SEEK_SET)) {
+    if (fseek(g.eng.archive, (long)pos, SEEK_SET)) {
         v2_fatal_10dba(g, 0x2CE7, v2_dos_err_seek(errno));
         return false;
     }
-    clearerr(v2_data_handle);                                   // the error flag below is this read's
-    const size_t r = fread(buf, 1, n, v2_data_handle);
+    clearerr(g.eng.archive);                                   // the error flag below is this read's
+    const size_t r = fread(buf, 1, n, g.eng.archive);
     const int err = errno;
-    if (r < n && ferror(v2_data_handle)) {
+    if (r < n && ferror(g.eng.archive)) {
         v2_fatal_10dba(g, 0x2CE7, v2_dos_err_read(err));
         return false;
     }
@@ -186,7 +187,7 @@ uint32_t v2_lzss_10a0b(const GameState& g, uint16_t fs, uint16_t size, Out& out)
 // and takes the same way from the size word on: the entry and the size word into the DS, the stream to FS:1000h,
 // the loop. Two things are the store's own. Its streams are all literals, a ninth longer than their payload, so
 // the original's limit on an entry (loc_1098E: B080h bytes with the size word, what the FS block has behind
-// FS:1000h) does not hold for them: v2's FS buffer takes a stream of up to F000h bytes (v2_fs_stream_end,
+// FS:1000h) does not hold for them: v2's FS buffer takes a stream of up to F000h bytes (the engine's mem.fs_stream_end,
 // engine/memory.h), and a longer one is refused loudly. And a record that is missing falls through to the archive.
 template <class Out>
 uint32_t v2_chunk_10982(GameState& g, uint16_t ax, Out& out) {
@@ -213,12 +214,12 @@ uint32_t v2_chunk_10982(GameState& g, uint16_t ax, Out& out) {
             v2_far_store(fs, 0x1000, rec + 2, stream, g);
             out.loading((uint32_t)first2 + 1);
             const uint32_t n = v2_lzss_10a0b(g, fs, first2, out);
-            v2_fs_stream_end = 0;
+            g.eng.mem.fs_stream_end = 0;
             return n;
         }
         // fall through to DATA.DAT on a miss (loud note already printed)
     }
-    if (!v2_archive_open()) return 0;
+    if (!v2_archive_open(g.eng)) return 0;
     uint8_t buf[8];
     uint32_t got = 0;
     // 099F mov dx, ax / shl dx, 2 / mov cx, 0 / mov bx, [2BB2h] / mov ax, 4200h: the chunk's table entry — an offset
@@ -429,7 +430,7 @@ bool v2_read_raw_chunk(GameState& g, uint16_t ax) {
             return true;
         }
     }
-    if (!v2_archive_open()) return false;
+    if (!v2_archive_open(g.eng)) return false;
     uint8_t buf[8];
     uint32_t got = 0;
     // 0CE2 mov dx, ax / shl dx, 2 / mov cx, 0 / mov bx, [2BB2h] / mov ax, 4200h: the table entry, at an offset of

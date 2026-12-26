@@ -67,6 +67,7 @@
 #include "render.h"
 #include "v2_ail.h"
 #include "v2_ail_interp.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "v2_main.h"
 #include "debug/vars.h"
@@ -297,7 +298,7 @@ void v2_nopl_regs_replay(void) {
     // the accumulator came with the image; the frame it was advanced to is
     // this world's current one (the image was taken at a main read, before
     // the frame's first vsync wait — nothing is pending on either side)
-    g_last_frame = v2_render_frame;
+    g_last_frame = g_engine.render_frame;
     v2_ail_interp_unlock();
 }
 
@@ -488,11 +489,11 @@ void v2_nopl_pump(void) {
     // thousands of iterations per frame and multiplied the ticks).
     // Counter-based accrual keeps the tick schedule a pure function of
     // the frame number on every pacing mode.
-    // v2_render_frame is the DETERMINISTIC per-game-frame index;
+    // g_engine.render_frame is the DETERMINISTIC per-game-frame index;
     // v2_dbg_pre_vm_iter is documented-inflated by the blocking-loop
     // wall-clock spins and multiplied the ticks ~600x under NOVSYNC.
     int& last_frame = g_last_frame;
-    int cur = v2_render_frame;
+    int cur = g_engine.render_frame;
     {   // V2_TICKDBG=1: pump/counter forensics (one line per 1000 pumps)
         static const bool tickdbg = dbg::is_set("V2_TICKDBG"); static long pumps = 0;
         if (tickdbg && (++pumps % 1000) == 1) {

@@ -3,6 +3,7 @@
 #include <cstdio>
 #include "engine/vm_ops_sound.h"
 #include "app/log.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/sound.h"
@@ -34,7 +35,7 @@ void v2_vm_sfx_core(V2VM& vm, uint16_t seq) {
     uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
     if (vm.ds_read(DS_SFX_MUTE) != 0) {
         v2_log(Log::Ail, "V2-SFX-REQ[f%d lv=%04X obj=%02X]: seq=%u SKIP (304 muted)\n",
-                v2_dbg_pre_vm_iter, v2_current_level, cur_obj, seq);
+                v2_dbg_pre_vm_iter, vm.g.eng.current_level, cur_obj, seq);
         return; // sound disabled
     }
     // Route through fx:: — audit log + sfx play + slot bookkeeping (inside
@@ -42,7 +43,7 @@ void v2_vm_sfx_core(V2VM& vm, uint16_t seq) {
     // VM opcode and anim cmd 0x77B2 inherit symmetric slot bookkeeping.
     int handle = fx::play_sfx(vm.g, seq, cur_obj);
     v2_log(Log::Ail, "V2-SFX-REQ[f%d lv=%04X obj=%02X]: seq=%u det_handle=%04X 2E6D=%04X\n",
-        v2_dbg_pre_vm_iter, v2_current_level, cur_obj, seq, (uint16_t)handle,
+        v2_dbg_pre_vm_iter, vm.g.eng.current_level, cur_obj, seq, (uint16_t)handle,
         vm.g.seg_sound2());
 }
 

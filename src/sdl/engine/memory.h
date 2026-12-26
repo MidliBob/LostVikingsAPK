@@ -22,112 +22,11 @@ uint8_t* v2_vm_get_real_ds();
 // Sync shadow DS from real DS before rendering. Call right before v2_draw_tiles.
 void v2_vm_sync_for_render();
 
-// V2 VM shadow tile map — 64KB copy of tile map segment, written by v2 VM.
-uint8_t* v2_vm_get_shadow_tilemap();
-bool v2_vm_is_tilemap_shadow_valid();
-
-// V2 VM shadow tile graphics — 64KB copy of tile graphics segment.
-uint8_t* v2_vm_get_shadow_tilegfx();
-bool v2_vm_is_tilegfx_shadow_valid();
-
-// V2 VM shadow animation data (ds:0x2E67)
-uint8_t* v2_vm_get_shadow_animdata();
-bool v2_vm_is_animdata_shadow_valid();
-// V2 VM shadow GS segment (ds:0x2E61, tile masks)
-uint8_t* v2_vm_get_shadow_gs();
-bool v2_vm_is_gs_shadow_valid();
-// V2 VM shadow sound data (ds:0x2E6B)
-uint8_t* v2_vm_get_shadow_sound();
-bool v2_vm_is_sound_shadow_valid();
-// V2 VM shadow chunk buffer (ds:0x2E77)
-uint8_t* v2_vm_get_shadow_chunk();
-bool v2_vm_is_chunk_shadow_valid();
-// V2 VM shadow sprite data — 256KB buffer for decompressed sprites.
-// Returns pointer to shadow sprite data if the address falls in shadow range, else nullptr.
-uint8_t* v2_vm_get_shadow_sprite(uint32_t linear_addr);
-// V2 VM shadow GS tile data segment (ds:0x2E5D): the per-tile lookup data sub_173c7 builds FS from
-uint8_t* v2_vm_get_shadow_gs_tiledata();
-// Shadow FS segment — the render tilemap (ds:0x2E69), built from ES (tilemap) + GS (tile masks) by sub_173c7
-constexpr uint32_t V2_FS_SHADOW_SIZE = 0x10000;
-extern uint8_t v2_vm_shadow_fs[V2_FS_SHADOW_SIZE];
-
-// Segment resolver: maps segment value to shadow buffer pointer.
-// For standalone v2: fake segments → shadow buffers.
-// For verify mode: real segments → real memory via v2_m2c_base.
-// The segment words are read from the state g: the game's own unless another is named (a unit's case).
-uint8_t* v2_resolve_segment(uint16_t seg, const GameState& g = g_game);
-
-// Called from asm.cpp's INT 21h/48h handler after each successful DosMemAlloc: the returned segment and the 16-byte
-// MCB header DOS wrote before it (replayed into the shadow buffers, so the comparisons see no MCB diffs).
-void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr);
-
-// The game's memory as the 8086 addresses it. A far address is a segment and a 16-bit offset: the offset wraps at
-// 64K, and the byte it names lies wherever the original's memory has it — inside the allocation the segment belongs
-// to, or, past that allocation's end, in what DOS laid behind it: the 16-byte control block of the next allocation,
-// then that allocation's own bytes, and so on. v2 keeps every allocation in a buffer of its own (the shadows of this
-// file), so such an address is found by walking them in the order the original allocates them (memory.cpp has the
-// list). The allocation a segment belongs to is the one it is the segment of — the word in the DS — and, for a
-// segment that is none's, the one whose paragraphs it lies in (a normalized pointer); the original's allocations do
-// not overlap, so the two never disagree there. v2_resolve_segment + offset is the same byte as long as the offset
-// stays inside the segment's allocation;
-// these are for the readers and writers whose offset may leave it — a stream that starts at [si-1] with si = 0
-// starts at offset FFFFh.
-//   v2_far_run    where the byte at seg:off is, and how many bytes from there (one or more) lie in the same buffer
-//                 before the offset wraps — the step of a byte cursor (V2FarCursor). write: the caller stores there.
-//                 An address outside everything v2 models gives a byte that reads 0 and keeps no store, and is
-//                 reported.
-//   v2_far_get    the byte at seg:off.
-//   v2_far_get16  the word at seg:off as the original's side reads it: the byte there and the next byte of memory —
-//                 at offset FFFFh that is the first byte past the 64K, not offset 0 (src/runtime/asm_16.h raddr_
-//                 gives one address, the word is read through it).
-//   v2_far_read   n bytes from seg:off, each at (uint16_t)(off + i): in place when they lie in one buffer and do
-//                 not wrap, else gathered into scratch (n bytes); returns where they are.
-uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write = false, const GameState& g = g_game);
-uint8_t v2_far_get(uint16_t seg, uint16_t off, const GameState& g = g_game);
-uint16_t v2_far_get16(uint16_t seg, uint16_t off, const GameState& g = g_game);
-const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, const GameState& g = g_game);
-// A byte cursor over that memory — the original's LODSB / STOSB with si / di: the byte at seg:off, then the offset
-// one further, wrapping at 64K. Reads and stores go to the buffers themselves, in the order they are made: a read
-// behind a store into the same bytes sees it, as the original's does.
-struct V2FarCursor {
-    uint16_t seg, off;
-    bool write;
-    const GameState& g;
-    uint8_t* at = nullptr;
-    uint32_t run = 0;
-    V2FarCursor(uint16_t seg_, uint16_t off_, bool write_, const GameState& g_ = g_game)
-        : seg(seg_), off(off_), write(write_), g(g_) {}
-    uint8_t* step() {
-        if (!run) at = v2_far_run(seg, off, &run, write, g);
-        run--; off++;
-        return at++;
-    }
-    uint8_t get() { return *step(); }
-    void put(uint8_t v) { *step() = v; }
-};
-// The segments v2 keeps longer than the original's allocations. The original's levels fit their blocks; the console
-// pack's do not: its tile graphics run to FF00h bytes (the block is 8B80h), a tile map to 36B0h (3130h), a scene's
-// sprite banks to 7FF7h (7000h) — and a packed record's stream, which is all literals, may be longer than what the
-// FS block has behind FS:1000h (the archive's streams fit: the original refuses B080h bytes and more, loc_1098E).
-// v2's buffers hold them: a load that ends behind such a block's own bytes, inside v2's buffer of it, makes the
-// block that long — up to that offset a far address of the segment is the buffer's byte, behind it the original's
-// neighbours (the next allocation's control block and so on), as it is from the block's own end when the load
-// fits. With the original's data every address is the original's.
-//   v2_sprite_loaded_end    the sprite segment: the offset behind the last byte of the level's sprite banks
-//                           (sub_1167A fills the segment from 0)
-//   v2_tilegfx_loaded_end   the tile graphics segment: behind the level's tile set (sub_11204, 1225h)
-//   v2_tilemap_loaded_end   the tile map segment: behind the level's map (1240h)
-//   v2_fs_stream_end        the FS segment: behind a packed record's stream while the record is decompressed;
-//                           0 outside such a load — the stream is the load's own
-// The first three travel with the state image. A loader sets its segment's offset to 0 before it loads; the chunk
-// reader raises it for the bytes it is about to store (v2_far_loading).
-extern uint32_t v2_sprite_loaded_end, v2_tilegfx_loaded_end, v2_tilemap_loaded_end, v2_fs_stream_end;
-// n bytes are about to be stored from seg:off on — the first 10000h - off of them before the offset wraps: when
-// the address lies in one of those four segments, its offset above is raised to the end of that store.
-void v2_far_loading(uint16_t seg, uint16_t off, uint32_t n, const GameState& g = g_game);
-
+// ---------------------------------------------------------------------------------------------------------------------
+// The level's segments
+// ---------------------------------------------------------------------------------------------------------------------
 // Shadow tile map — copy of the tile map segment (ES = ds:0x2E63).
-// Copied from real tile map at frame start. v2 writes go here, not to real memory.
+// v2 writes go here, not to real memory.
 // v2_draw_tiles reads from here when V2_RENDER_FROM_SHADOW is enabled.
 static const uint32_t V2_TILEMAP_SHADOW_SIZE = 0x10000; // 64KB max segment
 // Shadow tile graphics — copy of the tile graphics segment (ds:0x2E5F).
@@ -153,6 +52,8 @@ static const uint32_t V2_SOUND_SHADOW_SIZE = 0x10000;
 // sub_10E85 normalizes es:di across 64KB segment boundaries within this allocation.
 // For v2 linear shadow: single contiguous buffer, offset = (es - base_seg) * 16 + di.
 static const uint32_t V2_CHUNK_SHADOW_SIZE = 0x2ABA0; // 0x2ABA * 16 = 175,392 bytes
+// Shadow FS segment — the render tilemap (ds:0x2E69), built from ES (tilemap) + GS (tile masks) by sub_173c7
+constexpr uint32_t V2_FS_SHADOW_SIZE = 0x10000;
 // Shadow sprite data buffer — for decompressed sprite graphics.
 // Decompression (anim cmd 0x34DC) writes here instead of real game memory.
 // v2_draw_sprites reads from here when available.
@@ -160,6 +61,133 @@ static const uint32_t V2_CHUNK_SHADOW_SIZE = 0x2ABA0; // 0x2ABA * 16 = 175,392 b
 // Indexed by absolute address (segment*16 + offset).
 // We use a map-like approach: track which addresses have shadow data.
 static const uint32_t V2_SPRITE_SHADOW_SIZE = 256 * 1024; // 256KB
+constexpr int V2_DOS_BLOCKS = 10;   // the original's allocations (memory.cpp has the list)
+
+// The segments v2 keeps longer than the original's allocations. The original's levels fit their blocks; the console
+// pack's do not: its tile graphics run to FF00h bytes (the block is 8B80h), a tile map to 36B0h (3130h), a scene's
+// sprite banks to 7FF7h (7000h) — and a packed record's stream, which is all literals, may be longer than what the
+// FS block has behind FS:1000h (the archive's streams fit: the original refuses B080h bytes and more, loc_1098E).
+// v2's buffers hold them: a load that ends behind such a block's own bytes, inside v2's buffer of it, makes the
+// block that long — up to that offset a far address of the segment is the buffer's byte, behind it the original's
+// neighbours (the next allocation's control block and so on), as it is from the block's own end when the load
+// fits. With the original's data every address is the original's.
+//   sprite_loaded_end    the sprite segment: the offset behind the last byte of the level's sprite banks
+//                        (sub_1167A fills the segment from 0)
+//   tilegfx_loaded_end   the tile graphics segment: behind the level's tile set (sub_11204, 1225h)
+//   tilemap_loaded_end   the tile map segment: behind the level's map (1240h)
+//   fs_stream_end        the FS segment: behind a packed record's stream while the record is decompressed;
+//                        0 outside such a load — the stream is the load's own
+// The first three travel with the state image. A loader sets its segment's offset to 0 before it loads; the chunk
+// reader raises it for the bytes it is about to store (v2_far_loading).
+
+// The level's segments as v2 keeps them — the original's DOS allocations, each in a buffer of its own — and what
+// v2 keeps about them. A part of the engine (engine/engine.h): a function reaches it through its state,
+// g.eng.mem.fs. Plain data, zero when made.
+struct V2FarMemory {
+    uint8_t tilemap[V2_TILEMAP_SHADOW_SIZE];
+    uint8_t tilegfx[V2_TILEGFX_SHADOW_SIZE];
+    uint8_t animdata[V2_ANIMDATA_SHADOW_SIZE];
+    uint8_t gs[V2_GS_SHADOW_SIZE];
+    uint8_t gs_tiledata[V2_GS_TILEDATA_SIZE];
+    uint8_t sound[V2_SOUND_SHADOW_SIZE];
+    uint8_t chunk[V2_CHUNK_SHADOW_SIZE];
+    uint8_t fs[V2_FS_SHADOW_SIZE];
+    uint8_t sprite[V2_SPRITE_SHADOW_SIZE];
+    // a loader has filled the segment (the game build's passes and probes ask before they read one)
+    bool tilemap_valid, tilegfx_valid, animdata_valid, gs_valid, gs_tiledata_valid, sound_valid, chunk_valid, fs_valid;
+    uint32_t sprite_base;    // the linear address the sprite buffer starts at: the sprite segment << 4
+    bool sprite_active;
+    uint32_t sprite_loaded_end, tilegfx_loaded_end, tilemap_loaded_end, fs_stream_end;   // (above)
+    // the control block of each allocation once a far store has reached it (memory.cpp v2_dos_mcb)
+    uint8_t mcb[V2_DOS_BLOCKS][16];
+    bool    mcb_stored[V2_DOS_BLOCKS];
+    // the game build numbers its own segments (the original has not run: nothing is recorded): the paragraphs
+    // handed out so far, counted from segment 1000h (v2_alloc_recorded_10d9f)
+    uint16_t synth_paragraphs;
+};
+
+// The game's engine's segments, for what has no state at hand: the function tests' runners, the verification.
+uint8_t* v2_vm_get_shadow_tilemap();
+bool v2_vm_is_tilemap_shadow_valid();
+uint8_t* v2_vm_get_shadow_tilegfx();
+bool v2_vm_is_tilegfx_shadow_valid();
+// V2 VM shadow animation data (ds:0x2E67)
+uint8_t* v2_vm_get_shadow_animdata();
+bool v2_vm_is_animdata_shadow_valid();
+// V2 VM shadow GS segment (ds:0x2E61, tile masks)
+uint8_t* v2_vm_get_shadow_gs();
+bool v2_vm_is_gs_shadow_valid();
+// V2 VM shadow sound data (ds:0x2E6B)
+uint8_t* v2_vm_get_shadow_sound();
+bool v2_vm_is_sound_shadow_valid();
+// V2 VM shadow chunk buffer (ds:0x2E77)
+uint8_t* v2_vm_get_shadow_chunk();
+bool v2_vm_is_chunk_shadow_valid();
+// V2 VM shadow sprite data — 256KB buffer for decompressed sprites.
+// Returns pointer to shadow sprite data if the address falls in shadow range, else nullptr.
+uint8_t* v2_vm_get_shadow_sprite(uint32_t linear_addr);
+// V2 VM shadow GS tile data segment (ds:0x2E5D): the per-tile lookup data sub_173c7 builds FS from
+uint8_t* v2_vm_get_shadow_gs_tiledata();
+
+// Segment resolver: maps segment value to shadow buffer pointer.
+// For standalone v2: fake segments → shadow buffers.
+// For verify mode: real segments → real memory via v2_m2c_base.
+// The segment words are read from the state g, the buffers are its engine's.
+uint8_t* v2_resolve_segment(uint16_t seg, const GameState& g);
+
+// Called from asm.cpp's INT 21h/48h handler after each successful DosMemAlloc: the returned segment and the 16-byte
+// MCB header DOS wrote before it (replayed into the shadow buffers, so the comparisons see no MCB diffs).
+void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr);
+
+// The game's memory as the 8086 addresses it. A far address is a segment and a 16-bit offset: the offset wraps at
+// 64K, and the byte it names lies wherever the original's memory has it — inside the allocation the segment belongs
+// to, or, past that allocation's end, in what DOS laid behind it: the 16-byte control block of the next allocation,
+// then that allocation's own bytes, and so on. v2 keeps every allocation in a buffer of its own (V2FarMemory above),
+// so such an address is found by walking them in the order the original allocates them (memory.cpp has the
+// list). The allocation a segment belongs to is the one it is the segment of — the word in the DS — and, for a
+// segment that is none's, the one whose paragraphs it lies in (a normalized pointer); the original's allocations do
+// not overlap, so the two never disagree there. v2_resolve_segment + offset is the same byte as long as the offset
+// stays inside the segment's allocation;
+// these are for the readers and writers whose offset may leave it — a stream that starts at [si-1] with si = 0
+// starts at offset FFFFh.
+//   v2_far_run    where the byte at seg:off is, and how many bytes from there (one or more) lie in the same buffer
+//                 before the offset wraps — the step of a byte cursor (V2FarCursor). write: the caller stores there.
+//                 An address outside everything v2 models gives a byte that reads 0 and keeps no store, and is
+//                 reported.
+//   v2_far_get    the byte at seg:off.
+//   v2_far_get16  the word at seg:off as the original's side reads it: the byte there and the next byte of memory —
+//                 at offset FFFFh that is the first byte past the 64K, not offset 0 (src/runtime/asm_16.h raddr_
+//                 gives one address, the word is read through it).
+//   v2_far_read   n bytes from seg:off, each at (uint16_t)(off + i): in place when they lie in one buffer and do
+//                 not wrap, else gathered into scratch (n bytes); returns where they are.
+// The segment words are the state's (a unit's world names its own), the memory its engine's.
+uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write, const GameState& g);
+uint8_t v2_far_get(uint16_t seg, uint16_t off, const GameState& g);
+uint16_t v2_far_get16(uint16_t seg, uint16_t off, const GameState& g);
+const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, const GameState& g);
+// A byte cursor over that memory — the original's LODSB / STOSB with si / di: the byte at seg:off, then the offset
+// one further, wrapping at 64K. Reads and stores go to the buffers themselves, in the order they are made: a read
+// behind a store into the same bytes sees it, as the original's does.
+struct V2FarCursor {
+    uint16_t seg, off;
+    bool write;
+    const GameState& g;
+    uint8_t* at = nullptr;
+    uint32_t run = 0;
+    V2FarCursor(uint16_t seg_, uint16_t off_, bool write_, const GameState& g_)
+        : seg(seg_), off(off_), write(write_), g(g_) {}
+    uint8_t* step() {
+        if (!run) at = v2_far_run(seg, off, &run, write, g);
+        run--; off++;
+        return at++;
+    }
+    uint8_t get() { return *step(); }
+    void put(uint8_t v) { *step() = v; }
+};
+// n bytes are about to be stored from seg:off on — the first 10000h - off of them before the offset wraps: when
+// the address lies in one of the four segments v2 keeps longer (above), its offset is raised to the end of that
+// store.
+void v2_far_loading(uint16_t seg, uint16_t off, uint32_t n, const GameState& g);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
@@ -168,27 +196,9 @@ extern uint16_t v2_current_ds_val;
 #ifndef V2_ONLY
 extern uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];   // the segment and the bytes behind it (v2_gamestate.h)
 #endif
-extern uint8_t v2_vm_shadow_tilemap[V2_TILEMAP_SHADOW_SIZE];
-extern bool v2_tilemap_shadow_valid;
-extern uint8_t v2_vm_shadow_tilegfx[V2_TILEGFX_SHADOW_SIZE];
-extern bool v2_tilegfx_shadow_valid;
-extern uint8_t v2_vm_shadow_animdata[V2_ANIMDATA_SHADOW_SIZE];
-extern bool v2_animdata_shadow_valid;
-extern uint8_t v2_vm_shadow_gs[V2_GS_SHADOW_SIZE];
-extern bool v2_gs_shadow_valid;
-extern uint8_t v2_vm_shadow_gs_tiledata[V2_GS_TILEDATA_SIZE];
-extern bool v2_gs_tiledata_valid;
-extern uint8_t v2_vm_shadow_sound[V2_SOUND_SHADOW_SIZE];
-extern uint8_t v2_vm_shadow_chunk[V2_CHUNK_SHADOW_SIZE];
-extern bool v2_chunk_shadow_valid;
-extern bool v2_fs_shadow_valid;
-extern uint8_t v2_sprite_shadow[V2_SPRITE_SHADOW_SIZE];
-extern uint32_t v2_sprite_shadow_base;
-extern bool v2_sprite_shadow_active;
 extern bool v2_replay_verify_active;
 extern uint8_t * v2_vm_real_ds_ptr;
 uint16_t v2_get_alloc_size_para(uint16_t seg_val);
 uint16_t v2_para_advance_10e85(uint16_t es_in, uint16_t di_in);   // sub_10e85: es behind a load that ended at es:di
-uint16_t v2_alloc_recorded_10d9f(uint16_t paragraphs);
+uint16_t v2_alloc_recorded_10d9f(GameState& g, uint16_t paragraphs);
 void v2_alloc_segments_12ab8(GameState& g);
-extern bool v2_shadow_initialized;

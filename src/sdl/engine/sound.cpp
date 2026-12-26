@@ -7,6 +7,7 @@
 #include "app/log.h"
 #include "debug/probes.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -50,7 +51,7 @@ std::map<uint16_t, uint32_t> v2_chunk_sizes_by_seg;
 static int v2_id_music = 0;  // 0 = no music (matches handle convention: 0/0xFFFF reserved)
 
 // Resolve a sound segment value to (pointer-into-shadow, recorded-size).
-// Returns nullptr if seg is outside the v2_vm_shadow_sound window.
+// Returns nullptr if seg is outside the window of the engine's sound arena (mem.sound).
 static uint8_t* v2_resolve_snd_seg(const GameState& g, uint16_t seg, uint32_t* out_size) {
     uint16_t snd_base = g.seg_sound_base();
     uint32_t off = (uint32_t)(uint16_t)(seg - snd_base) * 16;
@@ -62,7 +63,7 @@ static uint8_t* v2_resolve_snd_seg(const GameState& g, uint16_t seg, uint32_t* o
         auto it = v2_chunk_sizes_by_seg.find(seg);
         *out_size = (it != v2_chunk_sizes_by_seg.end()) ? it->second : 0;
     }
-    return v2_vm_shadow_sound + off;
+    return g.eng.mem.sound + off;
 }
 
 // orig sub_176bd SDL inline (vikings.exe_seg000.cpp:15900-15915).
@@ -99,7 +100,7 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
             if (ib != v2_chunk_sizes_by_seg.end()) bank_size = ib->second; }
         v2_log(Log::Ail, "V2-AIL-MUSIC-PLAY: bx_seg=%04X ds_val=%04X blob=%u bank=%u\n",
                 bx_seg, ail_ds, blob_size, bank_size);
-        if (v2_ail_boot(g, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
+        if (v2_ail_boot(g, g.eng.mem.sound, V2_SOUND_SHADOW_SIZE,
                         ail_ds, blob_size, bank_size)) {
             // NO stop before the start. The orig sub_176bd tail registers a
             // new sequence directly (eip 0x76BD+: pushf/cli/fn97 — no stop
@@ -427,7 +428,7 @@ void v2_ail_init_17561(GameState& g) {
     g.ail_init_done(1);
 
     // 11. sub_10D96(bx=0xE00, ax=0) → DosMemAlloc → ds:9934 = segment
-    g.xmi_buf_ptr(v2_alloc_recorded_10d9f(0xE1));
+    g.xmi_buf_ptr(v2_alloc_recorded_10d9f(g, 0xE1));
     // 12. ds:9932 = 0
     g.sound_init_932(0);
 

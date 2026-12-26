@@ -5,9 +5,9 @@
 // v2_fntest_set_data_file_v2 switches the v2 file handle to a synthetic fixture (paired with the oracle-side
 // v2_fntest_set_data_file).
 int v2_fntest_set_data_file_v2(const char* path) {
-    if (v2_data_handle) { fclose(v2_data_handle); v2_data_handle = nullptr; }
-    v2_data_handle = fopen(path, "rb");
-    return v2_data_handle ? 1 : 0;
+    if (g_engine.archive) { fclose(g_engine.archive); g_engine.archive = nullptr; }
+    g_engine.archive = fopen(path, "rb");
+    return g_engine.archive ? 1 : 0;
 }
 // Units 31 / 32: the readers on the case's world, at the original's addresses.
 uint32_t v2_fntest_call_read_chunk_at(uint8_t* world, uint16_t chunk_id, uint16_t es, uint16_t di) {

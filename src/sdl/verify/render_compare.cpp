@@ -7,6 +7,7 @@
 #include "debug/probes.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "headless/headless_dump.h"
@@ -42,7 +43,7 @@ void v2_verify_render_buf(int frame) {
     // real game frame, deterministic per replay — and drives every divergence /
     // A2 label below. v2_dbg_pre_vm_iter is left untouched (input-replay tagging
     // and the headless max-frames guard still need its blocking-loop cadence).
-    frame = v2_render_frame;
+    frame = g_engine.render_frame;
     if (!myDrawInfo) return;
     uint32_t page_offset = myDrawInfo->myOffset * 4 + myDrawInfo->myPixelOffset;
     // CRTC unfold of the visible page (pitch 0x56 bytes/row).

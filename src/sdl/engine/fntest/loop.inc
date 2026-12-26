@@ -17,7 +17,7 @@ int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
     // DAC color 3 = white: OUT-only in the orig entry (no DS bytes; the
     // [7F0B]-mirror writes belong to the 1041C/10389 callers).
     v2_dac_shadow[9] = 0x3F; v2_dac_shadow[10] = 0x3F; v2_dac_shadow[11] = 0x3F;
-    v2_pw_did_save_1450b = false;           // post-loop 14590 tail gated off
+    g_engine.pw_did_save_1450b = false;           // post-loop 14590 tail gated off
     int it = 0;
     while (it++ < max_iters) {
         v2_read_input_12352_iter(w);

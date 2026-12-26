@@ -8,6 +8,7 @@
 #include "app/lvx.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
 #include "engine/loop.h"
@@ -917,7 +918,7 @@ void v2_vm_op_13_palette_hud_quit(V2VM& vm) {
         // row 224 = the text palette — while the PC duplicates the block into
         // rows 192 and 224 (its crowd, bank 00F0 on colours 205-207, never
         // spawns). The variant keeps row 192 for the crowd.
-        if (!v2_console_variant) {
+        if (!vm.g.eng.console_variant) {
             for (int i = 0; i < 48; i++) {
                 vm.ds_write_b(DS_PAL_SRC_C192 + i, vm.es[src_ptr + i]);
             }

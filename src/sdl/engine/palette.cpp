@@ -6,6 +6,7 @@
 #include "engine/palette.h"
 #include "app/lvx.h"
 #include "debug/probes.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/video.h"
@@ -193,16 +194,13 @@ static void v2_pal_rotate_back_1020f(GameState& g, uint16_t si, uint16_t dx) {
 // 3 frames at 60 Hz), the same model as the autoscroll layer; non-tick
 // frames do nothing, like the console's. Canonical slots carry no flag —
 // their behaviour is byte-identical to before. Reset on level load.
-static uint8_t v2_pal_tick_acc = 0;
-void v2_pal_tick_reset(void) { v2_pal_tick_acc = 0; }
-// the accumulator for the state image (app/state_image.cpp): it is the world's state as much as the timers it paces
-uint8_t v2_pal_tick_get(void) { return v2_pal_tick_acc; }
-void v2_pal_tick_set(uint8_t acc) { v2_pal_tick_acc = acc; }
+// (The accumulator is the engine's pal_tick_acc, engine/engine.h: it is the world's state as much as the timers it
+// paces, and travels with the state image.)
 void v2_pal_ui_cycle_101be(GameState& g) {
     if (v2_lvx_flags(g.level()) & LVX_PALTICK3) {
-        v2_pal_tick_acc = (uint8_t)(v2_pal_tick_acc + 2);
-        if (v2_pal_tick_acc < 7) return;
-        v2_pal_tick_acc = (uint8_t)(v2_pal_tick_acc - 7);
+        g.eng.pal_tick_acc = (uint8_t)(g.eng.pal_tick_acc + 2);
+        if (g.eng.pal_tick_acc < 7) return;
+        g.eng.pal_tick_acc = (uint8_t)(g.eng.pal_tick_acc - 7);
     }
     v2_probe_ladder_cycle_enable(g);                                // V2_LADDER_TRACE: every change of the pal_anim enable mask
     if (g.pal_anim_en_b() == 0)                                     // TEST byte_2AA63, 0FFh; JZ loc_1020b

@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include "verify/psnap.h"
 #include "debug/probes.h"
+#include "engine/engine.h"
 #include "engine/level.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -394,7 +395,7 @@ void v2_record_orig_phase_snap(int phase_idx) {
             // Real-vs-shadow FS drift detector for the same cell word.
             static int drift_hits = 0;
             if (drift_hits < 40) {
-                uint16_t sw = ld16u(v2_vm_shadow_fs + v2_a2_softwp_fs_moff);
+                uint16_t sw = ld16u(g_engine.mem.fs + v2_a2_softwp_fs_moff);
                 if (sw != w) {
                     drift_hits++;
                     fprintf(stderr, "A2WP-FSDRIFT[f%d]: real=%04X shadow=%04X at snap=%d(%s)\n",
@@ -585,7 +586,7 @@ void v2_dump_psnap_summary() {
 // One-shot per idx to keep output clean — useful as "first divergence" tool.
 void v2_postvm_check_hash(uint8_t* shadow, const char* label, int idx) {
     static bool first_seen[5] = {0};
-    if (!v2_in_phase_post_vm) return; // skip when called from sub_11080 / init paths
+    if (!g_engine.in_phase_post_vm) return; // skip when called from sub_11080 / init paths
     if (idx < 0 || idx >= 5) return;
     if (first_seen[idx]) return;
     if (!v2_orig_post_vm_ds_valid[idx]) return;

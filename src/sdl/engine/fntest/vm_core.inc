@@ -13,7 +13,7 @@ void v2_fntest_call_sub_14207(uint8_t* test_shadow) {
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    v2_vm_di_track = 0;      // oracle io_regs enter with di=0
+    g_engine.vm_di_track = 0;      // oracle io_regs enter with di=0
     v2_vm_pass_14207(w);
     v2_replay_verify_active = saved_rv;
 }
@@ -63,7 +63,7 @@ void v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si) {
     // reads real low memory — incomparable.
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    v2_vm_di_track = 0;      // oracle io_regs enter with di=0
+    g_engine.vm_di_track = 0;      // oracle io_regs enter with di=0
     v2_vm_execute_object(w, si);
     v2_replay_verify_active = saved_rv;
 }

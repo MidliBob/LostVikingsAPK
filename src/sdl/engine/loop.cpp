@@ -18,6 +18,7 @@
 #include "debug/vars.h"
 #include "engine/camera.h"
 #include "engine/ds_hash.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/hud.h"
 #include "engine/input.h"
@@ -64,13 +65,9 @@ bool v2_input_main_read = false;    // UX stage 8 tails: set around the frame's 
 void v2_render_callback();
 void v2_run_pause_entry(GameState& g);
 bool v2_run_pause_loop_iter_exit(GameState& g);
-extern bool v2_pw_did_save_1450b;
 extern std::atomic<int64_t> v2_dbg_signal_phase_calls;
 extern std::atomic<int64_t> v2_dbg_phase_complete;
-int v2_render_frame = 0;   // deterministic render-frame index (see below)
 static bool v2_pw_gate_1041c(const GameState& g); // fwd (V2_ONLY phase + fn-test)
-bool v2_frame_active = false; // true between frame_begin and frame_end, false when JMP sub_11080 skips rest
-bool v2_in_115d2_transition_render = false;  // transition-path flag (see note at v2_game_loop_post_vm)
 
 // ============================================================================
 // sub_10130: VGA vsync wait. Original (DOS, eip 0x0130-0x0137):
@@ -174,7 +171,7 @@ std::atomic<bool> v2_render_cb_enabled{false};
 // Phase 1: sub_111b1 (template + level header)
 // Phase 2: sub_11204 (tile/graphics chunks)
 // Original order in sub_11080: sub_111b1 → sub_111df → sub_12ce4 → sub_117ad → sub_11204
-uint16_t v2_current_level = 0xFFFF;
+// (The level loaded last is the engine's current_level, engine/engine.h: FFFFh until the first load.)
 
 // Mirror orig render_callback (sub_1797b at seg000:0x7999) on SHADOW DS.
 // Called from render.cpp render thread at ~60Hz. Does what orig render thread
@@ -247,8 +244,8 @@ void v2_run_transition_chain(GameState& g) {
     v2_vm_pass_14207(g);   // extracted exact sweep (live [372]/[376] re-reads)
     // 5. JMP sub_11080: level loader. Loads new level, clears state, runs sub_12345.
     v2_load_level_11080(g);
-    // Update v2_current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
-    v2_current_level = g.level();
+    // Update g.eng.current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
+    g.eng.current_level = g.level();
 }
 
 static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
@@ -399,8 +396,8 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
             v2_load_level_11080(g);
             v2_watch_transition(g, V2_TRANSITION_AFTER_11080);
             // sub_12345 equivalent already done inside v2_load_level_11080 (clears 0x03B6, 0x03B8).
-            // Update v2_current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
-            v2_current_level = g.level();
+            // Update g.eng.current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
+            g.eng.current_level = g.level();
             // Original: JMP sub_11080 = tail call. Remaining pre_vm funcs (sub_11ba5,
             // sub_12e79, sub_10813, sub_1673c) do NOT run on transition frame.
             // BUT v2 needs sub_1673c for scroll tracking on new level.
@@ -473,21 +470,11 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
 int v2_dbg_pre_vm_iter = 0;
 std::atomic<int> v2_frame_seen{0};   // engine/loop.h: the frame counter for the other threads
 int v2_dbg_post_vm_iter = 0;
-// The world generation (engine/loop.h): bumped on the game thread wherever the world is rebuilt
-// wholesale — a level load (sub_11080 mirror, after the fade-out of the old world; a transition,
-// a death restart of the same level number, the password / debug / START_LEVEL jumps all pass
-// there), a state image (debug LOAD, the lockstep's images), a rewind step. The presenter's
-// history across flips (the camera's frame ring, the presentation camera, the object motion
-// history, the sub-frame pairing) holds within one generation only: the camera and the
-// objects of a new world did not travel from where the old world left them.
-uint32_t v2_world_gen = 0;
-// Set true ONLY while inside v2_phase_post_vm (NOT when game_loop_post_vm is called
-// from sub_11080 transition path — a level's load, the game's entry included). Used to gate
-// check_hash so it doesn't compare against stale snapshot during level init.
-bool v2_in_phase_post_vm = false;
+// (The world generation — bumped wherever the world is rebuilt wholesale — and the mark of being inside
+// v2_phase_post_vm are the engine's world_gen and in_phase_post_vm, engine/engine.h.)
 
 // v2_game_loop_post_vm is ALSO the SF1 body of the transition render
-// (v2_level_init_render_115d2, mirroring orig sub_115d2) — v2_in_115d2_transition_render,
+// (v2_level_init_render_115d2, mirroring orig sub_115d2) — the engine's in_115d2_transition_render,
 // defined near the top of this file, is set there. What that means for the compares of its
 // steps is told at their listener (verify/watch.cpp, v2_watch_main_step).
 void v2_game_loop_post_vm(GameState& g) {
@@ -577,14 +564,14 @@ void v2_game_entry(uint16_t ds_val) {
     {
         uint16_t cur_level = g_game.level_load();
         v2_log_out(Log::Game, "V2: level change %d → %d, running v2_load_level_11080\n",
-               v2_current_level, cur_level);
+               g_engine.current_level, cur_level);
         v2_load_level_11080(g_game);
         // Mirror orig seg000.cpp:1934 eip 0x18 (right after CALL sub_11080):
         //   MOV word_3287C, 1   ; arms vsync counter for first main-loop iteration
         // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while
         // real[0xA39C]=1 → 1-byte verify diff at frame 1.
         g_game.vsync_count(1);
-        v2_current_level = cur_level;
+        g_engine.current_level = cur_level;
     }
 #ifdef V2_RENDER_FROM_SHADOW
     // The level's load is not a frame: the frame window closes here and opens again at the first
@@ -597,7 +584,6 @@ void v2_game_entry(uint16_t ds_val) {
 // Phase-based game loop: each phase called from seg000 at matching eip.
 // This ensures ds:0x92F9 etc. are in sync with the original at every point.
 // ============================================================================
-// v2_frame_active declared earlier (before v2_game_loop_pre_vm which uses it)
 
 void v2_phase_frame_begin(uint16_t ds_val) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
@@ -655,20 +641,20 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     // Subsequent level transitions are driven by v2_phase_frame_end's end-of-frame check
     // (sets bit 0 of shadow[0x0334]) → PRE_VM sub_10138 → v2_load_level_11080.
     // This matches the original game architecture.
-    if (v2_current_level == 0xFFFF) {
+    if (g_engine.current_level == 0xFFFF) {
         uint16_t target_level = g_game.level_load();
         v2_log_out(Log::Game, "V2: initial level load → %d, running v2_load_level_11080\n", target_level);
         v2_load_level_11080(g_game);
-        v2_current_level = target_level;
+        g_engine.current_level = target_level;
     }
-    v2_frame_active = true;
+    g_engine.frame_active = true;
     // Keyboard scancode dispatch (F10/X/F4/Q/etc) — implemented via render thread
     // sdl_spec_state[256] + sdl_spec_get(off). sub_10350/sub_108c8/etc read snap
     // values at orig+v2 mirror sites. INT 9 ISR replication semantically complete.
 }
 
 void v2_phase_pre_vm(uint16_t ds_val) {
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
     // NOTE: counter increment moved to v2_phase_frame_begin (FRAME_BEGIN barrier)
     // so that orig+v2 see same v2_dbg_pre_vm_iter throughout the entire outer
     // frame — including sub_115d2 internal sub-frames where orig doesn't signal.
@@ -683,7 +669,7 @@ void v2_phase_pre_vm(uint16_t ds_val) {
     //   }
     // }
     // Snapshot ds:0x32F BEFORE pre-VM modifies it (sub_10138 INC)
-    v2_pre_vm_32F_snapshot = g_game.transition();
+    g_engine.pre_vm_transition = g_game.transition();
     v2_game_loop_pre_vm(g_game, ds_val);
     // sub_11b0b: portrait/sound state sync. orig calls this per-frame from sub_115d2
     // (eip 0x163B). v2 missed this — caused ds:0x423 to stay at init value 6 while
@@ -694,7 +680,7 @@ void v2_phase_pre_vm(uint16_t ds_val) {
     v2_watch_pre_vm_end();
 }
 void v2_phase_vm(uint16_t ds_val) {
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
     v2_watch_phase_entry(V2_AT_VM);
     v2_watch_vm_begin();
 
@@ -726,20 +712,20 @@ std::atomic<uint64_t> v2_render_tick{0};
 std::condition_variable v2_render_tick_cv;
 std::mutex v2_render_tick_mutex;
 void v2_phase_post_vm(uint16_t ds_val) {
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
     v2_watch_post_vm(V2_POST_VM_ENTRY, ds_val);
     v2_dbg_post_vm_iter++;
-    v2_in_phase_post_vm = true;
+    g_engine.in_phase_post_vm = true;
     v2_watch_phase_entry(V2_AT_POST_VM);
     v2_probe_cmdq_post_vm();                // V2_CMDQ_LOG=1: the command queue pointers of both worlds
     v2_watch_post_vm(V2_POST_VM_BEFORE_CHAIN, ds_val);
     v2_game_loop_post_vm(g_game);
     v2_watch_post_vm(V2_POST_VM_AFTER_CHAIN, ds_val);
-    v2_in_phase_post_vm = false;
+    g_engine.in_phase_post_vm = false;
 }
 
 void v2_phase_render1(uint16_t ds_val) {
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
     v2_watch_phase_entry(V2_AT_RENDER1);
     GameState& g = g_game;
     // Debug: trace sub-sprite Y inputs for transition frame
@@ -790,7 +776,7 @@ void v2_phase_render1(uint16_t ds_val) {
 }
 
 void v2_phase_post_flip1(uint16_t ds_val) {
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
     v2_watch_phase_entry(V2_AT_POST_FLIP1);
     GameState& g = g_game;
     // sub_12E16 (seg000 6049-6057): active-viking death check — advance
@@ -856,7 +842,7 @@ void v2_phase_post_flip1(uint16_t ds_val) {
 }
 
 void v2_phase_render2(uint16_t ds_val) {
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
     v2_watch_phase_entry(V2_AT_RENDER2);
     // Mirrors orig pass 2 (eip 0x0086..0x00A6).
     // sub_1DE05 (render 2)
@@ -887,7 +873,7 @@ void v2_phase_render2(uint16_t ds_val) {
 }
 
 void v2_phase_post_flip2(uint16_t ds_val) {
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
     v2_watch_phase_entry(V2_AT_POST_FLIP2);
     GameState& g = g_game;
     // orig block 7 (eips 0xA9-0xB8): sub_10753 → sub_13c0c → sub_12fd0 →
@@ -916,7 +902,7 @@ void v2_phase_post_flip2(uint16_t ds_val) {
 }
 
 void v2_phase_render3(uint16_t ds_val) {
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
     v2_watch_phase_entry(V2_AT_RENDER3);
     // Mirrors orig pass 3 (eip 0x00BB..0x00D8).
     // sub_1DE05 (render 3)
@@ -947,7 +933,7 @@ void v2_phase_render3(uint16_t ds_val) {
     v2_page_flip_16775(g_game);
     // One per game frame, never inflated by the blocking loops: the sound sink's frame mode accrues its ticks
     // by this index (v2_native_opl.cpp), and the pixel compare labels its frames with it.
-    ++v2_render_frame;
+    ++g_engine.render_frame;
     v2_watch_render3_end();
 }
 
@@ -956,7 +942,7 @@ void v2_phase_render3(uint16_t ds_val) {
 // so the audio-tick mirror lands in orig call order.
 void v2_phase_audio_tick(uint16_t ds_val) {
     (void)ds_val;
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
     GameState& g = g_game;
     g.counter_8734(0);   // word_30C14 = 0 (eip 0x00DB)
     // sub_108c8 (eip 0x00E1): sound crossfade — ALT+S/M toggles + SDL
@@ -965,7 +951,7 @@ void v2_phase_audio_tick(uint16_t ds_val) {
 }
 
 void v2_phase_post_flip3(uint16_t ds_val) {
-    if (!v2_frame_active) return;
+    if (!g_engine.frame_active) return;
 #ifdef HEADLESS
     // HEADLESS: enforce --max-frames timeout. Exit cleanly when reached.
     headless_check_exit();
@@ -1121,8 +1107,8 @@ void v2_phase_post_flip3(uint16_t ds_val) {
 }
 
 void v2_phase_frame_end(uint16_t ds_val) {
-    if (!v2_frame_active) return;
-    v2_frame_active = false;
+    if (!g_engine.frame_active) return;
+    g_engine.frame_active = false;
     v2_watch_phase_entry(V2_AT_FRAME_END);
     // UX stage 8 step 3: the lockstep's proof — every client hashes its DS at
     // the same point of the same frame; the host compares (V2-NET-DESYNC).
@@ -1545,16 +1531,9 @@ bool v2_run_pause_loop_iter_exit(GameState& g) {
 // duplication — only the dispatch differs (signals vs inline spin).
 // ============================================================================
 
-// Per-iter exit reason captured by v2_pw_iter_body — read by v2_pw_post_loop
-// to decide whether to set word_28814 |= 2 (Y / quit-to-DOS confirmation).
-// v2 game thread is single-threaded, so static is sufficient.
-static uint16_t v2_pw_last_exit_ax = 0;
-static bool v2_pw_last_exit_valid = false;
-// Tracks whether v2_pw_pre_loop entered orig's loc_103b7/loc_10469 path and
-// called v2_save_game_1450b (sets shadow[0x342/343/344]=8). When true, v2_pw_post_loop
-// must mirror orig's JMP sub_14590 cleanup at end-of-flow (clears those bytes
-// + re-runs palette transform).
-bool v2_pw_did_save_1450b = false;   // non-static: the wave-5 bare-entry wrapper gates it
+// (The per-iter exit reason captured by v2_pw_iter_body and read by v2_pw_post_loop, and the mark that
+// v2_pw_pre_loop called v2_save_game_1450b — which v2_pw_post_loop's JMP sub_14590 cleanup goes by — are the
+// engine's pw_last_exit_ax / pw_last_exit_valid and pw_did_save_1450b, engine/engine.h.)
 
 // Step 2: PRE-LOOP setup. Mirrors orig's pre-sub_104a1 setup, choosing
 // between sub_1047c (ESC path, ax=2) and sub_103ca (F10/ALT+X/ALT+Q path,
@@ -1620,10 +1599,10 @@ void v2_pw_pre_loop(GameState& g) {
     // ds:0x7EFE=4, ds:0x7F00=0x8202, then JMP sub_10e99 (palette transform).
     // Track the call so post_loop can mirror the matching sub_14590 cleanup
     // (orig's JMP sub_14590 at loc_103b7 eip 0x3C6 / loc_10469 eip 0x478).
-    v2_pw_did_save_1450b = false;
+    g.eng.pw_did_save_1450b = false;
     if (!(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b())) {
         v2_save_game_1450b(g, 4, 4, 4);
-        v2_pw_did_save_1450b = true;
+        g.eng.pw_did_save_1450b = true;
     }
     // sub_177bb(0) — pause SFX (both paths)
     if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 0);
@@ -1666,12 +1645,12 @@ void v2_pw_pre_loop(GameState& g) {
     v2_draw_ui(v2_current_ds_val);
     v2_glyph_flush_1e0c7(g);
     v2_page_flip_16775(g);
-    v2_pw_last_exit_valid = false;
+    g.eng.pw_last_exit_valid = false;
 }
 
 // Step 3: ONE iter body (loc_104c3 per-iter): vsync ×3 + sub_1DE05 + sub_12352
 // input + sub_10555 selector blink + sub_105cb Y/N+arrow handling. Returns
-// true when exit condition met; in that case stores exit_ax in v2_pw_last_exit_ax
+// true when exit condition met; in that case stores exit_ax in the engine's pw_last_exit_ax
 // for v2_pw_post_loop to consume.
 // sub_105cb: password/quit-screen exit check. Arrow edges 0x200/0x100 move
 // the Y/N cursor ([443] DEC/INC bounded 0..1) and reprint the selection via
@@ -1752,8 +1731,8 @@ static bool v2_pw_iter_body(GameState& g) {
     uint16_t exit_ax;
     bool exit = v2_pw_exit_check_105cb(g, &exit_ax);
     if (exit) {
-        v2_pw_last_exit_ax = exit_ax;
-        v2_pw_last_exit_valid = true;
+        g.eng.pw_last_exit_ax = exit_ax;
+        g.eng.pw_last_exit_valid = true;
     }
     return exit;
 }
@@ -1762,7 +1741,7 @@ static bool v2_pw_iter_body(GameState& g) {
 // toggle if Y) and loc_104ff (double render pass + sub_12816 glyph clear).
 // Reads exit_ax stored by v2_pw_iter_body.
 static void v2_pw_post_loop(GameState& g) {
-    uint16_t exit_ax = v2_pw_last_exit_valid ? v2_pw_last_exit_ax : 1;
+    uint16_t exit_ax = g.eng.pw_last_exit_valid ? g.eng.pw_last_exit_ax : 1;
     // After loop: sub_12352 (one more input read).
     // Test mode → INPUT_UPDATE signal already updated shadow input.
     // V2_ONLY → drive ourselves.
@@ -1801,7 +1780,7 @@ static void v2_pw_post_loop(GameState& g) {
     // ds:0x7EFD &= 0xFE, conditional ds:0x7F00 = 0x7F02, ds:0x7EFE=4, then JMP
     // sub_10e99 (palette retransform with shade=0). Only mirror if pre_loop
     // entered the path that called sub_1450b.
-    if (v2_pw_did_save_1450b) {
+    if (g.eng.pw_did_save_1450b) {
         g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
         g.pal_flags_b(g.pal_flags_b() & (0xFE));
         if (g.pal_flags_b() == 0)
@@ -1809,7 +1788,7 @@ static void v2_pw_post_loop(GameState& g) {
         v2_probe_ladder_req4(7);
         g.pal_req(4);
         v2_pal_correct_10e99(g);
-        v2_pw_did_save_1450b = false;
+        g.eng.pw_did_save_1450b = false;
     }
 }
 

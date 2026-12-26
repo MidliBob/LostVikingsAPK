@@ -9,6 +9,7 @@
 #include "engine/vm_collision.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/memory.h"
 #include "engine/vm_core.h"
@@ -2343,7 +2344,7 @@ static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
     vm.obj = obj_si; vm.slot = obj_si / 2;
     vm.running = true; vm.carry = false;
     vm.pc = pc;
-    vm.di_track = v2_vm_di_track;   // collision loops (1555c/15569) are di-clean;
+    vm.di_track = g.eng.vm_di_track;   // collision loops (1555c/15569) are di-clean;
                                     // the 8086 register carries through
 
     // The loop of sub_15569 counts nothing: it ends at opcode 01h or when a handler ends it (a count of 5000
@@ -2375,7 +2376,7 @@ static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
         v2_watch_coll_step_end(step_watch, g, obj_si, opcode, pc_before, vm.pc);
         v2_probe_coll_step_end(probe_y, g, obj_si, opcode, pc_before);
     }
-    v2_vm_di_track = vm.di_track;   // persist exit di
+    g.eng.vm_di_track = vm.di_track;   // persist exit di
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

@@ -23,6 +23,7 @@
 #include "debug/probes.h"
 #include "engine/camera.h"
 #include "engine/ds_hash.h"   // the verify skip set of the V2_DSHASH=2 diagnostic
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "compose.h"
@@ -649,7 +650,7 @@ void v2_swap_render_buf() {
                               const uint16_t rowbase = g_game.word((uint16_t)((r0 + rr) * 2 - LUT_ROW_BASE));
                               for (int cc = 0; cc < cw && p < 600; cc++) {
                                   const uint32_t off = (uint32_t)(rowbase + c0 + cc) * 2u;
-                                  const uint16_t w = off + 1 < 0x10000u ? ld16u(v2_vm_shadow_fs + off) : 0xFFFF;
+                                  const uint16_t w = off + 1 < 0x10000u ? ld16u(g_engine.mem.fs + off) : 0xFFFF;
                                   p += snprintf(cells + p, sizeof(cells) - p, " %04X", w);
                               } } } }
                     v2_log(Log::Render, "V2-VGADUMP n=%d f%d draw=%04X shown=%04X bg=%04X crtc=%04X pan=%u base00=%04X base34=%04X base68=%04X cells%s\n", n, v2_dbg_pre_vm_iter,
@@ -1023,8 +1024,8 @@ void v2_draw_tiles(uint16_t ds_val) {
     // A presenter's pass paints from the flip's own copies — its FS snapshot (UX stage 9) and its tile graphics:
     // the flip's, not the level the game has reached — and resolves no segment of the game's: the resolution
     // reads the game's DS and the flags of its segments, which a level's load rewrites.
-    uint8_t* fs_base = v2_tls_presenter ? (uint8_t*)v2_tls_fs : v2_resolve_segment(fs_seg);
-    uint8_t* tgfx_base = v2_tls_presenter ? (uint8_t*)v2_tls_tgfx : v2_resolve_segment(tgfx_seg);
+    uint8_t* fs_base = v2_tls_presenter ? (uint8_t*)v2_tls_fs : v2_resolve_segment(fs_seg, g);
+    uint8_t* tgfx_base = v2_tls_presenter ? (uint8_t*)v2_tls_tgfx : v2_resolve_segment(tgfx_seg, g);
 #else
     uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
     uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
@@ -1221,8 +1222,8 @@ void v2_draw_single_tile(uint16_t ds_val, uint16_t fs_offset, int abs_row, int a
     uint16_t tgfx_seg = g.seg_tilegfx();
     if (!fs_seg || !tgfx_seg) return;
 #ifdef V2_RENDER_FROM_SHADOW
-    uint8_t* fs_base = v2_resolve_segment(fs_seg);
-    uint8_t* tgfx_base = v2_resolve_segment(tgfx_seg);
+    uint8_t* fs_base = v2_resolve_segment(fs_seg, g);
+    uint8_t* tgfx_base = v2_resolve_segment(tgfx_seg, g);
     if (v2_tls_fs) fs_base = (uint8_t*)v2_tls_fs;   // UX stage 9: the presenter's FS snapshot
     if (v2_tls_tgfx) tgfx_base = (uint8_t*)v2_tls_tgfx;   // and its tile graphics: the flip's, not the level the game has reached
 #else
@@ -1408,7 +1409,7 @@ static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
     // Sprite data: resolve segment to shadow buffer, add offset.
     // sprite_off = 1-based offset to first data byte; mask at offset-1.
 #ifdef V2_RENDER_FROM_SHADOW
-    uint8_t* seg_base = rec_data ? nullptr : v2_resolve_segment(sprite_seg);
+    uint8_t* seg_base = rec_data ? nullptr : v2_resolve_segment(sprite_seg, v2_render_state());
     if (!seg_base && !rec_data) return;
     // The stream from the live bank: 4 sections of num_strips strips, 9 bytes each, from offset-1 as the original's
     // [si-1] walks it (v2_far_read, engine/memory.h): with sprite_off = 0 that is offset FFFFh — the first mask is
@@ -1416,7 +1417,7 @@ static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
     static thread_local std::vector<uint8_t> gathered;
     const uint32_t stream_len = 36u * (uint32_t)num_strips;
     if (seg_base && gathered.size() < stream_len) gathered.resize(stream_len);
-    const uint8_t* sprite = seg_base ? v2_far_read(sprite_seg, (uint16_t)(sprite_off - 1), stream_len, gathered.data()) : nullptr;
+    const uint8_t* sprite = seg_base ? v2_far_read(sprite_seg, (uint16_t)(sprite_off - 1), stream_len, gathered.data(), v2_render_state()) : nullptr;
     if (!v2_tls_presenter && !rec_data) {
         static int cmp_mismatch = 0;
         // real-vs-shadow compare only meaningful when orig updates real
@@ -1610,8 +1611,8 @@ void v2_tile_bases(const GameState& g, const uint8_t** tgfx, const uint8_t** gs)
     const uint16_t tgfx_seg = g.seg_tilegfx(), gs_seg = g.seg_gs();
     if (!(tgfx_seg && gs_seg && v2_m2c_base)) return;
 #ifdef V2_RENDER_FROM_SHADOW
-    *tgfx = v2_resolve_segment(tgfx_seg);
-    *gs = v2_vm_is_gs_shadow_valid() ? v2_vm_get_shadow_gs() : v2_m2c_base + ((uint32_t)gs_seg << 4);
+    *tgfx = v2_resolve_segment(tgfx_seg, g);
+    *gs = g.eng.mem.gs_valid ? g.eng.mem.gs : v2_m2c_base + ((uint32_t)gs_seg << 4);
 #else
     *tgfx = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
     *gs = v2_m2c_base + ((uint32_t)gs_seg << 4);
@@ -1733,14 +1734,14 @@ static const uint8_t* v2_cmd_live_data(const V2DrawCmd& c) {
     }
     if (!c.seg) return nullptr;
 #ifdef V2_RENDER_FROM_SHADOW
-    uint8_t* seg_base = v2_resolve_segment(c.seg);
+    uint8_t* seg_base = v2_resolve_segment(c.seg, v2_render_state());
     if (!seg_base) return nullptr;
     // the rasteriser's stream: v2_cmd_data_len bytes from offset-1, each where the original's memory has it
     // (v2_far_read); gathered bytes stay valid until this thread's next call
     static thread_local std::vector<uint8_t> gathered;
     const uint32_t len = v2_cmd_data_len(c);
     if (gathered.size() < len) gathered.resize(len);
-    return v2_far_read(c.seg, (uint16_t)(c.off - 1), len, gathered.data());
+    return v2_far_read(c.seg, (uint16_t)(c.off - 1), len, gathered.data(), v2_render_state());
 #else
     return v2_m2c_base + ((uint32_t)c.seg << 4) + c.off - 1;
 #endif
@@ -2400,7 +2401,7 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     }
     if (g_pl_cell_trace >= 0) {   // debug V2_PL_CELL_TRACE: the composed page's word for the cell and the map's
         const uint8_t* fsb = v2_tls_fs ? v2_tls_fs : nullptr;
-        if (!fsb) fsb = v2_vm_shadow_fs;
+        if (!fsb) fsb = v2_render_state().eng.mem.fs;
         v2_log(Log::Render, "V2-PLC f%d compose page=%02X word=%04X map=%04X\n", v2_dbg_pre_vm_iter, page,
                 g_page_tile[v2_page_idx(page)][g_pl_cell_trace], ld16u(fsb + g_pl_cell_trace * 2));
     }
@@ -2558,7 +2559,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                        : 4 * (int)g.obj_at((uint16_t)obj).spr_strips() * 9;
             if (t_sz < 1) t_sz = 1;
             if (t_sz > 4096) t_sz = 4096;
-            uint8_t* t_base = v2_resolve_segment(t_seg);
+            uint8_t* t_base = v2_resolve_segment(t_seg, g);
             if (!t_base) t_base = v2_m2c_base + ((uint32_t)t_seg << 4);
             int t_h = 0;
             for (int t_i = 0; t_i < t_sz; t_i++) t_h += t_base[(uint16_t)(t_off - 1 + t_i)];
@@ -2613,7 +2614,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                 if (visible) {
                     uint16_t fs_seg = g.seg_fs();
 #ifdef V2_RENDER_FROM_SHADOW
-                    uint8_t* fs_base = v2_resolve_segment(fs_seg);
+                    uint8_t* fs_base = v2_resolve_segment(fs_seg, g);
                     if (!fs_base) fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
 #else
                     uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
@@ -2646,7 +2647,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                 int fs_word = -1;
                 {
                     uint16_t fs_seg2 = g.seg_fs();
-                    uint8_t* fsb2 = v2_resolve_segment(fs_seg2);
+                    uint8_t* fsb2 = v2_resolve_segment(fs_seg2, g);
                     if (!fsb2) fsb2 = v2_m2c_base + ((uint32_t)fs_seg2 << 4);
                     int16_t oy2 = (int16_t)g.obj_at((uint16_t)obj).spr_y();
                     int16_t ox2 = (int16_t)g.obj_at((uint16_t)obj).spr_x();
@@ -2744,16 +2745,16 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
 
 #ifdef V2_RENDER_FROM_SHADOW
     // (a presenter's pass: the flip's own copies and nothing of the game's — the tile pass's note)
-    uint8_t* fs_base = v2_tls_presenter ? (uint8_t*)v2_tls_fs : v2_resolve_segment(fs_seg);
-    uint8_t* tgfx_base = v2_tls_presenter ? (uint8_t*)v2_tls_tgfx : v2_resolve_segment(tgfx_seg);
+    uint8_t* fs_base = v2_tls_presenter ? (uint8_t*)v2_tls_fs : v2_resolve_segment(fs_seg, g);
+    uint8_t* tgfx_base = v2_tls_presenter ? (uint8_t*)v2_tls_tgfx : v2_resolve_segment(tgfx_seg, g);
 #else
     uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
     uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
 #endif
 #ifdef V2_RENDER_FROM_SHADOW
     uint8_t* gs_base = v2_tls_presenter ? (uint8_t*)v2_tls_gsm   // a presenter's pass: the masks of the flip it composes
-        : v2_vm_is_gs_shadow_valid()
-        ? v2_vm_get_shadow_gs()
+        : g.eng.mem.gs_valid
+        ? g.eng.mem.gs
         : v2_m2c_base + ((uint32_t)gs_seg << 4);
 #else
     uint8_t* gs_base = v2_m2c_base + ((uint32_t)gs_seg << 4);
@@ -3027,7 +3028,7 @@ void v2_draw_hud_background(uint16_t ds_val, uint16_t chunk_seg, uint16_t plane_
     memset(v2_hud_buf, 0, sizeof(v2_hud_buf));
 
     for (int p = 0; p < 4; p++) {
-        V2FarCursor plane_data(chunk_seg, (uint16_t)((uint32_t)plane_size * p), false);
+        V2FarCursor plane_data(chunk_seg, (uint16_t)((uint32_t)plane_size * p), false, v2_render_state());
         for (int i = 0; i < plane_size && i < 86*64; i++) {
             int x = (i % 86) * 4 + p;
             int y = i / 86;
@@ -3051,12 +3052,12 @@ void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size) {
 
     // Orig: VGA Mode X 4 planes at display_offset; v2: equivalent rectangle in v2_render_buf.
     { static const bool tr = dbg::is_set("V2_FLIP_DUMP");   // debug: every picture blit
-      if (tr) v2_log(Log::Render, "V2-VPCHUNK: seg %04X plane_size %u resolved %s\n", chunk_seg, plane_size, v2_resolve_segment(chunk_seg) ? "yes" : "NO"); }
+      if (tr) v2_log(Log::Render, "V2-VPCHUNK: seg %04X plane_size %u resolved %s\n", chunk_seg, plane_size, v2_resolve_segment(chunk_seg, v2_render_state()) ? "yes" : "NO"); }
     v2_fbw = 320;   // UX stage 9 step 4: the planes below are written 320-stride — the frame is the 320-px raster from here on
     // Plane interleave x = (i % pitch) * 4 + plane, y = i / pitch. pitch=86 = 320/4 + slack. A plane's bytes are
     // read as the original's REP MOVSB reads them — ds:[si], si 16 bits wide, running on from plane to plane.
     for (int p = 0; p < 4; p++) {
-        V2FarCursor plane_data(chunk_seg, (uint16_t)((uint32_t)plane_size * p), false);
+        V2FarCursor plane_data(chunk_seg, (uint16_t)((uint32_t)plane_size * p), false, v2_render_state());
         for (int i = 0; i < plane_size && i < 86 * 176; i++) {
             const uint8_t px = plane_data.get();
             int x = (i % 86) * 4 + p;

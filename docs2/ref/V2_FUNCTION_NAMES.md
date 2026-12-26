@@ -111,7 +111,7 @@ Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
 | sub_14203 | `v2_vm_skip10_14203` |
 | sub_14207 | `v2_vm_pass_14207` |
 | sub_14207 | `v2_vm_pass_14207_init` |
-| sub_1450b | `v2_pw_did_save_1450b` |
+| sub_1450b | `Engine::pw_did_save_1450b` (a flag of the engine, not a function) |
 | sub_1450b | `v2_save_game_1450b` |
 | sub_146de | `v2_vm_field_add_146de` |
 | sub_1474b | `v2_vm_field_sub_1474b` |

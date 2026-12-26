@@ -9,6 +9,7 @@
 #include "debug/probes.h"
 #include "app/log.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/level.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -29,8 +30,8 @@ void v2_probe_tile_row_base(GameState& g, uint16_t bx_fs, uint16_t di_vga) {
         if ((_tcall % 25) == 1 && _t1 < 12) { _t1++;   // 1 line per 11439-mirror invocation (25 rows)
             v2_log(Log::Probe, "16DC1-MIR bx=%04X di(930B)=%04X fs[bx]=%04X fs[bx+2]=%04X fsseg=%04X 2581=%u\n",
                 bx_fs, di_vga,
-                bx_fs < V2_FS_SHADOW_SIZE-1 ? ld16u(v2_vm_shadow_fs + bx_fs) : 0xEEEE,
-                bx_fs < V2_FS_SHADOW_SIZE-3 ? ld16u(v2_vm_shadow_fs + bx_fs + 2) : 0xEEEE,
+                bx_fs < V2_FS_SHADOW_SIZE-1 ? ld16u(g.eng.mem.fs + bx_fs) : 0xEEEE,
+                bx_fs < V2_FS_SHADOW_SIZE-3 ? ld16u(g.eng.mem.fs + bx_fs + 2) : 0xEEEE,
                 g.seg_fs(), (unsigned)g.scroll_row());
         }
     }
@@ -74,7 +75,7 @@ void v2_probe_render_count(void) {
             if (f & 0x8000) active++;
         }
         v2_log_out(Log::Probe, "V2-RENDER[%d]: lvl=%d spr=%d vp=(%d,%d) scr=(%d,%d)\n",
-               dbg_cnt, v2_current_level, active,
+               dbg_cnt, g_engine.current_level, active,
                (int16_t)g_game.word(DS_VIEWPORT_X),
                (int16_t)g_game.word(DS_VIEWPORT_Y),
                g_game.scroll_row(),
@@ -115,7 +116,7 @@ void v2_probe_134dc_dest(V2VM& vm, uint16_t si_s, uint8_t spr_idx, uint16_t dst_
     // Trace: identify if this invocation hits offset 0x2000 in GS_tiledata
     { static int _trace = 0;
       uint16_t gs_seg_now = vm.ds_read(DS_SEG_TILEDATA);
-      bool is_gs = (dst_seg == gs_seg_now) && (dst_base == v2_vm_shadow_gs_tiledata);
+      bool is_gs = (dst_seg == gs_seg_now) && (dst_base == vm.g.eng.mem.gs_tiledata);
       if (_trace < 30 && is_gs && dst_off >= 0x1F00 && dst_off <= 0x2100) {
           _trace++;
           v2_log(Log::Probe, "V2-134DC-TRACE[%d]: si=%04X spr=%02X dst_seg=%04X dst_off=%04X (writes ~0x2000 in shadow GS)\n",

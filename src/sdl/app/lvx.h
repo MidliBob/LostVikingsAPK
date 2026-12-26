@@ -37,7 +37,7 @@ struct V2LvxEntry { uint16_t level, hdr_cid, tmpl_cid; uint8_t pw[4];
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_lvx_pin_camera(GameState& g);
-void v2_gen_tmpl_check(uint16_t chunk, const uint8_t* p, uint32_t n);
+void v2_gen_tmpl_check(GameState& g, uint16_t chunk, const uint8_t* p, uint32_t n);
 extern V2LvxEntry v2_lvx[32];
 extern int v2_lvx_count;
 const V2LvxEntry* v2_lvx_find(uint16_t level);

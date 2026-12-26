@@ -5,6 +5,7 @@
 #include "debug/probes.h"
 #include "engine/camera.h"
 #include "engine/ds_hash.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -122,7 +123,7 @@ static void v2_vm_verify_far_seams() {
 
 // Post-init verification: compare ALL segments after init, before game loop.
 void v2_vm_verify_after_init(uint16_t ds_val) {
-    if (!v2_vm_real_ds_ptr || !v2_shadow_initialized) return;
+    if (!v2_vm_real_ds_ptr || !g_engine.world_loaded) return;
     v2_judge_add(V2_JS_AFTER_INIT);
     uint8_t* real = v2_vm_real_ds_ptr;
     uint8_t* shadow = v2_vm_shadow_ds;
@@ -174,15 +175,15 @@ void v2_vm_verify_after_init(uint16_t ds_val) {
         printf("  %s: %d diffs (seg=0x%04X)\n", name, diffs, seg);
     };
     // Compare segments using ALLOC sizes (not full 64KB — reading past alloc hits adjacent segments)
-    cmp_seg("TILEMAP", v2_vm_shadow_tilemap, 0x3130, DS_SEG_TILEMAP);       // 0x313 para
-    cmp_seg("TILEGFX", v2_vm_shadow_tilegfx, 0x8B80, DS_SEG_TILEGFX);       // 0x8B8 para
-    cmp_seg("ANIMDATA", v2_vm_shadow_animdata, 0xC000, DS_SEG_ANIM);      // 0xC00 para
-    cmp_seg("GS", v2_vm_shadow_gs, 0x2000, DS_SEG_GS);                  // 0x200 para
+    cmp_seg("TILEMAP", g_engine.mem.tilemap, 0x3130, DS_SEG_TILEMAP);       // 0x313 para
+    cmp_seg("TILEGFX", g_engine.mem.tilegfx, 0x8B80, DS_SEG_TILEGFX);       // 0x8B8 para
+    cmp_seg("ANIMDATA", g_engine.mem.animdata, 0xC000, DS_SEG_ANIM);      // 0xC00 para
+    cmp_seg("GS", g_engine.mem.gs, 0x2000, DS_SEG_GS);                  // 0x200 para
     // shadow_sound now mirrors full 0xE47-paragraph buffer at ds:0x992C, not just chunk 3.
-    cmp_seg("SOUND", v2_vm_shadow_sound, 0xE470, 0x992C);            // 0xE47 para
-    cmp_seg("CHUNK", v2_vm_shadow_chunk, V2_CHUNK_SHADOW_SIZE, DS_SEG_CHUNK); // 0x2ABA para
-    cmp_seg("GS_TILEDATA", v2_vm_shadow_gs_tiledata, 0x3600, 0x2E5D); // 0x360 para
-    printf("  v2_vm_tile_dirty_13fc2 calls: %d\n", v2_13fc2_count);
+    cmp_seg("SOUND", g_engine.mem.sound, 0xE470, 0x992C);            // 0xE47 para
+    cmp_seg("CHUNK", g_engine.mem.chunk, V2_CHUNK_SHADOW_SIZE, DS_SEG_CHUNK); // 0x2ABA para
+    cmp_seg("GS_TILEDATA", g_engine.mem.gs_tiledata, 0x3600, 0x2E5D); // 0x360 para
+    printf("  v2_vm_tile_dirty_13fc2 calls: %d\n", g_engine.tile_dirty_calls);
     // FS detailed diffs — dump first 20, track range
     {
         uint16_t seg = v2gs(real).seg_fs();
@@ -194,7 +195,7 @@ void v2_vm_verify_after_init(uint16_t ds_val) {
             int real_nonzero = 0, shadow_nonzero = 0;
             for (uint32_t i = 0; i < 0xC080; i += 2) {
                 uint16_t rv = ld16u(rb+i);
-                uint16_t sv = ld16u(v2_vm_shadow_fs+i);
+                uint16_t sv = ld16u(g_engine.mem.fs+i);
                 if (rv != sv) {
                     total++;
                     if (i < first_diff) first_diff = i;
@@ -225,9 +226,9 @@ void v2_vm_verify_after_init(uint16_t ds_val) {
         uint16_t fs_rows = v2gs(shadow).map_height();
         uint32_t fs_used = (uint32_t)fs_rows * fs_cols * 8;
         if (fs_used > 0xC080) fs_used = 0xC080;
-        cmp_seg("FS(used)", v2_vm_shadow_fs, fs_used, DS_SEG_FS);
+        cmp_seg("FS(used)", g_engine.mem.fs, fs_used, DS_SEG_FS);
         // Also show total for reference
-        cmp_seg("FS(total)", v2_vm_shadow_fs, 0xC080, DS_SEG_FS);
+        cmp_seg("FS(total)", g_engine.mem.fs, 0xC080, DS_SEG_FS);
     }
     // Full DS compare: shadow vs real
     {
@@ -258,8 +259,8 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
     static int gl_err = 0;
     static int gl_frame = 0;
     gl_frame++;
-    if (!v2_frame_active) {
-        printf("V2-GAMELOOP[%d]: SKIPPED (transition frame, v2_frame_active=false) real_level=0x%04X shadow_level=0x%04X real_0334=0x%04X shadow_0334=0x%04X\n",
+    if (!g_engine.frame_active) {
+        printf("V2-GAMELOOP[%d]: SKIPPED (transition frame, g_engine.frame_active=false) real_level=0x%04X shadow_level=0x%04X real_0334=0x%04X shadow_0334=0x%04X\n",
                gl_frame, v2gs(real).level(), v2gs(shadow).level(),
                v2gs(real).frame_flags(), v2gs(shadow).frame_flags());
         return;
@@ -304,17 +305,17 @@ void v2_vm_verify_game_loop(uint16_t ds_val) {
             int max_diffs; int log_zero_period;
         };
         SegCmp segs[] = {
-            {DS_SEG_TILEGFX, v2_vm_shadow_tilegfx,     V2_TILEGFX_SHADOW_SIZE,  "TILEGFX",     5,   0},
-            {DS_SEG_GS, v2_vm_shadow_gs,          V2_GS_SHADOW_SIZE,       "GS_MASKS",    5,   0},
-            {DS_SEG_TILEMAP, v2_vm_shadow_tilemap,     V2_TILEMAP_SHADOW_SIZE,  "TILEMAP",     5,   0},
-            {DS_SEG_FS, v2_vm_shadow_fs,          V2_FS_SHADOW_SIZE,       "FS",          5,   0},
+            {DS_SEG_TILEGFX, g_engine.mem.tilegfx,     V2_TILEGFX_SHADOW_SIZE,  "TILEGFX",     5,   0},
+            {DS_SEG_GS, g_engine.mem.gs,          V2_GS_SHADOW_SIZE,       "GS_MASKS",    5,   0},
+            {DS_SEG_TILEMAP, g_engine.mem.tilemap,     V2_TILEMAP_SHADOW_SIZE,  "TILEMAP",     5,   0},
+            {DS_SEG_FS, g_engine.mem.fs,          V2_FS_SHADOW_SIZE,       "FS",          5,   0},
             // SOUND: shadow_sound mirrors real ds:0x992C buffer (0xE47 paragraphs of
             // chunks 1+2+3 + sub_10E85 padding), compare from base 0x992C, not 0x2E6B.
-            {0x992C, v2_vm_shadow_sound,       V2_SOUND_SHADOW_SIZE,    "SOUND",       5,   0},
-            {DS_SEG_ANIM, v2_vm_shadow_animdata,    V2_ANIMDATA_SHADOW_SIZE, "ANIMDATA",   10,  30},
+            {0x992C, g_engine.mem.sound,       V2_SOUND_SHADOW_SIZE,    "SOUND",       5,   0},
+            {DS_SEG_ANIM, g_engine.mem.animdata,    V2_ANIMDATA_SHADOW_SIZE, "ANIMDATA",   10,  30},
             // GS_TILEDATA: beyond alloc size, real m2c memory contains MCB / adjacent
             // segment data via raddr_ aliasing — bound strictly by alloc size.
-            {0x2E5D, v2_vm_shadow_gs_tiledata, V2_GS_TILEDATA_SIZE,     "GS-TILEDATA",10,  30},
+            {0x2E5D, g_engine.mem.gs_tiledata, V2_GS_TILEDATA_SIZE,     "GS-TILEDATA",10,  30},
         };
         for (size_t si = 0; si < sizeof(segs)/sizeof(segs[0]); si++) {
             auto& s = segs[si];
@@ -402,7 +403,7 @@ void v2_vm_verify_fs(uint16_t ds_val) {
     if (fs_seg == 0) return;
     v2_judge_add(V2_JS_FS);
     uint8_t* real_fs = v2_m2c_base + ((uint32_t)fs_seg << 4);
-    uint8_t* shad_fs = v2_vm_shadow_fs;
+    uint8_t* shad_fs = g_engine.mem.fs;
 
     // FS grid: 0x2B columns × 0x19 rows (hardcoded in sub_1DE05), word per tile
     uint16_t cols = 0x2B; // 43 tiles wide
@@ -435,7 +436,7 @@ void v2_vm_verify_fs(uint16_t ds_val) {
 // DS is two steps further. In the POST_VM phase only, as v2_postvm_check_hash: the level-init paths run the same chain
 // against no record of theirs.
 void v2_vm_verify_collision(uint8_t* shadow) {
-    if (!v2_in_phase_post_vm) return;
+    if (!g_engine.in_phase_post_vm) return;
     uint8_t* real = v2_orig_post_vm_bytes(2);
     if (!real) return;
     v2_judge_add(V2_JS_COLLISION);
@@ -473,7 +474,7 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
     static int tm_err = 0;
     for (uint32_t i = 0; i < cmp_size && tm_err < 20; i += 2) {
         uint16_t rv = ld16u(real_tm + i);
-        uint16_t sv = ld16u(v2_vm_shadow_tilemap + i);
+        uint16_t sv = ld16u(g_engine.mem.tilemap + i);
         if (rv != sv) {
             printf("V2-TILEMAP: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n", (uint16_t)i, rv, sv);
             tm_err++;
@@ -524,9 +525,9 @@ static void v2_vm_verify_tilegfx(uint8_t* real_ds) {
     if (cmp_size > V2_TILEGFX_SHADOW_SIZE) cmp_size = V2_TILEGFX_SHADOW_SIZE;
     static int tg_err = 0;
     for (uint32_t i = 0; i < cmp_size && tg_err < 10; i += 2) {
-        if (ld16u(real_tg + i) != ld16u(v2_vm_shadow_tilegfx + i)) {
+        if (ld16u(real_tg + i) != ld16u(g_engine.mem.tilegfx + i)) {
             printf("V2-TILEGFX: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n",
-                   (uint16_t)i, ld16u(real_tg + i), ld16u(v2_vm_shadow_tilegfx + i));
+                   (uint16_t)i, ld16u(real_tg + i), ld16u(g_engine.mem.tilegfx + i));
             tg_err++;
         }
     }
@@ -555,7 +556,7 @@ static void v2_vm_verify_sprite_bases(uint8_t* shadow) {
 
 // #11: Animation data segment verify (0x2E67) — should be read-only
 static void v2_vm_verify_animdata(uint8_t* real_ds) {
-    if (!v2_m2c_base || !v2_animdata_shadow_valid) return;
+    if (!v2_m2c_base || !g_engine.mem.animdata_valid) return;
     uint16_t anim_seg = v2gs(real_ds).seg_anim();
     if (anim_seg == 0) return;
     uint8_t* real_ad = v2_m2c_base + (uint32_t)anim_seg * 16;
@@ -564,9 +565,9 @@ static void v2_vm_verify_animdata(uint8_t* real_ds) {
     if (cmp_size > V2_ANIMDATA_SHADOW_SIZE) cmp_size = V2_ANIMDATA_SHADOW_SIZE;
     static int ad_err = 0;
     for (uint32_t i = 0; i < cmp_size && ad_err < 10; i += 2) {
-        if (ld16u(real_ad + i) != ld16u(v2_vm_shadow_animdata + i)) {
+        if (ld16u(real_ad + i) != ld16u(g_engine.mem.animdata + i)) {
             printf("V2-ANIMDATA: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n",
-                   (uint16_t)i, ld16u(real_ad + i), ld16u(v2_vm_shadow_animdata + i));
+                   (uint16_t)i, ld16u(real_ad + i), ld16u(g_engine.mem.animdata + i));
             ad_err++;
         }
     }
@@ -574,7 +575,7 @@ static void v2_vm_verify_animdata(uint8_t* real_ds) {
 
 // #12: GS segment verify (0x2E61) — tile masks, should be read-only
 static void v2_vm_verify_gs(uint8_t* real_ds) {
-    if (!v2_m2c_base || !v2_gs_shadow_valid) return;
+    if (!v2_m2c_base || !g_engine.mem.gs_valid) return;
     uint16_t gs_seg = v2gs(real_ds).seg_gs();
     if (gs_seg == 0) return;
     uint8_t* real_gs = v2_m2c_base + (uint32_t)gs_seg * 16;
@@ -583,9 +584,9 @@ static void v2_vm_verify_gs(uint8_t* real_ds) {
     if (cmp_size > V2_GS_SHADOW_SIZE) cmp_size = V2_GS_SHADOW_SIZE;
     static int gs_err = 0;
     for (uint32_t i = 0; i < cmp_size && gs_err < 10; i += 2) {
-        if (ld16u(real_gs + i) != ld16u(v2_vm_shadow_gs + i)) {
+        if (ld16u(real_gs + i) != ld16u(g_engine.mem.gs + i)) {
             printf("V2-GS: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n",
-                   (uint16_t)i, ld16u(real_gs + i), ld16u(v2_vm_shadow_gs + i));
+                   (uint16_t)i, ld16u(real_gs + i), ld16u(g_engine.mem.gs + i));
             gs_err++;
         }
     }
@@ -593,7 +594,7 @@ static void v2_vm_verify_gs(uint8_t* real_ds) {
 
 // #14: Chunk buffer segment verify (0x2E77)
 static void v2_vm_verify_chunk(uint8_t* real_ds) {
-    if (!v2_m2c_base || !v2_chunk_shadow_valid) return;
+    if (!v2_m2c_base || !g_engine.mem.chunk_valid) return;
     uint16_t chunk_seg = v2gs(real_ds).seg_chunk();
     if (chunk_seg == 0) return;
     uint8_t* real_ch = v2_m2c_base + (uint32_t)chunk_seg * 16;
@@ -602,9 +603,9 @@ static void v2_vm_verify_chunk(uint8_t* real_ds) {
     if (cmp_size > V2_CHUNK_SHADOW_SIZE) cmp_size = V2_CHUNK_SHADOW_SIZE;
     static int ch_err = 0;
     for (uint32_t i = 0; i < cmp_size && ch_err < 10; i += 2) {
-        if (ld16u(real_ch + i) != ld16u(v2_vm_shadow_chunk + i)) {
+        if (ld16u(real_ch + i) != ld16u(g_engine.mem.chunk + i)) {
             printf("V2-CHUNK: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n",
-                   (uint16_t)i, ld16u(real_ch + i), ld16u(v2_vm_shadow_chunk + i));
+                   (uint16_t)i, ld16u(real_ch + i), ld16u(g_engine.mem.chunk + i));
             ch_err++;
         }
     }
@@ -810,5 +811,5 @@ uint32_t v2_fs_hash_shadow() {
     if (size_para == 0) return 0;
     uint32_t size_bytes = (uint32_t)size_para * 16;
     if (size_bytes > 0xC080) size_bytes = 0xC080;
-    return v2h_mem_hash(v2_vm_shadow_fs, size_bytes);   // (IV) -O2 kernel
+    return v2h_mem_hash(g_engine.mem.fs, size_bytes);   // (IV) -O2 kernel
 }

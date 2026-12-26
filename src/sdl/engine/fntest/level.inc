@@ -27,13 +27,13 @@ uint16_t v2_fntest_call_sub_112ae(uint8_t* test_shadow, uint16_t di) {
 // a selftest run can't disturb live resolve state.
 uint16_t v2_fntest_call_sub_1167a(uint8_t* test_shadow, uint16_t di) {
     GameState w{test_shadow};
-    uint32_t save_base = v2_sprite_shadow_base;
-    bool save_act = v2_sprite_shadow_active;
-    uint32_t save_end = v2_sprite_loaded_end;
+    uint32_t save_base = g_engine.mem.sprite_base;
+    bool save_act = g_engine.mem.sprite_active;
+    uint32_t save_end = g_engine.mem.sprite_loaded_end;
     uint16_t r = v2_load_sprites_1167a(w, di);
-    v2_sprite_shadow_base = save_base;
-    v2_sprite_shadow_active = save_act;
-    v2_sprite_loaded_end = save_end;
+    g_engine.mem.sprite_base = save_base;
+    g_engine.mem.sprite_active = save_act;
+    g_engine.mem.sprite_loaded_end = save_end;
     return r;
 }
 uint16_t v2_fntest_call_sub_116ae(uint8_t* test_shadow, uint16_t di) {
@@ -70,8 +70,8 @@ void v2_fntest_call_111b1(uint8_t* shadow) {
 }
 void v2_fntest_call_11439(uint8_t* shadow) {
     GameState w{shadow};
-    bool saved_tv = v2_tilegfx_shadow_valid;
-    v2_tilegfx_shadow_valid = true;   // v2 own tilegfx copy (runner-seeded)   // tilegfx resolve -> shared m2c zone (unit-136 channel)
+    bool saved_tv = g_engine.mem.tilegfx_valid;
+    g_engine.mem.tilegfx_valid = true;   // v2 own tilegfx copy (runner-seeded)   // tilegfx resolve -> shared m2c zone (unit-136 channel)
     v2_render_flag_init_11439(w);
-    v2_tilegfx_shadow_valid = saved_tv;
+    g_engine.mem.tilegfx_valid = saved_tv;
 }

@@ -45,6 +45,7 @@
 #include "v2_ail.h"
 #include "v2_gamestate.h"   // the typed carrier: a replica's world is bound to it (ft_scratch_load)
 #include "v2_orig.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/input.h"
 #include "engine/loop.h"
@@ -4753,7 +4754,7 @@ const FtLeafSpec FT_LEAVES[] = {
       { 0x25C9, FT_AX_LEVEL, 9 }, { 0x3CC, FT_AX_STATE, 7 }, true, nullptr, false },
     // K3a/K3b leaves. (13a0e parked until the unit builds the class-B
     // template context: orig reads object templates via es=[2E67] while
-    // v2_spawn_object_13809 needs v2_vm_shadow_animdata — ft_tmpl_build wires both to one
+    // v2_spawn_object_13809 needs the engine's animation data (mem.animdata) — ft_tmpl_build wires both to one
     // synthetic template segment, like the vmops unit does with its
     // FT_VM_TESTSEG code segment.)
     { FT_SUB_10E99, v2_fntest_call_sub_10e99,
@@ -12488,8 +12489,8 @@ static int ft_selftest_11204(void) {
 //   written back. Terminator: RETN with NO di advance.
 // Compare: full DS image (incl. sub_10982's ds:0x2BB4 header side effects —
 // the ds_ctx channel), return di, and dest-zone CONTENT: the oracle writes
-// the FT_DEST_SEG zone of m2c::m; v2 writes v2_sprite_shadow (70) /
-// v2_vm_shadow_chunk (71) at the same relative offsets (both start the case
+// the FT_DEST_SEG zone of m2c::m; v2 writes the engine's sprite segment (70) /
+// its chunk buffer (71) at the same relative offsets (both start the case
 // 0xCC-baselined). word_10980 (cs-global) is saved/restored around the
 // oracle and not re-compared: its write is inside sub_10982, covered
 // byte-exact by unit 31 over the whole DATA.DAT corpus.
@@ -14596,18 +14597,18 @@ static long ft_selftest_115d2(uint32_t seed)
             // shadow FS after the mirrored run.
             long fsd = 0; uint32_t first = 0xFFFFFFFF;
             for (uint32_t a = 0; a < 0x10000; a++)
-                if (orig_fs_post[a] != v2_vm_shadow_fs[a]) {
+                if (orig_fs_post[a] != g_engine.mem.fs[a]) {
                     if (first == 0xFFFFFFFF) first = a;
                     fsd++;
                 }
             if (fsd)
                 fprintf(stderr, "FS-PARITY2[%s]: diffs=%ld first=%04X orig=%02X v2=%02X\n",
-                        tag, fsd, first, orig_fs_post[first], v2_vm_shadow_fs[first]);
+                        tag, fsd, first, orig_fs_post[first], g_engine.mem.fs[first]);
             // (diag) did EITHER world actually clear scan bits vs the seed?
             long oseed = 0, vseed = 0;
             for (uint32_t a = 0; a < 0x10000; a++) {
                 if (orig_fs_post[a] != saved_fz[a]) oseed++;   // NB: saved_fz is pre-seed…
-                if (v2_vm_shadow_fs[a] != saved_fz[a]) vseed++;
+                if (g_engine.mem.fs[a] != saved_fz[a]) vseed++;
             }
             (void)oseed; (void)vseed;
         }
@@ -14651,7 +14652,7 @@ static long ft_selftest_115d2(uint32_t seed)
                 for (int c = 0; c < 0x2B; c++) {
                     uint16_t tw = ld16u(seed_fz + mo);
                     uint16_t ow = ld16u(orig_fs_post + mo);
-                    uint16_t sw = ld16u(v2_vm_shadow_fs + mo);
+                    uint16_t sw = ld16u(g_engine.mem.fs + mo);
                     if ((tw & 1) && (tw & 8)) { cand++; rc++; }
                     if (ow & 1) or_b0++;
                     if (sw & 1) v2_b0++;

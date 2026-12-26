@@ -8,6 +8,7 @@
 #include "debug/probes.h"
 #include "app/log.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/words.h"
@@ -48,8 +49,8 @@ void v2_probe_sprite_bank(uint16_t chunk_id, uint16_t bx, uint32_t dest_sz) {
 void v2_probe_sprite_init(uint16_t chunk_id, uint16_t bx, uint32_t dest_sz) {
     v2_log_out(Log::Probe, "V2-SPRINIT: chunk=%d bx=%04x decompressed=%d first4=%02x%02x%02x%02x\n",
            chunk_id, bx, dest_sz,
-           v2_sprite_shadow[bx], v2_sprite_shadow[bx+1],
-           v2_sprite_shadow[bx+2], v2_sprite_shadow[bx+3]);
+           g_engine.mem.sprite[bx], g_engine.mem.sprite[bx+1],
+           g_engine.mem.sprite[bx+2], g_engine.mem.sprite[bx+3]);
 }
 
 // sub_12ce4 at its entry.

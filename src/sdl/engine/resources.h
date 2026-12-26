@@ -13,7 +13,6 @@ uint32_t v2_chunk_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size);
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
-extern FILE * v2_data_handle;
 // A chunk's stream decompressed between buffers of v2's own (the private reads): src_len bytes of stream, dest_max
 // bytes of room, `size` the chunk's size word. The bytes written — size + 1 — or 0.
 uint32_t v2_lzss_decompress(const uint8_t* src, uint32_t src_len, uint8_t* dest, uint32_t dest_max, uint16_t size);

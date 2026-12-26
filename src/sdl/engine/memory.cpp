@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "engine/memory.h"
+#include "engine/engine.h"
 #include "app/log.h"
 #include "debug/probes.h"
 #include "app/lvx.h"
@@ -32,37 +33,21 @@ uint16_t v2_current_ds_val; // DS segment value for rendering calls
 // The image is test mode's: there the game's state stands over it, the carrier is bound to it (v2_startup) and
 // the verification compares it with the original's DS. The game build has no image: the game's state is the
 // carrier's fields themselves.
+// The game's engine (engine/engine.h): the level's segments and the rest of what the port keeps for the running
+// game beside its DS. Its segments are an object of their own — zero-initialized: a block of the executable's
+// BSS — which the engine names. The game's state names the engine (g_game.eng), and so does every state made
+// without an engine of its own.
+static V2FarMemory g_far_memory;
+Engine g_engine{g_far_memory};
 #ifdef V2_ONLY
 GameState g_game{g_gs_evac};         // the game's state (v2_gamestate.h): its fields — what the engine's functions take
 #else
 uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];
 GameState g_game{v2_vm_shadow_ds};   // the game's state over it (v2_gamestate.h): what the engine's functions take
 #endif
-uint8_t v2_vm_shadow_tilemap[V2_TILEMAP_SHADOW_SIZE];
-bool v2_tilemap_shadow_valid = false;
-uint8_t v2_vm_shadow_tilegfx[V2_TILEGFX_SHADOW_SIZE];
-bool v2_tilegfx_shadow_valid = false;
-uint8_t v2_vm_shadow_animdata[V2_ANIMDATA_SHADOW_SIZE];
-bool v2_animdata_shadow_valid = false;
-uint8_t v2_vm_shadow_gs[V2_GS_SHADOW_SIZE];
-bool v2_gs_shadow_valid = false;
-uint8_t v2_vm_shadow_gs_tiledata[V2_GS_TILEDATA_SIZE];
-bool v2_gs_tiledata_valid = false;
-uint8_t v2_vm_shadow_sound[V2_SOUND_SHADOW_SIZE];
-
-static bool v2_sound_shadow_valid = false;
-uint8_t v2_vm_shadow_chunk[V2_CHUNK_SHADOW_SIZE];
-bool v2_chunk_shadow_valid = false;
-
-// Shadow FS segment — render tilemap (ds:0x2E69).
-// Built from ES (tilemap) + GS (tile masks) by sub_173c7.
-// Used by VGA rendering (sub_16dd9). v2 rendering doesn't read from it,
-// but maintaining it for state consistency.
-uint8_t v2_vm_shadow_fs[V2_FS_SHADOW_SIZE]; // non-static: accessed from seg000 ring compare (the size constant: engine/memory.h)
-bool v2_fs_shadow_valid = false;
-uint8_t v2_sprite_shadow[V2_SPRITE_SHADOW_SIZE];
-uint32_t v2_sprite_shadow_base = 0; // base address of shadow region
-bool v2_sprite_shadow_active = false;
+// (The level's segments are the engine's V2FarMemory, engine/memory.h. Of them the FS segment — the render tilemap
+// (ds:0x2E69), built from ES (tilemap) + GS (tile masks) by sub_173c7 and used by the original's VGA rendering
+// (sub_16dd9) — is one v2's own rendering does not read from; it is maintained for state consistency.)
 
 bool v2_replay_verify_active = false; // when true, resolve_segment uses real memory
 
@@ -85,34 +70,35 @@ uint8_t* v2_resolve_segment(uint16_t seg, const GameState& g) {
     if (v2_replay_verify_active && v2_m2c_base) {
         return v2_m2c_base + (uint32_t)seg * 16;
     }
+    V2FarMemory& mem = g.eng.mem;
     // Check each shadow segment by comparing with stored DS value.
     // ORDER MATTERS: narrow ranges first, wide ranges last.
     // Sprite segment: range [base .. base + 0x700 paragraphs]
     uint16_t sprite_base = g.seg_sprite();
     if (sprite_base && seg >= sprite_base && seg < (uint16_t)(sprite_base + 0x700)) {
-        return v2_sprite_shadow + (uint32_t)(seg - sprite_base) * 16;
+        return mem.sprite + (uint32_t)(seg - sprite_base) * 16;
     }
     // Exact segment matches
-    if (seg == g.seg_tilegfx()) return v2_vm_shadow_tilegfx;
-    if (seg == g.seg_gs()) return v2_vm_shadow_gs;
-    if (seg == g.seg_tiledata()) return v2_vm_shadow_gs_tiledata;
-    if (seg == g.seg_tilemap()) return v2_vm_shadow_tilemap;
-    if (seg == g.seg_fs()) return v2_vm_shadow_fs;
-    if (seg == g.seg_anim()) return v2_vm_shadow_animdata;
+    if (seg == g.seg_tilegfx()) return mem.tilegfx;
+    if (seg == g.seg_gs()) return mem.gs;
+    if (seg == g.seg_tiledata()) return mem.gs_tiledata;
+    if (seg == g.seg_tilemap()) return mem.tilemap;
+    if (seg == g.seg_fs()) return mem.fs;
+    if (seg == g.seg_anim()) return mem.animdata;
     // Sound buffer alias: 0xE47-paragraph buffer at ds:0x992C contains chunks 1+2+3 (orig
     // sub_111f8). Any seg in [base, base+0xE47) maps to offset within shadow_sound.
     // Covers ds:0x2E6F (chunk 2 start), ds:0x2E6D (chunk 3 start), ds:0x2E6B (after).
     {
         uint16_t snd_base = g.seg_sound_base();
         if (snd_base && seg >= snd_base && seg < (uint16_t)(snd_base + 0xE47)) {
-            return v2_vm_shadow_sound + (uint32_t)(seg - snd_base) * 16;
+            return mem.sound + (uint32_t)(seg - snd_base) * 16;
         }
     }
-    if (seg == g.seg_sound()) return v2_vm_shadow_sound;
+    if (seg == g.seg_sound()) return mem.sound;
     // Animdata: range [base .. base + 0xC00 paragraphs] (for normalized pointers)
     uint16_t anim_base = g.seg_anim();
     if (anim_base && seg >= anim_base && seg < (uint16_t)(anim_base + 0xC00)) {
-        return v2_vm_shadow_animdata + (uint32_t)(seg - anim_base) * 16;
+        return mem.animdata + (uint32_t)(seg - anim_base) * 16;
     }
     // Chunk buffer: range [base .. base + 0x2ABA paragraphs] — LAST (widest range)
     uint16_t chunk_base = g.seg_chunk();
@@ -123,7 +109,7 @@ uint8_t* v2_resolve_segment(uint16_t seg, const GameState& g) {
             v2_log_out(Log::Memory, "V2-RESOLVE-CHUNK: seg=0x%04X chunk_base=0x%04X off=0x%X\n",
                    seg, chunk_base, (uint32_t)(seg - chunk_base) * 16);
         }
-        return v2_vm_shadow_chunk + (uint32_t)(seg - chunk_base) * 16;
+        return mem.chunk + (uint32_t)(seg - chunk_base) * 16;
     }
     // Fallback to original emulated memory if available
     if (v2_m2c_base) {
@@ -169,7 +155,7 @@ uint8_t* v2_vm_real_ds_ptr = nullptr; // for verification — set by init_shadow
 // The control block of an allocation, as the original's side writes it (src/runtime/memmgr.cpp DosMemAlloc): 4Dh,
 // owner 0001h, the size in paragraphs, eleven zero bytes. test mode checks every recorded one against that
 // (v2_record_alloc), and after the init compares the walk around every allocation's end with the original's own
-// memory (verify/ds_verify.cpp v2_vm_verify_far_seams). A store into a control block stays (g_dos_mcb): the
+// memory (verify/ds_verify.cpp v2_vm_verify_far_seams). A store into a control block stays (the engine's mem.mcb): the
 // original's heap is corrupt from there on, which only its exit finds out — v2 keeps the bytes for whoever reads
 // them back.
 //
@@ -181,26 +167,24 @@ uint8_t* v2_vm_real_ds_ptr = nullptr; // for verification — set by init_shadow
 // (engine/memory.h: the tile graphics, the tile map, the sprites, the FS window of a packed stream): such a block's
 // own bytes reach as far as the load that passed its end, and the walk into the neighbours starts behind them.
 // ============================================================================
-uint32_t v2_sprite_loaded_end = 0, v2_tilegfx_loaded_end = 0, v2_tilemap_loaded_end = 0, v2_fs_stream_end = 0;
-
 namespace {
 struct V2DosBlock {
-    uint16_t seg_at;       // the DS word holding the block's segment
-    uint16_t paragraphs;   // the size the original asks for; 0 = the timbre cache, sized by ds:9942h
-    uint8_t* buf;          // v2's buffer of the block
+    uint16_t seg_at;                // the DS word holding the block's segment
+    uint16_t paragraphs;            // the size the original asks for; 0 = the timbre cache, sized by ds:9942h
+    uint8_t* (*buf)(V2FarMemory&);  // v2's buffer of the block in an engine's memory
 };
-enum { V2_DOS_TILEGFX = 0, V2_DOS_TILEMAP = 3, V2_DOS_FS = 4, V2_DOS_SPRITE = 5, V2_DOS_CACHE = 9, V2_DOS_BLOCKS = 10 };
+enum { V2_DOS_TILEGFX = 0, V2_DOS_TILEMAP = 3, V2_DOS_FS = 4, V2_DOS_SPRITE = 5, V2_DOS_CACHE = 9 };
 const V2DosBlock g_dos_blocks[V2_DOS_BLOCKS] = {
-    { DS_SEG_TILEGFX,    0x8B8,  v2_vm_shadow_tilegfx     },   // 2ABBh
-    { DS_SEG_GS,         0x200,  v2_vm_shadow_gs          },   // 2AC4h
-    { DS_SEG_TILEDATA,   0x360,  v2_vm_shadow_gs_tiledata },   // 2ACDh
-    { DS_SEG_TILEMAP,    0x313,  v2_vm_shadow_tilemap     },   // 2AD6h
-    { DS_SEG_FS,         0xC08,  v2_vm_shadow_fs          },   // 2ADFh
-    { DS_SEG_SPRITE,     0x700,  v2_sprite_shadow         },   // 2AE8h
-    { DS_SEG_SOUND_BASE, 0xE47,  v2_vm_shadow_sound       },   // 2AFDh (sound on)
-    { DS_SEG_CHUNK,      0x2ABA, v2_vm_shadow_chunk       },   // 2B4Ah
-    { DS_SEG_ANIM,       0xC00,  v2_vm_shadow_animdata    },   // 2B62h
-    { DS_XMI_BUF_PTR,    0,      nullptr                  },   // 7612h: the timbre cache (v2_ail_cache_data)
+    { DS_SEG_TILEGFX,    0x8B8,  [](V2FarMemory& m) -> uint8_t* { return m.tilegfx; }     },   // 2ABBh
+    { DS_SEG_GS,         0x200,  [](V2FarMemory& m) -> uint8_t* { return m.gs; }          },   // 2AC4h
+    { DS_SEG_TILEDATA,   0x360,  [](V2FarMemory& m) -> uint8_t* { return m.gs_tiledata; } },   // 2ACDh
+    { DS_SEG_TILEMAP,    0x313,  [](V2FarMemory& m) -> uint8_t* { return m.tilemap; }     },   // 2AD6h
+    { DS_SEG_FS,         0xC08,  [](V2FarMemory& m) -> uint8_t* { return m.fs; }          },   // 2ADFh
+    { DS_SEG_SPRITE,     0x700,  [](V2FarMemory& m) -> uint8_t* { return m.sprite; }      },   // 2AE8h
+    { DS_SEG_SOUND_BASE, 0xE47,  [](V2FarMemory& m) -> uint8_t* { return m.sound; }       },   // 2AFDh (sound on)
+    { DS_SEG_CHUNK,      0x2ABA, [](V2FarMemory& m) -> uint8_t* { return m.chunk; }       },   // 2B4Ah
+    { DS_SEG_ANIM,       0xC00,  [](V2FarMemory& m) -> uint8_t* { return m.animdata; }    },   // 2B62h
+    { DS_XMI_BUF_PTR,    0,      nullptr                                                   },   // 7612h: the timbre cache (v2_ail_cache_data)
 };
 // every buffer holds its block whole
 static_assert(0x8B8 * 16 <= V2_TILEGFX_SHADOW_SIZE && 0x200 * 16 <= V2_GS_SHADOW_SIZE && 0x360 * 16 <= V2_GS_TILEDATA_SIZE &&
@@ -232,28 +216,26 @@ int v2_dos_block_of(uint16_t seg, const GameState& g, uint16_t* base, uint32_t* 
 // A block v2 keeps longer than the original's allocation (engine/memory.h): the word of where its load ends, and
 // the size of v2's buffer of it. No word = the block is the original's size.
 struct V2DosExtent { uint32_t* end; uint32_t room; };
-V2DosExtent v2_dos_extent(int b) {
+V2DosExtent v2_dos_extent(V2FarMemory& mem, int b) {
     switch (b) {
-        case V2_DOS_TILEGFX: return { &v2_tilegfx_loaded_end, V2_TILEGFX_SHADOW_SIZE };
-        case V2_DOS_TILEMAP: return { &v2_tilemap_loaded_end, V2_TILEMAP_SHADOW_SIZE };
-        case V2_DOS_FS:      return { &v2_fs_stream_end,      V2_FS_SHADOW_SIZE };
-        case V2_DOS_SPRITE:  return { &v2_sprite_loaded_end,  V2_SPRITE_SHADOW_SIZE };
+        case V2_DOS_TILEGFX: return { &mem.tilegfx_loaded_end, V2_TILEGFX_SHADOW_SIZE };
+        case V2_DOS_TILEMAP: return { &mem.tilemap_loaded_end, V2_TILEMAP_SHADOW_SIZE };
+        case V2_DOS_FS:      return { &mem.fs_stream_end,      V2_FS_SHADOW_SIZE };
+        case V2_DOS_SPRITE:  return { &mem.sprite_loaded_end,  V2_SPRITE_SHADOW_SIZE };
         default:             return { nullptr, 0 };
     }
 }
 // the control block of block b, an allocation of that many bytes: as the original's side writes it, or as a far
-// store left it
-uint8_t g_dos_mcb[V2_DOS_BLOCKS][16];
-bool    g_dos_mcb_stored[V2_DOS_BLOCKS];
-uint8_t* v2_dos_mcb(int b, uint32_t bytes, bool write) {
-    if (g_dos_mcb_stored[b]) return g_dos_mcb[b];
+// store left it (the engine's memory keeps a stored one: mem.mcb)
+uint8_t* v2_dos_mcb(V2FarMemory& mem, int b, uint32_t bytes, bool write) {
+    if (mem.mcb_stored[b]) return mem.mcb[b];
     static thread_local uint8_t fresh[V2_DOS_BLOCKS][16];                       // a reader's copy: nothing shared is touched
-    uint8_t* mcb = write ? g_dos_mcb[b] : fresh[b];
+    uint8_t* mcb = write ? mem.mcb[b] : fresh[b];
     const uint16_t paragraphs = (uint16_t)(bytes >> 4);
     memset(mcb, 0, 16);
     mcb[0] = 0x4D; mcb[1] = 0x01;
     mcb[3] = (uint8_t)paragraphs; mcb[4] = (uint8_t)(paragraphs >> 8);
-    if (write) g_dos_mcb_stored[b] = true;
+    if (write) mem.mcb_stored[b] = true;
     return mcb;
 }
 // The byte at seg:off (off = 10000h: the byte behind the segment's 64K, for the high byte of a word at FFFFh); run =
@@ -268,6 +250,7 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t*
         *run = off < 0x10000u ? 0x10000u - off : 1;
         return v2_m2c_base + (uint32_t)seg * 16u + off;
     }
+    V2FarMemory& mem = g.eng.mem;
     uint16_t base = 0; uint32_t bytes = 0;
     int b = v2_dos_block_of(seg, g, &base, &bytes);
     if (b < 0) {
@@ -285,8 +268,8 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t*
     }
     uint32_t x = (uint32_t)(seg - base) * 16u + off;
     for (;;) {
-        uint8_t* buf = g_dos_blocks[b].buf; uint32_t held = bytes;
-        if (const V2DosExtent ext = v2_dos_extent(b); ext.end) {                // a segment v2 keeps longer holds what was loaded
+        uint8_t* buf = g_dos_blocks[b].buf ? g_dos_blocks[b].buf(mem) : nullptr; uint32_t held = bytes;
+        if (const V2DosExtent ext = v2_dos_extent(mem, b); ext.end) {           // a segment v2 keeps longer holds what was loaded
             const uint32_t loaded = *ext.end < ext.room ? *ext.end : ext.room;
             if (loaded > held) held = loaded;
         } else if (b == V2_DOS_CACHE) {
@@ -297,7 +280,7 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t*
         int nb = -1; uint16_t s1; uint32_t nbytes = 0;
         for (int i = b + 1; i < V2_DOS_BLOCKS && nb < 0; i++) { nbytes = v2_dos_block(i, g, &s1); if (nbytes) nb = i; }
         if (nb < 0) return nullptr;                                             // behind the last allocation
-        if (x < 16) { *run = 16 - x; return v2_dos_mcb(nb, nbytes, write) + x; }
+        if (x < 16) { *run = 16 - x; return v2_dos_mcb(mem, nb, nbytes, write) + x; }
         x -= 16;
         b = nb; bytes = nbytes;
     }
@@ -310,7 +293,7 @@ void v2_far_loading(uint16_t seg, uint16_t off, uint32_t n, const GameState& g) 
     uint16_t base = 0; uint32_t bytes = 0;
     const int b = v2_dos_block_of(seg, g, &base, &bytes);
     if (b < 0) return;
-    const V2DosExtent ext = v2_dos_extent(b);
+    const V2DosExtent ext = v2_dos_extent(g.eng.mem, b);
     if (!ext.end) return;
     const uint32_t x = (uint32_t)(seg - base) * 16u + off;
     const uint32_t to_wrap = 0x10000u - off;                                    // the offset wraps behind FFFFh
@@ -418,14 +401,15 @@ uint16_t v2_get_alloc_size_para(uint16_t seg_val) {
 // for shadow Y is one of the v2_mcb_snaps with that alloc_seg).
 void v2_apply_mcb_snapshots(const GameState& g) {
     struct ShadowSeg { uint16_t ds_off; uint8_t* buf; const char* name; };
+    V2FarMemory& mem = g.eng.mem;
     ShadowSeg segs[] = {
-        {DS_SEG_TILEGFX, v2_vm_shadow_tilegfx,    "tilegfx"},
-        {DS_SEG_GS, v2_vm_shadow_gs,         "gs_masks"},
-        {0x2E5D, v2_vm_shadow_gs_tiledata,"gs_tiledata"},
-        {DS_SEG_TILEMAP, v2_vm_shadow_tilemap,    "tilemap"},
-        {DS_SEG_FS, v2_vm_shadow_fs,         "fs"},
-        {DS_SEG_ANIM, v2_vm_shadow_animdata,   "animdata"},
-        {0x2E6B, v2_vm_shadow_sound,      "sound"},
+        {DS_SEG_TILEGFX, mem.tilegfx,    "tilegfx"},
+        {DS_SEG_GS, mem.gs,         "gs_masks"},
+        {0x2E5D, mem.gs_tiledata,"gs_tiledata"},
+        {DS_SEG_TILEMAP, mem.tilemap,    "tilemap"},
+        {DS_SEG_FS, mem.fs,         "fs"},
+        {DS_SEG_ANIM, mem.animdata,   "animdata"},
+        {0x2E6B, mem.sound,      "sound"},
     };
     auto find_alloc_size = [&](uint16_t seg_val) -> uint16_t {
         for (int j = 0; j < v2_mcb_snap_count; j++)
@@ -458,7 +442,7 @@ void v2_apply_mcb_snapshots(const GameState& g) {
 // B4 verify: cross-check v2's requested paragraphs vs orig's recorded MCB size.
 // Catches regressions in alloc-size constants (sub_12ab8 chunks, sound init etc.)
 // that would let v2 silently get a smaller-than-expected segment → overflow on write.
-uint16_t v2_alloc_recorded_10d9f(uint16_t paragraphs) {
+uint16_t v2_alloc_recorded_10d9f(GameState& g, uint16_t paragraphs) {
     if (v2_alloc_replay_idx < v2_alloc_record_count) {
         uint16_t seg = v2_alloc_record[v2_alloc_replay_idx++];
         uint16_t orig_size = v2_get_alloc_size_para(seg);
@@ -476,13 +460,14 @@ uint16_t v2_alloc_recorded_10d9f(uint16_t paragraphs) {
     // V2_ONLY: orig didn't run, no recorded allocations. Synthesize sequential
     // segments. v2_resolve_segment uses these as keys to map seg→shadow buffer
     // (compares with shadow[0x2E5F], 0x2E69, etc). Just need NON-ZERO + UNIQUE.
-    static uint16_t v2_synth_seg = 0x1000;
-    uint16_t seg = v2_synth_seg;
-    v2_synth_seg += paragraphs;
+    // (From 1000h on; the engine's memory counts the paragraphs it has handed out.)
+    uint16_t seg = (uint16_t)(0x1000 + g.eng.mem.synth_paragraphs);
+    g.eng.mem.synth_paragraphs += paragraphs;
     v2_log(Log::Memory, "V2: v2_alloc_recorded_10d9f(%04X) → synth seg=%04X\n", paragraphs, seg);
     return seg;
 #else
     // Fallback: no recorded value yet (shouldn't happen if original ran first)
+    (void)g;
     fprintf(stderr, "V2: v2_alloc_recorded_10d9f(%04X) — no recorded alloc available!\n", paragraphs);
     return 0;
 #endif
@@ -492,19 +477,19 @@ void v2_alloc_segments_12ab8(GameState& g) {
     // Original: sub_10d9f(bx) = INT 21h/48h: allocate bx paragraphs, returns segment in ax.
     // v2 calls sub_10d9f (DosMemAlloc wrapper) to get the same segment addresses.
     // Uses v2_alloc_recorded_10d9f which replays allocation results recorded by original.
-    g.seg_tilegfx(v2_alloc_recorded_10d9f(0x8B8));   // tilegfx
-    g.seg_gs(v2_alloc_recorded_10d9f(0x200));   // GS masks
-    g.seg_tiledata(v2_alloc_recorded_10d9f(0x360));   // GS tiledata
-    g.seg_tilemap(v2_alloc_recorded_10d9f(0x313));   // tilemap
-    g.seg_fs(v2_alloc_recorded_10d9f(0xC08));   // FS
-    g.seg_sprite(v2_alloc_recorded_10d9f(0x700));   // sprites
+    g.seg_tilegfx(v2_alloc_recorded_10d9f(g, 0x8B8));   // tilegfx
+    g.seg_gs(v2_alloc_recorded_10d9f(g, 0x200));   // GS masks
+    g.seg_tiledata(v2_alloc_recorded_10d9f(g, 0x360));   // GS tiledata
+    g.seg_tilemap(v2_alloc_recorded_10d9f(g, 0x313));   // tilemap
+    g.seg_fs(v2_alloc_recorded_10d9f(g, 0xC08));   // FS
+    g.seg_sprite(v2_alloc_recorded_10d9f(g, 0x700));   // sprites
 
     // Sound driver check: if !(ds:0x302 & ds:0x304 & 0x8000)
     // Original allocates sound driver buffer, decompresses 3 sound chunks, inits AIL.
     // For v2: AIL not used. Copy sound-related DS fields from real DS if available.
     if (!(g.music_mute() & g.sfx_mute() & 0x8000)) {
         // sub_10d9f(0xE47) → ds:0x992C (sound driver buffer base seg)
-        uint16_t sound_buf_seg = v2_alloc_recorded_10d9f(0xE47);
+        uint16_t sound_buf_seg = v2_alloc_recorded_10d9f(g, 0xE47);
         g.seg_sound_base(sound_buf_seg);
         g.sound_init_92a(0);
 
@@ -530,23 +515,23 @@ void v2_alloc_segments_12ab8(GameState& g) {
         v2_chunk_sizes_by_seg[es] = sz;
         es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B40 call sub_10E85
         g.seg_sound(es);                                                              // 2B43 mov [2E6Bh], es
-        v2_sound_shadow_valid = true;
+        g.eng.mem.sound_valid = true;
     }
 
     // sub_10d9f(0x2ABA) → ds:0x2E77 (chunk buffer)
-    g.seg_chunk(v2_alloc_recorded_10d9f(0x2ABA));
+    g.seg_chunk(v2_alloc_recorded_10d9f(g, 0x2ABA));
     g.anim_init_off(0);
     g.anim_ptr_hi(g.seg_chunk());
     g.anim_ptr_lo(0);
 
     // sub_10d9f(0xC00) → ds:0x2E67 (animdata)
-    g.seg_anim(v2_alloc_recorded_10d9f(0xC00));
+    g.seg_anim(v2_alloc_recorded_10d9f(g, 0xC00));
     // Decompress chunk 0x1C6 → animdata
     // ds:0x2E71 = 0x1C6 (current template chunk ID)
     g.template_chunk(0x1C6);
     { uint32_t tsz = v2_read_chunk(g, 0x1C6, g.seg_anim(), 0);    // 2B68 mov es, ax / mov di, 0 / 2B73 call sub_10982
-      v2_gen_tmpl_check(0x1C6, v2_vm_shadow_animdata, tsz); }
-    v2_animdata_shadow_valid = true;
+      v2_gen_tmpl_check(g, 0x1C6, g.eng.mem.animdata, tsz); }
+    g.eng.mem.animdata_valid = true;
 
     // Decompress chunks 4..0xE → DS (level lookup tables)
     // chunk 4 → ds:0x2E7D, chunk 5 → ds:0x317D, ..., chunk 0xE → ds:0x507D
@@ -600,11 +585,10 @@ void v2_alloc_segments_12ab8(GameState& g) {
     v2_apply_mcb_snapshots(g);
 }
 
-uint8_t* v2_vm_get_shadow_gs_tiledata() { return v2_vm_shadow_gs_tiledata; }
+uint8_t* v2_vm_get_shadow_gs_tiledata() { return g_engine.mem.gs_tiledata; }
 
 // Shadow state management
-// (v2_vm_real_ds_ptr is defined above)
-bool v2_shadow_initialized = false;
+// (v2_vm_real_ds_ptr is defined above; whether the first level has been loaded is the engine's world_loaded)
 
 // sub_10e85: segment para-advance — es += (di >> 4) + 1, di = 0 (register-pure,
 // no DS writes). The loaders that lay chunks one behind another call it between
@@ -633,37 +617,40 @@ uint8_t* v2_vm_get_real_ds() {
     return v2_vm_real_ds_ptr;
 }
 
+// The game's engine's segments, for what has no state at hand (engine/memory.h): the function tests' runners, the
+// verification.
 uint8_t* v2_vm_get_shadow_tilemap() {
-    return v2_vm_shadow_tilemap;
+    return g_engine.mem.tilemap;
 }
 
 bool v2_vm_is_tilemap_shadow_valid() {
-    return v2_tilemap_shadow_valid;
+    return g_engine.mem.tilemap_valid;
 }
 
 uint8_t* v2_vm_get_shadow_tilegfx() {
-    return v2_vm_shadow_tilegfx;
+    return g_engine.mem.tilegfx;
 }
 
 bool v2_vm_is_tilegfx_shadow_valid() {
-    return v2_tilegfx_shadow_valid;
+    return g_engine.mem.tilegfx_valid;
 }
 
-uint8_t* v2_vm_get_shadow_animdata() { return v2_vm_shadow_animdata; }
-bool v2_vm_is_animdata_shadow_valid() { return v2_animdata_shadow_valid; }
-uint8_t* v2_vm_get_shadow_gs() { return v2_vm_shadow_gs; }
-bool v2_vm_is_gs_shadow_valid() { return v2_gs_shadow_valid; }
-uint8_t* v2_vm_get_shadow_sound() { return v2_vm_shadow_sound; }
-bool v2_vm_is_sound_shadow_valid() { return v2_sound_shadow_valid; }
-uint8_t* v2_vm_get_shadow_chunk() { return v2_vm_shadow_chunk; }
-bool v2_vm_is_chunk_shadow_valid() { return v2_chunk_shadow_valid; }
+uint8_t* v2_vm_get_shadow_animdata() { return g_engine.mem.animdata; }
+bool v2_vm_is_animdata_shadow_valid() { return g_engine.mem.animdata_valid; }
+uint8_t* v2_vm_get_shadow_gs() { return g_engine.mem.gs; }
+bool v2_vm_is_gs_shadow_valid() { return g_engine.mem.gs_valid; }
+uint8_t* v2_vm_get_shadow_sound() { return g_engine.mem.sound; }
+bool v2_vm_is_sound_shadow_valid() { return g_engine.mem.sound_valid; }
+uint8_t* v2_vm_get_shadow_chunk() { return g_engine.mem.chunk; }
+bool v2_vm_is_chunk_shadow_valid() { return g_engine.mem.chunk_valid; }
 
 uint8_t* v2_vm_get_shadow_sprite(uint32_t linear_addr) {
-    if (!v2_sprite_shadow_active) return nullptr;
-    if (linear_addr < v2_sprite_shadow_base) return nullptr;
-    uint32_t off = linear_addr - v2_sprite_shadow_base;
+    const V2FarMemory& mem = g_engine.mem;
+    if (!mem.sprite_active) return nullptr;
+    if (linear_addr < mem.sprite_base) return nullptr;
+    uint32_t off = linear_addr - mem.sprite_base;
     if (off >= V2_SPRITE_SHADOW_SIZE) return nullptr;
-    return v2_sprite_shadow + off;
+    return g_engine.mem.sprite + off;
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

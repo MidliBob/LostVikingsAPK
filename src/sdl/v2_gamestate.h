@@ -1328,9 +1328,16 @@ static inline V2StateViewC v2gs(const uint8_t* ds)  { return V2StateViewC(ds); }
 // it so).
 struct ObjMem;    // v2_obj_view.h: the columns of an object's or a sprite's slot by name — reads and stores
 struct ObjView;   // ... of a state that is only read
+// The engine a state belongs to (engine/engine.h): what a running game is beside its DS — the level's segments,
+// the loader, the engine's own words. A function reaches it through the state it is given: g.eng.mem.fs. A state
+// made without one belongs to the game's engine (g_engine): a unit's world over its scratch image, a snapshot the
+// presenter keeps, a copy the verification works on — they share the game's segments, as they always did.
+struct Engine;
+extern Engine g_engine;
 struct GameState : V2StateView {
-    constexpr explicit GameState(uint8_t* image) : V2StateView(image) {}
-    constexpr explicit GameState(V2GsEvac& fields_) : V2StateView(fields_) {}   // a state that is its own fields and no image
+    Engine& eng;
+    constexpr explicit GameState(uint8_t* image, Engine& engine = g_engine) : V2StateView(image), eng(engine) {}
+    constexpr explicit GameState(V2GsEvac& fields_, Engine& engine = g_engine) : V2StateView(fields_), eng(engine) {}   // a state that is its own fields and no image
     GameState(const GameState&) = delete;
     GameState& operator=(const GameState&) = delete;
     // The object — or the sprite slot — at a slot of the original's tables: g.obj_at(si).world_x(), .spr_flags(v).

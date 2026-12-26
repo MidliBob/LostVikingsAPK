@@ -219,6 +219,15 @@ addresses its image or copies it whole; a pointer overload kept for a caller
 not moved yet goes with the last of them (none is left), and the generated
 executors name no image.
 
+What a running game is beside its DS is one object, `Engine`
+(`src/sdl/engine/engine.h`): the level's segments — the original's other
+allocations, `g.eng.mem` — the archive's handle and the words the port's own
+code carries from one call to the next (the level loaded last, the world's
+generation, the script VM's DI between objects, the palette's tick). A state
+knows its engine (`g.eng`), so a function reaches both through the handle it
+is given. The pages and the shadow VGA, the sound driver's world, the frame
+counters and the input words are not there yet.
+
 A dump whose file the sources name themselves — `ladder_f<frame>.ppm` of
 `V2_LADDER_SNAP`, `v2_cc_trace.log`, the pictures of a render divergence, a
 headless run's default dump directory — goes to one directory

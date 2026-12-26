@@ -7,6 +7,7 @@
 #include "app/lvx.h"
 #include "debug/vars.h"
 #include "engine/camera.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/level.h"
 #include "engine/memory.h"
@@ -61,18 +62,18 @@ uint32_t v2_tmpl_fnv1a(const uint8_t* p, uint32_t n) {
     return h;
 }
 }  // namespace
-void v2_gen_tmpl_check(uint16_t chunk, const uint8_t* p, uint32_t n) {
+void v2_gen_tmpl_check(GameState& g, uint16_t chunk, const uint8_t* p, uint32_t n) {
     static const struct { uint16_t cid; uint32_t len, fnv; } CANON[6] = {
         {0x1C1, 48972, 0xB52912B6u}, {0x1C2, 38998, 0x6970ED54u},
         {0x1C3, 42441, 0x43DD1E36u}, {0x1C4, 45316, 0xD8FC7138u},
         {0x1C5, 43864, 0x60B3E0F2u}, {0x1C6, 40787, 0x1C76B9B2u},
     };
-    v2_gen_tmpl_dirty = false;
+    g.eng.gen_tmpl_dirty = false;
     for (int i = 0; i < 6; i++) {
         if (CANON[i].cid != chunk) continue;
         uint32_t h = v2_tmpl_fnv1a(p, n);
-        v2_gen_tmpl_dirty = (CANON[i].len != n) || (CANON[i].fnv != h);
-        if (v2_gen_tmpl_dirty)
+        g.eng.gen_tmpl_dirty = (CANON[i].len != n) || (CANON[i].fnv != h);
+        if (g.eng.gen_tmpl_dirty)
             v2_log(Log::Content, "V2-GEN: template 0x%X differs from canon "
                     "(len=%u fnv=%08X) — interpreter takes this world\n",
                     chunk, n, h);
@@ -86,7 +87,7 @@ void v2_gen_tmpl_check(uint16_t chunk, const uint8_t* p, uint32_t n) {
     // build_scene_templates: a world template + the D8/D9 scene blocks
     // under a fresh id) — modded content by definition, exactly the
     // "dirty template" case, so the loop gate opens for it.
-    v2_gen_tmpl_dirty = true;
+    g.eng.gen_tmpl_dirty = true;
     if (!v2_fntest_loop_allowed)
         v2_log(Log::Content, "V2-GEN: template 0x%X is not a canon world template "
                 "(len=%u) — interpreter takes this world\n", chunk, n);

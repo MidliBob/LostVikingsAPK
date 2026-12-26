@@ -1,7 +1,7 @@
 // v2_ail.cpp — native AIL music path (interpreted Miles .ADV driver).
 //
 // The v2 startup mirror (engine/memory.cpp, seg000:6458-6480 replica) already loads
-// the whole DOS sound arena into v2_vm_shadow_sound:
+// the whole DOS sound arena into the engine's mem.sound:
 //   offset 0                     — the .ADV driver blob   (chunk 0x1C7+[86B6])
 //   [DS_SEG_SOUND3]=ds:0x2E6F    — the timbre bank        (chunk 0x20C+[86B8])
 //   [DS_SEG_SOUND2]=ds:0x2E6D    — the SFX XMID catalog   (chunk 0x207+[86B8])

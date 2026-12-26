@@ -11,14 +11,11 @@ struct V2VM;
 // ============================================================================
 typedef void (*V2VMOpFn)(V2VM& vm);
 
-extern uint16_t v2_pre_vm_32F_snapshot;
-extern uint16_t v2_vm_di_track;
 void v2_vm_pass_14207_init(GameState& g);
 void v2_vm_pass_14207(GameState& g);
 void v2_vm_reset_frame_state(uint8_t* real_ds);   // real_ds: the original's DS (test mode notes where it is), not the game's state
 extern V2VMOpFn v2_vm_optable[256];
 extern bool v2_vm_table_initialized;
-extern int v2_13fc2_count;
 void v2_vm_execute_object(GameState& g, uint16_t obj_idx);
 #ifdef V2_GENCODE
 int v2_gencode_enabled();

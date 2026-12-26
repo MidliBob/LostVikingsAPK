@@ -10,6 +10,7 @@
 #include "debug/probes.h"
 #include "app/log.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/vm_gen.h"   // V2VM
@@ -96,7 +97,7 @@ void v2_probe_tile_search_match(V2VM& vm, uint16_t si, uint16_t y_start, uint8_t
         uint16_t real_tile_seg = ld16u(v2_vm_real_ds_ptr + DS_SEG_TILEMAP);
         uint16_t di2 = di_div16 << 1, si2 = si_div16 << 1;
         uint16_t row_off_s = vm.g.word((uint16_t)(di2 - LUT_ROW_BASE));
-        uint16_t shadow_tile = ld16u(v2_vm_shadow_tilemap + si2 + row_off_s);
+        uint16_t shadow_tile = ld16u(vm.g.eng.mem.tilemap + si2 + row_off_s);
         uint16_t row_off_r = ld16u(v2_vm_real_ds_ptr + (uint16_t)(di2 - LUT_ROW_BASE));
         uint8_t* real_tm = v2_m2c_base + (uint32_t)real_tile_seg * 16;
         uint16_t real_tile = ld16u(real_tm + si2 + row_off_r);
