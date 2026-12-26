@@ -182,7 +182,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     // Post-load fixups: world bookkeeping that lives outside the DS.
     v2_vm_acc_base = v2_vm_shadow_ds;
     v2_shadow_initialized = true;
-    v2_current_level = v2gs(v2_vm_shadow_ds).level();
+    v2_current_level = g_game.level();
     v2_input_snapshot = 0;
     g_last_sub12352_new_keydowns = 0;
     v2_nopl_regs_replay();                 // the audible chip takes the image's register file
@@ -267,7 +267,7 @@ void v2_rw_capture() {
     v2_rw_head = (v2_rw_head + 1) % v2_rw_cap;
     if (v2_rw_count < v2_rw_cap) v2_rw_count++;
 }
-bool v2_rw_restore(uint8_t* s) {
+bool v2_rw_restore(GameState& g) {
     if (!v2_rw_mem || v2_rw_count == 0) return false;
     v2_rw_head = (v2_rw_head - 1 + v2_rw_cap) % v2_rw_cap; v2_rw_count--;
     uint8_t* slot = v2_rw_mem + (size_t)v2_rw_head * v2_rw_stride;
@@ -282,7 +282,7 @@ bool v2_rw_restore(uint8_t* s) {
     v2_nopl_regs_replay();                        // the chip follows the restored register file too
     v2_ail_interp_unlock();
     v2_vm_acc_base = v2_vm_shadow_ds; v2_shadow_initialized = true;
-    v2_current_level = v2gs(s).level();
+    v2_current_level = g.level();
     v2_input_snapshot = 0;
     g_last_sub12352_new_keydowns = 0;
     v2_world_gen++;                               // the presenter's history does not run backwards (engine/loop.h v2_world_gen)
