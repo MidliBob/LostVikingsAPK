@@ -105,7 +105,7 @@ struct V2VM {
     uint16_t ds_read(uint16_t addr) {
         uint16_t v = g.word(addr);
         // co-op (v2_coop.h): the executing object's view of the input / active-viking words
-        if (g_v2_coop_players > 1 && V2_COOP_VIRT(addr)) v = v2_coop_view(addr, v, g.ds);
+        if (g_v2_coop_players > 1 && V2_COOP_VIRT(addr)) v = v2_coop_view(addr, v, g);
         return v;
     }
 

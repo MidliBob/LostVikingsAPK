@@ -185,6 +185,72 @@ UNIT_TEST(state_a_byte_and_a_word_at_a_computed_address) {
     CHECK_EQ(w.differ(), 0);
 }
 
+UNIT_TEST(state_a_state_of_its_own_fields_is_read_and_stored_like_one_of_an_image) {
+    static V2GsEvac fields;                            // a carrier of the test's own: no image, bound to nothing
+    memset(&fields, 0, sizeof fields);
+    GameState g{fields};
+    CHECK(g.ds == nullptr);
+    g.level(0x1234);                                   // by a name
+    CHECK_EQ(g.level(), 0x1234);
+    CHECK_EQ(g.word(DS_LEVEL), 0x1234);                // and at its address
+    CHECK_EQ(g.byte(DS_LEVEL), 0x34);
+    g.word(DS_LEVEL, 0x0BAD);                          // at an address: the field that owns the bytes has them
+    CHECK_EQ(g.level(), 0x0BAD);
+    g.pal_shade_r_b(0x5A);
+    CHECK_EQ(g.byte(DS_PAL_SHADE_R), 0x5A);
+    g.hud_health(1, 0xBEEF);
+    CHECK_EQ(g.word((uint16_t)(DS_HUD_HEALTH + 2)), 0xBEEF);
+    g.hud_health(5, 0xC0DE);                           // an index past its field: the word at that address
+    CHECK_EQ(g.word((uint16_t)(DS_HUD_HEALTH + 10)), 0xC0DE);
+    g.obj_world_x(0x7462, 0x1357);                     // one that leaves the segment: 173Dh + 2 * 7462h = 10001h, the word at 0001h
+    CHECK_EQ(g.word(0x0001), 0x1357);
+    const ObjMem obj{g, 0x0006};                       // an object's column
+    obj.w16(OBJ_WORLD_X, 0x0102);
+    CHECK_EQ(g.obj_world_x(3), 0x0102);
+    g.word(0xFFFF, 0xA55A);                            // the low byte in the segment, the high one behind it
+    CHECK_EQ(g.byte(0xFFFF), 0x5A);
+    CHECK_EQ(fields.behind[0], 0xA5);
+    CHECK_EQ(g.word(0xFFFF), 0xA55A);
+    CHECK_EQ(g.byte(0x0000), 0x00);                    // the store does not wrap
+    g.fill(DS_GLYPH_BUF, 0x1B8 * 2, 0x11);
+    CHECK_EQ(g.byte(DS_GLYPH_BUF), 0x11);
+    CHECK_EQ(g.byte((uint16_t)(DS_GLYPH_BUF + 0x1B8 * 2 - 1)), 0x11);
+    static const uint8_t entry[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+    g.store(DS_CHUNK_HDR, entry, 8);
+    uint8_t held[8];
+    CHECK(memcmp(g.bytes(DS_CHUNK_HDR, 8, held), entry, 8) == 0);
+    g.behind_clear();
+    CHECK_EQ(g.word(0xFFFF), 0x005A);
+}
+
+UNIT_TEST(state_a_copy_goes_between_a_state_of_fields_and_a_state_of_an_image) {
+    World w;                                           // an image with the game's carrier bound to it
+    GameState g{w.img};
+    g.word(0xFFFF, 0x4321);
+    static V2GsEvac fields;
+    GameState o{fields};                               // its own fields, no image
+    o.copy_of(g);                                      // fields from fields
+    CHECK_EQ(o.level(), g.level());
+    CHECK_EQ(o.word(0xFFFF), 0x4321);
+    CHECK_EQ(o.pal_src_bat(767), w.img[DS_PAL_SRC + 767]);
+    o.level(0x0031);                                   // the copy's stores stay in the copy
+    CHECK(g.level() != 0x0031);
+    CHECK_EQ(w.differ(), 0);
+    static uint8_t other[V2_DS_IMAGE_SIZE];
+    GameState i{other};                                // an image alone
+    i.copy_of(o);                                      // an image from fields: every byte from the member that owns it
+    CHECK_EQ(ld16u(other + DS_LEVEL), 0x0031);
+    CHECK_EQ(other[0xFFFF], 0x21);
+    CHECK_EQ(other[0x10000], 0x43);
+    st16(other + DS_LEVEL, 0x0032);
+    o.copy_of(i);                                      // fields from an image alone
+    CHECK_EQ(o.level(), 0x0032);
+    g.copy_of(o);                                      // and into the bound state: its fields and its image
+    CHECK_EQ(g.level(), 0x0032);
+    CHECK_EQ(ld16u(w.img + DS_LEVEL), 0x0032);
+    CHECK_EQ(w.differ(), 0);
+}
+
 UNIT_TEST(state_a_game_state_is_the_view_of_its_image) {
     World w;
     GameState g{w.img};

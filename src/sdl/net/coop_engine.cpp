@@ -27,11 +27,11 @@ namespace {
 // The DS words themselves, past the view hook: the co-op bookkeeping below
 // may run inside an object's execution (the dialog wait loop re-reads the
 // input from a viking's op 41), where the getters would hand it that
-// player's view. The image is the write-through twin of the evacuated
-// members (V2_GS_AE1 checks them equal on every read).
-// (This helper is the hook's own, on the pointer the views call the hook with. The functions below that take the
-// state read the same words as g.word(DS_...): the image's word, past the hook as well.)
-inline uint16_t coop_ds_u16(const uint8_t* s, uint16_t off) { return ld16u(s + off); }
+// player's view. The word at an address is the state's own, whatever object
+// runs (V2StateView::word: the member that owns it, or the image's bytes).
+// (This helper is the hook's own, on the state the hook is called on. The functions below that take the state
+// read the same words as g.word(DS_...): past the hook as well.)
+inline uint16_t coop_ds_u16(const V2StateView& st, uint16_t off) { return st.word(off); }
 
 // The view of ds:3B6 / 3B8 / 3C2 the VM sees while it executes an object: the
 // words of the player whose active viking that object is. Player 1's viking
@@ -39,15 +39,16 @@ inline uint16_t coop_ds_u16(const uint8_t* s, uint16_t off) { return ld16u(s + o
 // sub_13c0c's window around a camera (ds:34/36/38/3A with the X low bound
 // clamped at 0 and the Y pair from the clamped value), tested on object `obj`
 // the way the despawn loop does (x +- half width, y +- half height).
-bool v2_coop_in_window(const uint8_t* s, uint16_t obj, uint16_t cx, uint16_t cy) {
+bool v2_coop_in_window(const V2StateView& st, uint16_t obj, uint16_t cx, uint16_t cy) {
     uint16_t axr = (uint16_t)(cx - 0x10);
     uint16_t b34 = ((int16_t)cx >= (int16_t)0x10) ? axr : 0;
     uint16_t b36 = (uint16_t)(axr + (v2_view_w + 0x20));
     uint16_t ayr = (uint16_t)(cy - 0x10);
     if (ayr & 0x8000) ayr = 0;
     uint16_t b38 = ayr, b3a = (uint16_t)(ayr + 0xD0);
-    uint16_t x  = ld16u(s + obj + OBJ_WORLD_X), hw = ld16u(s + obj + OBJ_HALF_W);
-    uint16_t y  = ld16u(s + obj + OBJ_WORLD_Y), hh = ld16u(s + obj + OBJ_HALF_H);
+    // the object's columns at 16-bit addresses, as an object's view reads them
+    uint16_t x  = st.word((uint16_t)(obj + OBJ_WORLD_X)), hw = st.word((uint16_t)(obj + OBJ_HALF_W));
+    uint16_t y  = st.word((uint16_t)(obj + OBJ_WORLD_Y)), hh = st.word((uint16_t)(obj + OBJ_HALF_H));
     if ((int16_t)(uint16_t)(x + hw) <  (int16_t)b34) return false;
     if ((int16_t)(uint16_t)(x - hw) >= (int16_t)b36) return false;
     if ((int16_t)(uint16_t)(y + hh) <  (int16_t)b38) return false;
@@ -60,7 +61,7 @@ bool v2_coop_in_window(const uint8_t* s, uint16_t obj, uint16_t cx, uint16_t cy)
 bool v2_coop_outside_all(const GameState& g, uint16_t obj) {
     for (int k = 1; k < g_v2_coop_players; k++) {
         const V2CoopPlayer& p = g_coop.p[k];
-        if (p.cam_valid && v2_coop_in_window(g.ds, obj, p.cam_x, p.cam_y)) return false;
+        if (p.cam_valid && v2_coop_in_window(g, obj, p.cam_x, p.cam_y)) return false;
     }
     return true;
 }
@@ -77,7 +78,7 @@ bool v2_coop_outside_all(const GameState& g, uint16_t obj) {
 //    window holds the object (the DS camera first), else the DS camera. So ops
 //    CC/CD/CE/CF see "on screen" = on somebody's screen, and an object's
 //    screen-relative arithmetic runs against the screen it is on.
-uint16_t v2_coop_view(uint16_t off, uint16_t real, const uint8_t* s) {
+uint16_t v2_coop_view(uint16_t off, uint16_t real, const V2StateView& s) {
     const uint16_t obj = g_v2_exec_obj;
     if (obj == 0xFFFF) return real;
     int k = v2_coop_owner(obj);

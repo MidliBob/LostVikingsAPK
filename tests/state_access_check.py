@@ -81,10 +81,6 @@ EXCEPTIONS = [
 
 # (file, function): why this function of a moved file takes the image's pointer
 POINTER_TAKERS = [
-    (SDL + 'net/coop_engine.cpp', 'coop_ds_u16',
-     "a DS word past the co-op's view hook, for the hook itself: the views call it with their image's pointer"),
-    (SDL + 'net/coop_engine.cpp', 'v2_coop_in_window',
-     "the despawn window's test, which the hook runs on that pointer"),
 ]
 
 PTR_NAME = r'(?:s|shadow|ds)'

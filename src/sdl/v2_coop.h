@@ -23,6 +23,7 @@
 #include <atomic>
 #include <vector>
 struct GameState;   // the game's state (v2_gamestate.h — which includes this header for its accessors' hook)
+struct V2StateView; // the view a state is read and stored through: what the hook is called on
 
 constexpr int V2_COOP_MAX = 3;
 
@@ -88,7 +89,7 @@ struct V2CoopExecGuard {
 };
 
 // game side (net/coop_engine.cpp)
-uint16_t v2_coop_view(uint16_t off, uint16_t real, const uint8_t* ds);
+uint16_t v2_coop_view(uint16_t off, uint16_t real, const V2StateView& st);
 void v2_coop_read_inputs(GameState& g);   // after sub_12352: the words of players 2..3 for this read
 void v2_coop_cycle(GameState& g);         // instead of sub_12e79 in co-op: viking cycling per player, held vikings skipped
 void v2_coop_death(GameState& g);         // after sub_12e16: reassign the vikings of dead players

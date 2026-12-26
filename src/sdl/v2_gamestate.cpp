@@ -309,6 +309,9 @@ void v2_gs_route_build(void) {
     }
     built = true;
 }
+// Built before main: a state that is its own fields goes through the router from its first access on, bound to
+// nothing. (It was built at the first binding of an image.)
+[[maybe_unused]] static const bool v2_gs_route_ready = (v2_gs_route_build(), true);
 
 void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val) {
     if (!v2_gs_evac_on(ds)) return;
@@ -338,31 +341,34 @@ void v2_gs_evac_mirror_span(const uint8_t* ds, uint32_t addr, uint32_t len) {
 
 const uint8_t* v2_gs_evac_canonical = nullptr;
 
-void v2_gs_evac_refresh(const uint8_t* ds) {
+// A carrier's fields taken from an image: every member from the image's bytes at its field's offset, and the
+// bytes behind the segment.
+void v2_gs_load(V2GsEvac& c, const uint8_t* ds) {
 #define V2_GS_EV1(name, off) \
-    g_gs_evac.name = ld16u(ds + (off));
+    c.name = ld16u(ds + (off));
 #define V2_GS_EVN(name, off, n) \
     for (uint32_t i = 0; i < (n); i++) \
-        g_gs_evac.name[i] = ld16u(ds + (off) + 2u * i);
+        c.name[i] = ld16u(ds + (off) + 2u * i);
 #define V2_GS_EVR(name, off, n, rec, fld) \
     for (uint32_t i = 0; i < (n); i++) \
-        g_gs_evac.rec[i].fld = ld16u(ds + (off) + 2u * i);
+        c.rec[i].fld = ld16u(ds + (off) + 2u * i);
     V2_GS_FIELDS_EVAC(V2_GS_EV1, V2_GS_EVN, V2_GS_EVR)
     V2_GS_FIELDS_EVAC_BRIDGE(V2_GS_EV1, V2_GS_EVN, V2_GS_EVR)
 #undef V2_GS_EV1
 #undef V2_GS_EVN
 #undef V2_GS_EVR
 #define V2_GS_EVB1(name, off) \
-    g_gs_evac.name = ds[(off)];
+    c.name = ds[(off)];
 #define V2_GS_EVBN(name, off, n) \
-    for (uint32_t i = 0, _n = (n); i < _n; i++) g_gs_evac.name[i] = ds[(off) + i];
+    for (uint32_t i = 0, _n = (n); i < _n; i++) c.name[i] = ds[(off) + i];
 #define V2_GS_EVBR(name, off, n, rec, fld) V2_GS_EVBN(name, off, n)
     V2_GS_FIELDS_EVACB(V2_GS_EVB1, V2_GS_EVBN)
 #undef V2_GS_EVB1
 #undef V2_GS_EVBN
 #undef V2_GS_EVBR
-    for (uint32_t i = 0; i < V2_DS_BEHIND; i++) g_gs_evac.behind[i] = ds[0x10000 + i];   // the bytes behind the segment
+    for (uint32_t i = 0; i < V2_DS_BEHIND; i++) c.behind[i] = ds[0x10000 + i];   // the bytes behind the segment
 }
+void v2_gs_evac_refresh(const uint8_t* ds) { v2_gs_load(g_gs_evac, ds); }
 
 // stage-4 bridge helper for the AIL blob interpreter: mirror a byte store
 // that resolved into the canonical shadow DS image (pointer-range test —
@@ -376,18 +382,21 @@ void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v) {
 // stage-4 wave 13: rebuild the flat image FROM the carrier members: every
 // byte of the DS from the member the router names for it, and the bytes
 // behind the segment.
+void v2_gs_render(const V2GsEvac& c, uint8_t* ds) {
+    for (uint32_t a = 0; a < 0x10000; a++) ds[a] = *v2_gs_member(c, (uint16_t)a);
+    for (uint32_t i = 0; i < V2_DS_BEHIND; i++) ds[0x10000 + i] = c.behind[i];
+}
 void v2_gs_image_render(uint8_t* ds) {
     if (!v2_gs_evac_on(ds)) return;
-    for (uint32_t a = 0; a < 0x10000; a++) ds[a] = *v2_gs_member(g_gs_evac, (uint16_t)a);
-    for (uint32_t i = 0; i < V2_DS_BEHIND; i++) ds[0x10000 + i] = g_gs_evac.behind[i];
+    v2_gs_render(g_gs_evac, ds);
 }
 
 void v2_gs_evac_set_canonical(const uint8_t* ds) {
     v2_gs_evac_canonical = ds;
     if (ds) {
         v2_gs_evac_refresh(ds);
-        // wave 10: the per-byte router — offsets inside the carrier, the same whatever image is bound: built at
-        // the first binding.
+        // wave 10: the per-byte router — offsets inside the carrier, the same whatever image is bound (built
+        // before main; the call here is the first binding's, kept: it returns at once).
         v2_gs_route_build();
     }
 }
