@@ -312,8 +312,7 @@ uint16_t v2_vm_read_random(V2VM& vm) {
     vm.ch4_mul_dx = (uint16_t)(((uint64_t)seed * 0x15A4E35ull) >> 32);
     vm.ch4_mul_clobber = true;
     seed = seed * 0x15A4E35 + 1;
-    { vm.g.rng_seed_lo((uint16_t)seed); vm.g.startup_cx((uint16_t)(seed >> 16)); }
-    v2_gs_evac_mirror_span(vm.g.ds, DS_RNG_SEED, 4);  // stage-4 bridge: hi word overlays startup_cx
+    { vm.g.rng_seed_lo((uint16_t)seed); vm.g.startup_cx((uint16_t)(seed >> 16)); }   // the dword at 8639h: its hi word overlays startup_cx
     uint32_t rot = ror32(seed, 16); // ROR eax, 16
     return (uint16_t)rot;
 }

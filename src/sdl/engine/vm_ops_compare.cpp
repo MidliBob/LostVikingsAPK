@@ -582,8 +582,7 @@ void v2_vm_op_B6_calle_bit_rand(V2VM& vm) {
         uint32_t val = (uint32_t)vm.g.rng_seed_lo() | ((uint32_t)vm.g.startup_cx() /* LCG hi overlays the startup probe word @863B */ << 16);
         uint64_t product = (uint64_t)val * 0x15A4E35ULL;
         val = (uint32_t)(product & 0xFFFFFFFF) + 1;
-        { vm.g.rng_seed_lo((uint16_t)val); vm.g.startup_cx((uint16_t)(val >> 16)); }
-        v2_gs_evac_mirror_span(vm.g.ds, DS_RNG_SEED, 4);  // stage-4 bridge
+        { vm.g.rng_seed_lo((uint16_t)val); vm.g.startup_cx((uint16_t)(val >> 16)); }   // the dword at 8639h: its hi word overlays startup_cx
         // ror eax, 16 = swap high/low words; ax = high word of stored value
         ax = (uint16_t)(val >> 16);
     } else {

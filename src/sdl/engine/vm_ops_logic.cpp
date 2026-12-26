@@ -1196,8 +1196,7 @@ void v2_vm_op_55_load_rand(V2VM& vm) {
         uint32_t seed = (uint32_t)vm.g.rng_seed_lo() | ((uint32_t)vm.g.startup_cx() /* LCG hi overlays the startup probe word @863B */ << 16);
         uint64_t tmp = (uint64_t)seed * 0x15A4E35;
         seed = (uint32_t)(tmp + 1);
-        { vm.g.rng_seed_lo((uint16_t)seed); vm.g.startup_cx((uint16_t)(seed >> 16)); }
-        v2_gs_evac_mirror_span(vm.g.ds, DS_RNG_SEED, 4);  // stage-4 bridge: hi word overlays startup_cx
+        { vm.g.rng_seed_lo((uint16_t)seed); vm.g.startup_cx((uint16_t)(seed >> 16)); }   // the dword at 8639h: its hi word overlays startup_cx
         uint32_t result = ror32(seed, 16);                 // ROR 16 = swap halves
         vm.acc = (uint16_t)result;
     }
