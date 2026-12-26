@@ -2,6 +2,7 @@
 // accumulator against a value, the bit tests, the viewport checks.
 #pragma once
 #include <cstdint>
+#include "v2_gamestate.h"   // GameState
 struct V2VM;
 
 void v2_vm_op_CC_j_in_viewport_self(V2VM& vm);

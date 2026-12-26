@@ -368,7 +368,7 @@ void v2_vm_op_B1_jne_bit_rand(V2VM& vm) {
 void v2_vm_op_B4_calle_bit_glob(V2VM& vm) {
     uint8_t idx = vm.read_u8();
     uint16_t addr = vm.read_u16();
-    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx - LUT_BIT_MASK));
+    uint16_t mask = vm.g.word((uint16_t)(idx - LUT_BIT_MASK));
     uint16_t result = (vm.ds_read(addr) & mask) ? 1 : 0;
     if (result == v2_vm_accumulator) { v2_vm_do_call_jump(vm); } else { vm.pc += 2; }
 }
@@ -385,7 +385,7 @@ void v2_vm_op_B7_callne_bit_imm(V2VM& vm) {
 void v2_vm_op_B9_callne_bit_glob(V2VM& vm) {
     uint8_t idx = vm.read_u8();
     uint16_t addr = vm.read_u16();
-    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx - LUT_BIT_MASK));
+    uint16_t mask = vm.g.word((uint16_t)(idx - LUT_BIT_MASK));
     uint16_t result = (vm.ds_read(addr) & mask) ? 1 : 0;
     if (result != v2_vm_accumulator) { v2_vm_do_call_jump(vm); } else { vm.pc += 2; }
 }
@@ -560,7 +560,7 @@ void v2_vm_op_AF_jne_bit_glob(V2VM& vm) {
     uint8_t idx = vm.read_u8();
     uint16_t addr = vm.read_u16();
     uint16_t val = vm.ds_read(addr);
-    uint16_t mask = ld16u(vm.shadow +(uint16_t)(idx - LUT_BIT_MASK));
+    uint16_t mask = vm.g.word((uint16_t)(idx - LUT_BIT_MASK));
     uint16_t result = (val & mask) ? 1 : 0;
     // cmp result, acc: equal → skip 2, not equal → jump
     if (result == v2_vm_accumulator) {
@@ -579,11 +579,11 @@ void v2_vm_op_B6_calle_bit_rand(V2VM& vm) {
         // PRNG path: dword at ds:0x8639 (dword_30B19)
         // mov eax, dword_30B19; mov edx, 15A4E35h; mul edx → edx:eax
         // add eax, 1; mov dword_30B19, eax; ror eax, 10h
-        uint32_t val = (uint32_t)v2gs(vm.shadow).rng_seed_lo() | ((uint32_t)v2gs(vm.shadow).startup_cx() /* LCG hi overlays the startup probe word @863B */ << 16);
+        uint32_t val = (uint32_t)vm.g.rng_seed_lo() | ((uint32_t)vm.g.startup_cx() /* LCG hi overlays the startup probe word @863B */ << 16);
         uint64_t product = (uint64_t)val * 0x15A4E35ULL;
         val = (uint32_t)(product & 0xFFFFFFFF) + 1;
-        { v2gs(vm.shadow).rng_seed_lo((uint16_t)val); v2gs(vm.shadow).startup_cx((uint16_t)(val >> 16)); }
-        v2_gs_evac_mirror_span(vm.shadow, DS_RNG_SEED, 4);  // stage-4 bridge
+        { vm.g.rng_seed_lo((uint16_t)val); vm.g.startup_cx((uint16_t)(val >> 16)); }
+        v2_gs_evac_mirror_span(vm.g.ds, DS_RNG_SEED, 4);  // stage-4 bridge
         // ror eax, 16 = swap high/low words; ax = high word of stored value
         ax = (uint16_t)(val >> 16);
     } else {
@@ -619,10 +619,10 @@ void v2_vm_op_B8_callne_bit_self(V2VM& vm) {
     // sub_15403: 2 bytes
     uint8_t mask_idx = vm.read_u8();
     uint8_t field_idx = vm.read_u8();
-    uint16_t field_off = ld16u(vm.shadow +(uint16_t)(field_idx - LUT_FIELD_OFF));
+    uint16_t field_off = vm.g.word((uint16_t)(field_idx - LUT_FIELD_OFF));
     field_off += vm.global_r(DS_CUR_OBJ);
     uint16_t val = vm.ds_read((uint16_t)(field_off + OBJ_FIELD_BASE));
-    uint16_t mask = ld16u(vm.shadow +(uint16_t)(mask_idx - LUT_BIT_MASK));
+    uint16_t mask = vm.g.word((uint16_t)(mask_idx - LUT_BIT_MASK));
     uint16_t ax = (val & mask) ? 1 : 0;
     if (ax == v2_vm_accumulator) {
         vm.pc += 2; // skip
