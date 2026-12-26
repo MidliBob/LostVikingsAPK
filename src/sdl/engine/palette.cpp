@@ -124,22 +124,28 @@ void v2_pal_fade_seq_10fa0(GameState& g) {
 // cur*3 wrapped uint16), the saved entry lands at end*3+dx. The byte loop IS
 // the REP MOVSB model: 16-bit pointer wrap included, so orig-UB inputs
 // (end < cur → huge wrapped count) replicate exactly too.
+// The order of the reads and the stores is the original's: cur is read
+// (0258), the entry's three bytes go to 8504h..8506h one after another — each
+// read after the store before it (0269..0277) — and only then end is read
+// (027C): with si = 5F70h..5F72h it is one of the bytes just stored. (Both
+// indices were read at the top; nothing the game passes — si = 0..7 from
+// sub_101be — tells the two orders apart.)
 static void v2_pal_rotate_fwd_10255(GameState& g, uint16_t si, uint16_t dx) {
-    uint8_t cur = g.pal_anim_end_bat(si);                                 // AL = [si+259Ch]
-    uint8_t endi = g.pal_anim_start_bat(si);                              // AL = [si+2594h]
-    uint16_t di = (uint16_t)((uint16_t)((uint16_t)cur * 3) + dx); // ax=cur*3; di=ax+dx
-    g.byte_save_0_b(g.byte(di));                                          // byte ptr word_309E4   = [di]
-    g.byte_save_1_b(g.byte((uint16_t)(di + 1)));                          // byte ptr word_309E4+1 = [di+1]
-    g.byte_save_2_b(g.byte((uint16_t)(di + 2)));                          // byte_309E6            = [di+2]
-    uint16_t cx = (uint16_t)((uint16_t)((uint16_t)endi * 3 + dx) - di); // cx = end*3+dx - di
-    uint16_t src = (uint16_t)(di + 3);                         // si = di+3
+    const uint8_t cur = g.pal_anim_end_bat(si);                             // 0258 mov al, [si+259Ch]; 025C..0262: ax = al * 3
+    uint16_t di = (uint16_t)((uint16_t)((uint16_t)cur * 3) + dx);           // 0265 mov di, ax / 0267 add di, dx
+    g.byte_save_0_b(g.byte(di));                                            // 0269 mov al, [di]   / 026B byte ptr word_309E4   = al
+    g.byte_save_1_b(g.byte((uint16_t)(di + 1)));                            // 026E mov al, [di+1] / 0271 byte ptr word_309E4+1 = al
+    g.byte_save_2_b(g.byte((uint16_t)(di + 2)));                            // 0274 mov al, [di+2] / 0277 byte_309E6            = al
+    const uint8_t endi = g.pal_anim_start_bat(si);                          // 027C mov al, [si+2594h]; 0280..0286: ax = al * 3
+    uint16_t cx = (uint16_t)((uint16_t)((uint16_t)endi * 3 + dx) - di);     // 0289 add ax, dx / 028B mov cx, ax / 028D sub cx, di
+    uint16_t src = (uint16_t)(di + 3);                                      // 0293 mov si, di / 0295 add si, 3
     // Every byte the move and the three stores put into the DS goes to the member that owns it at once: a
     // wrapped count walks the move over other fields — the saved entry at 8504h..8506h among them, which the
     // stores below read back.
-    while (cx--) { g.byte(di, g.byte(src)); di++; src++; }                   // REP MOVSB (DF=0)
-    g.byte(di, g.byte_save_0_b());                                           // [di]   = word_309E4 lo
-    g.byte((uint16_t)(di + 1), g.byte_save_1_b());                           // [di+1] = word_309E4 hi
-    g.byte((uint16_t)(di + 2), g.byte_save_2_b());                           // [di+2] = byte_309E6
+    while (cx--) { g.byte(di, g.byte(src)); di++; src++; }                   // 0298 rep movsb (DF=0)
+    g.byte(di, g.byte_save_0_b());                                           // 029A/029D [di]   = byte ptr word_309E4
+    g.byte((uint16_t)(di + 1), g.byte_save_1_b());                           // 029F/02A2 [di+1] = byte ptr word_309E4+1
+    g.byte((uint16_t)(di + 2), g.byte_save_2_b());                           // 02A5/02A8 [di+2] = byte_309E6
 }
 
 // sub_1020f (seg000 eip 0x020F-0x0254): the inverse rotate — entry at
@@ -147,21 +153,27 @@ static void v2_pal_rotate_fwd_10255(GameState& g, uint16_t si, uint16_t dx) {
 // block shifts up 3 bytes backwards (STD; REP MOVSB with cx = (cur-end)*3
 // wrapped, si=di-1, di=di+2), then the saved entry is written at [di-2]
 // (WORD) / [di] (byte) where di ended at end*3+dx+2.
+// The order is the original's here too: cur is read for di (0210), the entry
+// is saved — the WORD at [di] read whole and then stored whole into 8504h
+// (021D/021F: with di = 8503h the second byte read is the old one, not the
+// one the first store put there; at di = FFFFh its high byte is the byte
+// behind the segment), then the byte — and after that cur is read AGAIN and
+// end for the count (0228/022D): with si = 5F68h..5F72h they are bytes just
+// stored. The saved word goes back whole as well (0248/024B).
 static void v2_pal_rotate_back_1020f(GameState& g, uint16_t si, uint16_t dx) {
-    uint8_t cur = g.pal_anim_end_bat(si);                                 // movzx ax, [si+259Ch]
-    uint8_t endi = g.pal_anim_start_bat(si);                              // movzx ax, [si+2594h]
-    uint16_t di0 = (uint16_t)((uint16_t)((uint16_t)cur * 3) + dx); // di=cur*3+dx
-    g.byte_save_0_b(g.byte(di0));                                         // word_309E4 = [di] (WORD, LE)
-    g.byte_save_1_b(g.byte((uint16_t)(di0 + 1)));
-    g.byte_save_2_b(g.byte((uint16_t)(di0 + 2)));              // byte_309E6 = [di+2]
-    uint16_t cx = (uint16_t)((uint16_t)((uint16_t)cur - (uint16_t)endi) * 3); // cx=(cur-end)*3
-    uint16_t sp = (uint16_t)(di0 - 1);                         // si = di-1
-    uint16_t dp = (uint16_t)(di0 + 2);                         // di = di+2
+    const uint8_t cur = g.pal_anim_end_bat(si);                             // 0210 movzx ax, byte ptr [si+259Ch]
+    const uint16_t di0 = (uint16_t)((uint16_t)((uint16_t)cur * 3) + dx);    // 0215..021B: di = ax * 3 + dx
+    g.word(DS_BYTE_SAVE_0, g.word(di0));                                    // 021D mov ax, [di] / 021F mov word_309E4, ax
+    g.byte_save_2_b(g.byte((uint16_t)(di0 + 2)));                           // 0222 mov al, [di+2] / 0225 mov byte_309E6, al
+    const uint8_t cur2 = g.pal_anim_end_bat(si);                            // 0228 movzx cx, byte ptr [si+259Ch]
+    const uint8_t endi = g.pal_anim_start_bat(si);                          // 022D movzx ax, byte ptr [si+2594h]
+    uint16_t cx = (uint16_t)((uint16_t)((uint16_t)cur2 - (uint16_t)endi) * 3);   // 0232 sub cx, ax; 0234..0238: cx = cx * 3
+    uint16_t sp = (uint16_t)(di0 - 1);                                      // 023C mov si, di / 0241 sub si, 1
+    uint16_t dp = (uint16_t)(di0 + 2);                                      // 023E add di, 2
     // The stores go to the members at once, as in v2_pal_rotate_fwd_10255.
-    while (cx--) { g.byte(dp, g.byte(sp)); dp--; sp--; }       // STD; REP MOVSB; CLD
-    g.byte((uint16_t)(dp - 2), g.byte_save_0_b());                           // [di-2] = word_309E4 (WORD, LE)
-    g.byte((uint16_t)(dp - 1), g.byte_save_1_b());
-    g.byte(dp, g.byte_save_2_b());                                           // [di] = byte_309E6
+    while (cx--) { g.byte(dp, g.byte(sp)); dp--; sp--; }                    // 0244 std / 0245 rep movsb / 0247 cld
+    g.word((uint16_t)(dp - 2), g.word(DS_BYTE_SAVE_0));                     // 0248 mov ax, word_309E4 / 024B mov [di-2], ax
+    g.byte(dp, g.byte_save_2_b());                                          // 024E mov al, byte_309E6 / 0251 mov [di], al
 }
 
 // sub_101be (seg000): Palette cycling for UI elements.
