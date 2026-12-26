@@ -38,15 +38,18 @@ uint16_t v2_shadow_word_288ac() {
     return v2gs(v2_vm_shadow_ds).game_mode_ac();
 }
 
+// (The two writers below store into the image alone — the word's address in the shadow, atomically, from the
+// window's thread: the state carrier's member is not told. Test mode's own window calls them at a live key; the
+// replays and the game build do not come here.)
 void v2_shadow_input_or(uint16_t bit) {
     if (!bit) return;
-    __atomic_or_fetch(reinterpret_cast<uint16_t*>(&v2gs(v2_vm_shadow_ds).input_accum_lobref()),
+    __atomic_or_fetch(reinterpret_cast<uint16_t*>(v2_vm_shadow_ds + DS_INPUT_ACCUM),
                       bit, __ATOMIC_RELAXED);
     v2_watch_input_bit(bit, true);
 }
 void v2_shadow_input_and_not(uint16_t bit) {
     if (!bit) return;
-    __atomic_and_fetch(reinterpret_cast<uint16_t*>(&v2gs(v2_vm_shadow_ds).input_accum_lobref()),
+    __atomic_and_fetch(reinterpret_cast<uint16_t*>(v2_vm_shadow_ds + DS_INPUT_ACCUM),
                       (uint16_t)~bit, __ATOMIC_RELAXED);
     v2_watch_input_bit(bit, false);
 }

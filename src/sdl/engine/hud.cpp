@@ -640,14 +640,14 @@ static bool v2_item_place_11f93(uint8_t* s) {
     if (di == 0x18) {
         uint16_t item = v2gs(s).hud_blink_field();
         if (s[(uint16_t)(item + 0x8592)] == 0) {
-            if (v2gs(s).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(s, 3);
+            if (v2gs(s).sfx_mute_lob() == 0) fx::play_sfx_no_audit(s, 3);
             return true;                                   // STC
         }
-        if (v2gs(s).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(s, 4);
+        if (v2gs(s).sfx_mute_lob() == 0) fx::play_sfx_no_audit(s, 4);
         v2_draw_hud_item(v2_current_ds_val, 0x18, 0x17);
         v2_vga_hud_item_1183d(s, 0x18, 0x17);
     } else {
-        if (v2gs(s).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(s, 2);
+        if (v2gs(s).sfx_mute_lob() == 0) fx::play_sfx_no_audit(s, 2);
         uint16_t ax = v2gs(s).hud_blink_field();
         v2gs(s).hud_items_at((uint16_t)(di), ax);
         uint16_t si = v2gs(s).quit_active();
@@ -684,7 +684,7 @@ static void v2_item_pop_121b9(uint8_t* s) {
     v2gs(s).quit_active(di);
     v2gs(s).quit_mode(0);
     v2gs(s).quit_blink(9);
-    if (v2gs(s).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(s, 2);
+    if (v2gs(s).sfx_mute_lob() == 0) fx::play_sfx_no_audit(s, 2);
 }
 
 static bool v2_hud_cat_probe_12250(uint8_t* s, uint16_t di_cat, uint16_t& ax_out) {
@@ -714,7 +714,7 @@ static void v2_pause_switch_viking(uint8_t* shadow, uint16_t viking) {
     (void)v2_hud_selectors_120d1(shadow);                                     // 3850 call sub_120D1
     v2gs(shadow).quit_blink(0x11);                         // 3851
     v2_viking_proximity_11f47(shadow);                                   // 3852 call sub_11F47
-    if (v2gs(shadow).sfx_mute_lobref() == 0) {
+    if (v2gs(shadow).sfx_mute_lob() == 0) {
         if (v2_snes_sound_enabled()) v2_snes_sys_id_hint = viking_changed ? 0x83 : 0x100;
         fx::play_sfx_no_audit(shadow, 1);                                // 3853-3854
     }
@@ -759,7 +759,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
                 }
             }
             // Orig eip 0x1d09: MOV ax, 1; CALL sub_177bb (play SFX 1 — selector move)
-            if (v2gs(shadow).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(shadow, 1);
+            if (v2gs(shadow).sfx_mute_lob() == 0) fx::play_sfx_no_audit(shadow, 1);
         } else if (new_input & 0x100) {
             // Right: find next category via sub_12250 (seg000 3765-3795)
             // Orig: MOV di, word_28923; SHL di, 1; MOV ax, 0; CALL sub_1183d (clear current)
@@ -778,7 +778,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
                 }
             }
             // Orig eip 0x1d49: MOV ax, 1; CALL sub_177bb (play SFX 1 — selector move)
-            if (v2gs(shadow).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(shadow, 1);
+            if (v2gs(shadow).sfx_mute_lob() == 0) fx::play_sfx_no_audit(shadow, 1);
         } else if (new_input & 0x8000) {
             // Action (orig 3799-3802, eip 0x1D59): CALL sub_11F93 — place the
             // carried item; the mirror includes SFX 2/3/4, the special-slot
@@ -845,7 +845,7 @@ bool v2_pause_items_11cbb(uint8_t* shadow) {
             uint16_t bx = v2gs(shadow).quit_active() << 1;
             v2gs(shadow).hud_blink_field(v2gs(shadow).hud_items_at(bx));   // mov ax, [bx+3E4h]
             v2gs(shadow).quit_blink(0x11);
-            if (v2gs(shadow).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(shadow, 1);
+            if (v2gs(shadow).sfx_mute_lob() == 0) fx::play_sfx_no_audit(shadow, 1);
         };
         if (new_input & 0x200) {                                     // Left, 3889-3906
             erase_old_slot();                                        // 3891-3894

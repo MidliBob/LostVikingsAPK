@@ -968,7 +968,7 @@ bool v2_load_exe_ds() {
         v2gs(v2_vm_shadow_ds).vsync_count(r_a39c);
         v2gs(v2_vm_shadow_ds).pal_req(r_7efe);
         v2_render_cb_enabled.store(true, std::memory_order_release);
-        v2_log(Log::Game, "V2-INIT-SYNC: v2gs(shadow).vsync_count_lobref()=%04X v2gs(shadow).pal_req_lobref()=%04X (from real)\n",
+        v2_log(Log::Game, "V2-INIT-SYNC: shadow[A39C]=%04X shadow[7EFE]=%04X (from real)\n",
                 r_a39c, r_7efe);
     } else {
         v2_render_cb_enabled.store(true, std::memory_order_release);

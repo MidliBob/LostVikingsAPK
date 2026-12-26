@@ -522,7 +522,7 @@ void v2_verify_level_loaded_input(uint8_t* s) {
             static bool _logged_3ba = false;
             if (!_logged_3ba) {
                 _logged_3ba = true;
-                fprintf(stderr, "V2-INPUT-POST-11080: v2gs(shadow).input_prev_lobref()=0x%04X != real[0x03BA]=0x%04X (orig leaves stale, v2 should match)\n",
+                fprintf(stderr, "V2-INPUT-POST-11080: shadow[0x03BA]=0x%04X != real[0x03BA]=0x%04X (orig leaves stale, v2 should match)\n",
                     s_3BA, r_3BA);
             }
         }

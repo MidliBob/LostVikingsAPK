@@ -987,8 +987,7 @@ struct V2StateView {
     uint16_t name() const              { uint16_t _v = ld16u(ds + (off)); \
                                          if (V2_COOP_VIRT(off) && g_v2_coop_players > 1) _v = v2_coop_view((off), _v, ds); \
                                          return _v; } \
-    void     name(uint16_t v)          { st16(ds + (off), v); } \
-    uint16_t& name##_ref()             { return *(uint16_t*)(ds + (off)); }
+    void     name(uint16_t v)          { st16(ds + (off), v); }
 #define V2_GS_AN(name, off, n) \
     uint16_t name(uint32_t i) const    { V2_GS_BCHK(off, 2u*(n), 2u*i) return ld16u(ds + (off) + 2u * i); } \
     void     name(uint32_t i, uint16_t v) { V2_GS_BCHK(off, 2u*(n), 2u*i) st16(ds + (off) + 2u * i, v); }
@@ -1038,8 +1037,7 @@ struct V2StateView {
 #undef V2_GS_AR
 #define V2_GS_AB1(name, off) \
     uint8_t  name##_b() const          { return ds[(off)]; } \
-    void     name##_b(uint8_t v)       { v2_gs_evac_mirror_b(ds, (off), v); ds[(off)] = v; } \
-    uint8_t& name##_bref()             { return ds[(off)]; }
+    void     name##_b(uint8_t v)       { v2_gs_evac_mirror_b(ds, (off), v); ds[(off)] = v; }
 #define V2_GS_ABN(name, off, n) \
     uint8_t* name##_bytes()            { return ds + (off); } \
     const uint8_t* name##_bytes() const { return ds + (off); }
@@ -1047,8 +1045,9 @@ struct V2StateView {
     V2_GS_FIELDS_B_NOEVAC(V2_GS_AB1, V2_GS_ABN)
     // Stage 4 II.c EVACB: byte fields on the typed carrier. Same flip
     // discipline as the word fields: reads come from the member, writes go
-    // member+image (write-through). No _bref for evacuated fields — a
-    // byte reference would bypass the carrier; the compiler finds clients.
+    // member+image (write-through). No field gives a reference into the
+    // image: a store through one bypasses the carrier (the mute words' XOR
+    // of sub_108c8's replica did, and the frame's check ended the game).
     // _bytes() stays image-backed (write-through keeps it live for readers);
     // WRITERS through _bytes() must use _bset()/spans instead.
 // FLIPPED stage (wave 9): byte reads come from the typed member — the
@@ -1108,16 +1107,14 @@ struct V2StateView {
 #undef V2_GS_ABR
 #define V2_GS_A1(name, off) \
     uint16_t name() const              { return ld16u(ds + (off)); } \
-    void     name(uint16_t v)          { v2_gs_evac_mirror_w(ds, (off), v); st16(ds + (off), v); } \
-    uint16_t& name##_ref()             { return *(uint16_t*)(ds + (off)); }
+    void     name(uint16_t v)          { v2_gs_evac_mirror_w(ds, (off), v); st16(ds + (off), v); }
     V2_GS_ALIASES(V2_GS_A1)
 #undef V2_GS_A1
     // Lo-byte aliases for word fields the orig touches with byte MOVs
     // (phase-9 view translation; the byte IS the word's low half).
 #define V2_GS_LOB(name, off) \
     uint8_t  name##_lob() const        { return ds[(off)]; } \
-    void     name##_lob(uint8_t v)     { v2_gs_evac_mirror_b(ds, (off), v); ds[(off)] = v; } \
-    uint8_t& name##_lobref()           { return ds[(off)]; }
+    void     name##_lob(uint8_t v)     { v2_gs_evac_mirror_b(ds, (off), v); ds[(off)] = v; }
     V2_GS_LOB(sfx_mute,    DS_SFX_MUTE)
     V2_GS_LOB(music_mute,  DS_MUSIC_MUTE)
     V2_GS_LOB(input_accum, DS_INPUT_ACCUM)

@@ -1632,7 +1632,7 @@ void v2_transition_kick_102ad(uint8_t* s) {
 void v2_run_pause_entry(uint8_t* shadow) {
     // Mirror orig sub_11ba5 eip 0x1bb7-0x1bba: MOV ax, 0; CALL sub_177bb.
     // Plays SFX 0 (pause sound). Allocates handle in shadow's slot 0 (ds:0x990E).
-    if (v2gs(shadow).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(shadow, 0);
+    if (v2gs(shadow).sfx_mute_lob() == 0) fx::play_sfx_no_audit(shadow, 0);
     // Mirror orig sub_11ba5 eips 0x1bbd..0x1c1c (DS-only writes; render skipped).
     v2gs(shadow).quit_blink(0x11);     // word_28925 = 0x11
     v2gs(shadow).quit_mode(1);         // word_28927 = 1 (mode = carrying)
@@ -1840,7 +1840,7 @@ void v2_pw_pre_loop(uint8_t* shadow) {
         v2_pw_did_save_1450b = true;
     }
     // sub_177bb(0) — pause SFX (both paths)
-    if (v2gs(shadow).sfx_mute_lobref() == 0) fx::play_sfx_no_audit(shadow, 0);
+    if (v2gs(shadow).sfx_mute_lob() == 0) fx::play_sfx_no_audit(shadow, 0);
 
     // First text call: sub_1047c eip 0x489-0x492 (ax=2) OR sub_103ca eip
     // 0x03D7-0x03E0 (ax=3). Both go through loc_124a9 which calls sub_12515,
