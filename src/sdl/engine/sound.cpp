@@ -99,7 +99,7 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
             if (ib != v2_chunk_sizes_by_seg.end()) bank_size = ib->second; }
         v2_log(Log::Ail, "V2-AIL-MUSIC-PLAY: bx_seg=%04X ds_val=%04X blob=%u bank=%u\n",
                 bx_seg, ail_ds, blob_size, bank_size);
-        if (v2_ail_boot(g.ds, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
+        if (v2_ail_boot(g, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
                         ail_ds, blob_size, bank_size)) {
             // NO stop before the start. The orig sub_176bd tail registers a
             // new sequence directly (eip 0x76BD+: pushf/cli/fn97 — no stop
@@ -111,7 +111,7 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
             // voice state: the allocator laid voices out differently and the
             // 4-op Connection-Select (0x104) pattern changed — audibly wrong
             // instruments versus the DOSBox reference.
-            uint16_t h = v2_ail_seq_start(g.ds, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
+            uint16_t h = v2_ail_seq_start(g, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
                                           ail_ds, bx_seg, /*seq*/0, /*si*/0);
             v2_id_music = (h != 0xFFFF) ? (int)h : 0;
 #ifdef V2_ONLY
@@ -120,7 +120,7 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
             { const int p = v2_options.music_volume.load();
               { static const bool tr = dbg::is_one("V2_VOL_TRACE");
                 if (tr) v2_log(Log::Ail, "V2-VOL: music start handle %04X, MUSIC VOL %d%%\n", h, p); }
-              if (h != 0xFFFF && p != 100) v2_ail_seq_set_volume(g.ds, h, (uint16_t)(p < 0 ? 0 : p > 100 ? 100 : p)); }
+              if (h != 0xFFFF && p != 100) v2_ail_seq_set_volume(g, h, (uint16_t)(p < 0 ? 0 : p > 100 ? 100 : p)); }
 #endif
             return;
         }
@@ -240,7 +240,7 @@ static int v2_sfx_play_177bb_v2(GameState& g, uint16_t ax_seq) {
     // driver chain's own; skip the SDL pool entirely.
     if (v2_ail_native_on() && v2_ail_booted()) {
         uint16_t ail_ds = v2_current_ds_val ? v2_current_ds_val : 0x19F0;
-        uint16_t h = v2_ail_sfx_play(g.ds, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
+        uint16_t h = v2_ail_sfx_play(g, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
                                      ail_ds, ax_seq);
         return (h != 0xFFFF) ? (int)h : -1;
     }
@@ -287,7 +287,7 @@ static void v2_seq_stop_all_17912_v2(GameState& g) {
             // orig fnAB/fn98 chain (which also clears the DS slot words).
             if (v2_ail_native_on() && v2_ail_booted()) {
                 if (si == 0 && (int)handle == v2_id_music) v2_id_music = 0;
-                v2_ail_seq_stop_slot(g.ds, si);
+                v2_ail_seq_stop_slot(g, si);
                 si += 2;
                 continue;
             }
@@ -332,7 +332,7 @@ void v2_audio_tick_108c8(GameState& g) {
                 uint16_t handle = g.word(h_off);
                 if (handle != 0xFFFF) {
                     if (v2_ail_native_on() && v2_ail_booted()) {
-                        v2_ail_seq_stop_slot(g.ds, si);
+                        v2_ail_seq_stop_slot(g, si);
                         continue;
                     }
                     ;  // pool stop gone — native chain owns stops
@@ -353,7 +353,7 @@ void v2_audio_tick_108c8(GameState& g) {
         if (!(g.music_mute() & 0x8000)) {
             // Orig eip 0x961-0x97B: fnAB + fn98 on [990C] WITHOUT clearing
             // the slot words (unmute restarts via 176bd and overwrites).
-            if (v2_ail_booted()) v2_ail_music_mute_stop(g.ds);
+            if (v2_ail_booted()) v2_ail_music_mute_stop(g);
             // not-booted: orig fnAB/fn98 are deaf too — nothing to mirror
         }
     } else {                                                              // music ON path
@@ -481,13 +481,13 @@ static void v2_music_load_1775d_helper(GameState& g) {
 // addition INLINED into orig path). So in test mode, fade_music runs from orig.
 // v2 mirror MUST NOT also call fade_music — would cause double-fade (volume reset
 // glitch). The #ifdef V2_ONLY guards v2 from calling fade_music when orig also will.
-static void v2_music_fade_178f1_helper(const GameState& g) {
+static void v2_music_fade_178f1_helper(GameState& g) {
     if (g.music_mute() != 0) return;  // music muted/off (TEST + JNZ exit)
     // Native AIL: the orig fade is fnB1 (CALLF sub_1C7BD = mov ax,0B1h):
     // fnB1(drv, handle, 0, 0x3E8) — the DRIVER ramps the sequence volume to 0
     // over 1000 ms and silences itself. Exact chain.
     if (v2_ail_native_on() && v2_ail_booted()) {
-        v2_ail_music_fade(g.ds);
+        v2_ail_music_fade(g);
         return;
     }
     // No SDL fade anymore — the native fnB1 chain above is the only path.

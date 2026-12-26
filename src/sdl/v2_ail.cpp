@@ -252,11 +252,14 @@ static uint16_t sh_call(uint16_t fn_code, const uint16_t* args, int argc) {
     return ax;
 }
 
-static void wrw(uint8_t* s, uint16_t off, uint16_t v) {
-    st16_wrap(s, off, v);
-    // stage-4 bridge: host-side AIL DS writes. The store wraps at FFFFh, and its mirror with it: byte by byte.
-    v2_gs_evac_mirror_b(s, off, (uint8_t)v);
-    v2_gs_evac_mirror_b(s, (uint16_t)(off + 1), (uint8_t)(v >> 8));
+// Host-side AIL DS reads and writes. A word wraps at FFFFh: byte by byte — a store puts each byte into the member
+// that owns it and into the image.
+static uint16_t rdw(const GameState& g, uint16_t off) {
+    return (uint16_t)(g.byte(off) | (g.byte((uint16_t)(off + 1)) << 8));
+}
+static void wrw(GameState& g, uint16_t off, uint16_t v) {
+    g.byte(off, (uint8_t)v);
+    g.byte((uint16_t)(off + 1), (uint8_t)(v >> 8));
 }
 
 // ---------------------------------------------------------------------------
@@ -298,7 +301,7 @@ static uint16_t v2_ail_pit_callback() { return 0x7FFF; }
 // ---------------------------------------------------------------------------
 // boot — exact sub_17561 tail over the interpreter
 // ---------------------------------------------------------------------------
-int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
+int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
                            uint16_t ds_val, uint32_t blob_size, uint32_t bank_size) {
     if (g_booted) return 1;
     if (!blob_size) {
@@ -311,8 +314,8 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         v2_log(Log::Ail, "V2-AIL: boot refused — ds_val=0\n");
         return 0;
     }
-    uint16_t snd_base = ld16u_wrap(s, DS_992C_SND);
-    uint16_t bank_seg = ld16u_wrap(s, DS_2E6F_BANK);
+    uint16_t snd_base = rdw(g, DS_992C_SND);
+    uint16_t bank_seg = rdw(g, DS_2E6F_BANK);
     uint32_t bank_off = (uint32_t)(uint16_t)(bank_seg - snd_base) << 4;
     if (bank_off >= snd_size) { v2_log(Log::Ail, "V2-AIL: bank segment %04X outside the sound window\n", bank_seg); return 0; }
 
@@ -336,11 +339,11 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     if (!v2_ailnat_mode()) v2_ail_interp_set_midi_tap(v2_midi_event);
 #endif
     v2_ail_interp_map_segment(snd_base, snd, snd_size);       // whole sound arena
-    v2_ail_interp_map_segment(ds_val, s, 0x10000);            // the game DS (state blocks!)
+    v2_ail_interp_map_segment(ds_val, g.ds, 0x10000);         // the game DS (state blocks!)
     v2_ail_interp_map_segment(CACHE_PARA, g_cache, sizeof(g_cache));
 #ifndef HEADLESS
     // UX stage 11: the MT-32 world — the paragraphs the game's pointers use (bank [2E6F], SFX set [2E6D], track [2E6B])
-    v2_mt32_publish(s, ds_val, snd, snd_base, snd_size, bank_seg, ld16u_wrap(s, 0x2E6D), ld16u_wrap(s, 0x2E6B));
+    v2_mt32_publish(g.ds, ds_val, snd, snd_base, snd_size, bank_seg, rdw(g, 0x2E6D), rdw(g, 0x2E6B));
 #endif
     if (v2_ailnat_mode()) {
         // Native surface boots on the same world: same blob image, the same
@@ -349,17 +352,17 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         v2_ailnat_load(snd, blob_size);
         v2_ailnat_set_io(v2_nopl_sbpro_out, v2_nopl_sbpro_in);
         v2_ailnat_map_segment(snd_base, snd, snd_size);
-        v2_ailnat_map_segment(ds_val, s, 0x10000);
+        v2_ailnat_map_segment(ds_val, g.ds, 0x10000);
         v2_ailnat_map_segment(CACHE_PARA, g_cache, sizeof(g_cache));
         v2_ailnat_set_self_seg(v2_ail_interp_drv_para());
         v2_log(Log::Ail, "V2-AILNAT: native sequencer surface armed\n");
     }
 
     // --- sub_17561 tail, DS effects included --------------------------------
-    wrw(s, DS_A39A_INIT, 0);                     // eip 0x7561
-    wrw(s, DS_A378_BUSY, 0);                     // eip 0x7567
+    wrw(g, DS_A39A_INIT, 0);                     // eip 0x7561
+    wrw(g, DS_A378_BUSY, 0);                     // eip 0x7567
     // sub_1c537 install: returns the driver id; single-blob model → 0.
-    wrw(s, DS_98E6_DRV, 0);                      // eip 0x7591
+    wrw(g, DS_98E6_DRV, 0);                      // eip 0x7591
     uint16_t drv = 0;
 
     // fn64 init(drv, cb_off, cb_seg) → dx:ax = descriptor far ptr.
@@ -371,14 +374,14 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
         uint16_t ax = sh_call(0x64, a, 3);
         uint16_t dx = v2_ailnat_mode() ? v2_ailnat_last_dx()
                                        : v2_ail_interp_last_dx();
-        wrw(s, (uint16_t)(DS_98E8_DESC + 2), dx);   // eip 0x75A5 [98EA]=seg
-        wrw(s, DS_98E8_DESC, ax);                    // eip 0x75A9 [98E8]=off
+        wrw(g, (uint16_t)(DS_98E8_DESC + 2), dx);    // eip 0x75A5 [98EA]=seg
+        wrw(g, DS_98E8_DESC, ax);                    // eip 0x75A9 [98E8]=off
     }
     // fn65 detect(drv, [86BA], [86BC], [86BE], [86C0]) — orig pushes the 4
     // config words from the DATA.DAT tail config block (IO base, IRQ, DMA, ?).
     {
-        uint16_t a[5] = { drv, ld16u_wrap(s, DS_86BA_IO), ld16u_wrap(s, (uint16_t)(DS_86BA_IO + 2)),
-                          ld16u_wrap(s, (uint16_t)(DS_86BA_IO + 4)), ld16u_wrap(s, (uint16_t)(DS_86BA_IO + 6)) };
+        uint16_t a[5] = { drv, rdw(g, DS_86BA_IO), rdw(g, (uint16_t)(DS_86BA_IO + 2)),
+                          rdw(g, (uint16_t)(DS_86BA_IO + 4)), rdw(g, (uint16_t)(DS_86BA_IO + 6)) };
         uint16_t ax = sh_call(0x65, a, 5);
         if (ax != 1)
             v2_log(Log::Ail, "V2-AIL: fn65 detect returned %04X (chip model rejected?)\n", ax);
@@ -387,7 +390,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     // LES bx,[98E8] in the orig — we read the descriptor through the
     // interpreter arena (desc off is [98E8], inside the blob).
     {
-        uint16_t doff = ld16u_wrap(s, DS_98E8_DESC);
+        uint16_t doff = rdw(g, DS_98E8_DESC);
         uint16_t a[5] = { drv,
                           v2_ail_interp_peek((uint16_t)(doff + (ail::default_IO - ail::DDT))),    // [desc+0Ch]
                           v2_ail_interp_peek((uint16_t)(doff + (ail::default_IRQ - ail::DDT))),   // [desc+0Eh]
@@ -414,13 +417,13 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     {
         uint16_t a[1] = { drv };
         cache_size = sh_call(0x99, a, 1);
-        wrw(s, DS_9942_SIZE, cache_size);
-        wrw(s, DS_A39A_INIT, 1);
+        wrw(g, DS_9942_SIZE, cache_size);
+        wrw(g, DS_A39A_INIT, 1);
     }
     // cache alloc (sub_10d96) → [9934]:[9932]; fn9A(drv, off, seg, size)
     if (cache_size != 0) {
-        wrw(s, DS_9934_SEG, CACHE_PARA);            // eip 0x7615
-        wrw(s, DS_9932_OFF, 0);                     // eip 0x7618
+        wrw(g, DS_9934_SEG, CACHE_PARA);            // eip 0x7615
+        wrw(g, DS_9932_OFF, 0);                     // eip 0x7618
         uint16_t a[4] = { drv, 0, CACHE_PARA, cache_size };
         sh_call(0x9A, a, 4);
     }
@@ -443,7 +446,7 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     }
 #endif
     v2_log(Log::Ail, "V2-AIL: boot OK — drv=0 desc=%04X:%04X tick=%.0f Hz cache=%04X\n",
-            ld16u_wrap(s, (uint16_t)(DS_98E8_DESC + 2)), ld16u_wrap(s, DS_98E8_DESC), g_tick_hz, cache_size);
+            rdw(g, (uint16_t)(DS_98E8_DESC + 2)), rdw(g, DS_98E8_DESC), g_tick_hz, cache_size);
     return 1;
 }
 
@@ -452,18 +455,18 @@ int v2_ail_boot(uint8_t* s, uint8_t* snd, uint32_t snd_size,
 // Records [992E]=entry off word, [9930]=bank segment. Returns 0 on miss
 // (orig aborts through sub_10dba 0x2CE7 — a data-corruption fatal; log loud).
 // ---------------------------------------------------------------------------
-static int v2_ail_scan_bank_17512(uint8_t* s, const uint8_t* snd, uint32_t snd_size) {
-    uint16_t bank_seg = ld16u_wrap(s, DS_2E6F_BANK);
-    uint16_t snd_base = ld16u_wrap(s, DS_992C_SND);
+static int v2_ail_scan_bank_17512(GameState& g, const uint8_t* snd, uint32_t snd_size) {
+    uint16_t bank_seg = rdw(g, DS_2E6F_BANK);
+    uint16_t snd_base = rdw(g, DS_992C_SND);
     uint32_t base = (uint32_t)(uint16_t)(bank_seg - snd_base) << 4;
-    uint8_t  al = v2gs(s).ail_req_bank_lob();   // bank   (orig: mov al,[993E])
-    uint8_t  ah = v2gs(s).ail_req_patch_lob();  // patch  (orig: mov ah,[9940])
+    uint8_t  al = g.ail_req_bank_lob();   // bank   (orig: mov al,[993E])
+    uint8_t  ah = g.ail_req_patch_lob();  // patch  (orig: mov ah,[9940])
     for (int32_t di = 0; di <= 0x3F82; di += 6) {   // JG loop bound (signed)
         if (base + di + 4 > snd_size) break;
         if (snd[base + di + 1] == al && snd[base + di] == ah) {
             uint16_t off = (uint16_t)(snd[base + di + 2] | (snd[base + di + 3] << 8));
-            wrw(s, DS_9930_TSEG, bank_seg);
-            wrw(s, DS_992E_TOFF, off);
+            wrw(g, DS_9930_TSEG, bank_seg);
+            wrw(g, DS_992E_TOFF, off);
             return 1;
         }
     }
@@ -476,18 +479,18 @@ static int v2_ail_scan_bank_17512(uint8_t* s, const uint8_t* snd, uint32_t snd_s
 // si selects the slot family: 0 = music ([990C] handle, [9920]=0x9950 state),
 // 2/4/6/8 = SFX slots. Returns the driver handle (0xFFFF on failure).
 // ---------------------------------------------------------------------------
-uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
+uint16_t v2_ail_seq_start(GameState& g, uint8_t* snd, uint32_t snd_size,
                                      uint16_t ds_val, uint16_t bx_seg,
                                      uint16_t ax_seq, uint16_t si) {
     if (!g_booted) return 0xFFFF;
-    uint16_t drv = ld16u_wrap(s, DS_98E6_DRV);
+    uint16_t drv = rdw(g, DS_98E6_DRV);
     // fn97 register(drv, 0, xmid_seg, seq, state_off=[si-66E0], state_seg=ds, 0, 0)
-    uint16_t state_off = ld16u_wrap(s, (uint16_t)(si - 0x66E0));
+    uint16_t state_off = rdw(g, (uint16_t)(si - 0x66E0));
     uint16_t handle;
     {
         uint16_t a[8] = { drv, 0, bx_seg, ax_seq, state_off, ds_val, 0, 0 };
         handle = sh_call(0x97, a, 8);
-        wrw(s, (uint16_t)(si - 0x66F4), handle);    // eip 0x76DA
+        wrw(g, (uint16_t)(si - 0x66F4), handle);    // eip 0x76DA
     }
     {   // the three words of the driver's memory for the log line: read with its lock held (a tick of the audio
         // thread selects another instance and moves these words)
@@ -504,21 +507,21 @@ uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
     for (;;) {
         uint16_t a[2] = { drv, handle };
         uint16_t req = sh_call(0x9B, a, 2);
-        wrw(s, DS_9946_REQ, req);                   // eip 0x76F0
+        wrw(g, DS_9946_REQ, req);                   // eip 0x76F0
         if (req == 0xFFFF) break;
-        if (ld16u_wrap(s, DS_A378_BUSY) != 0) continue;    // eip 0x76F8 (async wait)
-        wrw(s, DS_993E_BANK,  (uint16_t)(req >> 8));   // eip 0x7700-0x7703
-        wrw(s, DS_9940_PATCH, (uint16_t)(req & 0xFF)); // eip 0x7708-0x770E
-        if (!v2_ail_scan_bank_17512(s, snd, snd_size)) return 0xFFFF;
-        uint16_t c[5] = { drv, ld16u_wrap(s, DS_993E_BANK), ld16u_wrap(s, DS_9940_PATCH),
-                          ld16u_wrap(s, DS_992E_TOFF), ld16u_wrap(s, DS_9930_TSEG) };
+        if (rdw(g, DS_A378_BUSY) != 0) continue;    // eip 0x76F8 (async wait)
+        wrw(g, DS_993E_BANK,  (uint16_t)(req >> 8));   // eip 0x7700-0x7703
+        wrw(g, DS_9940_PATCH, (uint16_t)(req & 0xFF)); // eip 0x7708-0x770E
+        if (!v2_ail_scan_bank_17512(g, snd, snd_size)) return 0xFFFF;
+        uint16_t c[5] = { drv, rdw(g, DS_993E_BANK), rdw(g, DS_9940_PATCH),
+                          rdw(g, DS_992E_TOFF), rdw(g, DS_9930_TSEG) };
         sh_call(0x9C, c, 5);
         n_timbres++;
     }
     v2_log(Log::Ail, "V2-AIL-TIMBRES: %d installed for seq=%u si=%u\n", n_timbres, ax_seq, si);
     // fnAA start(drv, handle) (loc_17735)
     {
-        uint16_t a[2] = { drv, ld16u_wrap(s, (uint16_t)(si - 0x66F4)) };
+        uint16_t a[2] = { drv, rdw(g, (uint16_t)(si - 0x66F4)) };
         sh_call(0xAA, a, 2);
     }
     return handle;
@@ -529,17 +532,17 @@ uint16_t v2_ail_seq_start(uint8_t* s, uint8_t* snd, uint32_t snd_size,
 // clear [si-66F4]/[si-66EA]. The slot-loop policy (music protection via
 // [25B9]) stays with the caller — this is the single-slot primitive.
 // ---------------------------------------------------------------------------
-void v2_ail_seq_stop_slot(uint8_t* s, uint16_t si) {
+void v2_ail_seq_stop_slot(GameState& g, uint16_t si) {
     if (!g_booted) return;
-    uint16_t handle = ld16u_wrap(s, (uint16_t)(si - 0x66F4));
+    uint16_t handle = rdw(g, (uint16_t)(si - 0x66F4));
     if (handle == 0xFFFF) return;
 
-    uint16_t drv = ld16u_wrap(s, DS_98E6_DRV);
+    uint16_t drv = rdw(g, DS_98E6_DRV);
     uint16_t a[2] = { drv, handle };
     sh_call(0xAB, a, 2);    // sub_1C79F stop_sequence
     sh_call(0x98, a, 2);    // sub_1C769 release_sequence
-    wrw(s, (uint16_t)(si - 0x66F4), 0xFFFF);
-    wrw(s, (uint16_t)(si - 0x66EA), 0xFFFF);
+    wrw(g, (uint16_t)(si - 0x66F4), 0xFFFF);
+    wrw(g, (uint16_t)(si - 0x66EA), 0xFFFF);
 }
 
 // ---------------------------------------------------------------------------
@@ -548,14 +551,14 @@ void v2_ail_seq_stop_slot(uint8_t* s, uint16_t si) {
 // sequence volume from its current level ([state+0x2C] <- 0x64 on call) down
 // to 0 over 1000 ms and silences itself.
 // ---------------------------------------------------------------------------
-void v2_ail_music_fade(uint8_t* s) {
+void v2_ail_music_fade(GameState& g) {
     if (!g_booted) return;
     // (call-parity catch) NO handle gate: orig sub_178f1 tests only
     // [302] and always issues fnB1 with [990C] as-is — a stopped-music
     // transition passes handle 0xFFFF and the driver no-ops it itself.
     // The old `handle==FFFF return` here broke per-frame call parity.
-    uint16_t handle = ld16u_wrap(s, (uint16_t)(0 - 0x66F4));   // [990C] (si=0 family)
-    uint16_t a[4] = { ld16u_wrap(s, DS_98E6_DRV), handle, 0, 0x3E8 };
+    uint16_t handle = rdw(g, (uint16_t)(0 - 0x66F4));   // [990C] (si=0 family)
+    uint16_t a[4] = { rdw(g, DS_98E6_DRV), handle, 0, 0x3E8 };
     sh_call(0xB1, a, 4);    // sub_1C7BD
 }
 
@@ -581,39 +584,39 @@ void v2_ail_music_fade(uint8_t* s) {
 // SC-55 and MT-32 outputs follow. Never in test mode (the call parity).
 // ---------------------------------------------------------------------------
 static int vol_trace_on() { static const bool on = dbg::is_one("V2_VOL_TRACE"); return on; }
-void v2_ail_seq_set_volume(uint8_t* s, uint16_t handle, uint16_t pct) {
+void v2_ail_seq_set_volume(GameState& g, uint16_t handle, uint16_t pct) {
     if (!g_booted || handle == 0xFFFF) return;
-    uint16_t a[4] = { ld16u_wrap(s, DS_98E6_DRV), handle, pct, 0 };
+    uint16_t a[4] = { rdw(g, DS_98E6_DRV), handle, pct, 0 };
     sh_call(0xB1, a, 4);    // sub_1C7BD, instant (ms = 0)
-    if (vol_trace_on()) v2_log(Log::Ail, "V2-VOL: fnB1 handle %04X -> %u%% (slot0 %04X)\n", handle, pct, ld16u_wrap(s, 0x990C));
+    if (vol_trace_on()) v2_log(Log::Ail, "V2-VOL: fnB1 handle %04X -> %u%% (slot0 %04X)\n", handle, pct, rdw(g, 0x990C));
 }
-static uint16_t v2_ail_sfx_started(uint8_t* s, uint16_t h) {
+static uint16_t v2_ail_sfx_started(GameState& g, uint16_t h) {
 #ifdef V2_ONLY
     const int p = v2_options.sfx_volume.load();
-    if (h != 0xFFFF && p != 100) v2_ail_seq_set_volume(s, h, (uint16_t)(p < 0 ? 0 : p > 100 ? 100 : p));
+    if (h != 0xFFFF && p != 100) v2_ail_seq_set_volume(g, h, (uint16_t)(p < 0 ? 0 : p > 100 ? 100 : p));
 #else
-    (void)s;
+    (void)g;
 #endif
     return h;
 }
-uint16_t v2_ail_sfx_play(uint8_t* s, uint8_t* snd, uint32_t snd_size,
+uint16_t v2_ail_sfx_play(GameState& g, uint8_t* snd, uint32_t snd_size,
                                     uint16_t ds_val, uint16_t ax_seq) {
     if (!g_booted) return 0xFFFF;
-    if (ld16u_wrap(s, 0x304) != 0) return 0xFFFF;          // eip 0x77BD SFX muted
-    uint16_t sfx_seg = ld16u_wrap(s, 0x2E6D);              // SFX XMID catalog segment
-    uint16_t drv = ld16u_wrap(s, DS_98E6_DRV);
+    if (rdw(g, 0x304) != 0) return 0xFFFF;          // eip 0x77BD SFX muted
+    uint16_t sfx_seg = rdw(g, 0x2E6D);              // SFX XMID catalog segment
+    uint16_t drv = rdw(g, DS_98E6_DRV);
     for (int16_t si = 8; si > 0; si -= 2) {
-        uint16_t handle = ld16u_wrap(s, (uint16_t)(si - 0x66F4));
+        uint16_t handle = rdw(g, (uint16_t)(si - 0x66F4));
         if (handle == 0xFFFF) {
-            wrw(s, (uint16_t)(si - 0x66EA), ax_seq);            // eip 0x77D2
-            return v2_ail_sfx_started(s, v2_ail_seq_start(s, snd, snd_size, ds_val, sfx_seg, ax_seq, (uint16_t)si));
+            wrw(g, (uint16_t)(si - 0x66EA), ax_seq);            // eip 0x77D2
+            return v2_ail_sfx_started(g, v2_ail_seq_start(g, snd, snd_size, ds_val, sfx_seg, ax_seq, (uint16_t)si));
         }
         uint16_t a[2] = { drv, handle };
         uint16_t status = sh_call(0xAE, a, 2);      // eip 0x77EC status
         if (status == 1) continue;                              // eip 0x77F6 playing
         sh_call(0x98, a, 2);                        // eip 0x7806 release
-        wrw(s, (uint16_t)(si - 0x66EA), ax_seq);                // eip 0x7811
-        return v2_ail_sfx_started(s, v2_ail_seq_start(s, snd, snd_size, ds_val, sfx_seg, ax_seq, (uint16_t)si));
+        wrw(g, (uint16_t)(si - 0x66EA), ax_seq);    // eip 0x7811
+        return v2_ail_sfx_started(g, v2_ail_seq_start(g, snd, snd_size, ds_val, sfx_seg, ax_seq, (uint16_t)si));
     }
     return 0xFFFF;
 }
@@ -630,17 +633,17 @@ uint16_t v2_ail_sfx_play(uint8_t* s, uint8_t* snd, uint32_t snd_size,
 // mute gate stays with the caller mirrors (both orig sites test it before
 // the scan).
 // ---------------------------------------------------------------------------
-void v2_ail_sfx_stop_seq(uint8_t* s, uint16_t ax_seq) {
+void v2_ail_sfx_stop_seq(GameState& g, uint16_t ax_seq) {
     if (!g_booted) return;
-    uint16_t drv = ld16u_wrap(s, DS_98E6_DRV);
+    uint16_t drv = rdw(g, DS_98E6_DRV);
     for (int16_t si = 8; si > 0; si -= 2) {
-        if (ld16u_wrap(s, (uint16_t)(si - 0x66EA)) != ax_seq) continue;
-        uint16_t a[2] = { drv, ld16u_wrap(s, (uint16_t)(si - 0x66F4)) };
+        if (rdw(g, (uint16_t)(si - 0x66EA)) != ax_seq) continue;
+        uint16_t a[2] = { drv, rdw(g, (uint16_t)(si - 0x66F4)) };
         sh_call(0xAB, a, 2);                                // eip 0x7850 stop
-        a[1] = ld16u_wrap(s, (uint16_t)(si - 0x66F4));             // re-read (0x7859)
+        a[1] = rdw(g, (uint16_t)(si - 0x66F4));             // re-read (0x7859)
         sh_call(0x98, a, 2);                                // eip 0x7861 release
-        wrw(s, (uint16_t)(si - 0x66F4), 0xFFFF);
-        wrw(s, (uint16_t)(si - 0x66EA), 0xFFFF);
+        wrw(g, (uint16_t)(si - 0x66F4), 0xFFFF);
+        wrw(g, (uint16_t)(si - 0x66EA), 0xFFFF);
     }
 }
 
@@ -650,9 +653,9 @@ void v2_ail_sfx_stop_seq(uint8_t* s, uint16_t ax_seq) {
 // (unlike the 17912/1782a bodies — the orig mute path leaves them; the next
 // unmute start overwrites [990C] through the fn97 chain).
 // ---------------------------------------------------------------------------
-void v2_ail_music_mute_stop(uint8_t* s) {
+void v2_ail_music_mute_stop(GameState& g) {
     if (!g_booted) return;
-    uint16_t a[2] = { ld16u_wrap(s, DS_98E6_DRV), ld16u_wrap(s, (uint16_t)(0 - 0x66F4)) };
+    uint16_t a[2] = { rdw(g, DS_98E6_DRV), rdw(g, (uint16_t)(0 - 0x66F4)) };
     sh_call(0xAB, a, 2);
     sh_call(0x98, a, 2);
 }

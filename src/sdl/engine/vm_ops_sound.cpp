@@ -66,7 +66,7 @@ void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
     // Native AIL: the orig slot scan calls fnAB stop + fn98 release per
     // matching slot and clears the DS words — no SDL fallback semantics.
     if (v2_ail_native_on() && v2_ail_booted()) {
-        v2_ail_sfx_stop_seq(vm.g.ds, param);
+        v2_ail_sfx_stop_seq(vm.g, param);
         return;
     }
     // Iterate slots, find ones matching seq=param. For each, selectively stop the
@@ -103,7 +103,7 @@ void v2_vm_op_D6_music_fade_out(V2VM& vm) {
     // ramps the sequence volume to 0 over 1000 ms. (This VM channel had
     // NO native branch and still called the SDL pool fade — divergence fixed.)
     if (vm.ds_read(DS_MUSIC_MUTE) != 0) return;  // music muted/off
-    if (v2_ail_booted()) v2_ail_music_fade(vm.g.ds);
+    if (v2_ail_booted()) v2_ail_music_fade(vm.g);
     // not-booted (unit world): the orig fnB1 CALLF is deaf — nothing to mirror
 }
 
@@ -127,7 +127,7 @@ void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq) {
     uint16_t hs[4] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
     // Native AIL: same shared slot-scan body as sub_1782a.
     if (!muted && v2_ail_native_on() && v2_ail_booted()) {
-        v2_ail_sfx_stop_seq(vm.g.ds, seq);
+        v2_ail_sfx_stop_seq(vm.g, seq);
         v2_log(Log::Ail, "V2-OP-D7[f%d obj=%02X]: stop_seq=%u native\n",
                 v2_dbg_pre_vm_iter, cur_obj, seq);
         return;

@@ -103,7 +103,7 @@ void v2_ui_service(GameState& g) {
           on_change(music_volume, v2_options.music_volume.load(), [&g](int mv, int before) {
               if (before < 0) return;
               const uint16_t h = g.word(0x990C);
-              if (h != 0xFFFF) v2_ail_seq_set_volume(g.ds, h, (uint16_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
+              if (h != 0xFFFF) v2_ail_seq_set_volume(g, h, (uint16_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
               if (v2_snes_sound_enabled()) {
                   v2_snes_snd_set_music_volume((uint8_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
                   { static const bool tr = dbg::is_one("V2_VOL_TRACE");
