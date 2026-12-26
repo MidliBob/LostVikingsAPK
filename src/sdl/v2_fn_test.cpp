@@ -1780,8 +1780,6 @@ bool ft_synth_case_palrot(FtId id, uint16_t si, uint16_t dx,
 {
     st.cases++;
     memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
-    g_synth_in[(uint16_t)(si + 0x259C)] = cur;
-    g_synth_in[(uint16_t)(si + 0x2594)] = endi;
     FtRng trng(tbl_seed);
     for (uint32_t off = 0; off < 0x300; off++) {        // 256 entries x 3 bytes
         g_synth_in[(uint16_t)(DS_PAL_OUT + off)] = (uint8_t)trng.next();
@@ -1789,6 +1787,10 @@ bool ft_synth_case_palrot(FtId id, uint16_t si, uint16_t dx,
     }
     ft_wr16(g_synth_in, 0x8504, 0xBBBB);                // scratch statics canary
     g_synth_in[0x8506] = 0xBB;
+    // the two indices last: a slot whose index bytes ARE the scratch statics (si = 5F68h..5F72h) keeps the
+    // indices the case names (every other slot's bytes lie apart from the canary — the same input as before)
+    g_synth_in[(uint16_t)(si + 0x259C)] = cur;
+    g_synth_in[(uint16_t)(si + 0x2594)] = endi;
 
     memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
     uint16_t regs[8] = { 0, 0, 0, dx, si, 0, 0, 0 };
@@ -1823,7 +1825,7 @@ bool ft_synth_case_palrot(FtId id, uint16_t si, uint16_t dx,
 }
 
 int ft_selftest_palrot(FtId id) {
-    FtSynthStats exh, wrap, fuzz;
+    FtSynthStats exh, wrap, fuzz, edge;
     long diff_budget = 24;
     const bool fwd = (id == FT_SUB_10255);   // 10255: valid half-plane cur<=end
 
@@ -1867,13 +1869,33 @@ int ft_selftest_palrot(FtId id) {
                              rng.next(), "fuzz", fuzz, diff_budget);
     }
 
+    // The order of the reads and the stores (the scratch statics at 8504h..8506h against what the routine reads
+    // around them):
+    //  - a slot whose index bytes are the scratch statics themselves — [si+259Ch] at 8504h..8506h with
+    //    si = 5F68h..5F6Ah, [si+2594h] there with si = 5F70h..5F72h: the index read after the save is a byte
+    //    of the saved entry;
+    //  - an entry that overlaps them — di = 8502h..8506h: every byte read after the store before it in 10255,
+    //    the entry's word read whole before either of its bytes is stored in 1020f;
+    //  - the entry's word at the segment's last byte — di = FFFEh / FFFFh, and the store of [di-2] there.
+    static const uint16_t SIS[] = { 0x5F68, 0x5F69, 0x5F6A, 0x5F70, 0x5F71, 0x5F72 };
+    static const uint8_t IDX[][2] = { {0, 0}, {0, 1}, {1, 0}, {1, 3}, {3, 1}, {5, 5}, {2, 7}, {7, 2}, {0x40, 0x41}, {0x41, 0x40} };
+    for (uint16_t siv : SIS) for (const auto& ce : IDX) for (uint16_t dxv : { (uint16_t)DS_PAL_OUT, (uint16_t)DS_PAL_SRC, (uint16_t)0x84F0 })
+        ft_synth_case_palrot(id, siv, dxv, ce[0], ce[1],
+                             0xC4000000u | ((uint32_t)(siv & 0xFF) << 16) | ((uint32_t)ce[0] << 8) | ce[1], "edge", edge, diff_budget);
+    static const uint16_t DIS[] = { 0x8502, 0x8503, 0x8504, 0x8505, 0x8506, 0xFFFE, 0xFFFF };
+    for (uint16_t div : DIS) for (uint32_t c = 0; c <= 2; c++) for (int d = -2; d <= 2; d++) {
+        const uint8_t cur = (uint8_t)c, endi = (uint8_t)(c + d);
+        ft_synth_case_palrot(id, 3, (uint16_t)(div - c * 3), cur, endi,
+                             0xC5000000u | ((uint32_t)div << 8) | (c << 4) | (uint32_t)(d + 2), "edge", edge, diff_budget);
+    }
+
     fprintf(stderr,
-        "FNSELFTEST-SUMMARY[%s]: exhaustive %ld/%ld, wrap %ld/%ld, fuzz %ld/%ld — "
+        "FNSELFTEST-SUMMARY[%s]: exhaustive %ld/%ld, wrap %ld/%ld, fuzz %ld/%ld, edge %ld/%ld — "
         "total cases=%ld fail=%ld%s\n",
-        g_name[id], exh.pass, exh.cases, wrap.pass, wrap.cases, fuzz.pass, fuzz.cases,
-        exh.cases + wrap.cases + fuzz.cases, exh.fail + wrap.fail + fuzz.fail,
-        (exh.fail + wrap.fail + fuzz.fail) ? "  <<< DIVERGENCE" : "");
-    return (exh.fail + wrap.fail + fuzz.fail) ? 1 : 0;
+        g_name[id], exh.pass, exh.cases, wrap.pass, wrap.cases, fuzz.pass, fuzz.cases, edge.pass, edge.cases,
+        exh.cases + wrap.cases + fuzz.cases + edge.cases, exh.fail + wrap.fail + fuzz.fail + edge.fail,
+        (exh.fail + wrap.fail + fuzz.fail + edge.fail) ? "  <<< DIVERGENCE" : "");
+    return (exh.fail + wrap.fail + fuzz.fail + edge.fail) ? 1 : 0;
 }
 
 // ---------------------------------------------------------------------------
