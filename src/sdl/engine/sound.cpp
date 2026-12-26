@@ -314,7 +314,7 @@ void v2_audio_tick_108c8(uint8_t* s) {
     v2_cc_v2_hit(15);   // M1 call-parity CC_108C8
     uint16_t ax = v2gs(s).music_mute() & v2gs(s).sfx_mute();  // word_287E2 & word_287E4
     if (ax & 0x8000) return;                                              // TEST ax, 8000h; JNZ ret
-    V2_WRITE_91A4_SHAD(sdl_spec_get(DS_KEY_ALT), "v2:sub_108c8");
+    V2_WRITE_91A4_SHAD(v2gs(v2_vm_shadow_ds), sdl_spec_get(DS_KEY_ALT), "v2:sub_108c8");
     v2gs(s).spec_key_s_b(sdl_spec_get(0x918B));  // SDL S — exact orig INT9
     if (v2gs(s).key_alt_b() != 1) return;        // CMP byte_31684, 1; JNZ ret
     if (v2gs(s).spec_key_s_b() == 1) {              // CMP byte_3166B, 1; JNZ skip

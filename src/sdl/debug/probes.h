@@ -29,11 +29,12 @@ void v2_hw_wp_drain();
 // sides. Writers: orig sub_1dd9c head (gate path), orig type-2 renderer entry,
 // v2 draw_sprites layers. Dumped on the first hard events (event-based).
 struct V2ObjTrace { uint32_t seq; char tag[12]; int16_t a, b, c, d; };
-// Helper macros: instrument byte writes to ds:0x91A4
-#define V2_WRITE_91A4_SHAD(val, src) do { \
+// Helper macros: instrument byte writes to ds:0x91A4 — the ALT key's byte of the state `st` (a GameState, or the
+// view of an image), with the write's line in the ring
+#define V2_WRITE_91A4_SHAD(st, val, src) do { \
     uint8_t _v = (val); \
-    v2_log_write_ring(DS_KEY_ALT, v2gs(v2_vm_shadow_ds).key_alt_b(), _v, true, src); \
-    v2gs(v2_vm_shadow_ds).key_alt_b(_v); \
+    v2_log_write_ring(DS_KEY_ALT, (st).key_alt_b(), _v, true, src); \
+    (st).key_alt_b(_v); \
 } while(0)
 
 // ---------------------------------------------------------------------------------------------------------------------

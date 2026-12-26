@@ -35,7 +35,7 @@ uint16_t v2_input_snapshot = 0; // snapshot of input_keys taken by seg000 after 
 // brief read of single uint16_t is atomic on x86. Used by render thread KEYDOWN
 // handler to mirror orig INT9 ISR intro dispatch (eip 0x6458 CMP word_288AC, 0x8000).
 uint16_t v2_shadow_word_288ac() {
-    return v2gs(v2_vm_shadow_ds).game_mode_ac();
+    return g_game.game_mode_ac();
 }
 
 // (The two writers below store into the image alone — the word's address in the shadow, atomically, from the
@@ -66,10 +66,10 @@ void v2_spec_ors_mirror_10350() {
     // orig and v2 see identical frame-stable values — no race with render
     // thread KEYUP between reads. sdl_spec_state itself is SDL adapter state
     // (not real DS), so reading it satisfies "v2 from own shadow state" rule.
-    v2gs(v2_vm_shadow_ds).key_f10_b(sdl_spec_get(DS_KEY_F10));
-    V2_WRITE_91A4_SHAD(sdl_spec_get(DS_KEY_ALT), "v2:mirror_sub_10350");
-    v2gs(v2_vm_shadow_ds).key_x_b(sdl_spec_get(DS_KEY_X));
-    v2gs(v2_vm_shadow_ds).key_q_b(sdl_spec_get(DS_KEY_Q));
+    g_game.key_f10_b(sdl_spec_get(DS_KEY_F10));
+    V2_WRITE_91A4_SHAD(g_game, sdl_spec_get(DS_KEY_ALT), "v2:mirror_sub_10350");
+    g_game.key_x_b(sdl_spec_get(DS_KEY_X));
+    g_game.key_q_b(sdl_spec_get(DS_KEY_Q));
 }
 
 // Unified input read for inline sub_12352 sites. In V2_ONLY: reads live input_keys
@@ -77,14 +77,13 @@ void v2_spec_ors_mirror_10350() {
 // reads v2_input_snapshot atomic set by orig sub_12352 (synchronized with orig).
 // Without this helper, V2_ONLY sites read v2_input_snapshot=0 → writes shadow[0x3BA]=0
 // → next viking switch/dialog wait sees fake "newly pressed" → double-press bug.
-uint16_t v2_input_or(uint8_t* shadow, uint16_t ax_prev) {
+uint16_t v2_input_or(GameState& g, uint16_t ax_prev) {
 #ifdef V2_ONLY
-    // V2_ONLY: render thread keeps shadow[0x86DE] (word_30bbe) updated correctly
-    // for both intro mode (writes 0xFFFF) and normal mode (OR-bit). Read shadow
-    // directly — no input_keys/input mask layer needed. Race-free atomic read.
+    // The game build: the keyboard word of the DS (word_30bbe, ds:86DE). The game thread alone writes it there —
+    // the demo input's tick, the level load's clear, a script; the window's thread does not (its writers above are
+    // test mode's), and the keys held reach the game through input_keys at the read (v2_read_input_12352_iter).
     // No press_snap: tap delivery is new_kd-based in v2_read_input_12352_iter.
-    uint16_t shadow_30bbe = *(volatile uint16_t*)(shadow + DS_INPUT_ACCUM);
-    return ax_prev | shadow_30bbe;
+    return ax_prev | g.input_accum();
 #else
     return ax_prev | v2_input_snapshot;
 #endif
@@ -140,8 +139,8 @@ uint16_t v2_input_intro_mask(uint16_t prev_ax_or, uint16_t word_288ac, uint16_t 
 void v2_mirror_int9_char(uint8_t dos_scan) {
     uint16_t off = (uint16_t)((uint16_t)(dos_scan * 2) - 0x7198);
     {
-        uint16_t val = ld16u(v2_vm_shadow_ds + off);
-        v2gs(v2_vm_shadow_ds).last_char(val);
+        uint16_t val = g_game.word(off);
+        g_game.last_char(val);
     }
 #ifndef V2_ONLY
     if (v2_m2c_base && v2_current_ds_val) {
@@ -156,7 +155,7 @@ void v2_mirror_int9_char(uint8_t dos_scan) {
 // INT(0x21, ax=0x2509, dx=0x6440); → set INT 9 to our handler at cs:0x6440
 // DS writes: NONE — saves to CS segment temporaries.
 // For v2: SDL handles keyboard input via SDL_GetKeyboardState.
-[[maybe_unused]] static void v2_int9_install_16528(uint8_t* /*s*/) {
+[[maybe_unused]] static void v2_int9_install_16528(GameState& /*g*/) {
     // INT(0x21, ax=0x3509);  // DOS: get interrupt vector 9h (keyboard) → es:bx
     // cs:word_16436 = bx;    // save original handler offset
     // cs:word_16438 = es;    // save original handler segment
@@ -164,9 +163,9 @@ void v2_mirror_int9_char(uint8_t dos_scan) {
 }
 
 // sub_12345 (eips 0x2345..0x2351): input state clear.
-void v2_input_clear_12345(uint8_t* s) {
-    v2gs(s).input_keys(0);   // word_28896
-    v2gs(s).input_edges(0);  // word_28898
+void v2_input_clear_12345(GameState& g) {
+    g.input_keys(0);   // word_28896
+    g.input_edges(0);  // word_28898
 }
 
 // Helper: replicate orig sub_12352 input read into shadow DS.
@@ -178,7 +177,7 @@ void v2_input_clear_12345(uint8_t* s) {
 //   ds:[03B6] = ax                       // current input
 //   ds:[03B8] = (ax ^ ds:[03BA]) & ax    // newly pressed (edge-trigger)
 //   ds:[03BA] = ax                       // previous frame
-void v2_read_input_12352_iter(uint8_t* shadow) {
+void v2_read_input_12352_iter(GameState& g) {
     // SDL adapter compensation mirror — see seg000 sub_12352 comment:
     // single-delivery, no cross-frame latch. new_kd forces the prev word so
     // the edge fires in THIS call, and is OR'd into this call's ax below.
@@ -199,7 +198,7 @@ void v2_read_input_12352_iter(uint8_t* shadow) {
         new_kd = g_last_sub12352_new_keydowns;
 #endif
         if (new_kd) {
-            v2gs(shadow).input_prev(v2gs(shadow).input_prev() & ((uint16_t)~new_kd));
+            g.input_prev(g.input_prev() & ((uint16_t)~new_kd));
         }
     }
 #ifdef V2_ONLY
@@ -214,10 +213,10 @@ void v2_read_input_12352_iter(uint8_t* shadow) {
     // held key across level transition would inject stale held state into
     // dialog cmd 4 wait → instant auto-dismiss. See v2_load_level_11080 (engine/level.cpp).
     uint16_t ax = 0;
-    if (v2gs(shadow).joystick_present() != 0)
-        ax = v2gs(shadow).input_joy();
-    ax |= v2gs(shadow).input_accum();
-    uint16_t w288ac = v2gs(shadow).game_mode_ac();
+    if (g.joystick_present() != 0)
+        ax = g.input_joy();
+    ax |= g.input_accum();
+    uint16_t w288ac = g.game_mode_ac();
     ax = v2_input_intro_mask(ax, w288ac, input_keys);
     // Tap delivery — same OR as the orig call site (normal mode only).
     if (w288ac != GAME_MODE_DEMO) ax |= new_kd;
@@ -238,13 +237,13 @@ void v2_read_input_12352_iter(uint8_t* shadow) {
     // was both redundant and racy.
     uint16_t ax = v2_input_snapshot;
 #endif
-    v2gs(shadow).input_keys(ax);
-    uint16_t prev = v2gs(shadow).input_prev();
-    v2gs(shadow).input_edges((ax ^ prev) & ax);
-    v2gs(shadow).input_prev(ax);
+    g.input_keys(ax);
+    uint16_t prev = g.input_prev();
+    g.input_edges((ax ^ prev) & ax);
+    g.input_prev(ax);
 #ifdef V2_ONLY
-    v2_coop_read_inputs(shadow);        // UX stage 8: the words of players 2..3 for this read
-    v2_probe_input_read(shadow, ax, prev, new_kd);   // V2_INPUT_LOG=1: every read of this mirror
+    v2_coop_read_inputs(g.ds);                     // UX stage 8: the words of players 2..3 for this read
+    v2_probe_input_read(g.ds, ax, prev, new_kd);   // V2_INPUT_LOG=1: every read of this mirror
 #endif
 }
 
@@ -256,50 +255,50 @@ void v2_read_input_12352_iter(uint8_t* shadow) {
 // [3CE]++; changed → flush: BOTH stores hit [bx+0x2191] (orig does NOT
 // reload bx after the head+=2 — the counter overwrites the keys word; exact
 // original behavior, replicated bit-for-bit), head+=4, reseed.
-void v2_demo_input_12d72(uint8_t* s) {
-    int16_t ax = (int16_t)v2gs(s).game_mode_ac();
+void v2_demo_input_12d72(GameState& g) {
+    int16_t ax = (int16_t)g.game_mode_ac();
     if (ax >= 0) {
         // locret_12dc3: no transition active
     } else if (ax == (int16_t)GAME_MODE_DEMO || ax == (int16_t)GAME_MODE_REPLAY) {
         // loc_12dd2: replay path
-        if (v2gs(s).input_keys() & 0x1000) {
-            v2gs(s).scratch_3ce(0xFFFF);
-            v2gs(s).scratch_3d0(0xFFFF);
+        if (g.input_keys() & 0x1000) {
+            g.scratch_3ce(0xFFFF);
+            g.scratch_3d0(0xFFFF);
         }
-        if (v2gs(s).scratch_3ce() != 0) {
-            v2gs(s).scratch_3ce((uint16_t)(v2gs(s).scratch_3ce() - 1));
-            v2gs(s).input_accum(v2gs(s).input_accum() | v2gs(s).scratch_3d0());
+        if (g.scratch_3ce() != 0) {
+            g.scratch_3ce((uint16_t)(g.scratch_3ce() - 1));
+            g.input_accum(g.input_accum() | g.scratch_3d0());
         } else {
             // loc_12dfa: pop (keys,count) pair from the ds:0x2191 queue
-            uint16_t bx = v2gs(s).obj_queue_head();
-            v2gs(s).input_accum(ld16u(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
-            v2gs(s).scratch_3d0(ld16u(s + (uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
-            uint16_t cnt = ld16u(s + (uint16_t)(bx + DS_TRANSITION_CHUNK_BUF));
-            v2gs(s).scratch_3ce(cnt - 1);
-            v2gs(s).obj_queue_head(bx + 4);
+            uint16_t bx = g.obj_queue_head();
+            g.input_accum(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
+            g.scratch_3d0(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
+            uint16_t cnt = g.word((uint16_t)(bx + DS_TRANSITION_CHUNK_BUF));
+            g.scratch_3ce(cnt - 1);
+            g.obj_queue_head(bx + 4);
         }
     } else {
         // record path
-        if (v2gs(s).scratch_3ce() == 0) {
+        if (g.scratch_3ce() == 0) {
             // loc_12dc4: seed tracking
-            v2gs(s).scratch_3d0(v2gs(s).input_keys());
-            v2gs(s).scratch_3ce(1);
+            g.scratch_3d0(g.input_keys());
+            g.scratch_3ce(1);
         } else {
-            uint16_t cur = v2gs(s).input_keys();
-            uint16_t prev = v2gs(s).scratch_3d0();
+            uint16_t cur = g.input_keys();
+            uint16_t prev = g.scratch_3d0();
             if (cur == prev) {
-                v2gs(s).scratch_3ce((uint16_t)(v2gs(s).scratch_3ce() + 1));
+                g.scratch_3ce((uint16_t)(g.scratch_3ce() + 1));
             } else {
                 // loc_12d9b: flush — bx loaded ONCE; the head+=2 changes the
                 // MEMORY word, not bx, so both stores land on bx+0x2191 and
                 // the counter overwrites the keys word (original artifact).
-                uint16_t bx = v2gs(s).obj_queue_head();
-                v2gs(s).obj_queue_head_at(bx, prev);   // [bx+2191h]: the member with the image
-                v2gs(s).obj_queue_head((uint16_t)(v2gs(s).obj_queue_head() + 2));   // add word_2A671, 2
-                v2gs(s).obj_queue_head_at(bx, v2gs(s).scratch_3ce());
-                v2gs(s).obj_queue_head((uint16_t)(v2gs(s).obj_queue_head() + 2));   // add word_2A671, 2
-                v2gs(s).scratch_3d0(cur);
-                v2gs(s).scratch_3ce(1);
+                uint16_t bx = g.obj_queue_head();
+                g.obj_queue_head_at(bx, prev);   // [bx+2191h]: the member with the image
+                g.obj_queue_head((uint16_t)(g.obj_queue_head() + 2));   // add word_2A671, 2
+                g.obj_queue_head_at(bx, g.scratch_3ce());
+                g.obj_queue_head((uint16_t)(g.obj_queue_head() + 2));   // add word_2A671, 2
+                g.scratch_3d0(cur);
+                g.scratch_3ce(1);
             }
         }
     }

@@ -716,7 +716,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
                 // Orig (eip 0x8DF): CMP byte_3166B, 1; JNZ loc_10935 (skip XOR if !=1).
                 // i.e. XOR fires ONLY when byte_3166B == 1. Previous inline had inverted
                 // branch — toggled DS[0x304] every frame when no key pressed → diverged.
-                V2_WRITE_91A4_SHAD(sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_108c8");
+                V2_WRITE_91A4_SHAD(v2gs(v2_vm_shadow_ds), sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_108c8");
                 v2gs(s).spec_key_s_b(sdl_spec_get(0x918B));  // SDL S — exact orig INT9
                 if (v2gs(s).key_alt_b() == 1 && v2gs(s).spec_key_s_b() == 1) {
                     v2gs(s).spec_key_s_b(0);   // byte_3166B = 0
@@ -759,7 +759,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
             bool trigger = false;
             // Frame-frozen snap mirror (see seg000.cpp sub_10350 notes).
             v2gs(s).key_f10_b(sdl_spec_get(DS_KEY_F10));  // F10
-            V2_WRITE_91A4_SHAD(sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_10350");
+            V2_WRITE_91A4_SHAD(v2gs(v2_vm_shadow_ds), sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_10350");
             v2gs(s).key_x_b(sdl_spec_get(DS_KEY_X));  // X
             v2gs(s).key_q_b(sdl_spec_get(DS_KEY_Q));  // Q
             if (v2gs(s).key_f10_b() == 1) trigger = true;
@@ -1247,7 +1247,7 @@ void v2_phase_post_flip3(uint16_t ds_val) {
         // from sub_108c8 OR-in). Running PART A unconditionally would update
         // shadow even when orig skipped → divergence at 0x91A4 etc.
         v2gs(s).key_f10_b(sdl_spec_get(DS_KEY_F10));
-        V2_WRITE_91A4_SHAD(sdl_spec_get(DS_KEY_ALT), "v2:V2_ONLY:PART_A");
+        V2_WRITE_91A4_SHAD(v2gs(v2_vm_shadow_ds), sdl_spec_get(DS_KEY_ALT), "v2:V2_ONLY:PART_A");
         v2gs(s).key_x_b(sdl_spec_get(DS_KEY_X));
         v2gs(s).key_q_b(sdl_spec_get(DS_KEY_Q));
 #endif
