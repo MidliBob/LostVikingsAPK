@@ -60,12 +60,7 @@ void v2_load_chunk_10cd8(GameState& g, uint16_t ax, uint16_t di) {
     // №46: orig freads the 8-byte chunk-table entry into ds:0x2BB4 before the
     // plane_size read — mirror it into shadow (unit-32 compared it via hdr10_out,
     // but this battle glue never wrote it).
-    uint16_t plane_size = v2_read_raw_chunk(ax, v2_vm_shadow_chunk, V2_CHUNK_SHADOW_SIZE,
-                                            g.ds + DS_CHUNK_HDR);
-    // The read put the table entry straight into the image: its members follow at once. (They waited for the next
-    // LZSS read's refresh of the same eight bytes — the level loads of the replays have one before the frame's
-    // check; a unit of this function alone has none.)
-    v2_gs_evac_mirror_span(g.ds, DS_CHUNK_HDR, 8);
+    uint16_t plane_size = v2_read_raw_chunk(g, ax, v2_vm_shadow_chunk, V2_CHUNK_SHADOW_SIZE);   // the entry into ds:2BB4h with it
     if (plane_size == 0) return;    // orig error paths → sub_10dba DOS-abort (class E)
     g.decomp_size(plane_size); // ds:0x2BBC = plane_size (mirror orig)
     v2_probe_chunk_blit(g.ds, ax, di, plane_size, chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
@@ -182,7 +177,7 @@ static uint16_t v2_load_sprites_1167a(GameState& g, uint16_t di) {
         // Decompress chunk into sprite shadow buffer at offset bx.
         // Original: es = word_2B353 (ds:0x2E73 = sprite segment), di = bx.
         // For v2: decompress into v2_sprite_shadow linear buffer.
-        uint32_t dest_sz = v2_read_chunk(chunk_id, v2_sprite_shadow + bx, V2_SPRITE_SHADOW_SIZE - bx, g.ds);
+        uint32_t dest_sz = v2_read_chunk(g, chunk_id, v2_sprite_shadow + bx, V2_SPRITE_SHADOW_SIZE - bx);
         v2_probe_sprite_bank(chunk_id, bx, dest_sz);   // V2_SPRITE_TRACE=<file>: the bank layout record
         v2_probe_sprite_init(chunk_id, bx, dest_sz);
         if ((uint32_t)bx + dest_sz > v2_sprite_loaded_end) v2_sprite_loaded_end = (uint32_t)bx + dest_sz;
@@ -215,8 +210,8 @@ static uint16_t v2_load_anims_116ae(GameState& g, uint16_t di) {
         uint32_t chunk_base = (uint32_t)chunk_base_seg << 4;
         uint32_t buf_offset = linear - chunk_base;
         if (buf_offset < V2_CHUNK_SHADOW_SIZE) {
-            uint32_t sz = v2_read_chunk(chunk_id, v2_vm_shadow_chunk + buf_offset,
-                                        V2_CHUNK_SHADOW_SIZE - buf_offset, g.ds);
+            uint32_t sz = v2_read_chunk(g, chunk_id, v2_vm_shadow_chunk + buf_offset,
+                                        V2_CHUNK_SHADOW_SIZE - buf_offset);
             // sub_10E85: normalize es:di past decompressed data
             // es = es + (di >> 4) + 1, di = 0
             uint16_t di_after = (uint16_t)(buf_di + (uint16_t)sz);
@@ -322,8 +317,7 @@ static uint16_t v2_load_viking_cfg_112ae(GameState& g, uint16_t di_start) {
         if (chunk_id == 0xFFFF) break;
         uint16_t type_val = g.word((uint16_t)((uint16_t)(di + 2) + DS_SPAWN_TABLE)) & 0xFF;
         uint16_t dest_off = type_val * 3 + DS_PAL_SRC;
-        { uint32_t _lsz = v2_read_chunk(chunk_id, g.ds + dest_off, 0x10000 - dest_off, g.ds);  // ds_ctx: header 2BB4/2BBC (class #22)
-          v2_gs_evac_mirror_span(g.ds, dest_off, _lsz); }
+        v2_read_chunk_ds(g, chunk_id, dest_off);   // the header words 2BB4/2BBC go into the same DS (class #22)
         di += 3;
     }
     // loc_112da: palette clearing + state copy (falls through from loop end)
@@ -422,8 +416,7 @@ static void v2_level_desc_init_116e3(GameState& g) {
                 g.coll_state_398(1);
                 g.game_mode_ac(GAME_MODE_DEMO);
                 g.obj_queue_head(2);
-                { uint32_t _lsz = v2_read_chunk(dc, g.ds + 0x2193, 0x10000 - 0x2193, g.ds);
-                  v2_gs_evac_mirror_span(g.ds, 0x2193, _lsz); }
+                v2_read_chunk_ds(g, dc, 0x2193);
                 v2_viking_health_init_12ce4(g);
                 return;
             }
@@ -448,8 +441,7 @@ static void v2_level_desc_init_116e3(GameState& g) {
     }
     // loc_11774 (3070-3072): load the transition chunk at ds:2193.
     g.obj_queue_head(2);                       // word_2A671
-    { uint32_t _lsz = v2_read_chunk(chunk, g.ds + 0x2193, 0x10000 - 0x2193, g.ds);
-      v2_gs_evac_mirror_span(g.ds, 0x2193, _lsz); }
+    v2_read_chunk_ds(g, chunk, 0x2193);
     v2_viking_health_init_12ce4(g);                                // 3075 jmp sub_12CE4
 }
 
@@ -818,16 +810,15 @@ static void v2_load_template(GameState& g) {
     // Exact replica of sub_111b1: CMP ax, word_2B351; JZ skip
     if (template_chunk != 0xFFFF && template_chunk != g.template_chunk()) {
         g.template_chunk(template_chunk);
-        uint32_t sz = v2_read_chunk(template_chunk, v2_vm_shadow_animdata, V2_ANIMDATA_SHADOW_SIZE);
+        uint32_t sz = v2_read_chunk(g, template_chunk, v2_vm_shadow_animdata, V2_ANIMDATA_SHADOW_SIZE);
         if (sz > 0) { v2_animdata_shadow_valid = true; }
         v2_gen_tmpl_check(template_chunk, v2_vm_shadow_animdata, sz);
     }
 
     // Load level chunk → DS at offset 0x25B3 (level header)
-    uint32_t lsz = v2_read_chunk(level_chunk, g.ds + DS_ANIM_SCROLL_DX, 0x10000 - 0x25B3, g.ds);  // ds_ctx (class #22)
-    // stage-4 II.c: the stripe is a bulk image write — refresh every
-    // evacuated field it covers (this is what unfreezes the header fields).
-    v2_gs_evac_mirror_span(g.ds, 0x25B3, lsz);
+    // (the stripe is a bulk write into the DS: the reader refreshes every member it covers — the level header's
+    // fields among them; the header words 2BB4/2BBC go into the same DS, class #22)
+    v2_read_chunk_ds(g, level_chunk, DS_ANIM_SCROLL_DX);
     // UX stage 1 (LVX4): an interlude slot places its three vikings
     // individually — its record's 18 bytes ARE the mode-2 position table
     // sub_11446 hands to sub_11569 (3 × {x, y, anim}); the scene header's
@@ -897,20 +888,20 @@ static void v2_load_level_data(GameState& g) {
         uint16_t bg_chunk   = g.chunk_bg(); // word_2AAC5
 
         // 1. tile_chunk → tilegfx (ds:0x2E5F shadow)
-        v2_read_chunk(tile_chunk, v2_vm_shadow_tilegfx, V2_TILEGFX_SHADOW_SIZE, g.ds);
+        v2_read_chunk(g, tile_chunk, v2_vm_shadow_tilegfx, V2_TILEGFX_SHADOW_SIZE);
         v2_tilegfx_shadow_valid = true;
 
         // 2. tile_chunk+1 → GS masks (ds:0x2E61 shadow)
-        v2_read_chunk((uint16_t)(tile_chunk + 1), v2_vm_shadow_gs, V2_GS_SHADOW_SIZE, g.ds);
+        v2_read_chunk(g, (uint16_t)(tile_chunk + 1), v2_vm_shadow_gs, V2_GS_SHADOW_SIZE);
         v2_gs_shadow_valid = true;
 
         // 3. main_chunk → tilemap (ds:0x2E63 shadow); save decompressed size to ds:0x2E65
-        uint32_t sz3 = v2_read_chunk(main_chunk, v2_vm_shadow_tilemap, V2_TILEMAP_SHADOW_SIZE, g.ds);
+        uint32_t sz3 = v2_read_chunk(g, main_chunk, v2_vm_shadow_tilemap, V2_TILEMAP_SHADOW_SIZE);
         v2_tilemap_shadow_valid = true;
         g.decomp_di_end((uint16_t)sz3); // word_2B345 = di after decomp
 
         // 4. bg_chunk → gs_tiledata (ds:0x2E5D shadow) — tail call in orig
-        v2_read_chunk(bg_chunk, v2_vm_shadow_gs_tiledata, V2_GS_TILEDATA_SIZE, g.ds);
+        v2_read_chunk(g, bg_chunk, v2_vm_shadow_gs_tiledata, V2_GS_TILEDATA_SIZE);
         v2_gs_tiledata_valid = true;
 
         // Interludes: a TILE level with HUD off ([25CF] bit0 = 0) never

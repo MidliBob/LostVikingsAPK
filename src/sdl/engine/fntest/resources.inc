@@ -15,17 +15,17 @@ int v2_fntest_set_data_file_v2(const char* path) {
 // entry + plane_size; returns plane_size (0 on failure/0xFFFA).
 uint32_t v2_fntest_call_raw_chunk(uint16_t chunk_id, uint8_t* dest,
                                              uint8_t* hdr10_out) {
-    memset(hdr10_out, 0, 10);
-    uint16_t ps = v2_read_raw_chunk(chunk_id, dest, 0x40000, hdr10_out);
+    g_game.fill(DS_CHUNK_HDR, 8, 0);                   // the entry's baseline per case
+    uint16_t ps = v2_read_raw_chunk(g_game, chunk_id, dest, 0x40000);
+    memcpy(hdr10_out, g_game.ds + DS_CHUNK_HDR, 8);    // the entry as the reader left it in the DS
     st16(hdr10_out + 8, ps);
     return ps;
 }
 uint32_t v2_fntest_call_read_chunk(uint16_t chunk_id, uint8_t* dest,
                                               uint8_t* ring_out, uint8_t* hdr10_out) {
     memset(v2_vm_shadow_fs, 0, 0x1000);          // deterministic ring baseline per case
-    memset(v2_vm_shadow_ds + DS_CHUNK_HDR, 0, 10);     // header mirror baseline
-    v2_gs_evac_mirror_span(v2_vm_shadow_ds, DS_CHUNK_HDR, 10);
-    uint32_t n = v2_read_chunk(chunk_id, dest, 0x10000);
+    g_game.fill(DS_CHUNK_HDR, 10, 0);            // header mirror baseline
+    uint32_t n = v2_read_chunk(g_game, chunk_id, dest, 0x10000);
     memcpy(ring_out, v2_vm_shadow_fs, 0x1000);
     memcpy(hdr10_out, v2_vm_shadow_ds + DS_CHUNK_HDR, 10);
     return n;

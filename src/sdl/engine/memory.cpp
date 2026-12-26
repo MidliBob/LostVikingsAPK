@@ -474,7 +474,7 @@ void v2_alloc_segments_12ab8(GameState& g) {
         uint32_t cur_off = 0;
         // Chunk 1: 0x1C7 + ds:0x86B6 → at offset 0 (sound driver)
         uint16_t chunk1_seg = sound_buf_seg + (uint16_t)(cur_off >> 4);
-        uint32_t sz1 = v2_read_chunk((uint16_t)(0x1C7 + base86B6),
+        uint32_t sz1 = v2_read_chunk(g, (uint16_t)(0x1C7 + base86B6),
                                       v2_vm_shadow_sound + cur_off,
                                       V2_SOUND_SHADOW_SIZE - cur_off);
         v2_chunk_sizes_by_seg[chunk1_seg] = sz1;  // mirror orig chunk_sizes record
@@ -486,7 +486,7 @@ void v2_alloc_segments_12ab8(GameState& g) {
         g.seg_sound3((uint16_t)(sound_buf_seg + (cur_off >> 4)));
         // Chunk 2: 0x20C + ds:0x86B8 (sound bank)
         uint16_t chunk2_seg = sound_buf_seg + (uint16_t)(cur_off >> 4);
-        uint32_t sz2 = v2_read_chunk((uint16_t)(0x20C + base86B8),
+        uint32_t sz2 = v2_read_chunk(g, (uint16_t)(0x20C + base86B8),
                                       v2_vm_shadow_sound + cur_off,
                                       V2_SOUND_SHADOW_SIZE - cur_off);
         v2_chunk_sizes_by_seg[chunk2_seg] = sz2;
@@ -495,7 +495,7 @@ void v2_alloc_segments_12ab8(GameState& g) {
         g.seg_sound2((uint16_t)(sound_buf_seg + (cur_off >> 4)));
         // Chunk 3: 0x207 + ds:0x86B8
         uint16_t chunk3_seg = sound_buf_seg + (uint16_t)(cur_off >> 4);
-        uint32_t sz3 = v2_read_chunk((uint16_t)(0x207 + base86B8),
+        uint32_t sz3 = v2_read_chunk(g, (uint16_t)(0x207 + base86B8),
                                       v2_vm_shadow_sound + cur_off,
                                       V2_SOUND_SHADOW_SIZE - cur_off);
         v2_chunk_sizes_by_seg[chunk3_seg] = sz3;
@@ -516,7 +516,7 @@ void v2_alloc_segments_12ab8(GameState& g) {
     // Decompress chunk 0x1C6 → animdata
     // ds:0x2E71 = 0x1C6 (current template chunk ID)
     g.template_chunk(0x1C6);
-    { uint32_t tsz = v2_read_chunk(0x1C6, v2_vm_shadow_animdata, V2_ANIMDATA_SHADOW_SIZE);
+    { uint32_t tsz = v2_read_chunk(g, 0x1C6, v2_vm_shadow_animdata, V2_ANIMDATA_SHADOW_SIZE);
       v2_gen_tmpl_check(0x1C6, v2_vm_shadow_animdata, tsz); }
     v2_animdata_shadow_valid = true;
 
@@ -529,12 +529,12 @@ void v2_alloc_segments_12ab8(GameState& g) {
             {0xC, 0x467D}, {0xD, 0x497D}, {0xE, 0x507D},
         };
         for (auto& t : level_tables) {
-            v2_read_chunk(t.chunk, g.ds + t.offset, 0x10000 - t.offset, g.ds);  // ds_ctx (class #22)
+            v2_read_chunk_ds(g, t.chunk, t.offset);   // the header words 2BB4/2BBC go into the same DS (class #22)
         }
     }
 
     // Decompress chunk 2 → ds:0x687D (password/level select table)
-    v2_read_chunk(2, g.ds + 0x687D, 0x10000 - 0x687D, g.ds);  // ds_ctx (class #22)
+    v2_read_chunk_ds(g, 2, 0x687D);                           // (class #22, as above)
 
     v2_probe_pwd_table(g.ds);                                 // V2_PWD_DUMP=1: the password table as loaded
 

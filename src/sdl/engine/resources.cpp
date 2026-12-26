@@ -89,15 +89,13 @@ uint32_t v2_lzss_decompress(const uint8_t* src, uint8_t* dest, uint16_t decompre
 // Exact replica of sub_10982/read_chunk: seek, read compressed, LZSS decompress.
 // chunk_id = chunk number, dest = destination buffer, max_size = buffer size.
 // Returns decompressed size, or 0 on failure.
-// ds_ctx: the DS image receiving the orig side effects (header at 0x2BB4,
-// plane size at 0x2BBC — orig sub_10982 freads them straight into DS).
-// Defaults to the live shadow; isolated units pass their test image.
+// g: the state the load belongs to — it receives the orig side effects (header at 0x2BB4,
+// plane size at 0x2BBC — orig sub_10982 freads them straight into DS). The game's loads
+// pass the game's state; isolated units the state of their test image; the SNES sound
+// module one over a private image.
 
-static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
-                                      uint8_t* ds_ctx = nullptr);
-uint32_t v2_read_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
-                              uint8_t* ds_ctx /* = nullptr */) {
-    uint8_t* dctx = ds_ctx ? ds_ctx : v2_vm_shadow_ds;
+static uint32_t v2_read_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size);
+uint32_t v2_read_chunk(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size) {
     if (chunk_id == 0xFFFA) return 0; // special: no-op
     // (the archive handle opens inside v2_read_chunk_archive — the asset
     // path below must work with DATA.DAT absent entirely)
@@ -118,10 +116,9 @@ uint32_t v2_read_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
             uint32_t clen = v2_assets_read(chunk_id, hdr8, &first2,
                                            rec, sizeof(rec));
             if (clen >= 2) {
-                memcpy(dctx + DS_CHUNK_HDR, hdr8, 8);
-                v2_gs_evac_mirror_span(dctx, DS_CHUNK_HDR, 8);
+                g.store(DS_CHUNK_HDR, hdr8, 8);
                 uint16_t decompressed_size = first2;   // u16 lead of the block
-                v2gs(dctx).decomp_size(decompressed_size);
+                g.decomp_size(decompressed_size);
                 // fs_read_size = low 16 bits of (comp_size incl. the u16),
                 // mirrors the archive's CX read into FS:0x1000.
                 uint32_t comp_size = clen;   // rec = [u16][stream]
@@ -157,7 +154,13 @@ uint32_t v2_read_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
             // fall through to DATA.DAT on a miss (loud note already printed)
         }
     }
-    return v2_read_chunk_archive(chunk_id, dest, max_size, ds_ctx);
+    return v2_read_chunk_archive(g, chunk_id, dest, max_size);
+}
+// The chunk into the DS itself (the original's es = ds, di = dest_off). The members under the payload follow by the
+// readers' own refresh: the destination lies inside the carrier's image whenever g is the state the carrier is
+// bound to.
+uint32_t v2_read_chunk_ds(GameState& g, uint16_t chunk_id, uint16_t dest_off) {
+    return v2_read_chunk(g, chunk_id, g.ds + dest_off, 0x10000u - dest_off);
 }
 // The archive's open — sub_12989's INT 21h/3Dh of "DATA.DAT" (the name at DS:86A3), and the lazy
 // opens of the loaders below for the paths that run without the startup (the fn-test's units, the
@@ -220,9 +223,7 @@ uint32_t v2_chunk_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size) {
     return len == (uint32_t)dsize + 1 ? len : 0;
 }
 
-static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
-                                      uint8_t* ds_ctx) {
-    uint8_t* dctx = ds_ctx ? ds_ctx : v2_vm_shadow_ds;
+static uint32_t v2_read_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size) {
     if (!v2_data_handle) {
         v2_data_handle = v2_open_data_dat();
         if (!v2_data_handle) return 0;
@@ -232,7 +233,7 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
     // Read chunk table entry: seek to chunk_id * 4
     uint32_t table_offset = (uint32_t)chunk_id * 4;
     if (fseek(v2_data_handle, table_offset, SEEK_SET)) {
-        v2_fatal_10dba(dctx, 0x2CE7, v2_dos_err_seek(errno));
+        v2_fatal_10dba(g, 0x2CE7, v2_dos_err_seek(errno));
         return 0;
     }
 
@@ -241,19 +242,18 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
     uint8_t header[8];
     if (fread(header, 8, 1, v2_data_handle) != 1) {
         int err = errno;
-        if (ferror(v2_data_handle)) v2_fatal_10dba(dctx, 0x2CE7, v2_dos_err_read(err));
+        if (ferror(v2_data_handle)) v2_fatal_10dba(g, 0x2CE7, v2_dos_err_read(err));
         return 0;
     }
     uint32_t chunk_offset = ld32u(header);
     uint32_t next_offset = ld32u(header + 4);
     uint32_t compressed_size = next_offset - chunk_offset;
-    // Write header to the DS context (orig sub_10982 writes ds:0x2BB4)
-    memcpy(dctx + DS_CHUNK_HDR, header, 8);
-    v2_gs_evac_mirror_span(dctx, DS_CHUNK_HDR, 8);  // stage-4 bridge: bulk header write
+    // Write header to the state's DS (orig sub_10982 writes ds:0x2BB4)
+    g.store(DS_CHUNK_HDR, header, 8);
 
     // Seek to chunk data
     if (fseek(v2_data_handle, chunk_offset, SEEK_SET)) {
-        v2_fatal_10dba(dctx, 0x2CE7, v2_dos_err_seek(errno));
+        v2_fatal_10dba(g, 0x2CE7, v2_dos_err_seek(errno));
         return 0;
     }
 
@@ -262,10 +262,10 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
     uint16_t decompressed_size;
     if (fread(&decompressed_size, 2, 1, v2_data_handle) != 1) {
         int err = errno;
-        if (ferror(v2_data_handle)) v2_fatal_10dba(dctx, 0x2CE7, v2_dos_err_read(err));
+        if (ferror(v2_data_handle)) v2_fatal_10dba(g, 0x2CE7, v2_dos_err_read(err));
         return 0;
     }
-    v2gs(dctx).decomp_size(decompressed_size);
+    g.decomp_size(decompressed_size);
 
     // Original sub_10982: ecx = compressed_size (including 2-byte header already read).
     // After reading the 2-byte header, file position = chunk_offset + 2.
@@ -279,7 +279,7 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
         // It does not return in production; the fn-test isolator soft-exits.
         fprintf(stderr, "V2-CHUNK-FATAL: id=0x%X compressed=%u >= 0xB080 — orig would "
                 "abort via sub_10dba (chunk too big)\n", chunk_id, compressed_size);
-        v2_fatal_10dba(dctx, 0x2D05, 0);
+        v2_fatal_10dba(g, 0x2D05, 0);
         return 0;
     }
     // Original: fread(fs:0x1000, cx, 1, data_handle), cx = low 16 bits of ecx.
@@ -287,7 +287,7 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
     size_t read = fread(v2_vm_shadow_fs + 0x1000, 1, fs_read_size, v2_data_handle);
     int read_err = errno;
     if (read < fs_read_size && ferror(v2_data_handle)) {
-        v2_fatal_10dba(dctx, 0x2CE7, v2_dos_err_read(read_err));
+        v2_fatal_10dba(g, 0x2CE7, v2_dos_err_read(read_err));
         return 0;
     }
     // Zero shadow_fs[0..0xFFF] — original: memset(ds:0, 0, 0x800 words)
@@ -319,10 +319,10 @@ static uint32_t v2_read_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t
 // sub_10cd8: read raw chunk (no LZSS decompression).
 // Reads plane_size (2 bytes) + raw data (plane_size * 4 bytes) from DATA.DAT.
 // Returns plane_size. dest receives raw plane data (plane_size * 4 bytes).
-static uint16_t v2_read_raw_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
-                                          uint8_t* hdr8_out);
-uint16_t v2_read_raw_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
-                                  uint8_t* hdr8_out /* = nullptr */) {
+// The chunk's 8-byte table entry goes into the state's DS at ds:2BB4h — the original freads it there before the
+// plane size.
+static uint16_t v2_read_raw_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size);
+uint16_t v2_read_raw_chunk(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size) {
     // Stage 5.2: open-asset path (see v2_read_chunk). Raw records store the
     // u16 plane_size in the same slot the LZSS records keep decomp_size.
     {
@@ -331,7 +331,7 @@ uint16_t v2_read_raw_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
             uint8_t hdr8[8]; uint16_t psz = 0;
             uint32_t clen = v2_assets_read(chunk_id, hdr8, &psz, rrec, sizeof(rrec));
             if (clen >= 2) {
-                if (hdr8_out) memcpy(hdr8_out, hdr8, 8);
+                g.store(DS_CHUNK_HDR, hdr8, 8);
                 uint32_t data_size = (uint32_t)psz * 4;
                 if (data_size > max_size) data_size = max_size;
                 uint32_t avail = clen - 2;
@@ -346,11 +346,10 @@ uint16_t v2_read_raw_chunk(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
             }
         }
     }
-    return v2_read_raw_chunk_archive(chunk_id, dest, max_size, hdr8_out);
+    return v2_read_raw_chunk_archive(g, chunk_id, dest, max_size);
 }
 
-static uint16_t v2_read_raw_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint32_t max_size,
-                                          uint8_t* hdr8_out) {
+static uint16_t v2_read_raw_chunk_archive(GameState& g, uint16_t chunk_id, uint8_t* dest, uint32_t max_size) {
     if (!v2_data_handle) {
         v2_data_handle = v2_open_data_dat();
         if (!v2_data_handle) return 0;
@@ -364,7 +363,7 @@ static uint16_t v2_read_raw_chunk_archive(uint16_t chunk_id, uint8_t* dest, uint
     uint8_t header[8];
     if (fread(header, 8, 1, v2_data_handle) != 1) return 0;
     uint32_t chunk_offset = ld32u(header);
-    if (hdr8_out) memcpy(hdr8_out, header, 8);
+    g.store(DS_CHUNK_HDR, header, 8);
 
     // Seek to chunk data
     if (fseek(v2_data_handle, chunk_offset, SEEK_SET)) return 0;
