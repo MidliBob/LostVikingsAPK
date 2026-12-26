@@ -1806,7 +1806,8 @@ void v2_page_lists_drop_records(void) {
     if (v2_ple_trace_on()) v2_log(Log::Render, "V2-PLE f%d restore: the records dropped (all pages)\n", v2_dbg_pre_vm_iter);
 }
 // The records themselves (v2_render_funcs.h; the state image's "PGLS" block): u32 the erase-order
-// counter, then per page u32 n, u32 arena_used, n records as they lie in memory, the used
+// counter, then per page u32 n, u32 arena_used, n records as they lie in memory (96 bytes each, every byte a
+// field's — V2DrawCmd), the used
 // arena — what each page holds in sprites (the cells' erase epochs the records are judged
 // against travel as the fixed "PGCE" block, v2_page_cell_epochs),
 // so a restored world shows them (a static sign, a switch, an item is drawn once and then kept
@@ -1848,6 +1849,7 @@ static bool pl_walk(const uint8_t* img, uint32_t len, bool write) {
             V2DrawList& L = g_page_list[p];
             L.n = (int)n; L.arena_used = used;
             memcpy(L.cmd, cmds, (size_t)n * sizeof(V2DrawCmd));
+            for (uint32_t i = 0; i < n; i++) { L.cmd[i].zero19 = 0; L.cmd[i].zero30 = 0; }   // an image written while the two were gaps of the layout holds anything there
             memcpy(L.arena, img + off + (size_t)n * sizeof(V2DrawCmd), used);
             g_page_blobs[p].clear();   // another arena: its images are found again from the page's next compaction on
         }

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <atomic>
 #include <mutex>
+#include <type_traits>
 #include <vector>
 #include <SDL2/SDL.h>
 #include "v2_gamestate.h"   // GameState
@@ -191,9 +192,13 @@ struct V2DrawCmd {
                         // the 1379/138B (type 2) and 0E92/0E9A (type 4) table byte of the draw's side)
     uint8_t  clip_top;  // strips (type 2: rows, type 4: 2-row units) the handler skipped at the top
     uint8_t  clip_bot;  // ... and at the bottom — the sprite's window clip at draw time
+    uint8_t  zero19;    // 0. The record is stored as it lies in memory (the state image's PGLS block, the lockstep's
+                        // image, the rewind ring): it has no byte without a value — where the layout would leave a
+                        // gap stands a field that is zero (this one and zero30)
     uint32_t epoch;     // page lists: the draw's place in the page's erase order (v2_page_list_draw)
     uint32_t data_off;  // page lists: the record's strip data in the list's arena — its own or shared with the records that
     uint16_t data_len;  // painted the same bytes; data_len 0 = none (a kind without bytes; else the record paints nothing)
+    uint16_t zero30;    // 0 (see zero19)
     uint64_t keep[4];   // page lists: the cells this record may show at all — all of them for a draw,
                         // the copied span's live cells for a span copy (v2_page_cells_copy); same
                         // layout as dead
@@ -202,6 +207,10 @@ struct V2DrawCmd {
                         // bit (row & 7) * 8 + column) — baked by v2_compose_page for the composed list
                         // (a cell outside keep is dead too)
 };
+// 96 bytes and every one of them a field's: two images of one world are the same bytes (the gaps the layout had at
+// +19 and +30 held whatever the stack did, and the images of one world differed there)
+static_assert(sizeof(V2DrawCmd) == 96 && std::has_unique_object_representations_v<V2DrawCmd>,
+              "V2DrawCmd is stored as it lies in memory: 96 bytes, none of them padding");
 // type codes beyond the sprite types 1/2/4: a glyph cell of the text plane (sub_1E0C7 painted
 // it at a map cell: x/y = the cell's world position, off = the glyph index, slot = 0xFFFF)
 #define V2_CMD_GLYPH 0x80

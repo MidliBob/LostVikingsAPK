@@ -1186,7 +1186,7 @@ void v2_late_sprites_1dd9c(GameState& g) {
                 // The page lists (v2_render_funcs.h): the handler painted this object on page
                 // es=[92F9] — record the draw with the fields the layer's rasterizer uses
                 // and the handler's window clip (column mask, top/bottom strips).
-                V2DrawCmd c;
+                V2DrawCmd c = {};   // (every field has a value: the record is stored as it lies in memory)
                 c.slot = (uint16_t)slot;
                 c.flags = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS);
                 c.x = ObjMem{g, (uint16_t)slot}.i16(OBJ_SPRITE_X);
