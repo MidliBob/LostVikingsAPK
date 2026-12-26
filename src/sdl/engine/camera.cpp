@@ -241,7 +241,7 @@ void v2_scroll_spawn_up_13a14(GameState& g) {
     g.scratch_38(ax);                                       // 0x3a29
     ax += 0xD0;                                             // 0x3a2c
     g.scratch_3a(ax);                                       // 0x3a2f
-    v2_spawn_bounds_scan_13a94(g.ds);                       // 0x3a32 JMP loc_13a94
+    v2_spawn_bounds_scan_13a94(g);                          // 0x3a32 JMP loc_13a94
 }
 
 // sub_13a34 (eips 0x3a34..0x3a52): scroll-down spawn band
@@ -255,7 +255,7 @@ void v2_scroll_spawn_down_13a34(GameState& g) {
     g.scratch_38(ax);                                       // 0x3a49
     ax += 0xD0;                                             // 0x3a4c
     g.scratch_3a(ax);                                       // 0x3a4f
-    v2_spawn_bounds_scan_13a94(g.ds);                       // 0x3a52 JMP loc_13a94
+    v2_spawn_bounds_scan_13a94(g);                          // 0x3a52 JMP loc_13a94
 }
 
 // loc_13a54 (eips 0x3a54..0x3a72): scroll-right spawn band (JMP-tail of
@@ -269,7 +269,7 @@ void v2_scroll_spawn_right_13a54(GameState& g) {
     g.scratch_34(ax);                                       // 0x3a69
     ax += (uint16_t)(v2_view_w + 0x20);                     // 0x3a6c (0x160 = W + 0x20)
     g.scratch_36(ax);                                       // 0x3a6f
-    v2_spawn_bounds_scan_13a94(g.ds);                       // 0x3a72 JMP loc_13a94
+    v2_spawn_bounds_scan_13a94(g);                          // 0x3a72 JMP loc_13a94
 }
 
 // loc_13a74 (eips 0x3a74..0x3a92): scroll-left spawn band (JMP-tail of
@@ -283,7 +283,7 @@ void v2_scroll_spawn_left_13a74(GameState& g) {
     g.scratch_34(ax);                                       // 0x3a89
     ax += (uint16_t)(v2_view_w + 0x20);                     // 0x3a8c (0x160 = W + 0x20)
     g.scratch_36(ax);                                       // 0x3a8f
-    v2_spawn_bounds_scan_13a94(g.ds);                       // 0x3a92 jmp $+2 -> loc_13a94
+    v2_spawn_bounds_scan_13a94(g);                          // 0x3a92 jmp $+2 -> loc_13a94
 }
 
 // Viewport movers — called from v2_game_loop_post_vm (sub_1064b camera follow)
@@ -432,8 +432,8 @@ void v2_scroll_tracker_16661(GameState& g) {
             v2_mark_dirty_left_166e8(g.ds);                           // 0x6671 CALL sub_166E8
         } else {
             v2_probe_scroll_mark_right();   // V2_VGAPARITY: the first 200
-            v2_vga_scroll_col_right_16f5f(g.ds);     // 0x6676 CALL sub_16F5F
-            v2_mark_dirty_right_16710(g.ds);         // 0x6679 CALL sub_16710
+            v2_vga_scroll_col_right_16f5f(g.ds);       // 0x6676 CALL sub_16F5F
+            v2_mark_dirty_right_16710(g.ds);           // 0x6679 CALL sub_16710
         }
     }
     uint16_t ax_x = g.scroll_row();                                   // loc_1667c
@@ -445,8 +445,8 @@ void v2_scroll_tracker_16661(GameState& g) {
             v2_mark_dirty_top_16694(g.ds);                            // loc_16694 tail
         } else {
             v2_probe_scroll_mark_bottom();   // V2_VGAPARITY: the first 200
-            v2_vga_scroll_row_bottom_170b9(g.ds);    // 0x668e CALL sub_170B9
-            v2_mark_dirty_bottom_166bc(g.ds);        // loc_166bc tail
+            v2_vga_scroll_row_bottom_170b9(g.ds);      // 0x668e CALL sub_170B9
+            v2_mark_dirty_bottom_166bc(g.ds);          // loc_166bc tail
         }
     }
 }

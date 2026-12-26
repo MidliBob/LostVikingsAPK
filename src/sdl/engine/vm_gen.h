@@ -168,6 +168,9 @@ struct V2VM {
 // The engine's helpers the generated code calls (external linkage; the list is
 // derived from the generated files by tools/data/gen_vm_decls.py).
 #include "gen/v2_vm_gen_decls.gen.inc"
+// sub_13809's replica takes the game's state (engine/objects.cpp). The executors, op 14 and the level's load still
+// hold the image's pointer: this overload is theirs until they name the state.
+inline int32_t v2_spawn_object_13809(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim) { GameState g{s}; return v2_spawn_object_13809(g, code_seg_idx, di_spawn, si_anim); }
 
 // Entry points of the per-chunk translation units (src/sdl/gen/exec_01cN.cpp).
 bool v2_gen_exec_1c1_entry(V2VM& vm, int& max_ops);

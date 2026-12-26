@@ -26,5 +26,4 @@ inline void v2_text_frame_12388(uint8_t* s, uint16_t si, uint16_t di, uint8_t al
 inline void v2_text_render_124c5(uint8_t* s, uint16_t si, uint16_t di, uint16_t bx) { GameState g{s}; v2_text_render_124c5(g, si, di, bx); }
 inline void v2_glyph_list_clear_12816(uint8_t* s) { GameState g{s}; v2_glyph_list_clear_12816(g); }
 inline void v2_cmd_loop_1086f(uint8_t* s) { GameState g{s}; v2_cmd_loop_1086f(g); }
-inline void v2_cmd_text_12709(uint8_t* s, uint16_t bx_read) { GameState g{s}; v2_cmd_text_12709(g, bx_read); }
 inline void v2_text_print_1265b(uint8_t* s, uint16_t ax, uint16_t si, uint16_t di) { GameState g{s}; v2_text_print_1265b(g, ax, si, di); }

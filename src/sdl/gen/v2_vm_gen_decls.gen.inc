@@ -3,7 +3,7 @@
 void v2_animdump_note(uint8_t* shadow, uint16_t bx_before, uint8_t cmd, uint16_t bx_after);
 void v2_cmdq_log(const char* world, int cmd, uint16_t wr_before, int step);
 void v2_pcdump_note(uint8_t* shadow, uint16_t pc_before, uint8_t opcode);
-int32_t v2_spawn_object_13809(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim);
+int32_t v2_spawn_object_13809(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim);
 uint8_t v2_text_byte(const uint8_t* seg001, uint16_t ptr);
 uint16_t v2_text_ptr_of(const uint8_t* seg001, uint16_t idx);
 void v2_vm_anim_interp_1303a(V2VM& vm);
