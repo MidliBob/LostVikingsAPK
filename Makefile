@@ -559,7 +559,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check log-channels-check unit-tests debug-vars-check declarations-check opcode-names-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check log-channels-check unit-tests debug-vars-check declarations-check opcode-names-check state-access-check compdb
 
 all: $(EXE_NAME)
 
@@ -624,6 +624,11 @@ debug-vars-check:
 # from OP_IDENT of tools/data/lvsd.py (a text scan).
 opcode-names-check:
 	python3 tests/opcode_names_check.py
+
+# The engine's functions reach the game's state through GameState: no file moved to it takes the DS as a pointer,
+# builds a view of it by hand or addresses its image, and no pointer overload outlives its callers (a text scan).
+state-access-check:
+	python3 tests/state_access_check.py
 
 # compile_commands.json for clangd / clang-tidy: the compile lines of this
 # configuration as make itself would run them (the same variables as the build:

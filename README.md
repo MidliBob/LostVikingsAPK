@@ -203,6 +203,15 @@ prints for the opcodes; `make opcode-names-check`
 (`tests/opcode_names_check.py`, a text scan the CI runs) holds the engine's
 table and the generated executors to it.
 
+A function of the engine takes the game's state as `GameState& g`
+(`src/sdl/v2_gamestate.h`) and names what it reads and stores — `g.level()`,
+`g.obj_world_x(i)`, `g.word(addr)`, `ObjMem{g, slot}.u16(col)` — so that the
+typed carrier follows every store. `make state-access-check`
+(`tests/state_access_check.py`, a text scan the CI runs) keeps the files
+moved to it so: none takes the DS as a pointer, builds a view of it by hand
+or addresses its image, and a pointer overload kept for callers not moved yet
+(the script VM, the generated executors) goes with the last of them.
+
 A dump whose file the sources name themselves — `ladder_f<frame>.ppm` of
 `V2_LADDER_SNAP`, `v2_cc_trace.log`, the pictures of a render divergence, a
 headless run's default dump directory — goes to one directory
