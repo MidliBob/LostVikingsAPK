@@ -13,25 +13,50 @@ songs). This tool pairs the sites:
   2. the class code is walked with the PC decoder on both sides, the opcode
      sequences aligned (difflib), op-2 sites in equal runs paired;
   3. op-19 (set-anim) operands in equal runs pair the animation scripts, which
-     are walked in lockstep — the PC corpus /tmp/animdump/*.txt (V2_ANIM_DUMP
-     over the canon replays) supplies the consumed length of every VAR command
-     and the SNES command at the same position takes the same length; the
-     command-2 sites are paired.
+     are walked in lockstep — the PC corpus (the V2_ANIM_DUMP files of the
+     canon replays, see below) supplies the consumed length of every VAR
+     command and the SNES command at the same position takes the same length;
+     the command-2 sites are paired.
 Votes are tallied per PC id (the volume byte is a check, not a key); the
 majority wins, conflicts are listed. Output: tools/assets/snes_sfx_map.json
 {"map": {pc_hex: snes_hex}, "votes": {...}, "conflicts": [...]} — packed by
 integrate_snes.py as chunk 0x317 (256 bytes, 0 = no twin).
-Usage (repo root, corpus present): python3 tools/assets/snes_sfx_map.py"""
 
-import sys, struct, importlib.util, collections, difflib
+The inputs are named, none is looked for in a place of its own:
+  --anim-dump GLOB    (or LV_ANIMDUMP) the corpus: one V2_ANIM_DUMP file per canon
+                      replay, made by the game build —
+                        for f in tests/replays/*.inp; do n=$(basename $f .inp)
+                          V2_CONTENT=0 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy V2_FAST_VSYNC=1 V2_NOVSYNC=1 \
+                          V2_AIL_FRAME_TICKS=1 V2_ANIM_DUMP=<dir>/$n.txt ./vikings --replay-input=$f \
+                          --max-frames=$(cat tests/replays/$n.frames 2>/dev/null || echo 6000); done
+                      Required: without the measured lengths the animations are not paired.
+  --class-banks FILE  (or LV_CLASS_BANKS) optional {"<script>:<pc class>": bank}: the SNES code bank of a
+                      class where it is known; without it every bank is tried and the best-aligned one taken.
+  --votes FILE        optional: the raw votes, per PC id, as JSON.
+  --out FILE          the map (default tools/assets/snes_sfx_map.json).
+  --check             write nothing: compare what the inputs give with --out; exit status 1 when they differ.
+Needs the SNES ROM the content tools read (roms/) and the unpacked archive (assets_raw).
+Usage (repo root): python3 tools/assets/snes_sfx_map.py --anim-dump '<dir>/*.txt' [--check]"""
+
+import sys, os, struct, importlib.util, collections, difflib, argparse, glob, json
+_ap = argparse.ArgumentParser(description="the PC -> SNES effect-id map (tools/assets/snes_sfx_map.json)")
+_ap.add_argument('--anim-dump', default=os.environ.get('LV_ANIMDUMP'), metavar='GLOB')
+_ap.add_argument('--class-banks', default=os.environ.get('LV_CLASS_BANKS'), metavar='FILE')
+_ap.add_argument('--votes', metavar='FILE')
+_ap.add_argument('--out', default=os.path.join('tools', 'assets', 'snes_sfx_map.json'), metavar='FILE')
+_ap.add_argument('--check', action='store_true')
+ARGS = _ap.parse_args()
+ANIM_DUMPS = sorted(glob.glob(ARGS.anim_dump)) if ARGS.anim_dump else []
+if not ANIM_DUMPS:
+    sys.exit("snes_sfx_map.py: no anim corpus — name the V2_ANIM_DUMP files of the canon replays with --anim-dump "
+             "'<dir>/*.txt' or LV_ANIMDUMP (the docstring has the command that makes them)")
 sys.path.insert(0, 'tools/assets'); sys.path.insert(0, 'tools/data')
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
 dz = load('dz', 'tools/data/disasm.py'); dc = load('dc', 'tools/data/decompile.py')
 import level_render as LR, parallax_snes as PX, snes2pc as SP
 de = SP.SnesRom(); SNES = de.rom
-import json
-CLASS_BANK = json.load(open('/tmp/lv_class_banks.json'))
+CLASS_BANK = json.load(open(ARGS.class_banks)) if ARGS.class_banks else {}
 BANKS = {b: SNES[b*0x8000:(b+1)*0x8000] for b in range(2, 12)}
 TABLE = dz.load_draft()
 tables = LR.level_tables()
@@ -165,8 +190,7 @@ print(dict(st), 'anim entry pairs:', len(anim_pairs))
 pc_chunks = {}
 for cid in (0x1C1, 0x1C2, 0x1C3, 0x1C4, 0x1C5, 0x1C6):
     d, entries, seen, stops, parent, addrs, anim_e = dz.walk(cid, set(), TABLE, rec_scan=True); pc_chunks[cid] = d
-import glob
-dynlens, dynpcs = ad.load_dyn(glob.glob('/tmp/animdump/*.txt'))
+dynlens, dynpcs = ad.load_dyn(ANIM_DUMPS)
 print('anim corpus:', {hex(k): len(v) for k, v in dynlens.items()})
 # Lockstep walk: the PC and SNES anim scripts of a paired entry are the same command
 # stream (the SNES port kept the animations); the PC corpus supplies the consumed
@@ -256,7 +280,8 @@ for k in sorted(votes):
 print('pc ids mapped:', len(votes), 'with conflicts:', conf)
 seen_pc = [0x13,0x1B,0x1D,0x1E,0x21,0x26,0x2F,0x30,0x3B,0x3F,0x40,0x44,0x50,0x52]
 print('trace ids covered:', [f'{k:02X}' for k in seen_pc if k in votes], 'missing:', [f'{k:02X}' for k in seen_pc if k not in votes])
-import json; json.dump({f'{k:02X}': {f'{sid:02X}': n for (sid, ok), n in v.items()} for k, v in votes.items()}, open('/tmp/lv_sfx_votes.json', 'w'), indent=1)
+if ARGS.votes:
+    json.dump({f'{k:02X}': {f'{sid:02X}': n for (sid, ok), n in v.items()} for k, v in votes.items()}, open(ARGS.votes, 'w'), indent=1)
 
 # PC effects the console has NO twin for — not a pairing gap but the console's
 # behaviour: the SNES intro's ship scene (level 0x2C, where the PC plays these
@@ -278,8 +303,23 @@ for k in sorted(votes):
         conflicts.append({"pc": f"{k:02X}", "tally": {f"{s:02X}": n for s, n in tally.most_common()}})
     if best >= 0x80: final[f"{k:02X}"] = f"{best:02X}"
     vote_out[f"{k:02X}"] = {f"{s:02X}": n for s, n in tally.most_common()}
-import os
-out = os.path.join('tools', 'assets', 'snes_sfx_map.json')
-json.dump({"map": final, "votes": vote_out, "conflicts": conflicts,
-           "silent": {f'{k:02X}': v for k, v in sorted(SILENT_BY_CONSOLE.items())}}, open(out, 'w'), indent=1)
+out = ARGS.out
+result = {"map": final, "votes": vote_out, "conflicts": conflicts,
+          "silent": {f'{k:02X}': v for k, v in sorted(SILENT_BY_CONSOLE.items())}}
+if ARGS.check:
+    have = json.load(open(out))
+    bad = 0
+    for part in ("map", "votes", "conflicts", "silent"):
+        if have.get(part) == result[part]: continue
+        bad = 1
+        if isinstance(result[part], dict):
+            keys = sorted(set(have.get(part, {})) | set(result[part]))
+            diff = [k for k in keys if have.get(part, {}).get(k) != result[part].get(k)]
+            print(f"DIFF {part}: {len(diff)} of {len(keys)} entries — " + ", ".join(
+                f"{k}: file {have.get(part, {}).get(k)} / now {result[part].get(k)}" for k in diff[:12]))
+        else:
+            print(f"DIFF {part}: file {have.get(part)} / now {result[part]}")
+    print(f"{out}: {'DIFFERS from' if bad else 'is'} what the inputs give ({len(final)} ids mapped, {len(conflicts)} conflicts)")
+    sys.exit(bad)
+json.dump(result, open(out, 'w'), indent=1)
 print(f"{out}: {len(final)} ids mapped, {len(conflicts)} conflicts")
