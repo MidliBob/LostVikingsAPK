@@ -65,9 +65,22 @@ uint64_t g_drops = 0;
 const int TRACK_SLOTS = 4;
 uint8_t  g_trk_stage[TRACK_SLOTS][0x10000]; uint32_t g_trk_stage_len[TRACK_SLOTS]; int g_trk_next = 0;
 
-// published at the audible driver's boot
-struct Pub { V2StateView state{static_cast<uint8_t*>(nullptr)}; uint16_t ds_para; uint8_t* arena; uint16_t arena_para; uint32_t arena_size; uint16_t bank_para, sfx_para, track_para; };
+// published at the audible driver's boot (the game thread writes these once, then sets g_published: the audio
+// thread reads them after it has seen the flag)
+struct Pub { uint16_t ds_para; uint8_t* arena; uint16_t arena_para; uint32_t arena_size; uint16_t bank_para, sfx_para, track_para; };
 Pub g_pub; std::atomic<bool> g_published{false};
+// The game's DS as it stood at that boot, 64 KB — taken by the game thread, under the driver's lock, when it
+// publishes (v2_mt32_publish). The world starts from this copy whenever it is built: what it reads of the DS is
+// the table of the state blocks' offsets ([9920h]..) and the blocks its own registrations fill — as the game
+// with an MT-32 has them at its start. (build() used to gather the game's state itself, on the audio thread,
+// while the game thread was storing into it.)
+uint8_t g_pub_ds[0x10000];
+// The world gave up (the audio thread sets it, the game thread's service takes it): the status line says why.
+// What makes it give up is what stops the game with an MT-32: a timbre of the 0x215 preload that the bank does
+// not hold — sub_17512's fatal exit, "Unable to read data file." — and a timbre request after the preload, which
+// sub_176BD never serves again ([A378] = 1: its loop asks the driver over and over, interrupts off). The game
+// itself plays on here — its sound configuration is the FM one — so the option goes back to the PC sound.
+std::atomic<bool> g_failed{false};
 
 // the MT-32 data lives at paragraphs of its own (the FM world's slots are sized for the FM
 // chunks: its bank slot is 6 KB, the MT-32 bank 16 KB); the game's pointers to the bank, the
@@ -84,6 +97,7 @@ bool g_data_ok = false, g_data_tried = false;
 // audio-thread state: the instance
 // ---------------------------------------------------------------------------
 bool g_built = false;
+bool g_dead = false;             // the world gave up (g_failed told the game thread): no call, no tick, no rebuild until the option is switched off
 bool g_skip_boot_copy = false;   // build() replayed the transcript: the ring's own copy of the boot chain (armed before the boot) is skipped
 bool g_in_boot_copy = false;     // inside that copy (fn64 .. fn9A / fn99 = 0)
 std::atomic<int> g_toast{0};     // audio thread -> game thread: 1 = Munt is up, 2 = no ROMs (the OPL stays audible)
@@ -293,13 +307,19 @@ void preload() {
     uint16_t a[8] = { g_drv, 0, P_TRACK, 0, state_off, g_pub.ds_para, 0, 0 };
     const uint16_t h = icall(0x97, a, 8);
     int installed = 0, missing = 0;
-    for (int guard = 0; guard < 4096; guard++) {
+    for (;;) {                                   // loc_176DE: until the driver has no request left (the loop counts nothing)
         uint16_t q[2] = { g_drv, h };
         const uint16_t req = icall(0x9B, q, 2);
         if (req == 0xFFFF) break;
         const uint8_t bank = (uint8_t)(req >> 8), patch = (uint8_t)(req & 0xFF);
         uint16_t off = 0;
-        if (!scan_bank(bank, patch, &off)) { missing++; v2_log(Log::Mt32, "V2-MT32: preload: timbre bank=%02X patch=%02X not in chunk 0x20F (orig fatal 0x2CE7)\n", bank, patch); break; }
+        if (!scan_bank(bank, patch, &off)) {     // sub_17512's miss: the game's fatal exit (2CE7h) — this world's end
+            missing++;
+            snprintf(g_status, sizeof g_status, "MT-32: timbre %02X/%02X is not in the bank", bank, patch);
+            v2_log(Log::Mt32, "V2-MT32: preload: timbre bank=%02X patch=%02X not in chunk 0x20F — the game with an MT-32 stops here (sub_17512: fatal 2CE7h); the world gives up\n", bank, patch);
+            g_dead = true; g_failed.store(true, std::memory_order_release);
+            return;
+        }
         uint16_t c[6] = { g_drv, bank, patch, off, P_BANK, 0 };
         icall(0x9C, c, 6);
         installed++;
@@ -406,7 +426,13 @@ void run_call(const Ent& e) {
                 else if (fm < 256) { if (g_hmap[fm] == g_slot0) g_slot0 = -1; g_hmap[fm] = -1; }
             }
             if (e.code == 0xAA || e.code == 0xAB || e.code == 0x98) { char why[48]; snprintf(why, sizeof why, "after fn%02X h=%04X", e.code, fm); trace_channels(why); }
-            if (e.code == 0x9B && trace_on() && r != e.ret) v2_log(Log::Mt32, "V2-MT32: fn9B handle %04X -> %04X (FM world %04X): a timbre request the MT-32 world leaves pending (bank %02X patch %02X)\n", fm, r, e.ret, r >> 8, r & 0xFF);
+            if (e.code == 0x9B && r != 0xFFFF) {
+                // a timbre request after the preload: sub_176BD does not serve it ([A378] = 1, 76F8 test / 76FE jnz
+                // loc_176DE) and asks again, interrupts off — the game with an MT-32 goes no further
+                snprintf(g_status, sizeof g_status, "MT-32: timbre %02X/%02X asked for after the preload", r >> 8, r & 0xFF);
+                v2_log(Log::Mt32, "V2-MT32: fn9B handle %04X -> %04X (FM world %04X): a timbre request after the preload (bank %02X patch %02X) — the game with an MT-32 loops on it for ever (sub_176BD, [A378] = 1); the world gives up\n", fm, r, e.ret, r >> 8, r & 0xFF);
+                g_dead = true; g_failed.store(true, std::memory_order_release);
+            }
             return;
         }
         icall(e.code, a, argc);
@@ -416,8 +442,7 @@ void run_call(const Ent& e) {
 
 void build(uint32_t rate) {
     for (int i = 0; i < 256; i++) g_hmap[i] = -1;
-    { const uint8_t* seg = g_pub.state.segment(g_ds);   // the game's DS as 64 KB: its image, or its fields gathered here
-      if (seg != g_ds) memcpy(g_ds, seg, 0x10000); }
+    memcpy(g_ds, g_pub_ds, sizeof g_ds);                 // the game's DS as the game thread published it (v2_mt32_publish)
     v2_ail_mt32i_load(g_blob, g_blob_len, g_bank, g_bank_len);
     for (int c = 0; c < 0x100; c++) g_off[c] = v2_ail_mt32i_fn_lookup((uint16_t)c);
     v2_ail_mt32i_set_io(mpu_out, mpu_in);
@@ -535,7 +560,14 @@ void v2_mt32_note_stop_all(uint16_t si_start, uint16_t fm_slot0_handle) {
 
 void v2_mt32_publish(const V2StateView& game_state, uint16_t ds_para, uint8_t* arena, uint16_t arena_para, uint32_t arena_size,
                      uint16_t bank_para, uint16_t sfx_para, uint16_t track_para) {
-    g_pub = { game_state, ds_para, arena, arena_para, arena_size, bank_para, sfx_para, track_para };
+    g_pub = { ds_para, arena, arena_para, arena_size, bank_para, sfx_para, track_para };
+    {   // the DS for the world, taken here: this is the thread the state belongs to, and the driver's ticks — the
+        // audio thread's — store their words into it under this lock
+        v2_ail_interp_lock();
+        const uint8_t* seg = game_state.segment(g_pub_ds);   // the state's image, or its fields gathered into the buffer
+        if (seg != g_pub_ds) memcpy(g_pub_ds, seg, sizeof g_pub_ds);
+        v2_ail_interp_unlock();
+    }
     g_published.store(true, std::memory_order_release);
     if (v2_mt32_enabled()) load_data();
 }
@@ -570,6 +602,13 @@ void v2_mt32_prepare() {
 }
 
 void v2_mt32_service() {
+    if (g_failed.exchange(false, std::memory_order_acq_rel)) {            // the world gave up (the audio thread has torn it down): the PC sound again
+        v2_ui_toast(g_status);
+        v2_options.sound_mode = SoundMode::Pc;
+        g_armed.store(false, std::memory_order_release);
+        g_service_last = 0;
+        return;
+    }
     const int on = v2_mt32_enabled() ? 1 : 0;
     { const int t = g_toast.exchange(0); if (t) v2_ui_toast(g_status); }   // what the audio thread found when it built the world
     if (on == g_service_last) return;
@@ -604,11 +643,13 @@ void v2_mt32_service() {
 // ---------------------------------------------------------------------------
 void v2_mt32_pump(uint64_t pos, uint32_t offset_frames, uint32_t rate) {
     const bool armed = g_armed.load(std::memory_order_acquire);
-    if (!armed) { if (g_built) teardown(); return; }
+    if (!armed) { g_dead = false; if (g_built) teardown(); return; }
+    if (g_dead) { if (g_built) teardown(); return; }      // it gave up: the game thread switches the option off (v2_mt32_service)
     if (g_built && g_munt_mode != munt_mode()) { teardown(); g_armed.store(true, std::memory_order_release); }   // SC55 <-> MT32: a fresh world for the other module
     if (!g_built) {
         if (!g_published.load(std::memory_order_acquire) || !g_data_ok) return;
         build(rate);
+        if (g_dead) { if (g_built) teardown(); return; }  // the boot chain's preload found no timbre
         if (!g_built) return;
         g_tick_base = pos;
     }
@@ -645,8 +686,10 @@ void v2_mt32_pump(uint64_t pos, uint32_t offset_frames, uint32_t rate) {
             }
         } else run_call(e);
         rd = (rd + 1) & (RING - 1);
+        if (g_dead) break;                                // the call ended the world (run_call: a timbre request after the preload)
     }
     g_rd.store(rd, std::memory_order_release);
+    if (g_dead) { teardown(); return; }
     // 2) fn67 ticks on the sample clock — the DOS INT8 of this driver, at ITS rate
     if (g_tick_hz <= 0.0 || !g_off[0x67]) return;
     const double spt = (double)rate / g_tick_hz;
