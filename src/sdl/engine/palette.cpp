@@ -29,7 +29,7 @@ void v2_pal_dac_write_10fe6(GameState& g) {
     // REP OUTSB ds:0x8202, 0x300 bytes → port 0x3C9
     // for (i=0; i<256; i++) setPalette(i, ds[0x8202+i*3+0]<<2, ds[0x8202+i*3+1]<<2, ds[0x8202+i*3+2]<<2);
     // v2 shadow DAC: full upload, source hardcoded ds:0x8202.
-    memcpy(v2_dac_shadow, g.pal_out_bytes(), 768);
+    memcpy(g.eng.video.dac, g.pal_out_bytes(), 768);
 }
 
 // sub_10ffc: palette animation (underwater/lava cycling). Processes 8 animation slots (bx=7→0).
@@ -71,12 +71,12 @@ void v2_pal_anim_10ffc(GameState& g) {
         if (!(diff8 & 0x80)) {
             uint16_t count = (uint16_t)diff8 + 1;
             for (uint16_t i = 0; i < count * 3; i++)
-                v2_dac_shadow[(start_color * 3 + i) % 768] =
+                g.eng.video.dac[(start_color * 3 + i) % 768] =
                     g.byte((uint16_t)(pal_base + start_color * 3 + i));
         } else {
             uint16_t count = (uint16_t)(uint8_t)(0 - diff8) + 1;
             for (uint16_t i = 0; i < count * 3; i++)
-                v2_dac_shadow[(end_color * 3 + i) % 768] =
+                g.eng.video.dac[(end_color * 3 + i) % 768] =
                     g.byte((uint16_t)(pal_base + end_color * 3 + i));
         }
     }

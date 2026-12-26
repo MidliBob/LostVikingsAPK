@@ -231,6 +231,10 @@ $(OBJDIR)/src/sdl/third_party/hqx/%.o: CFLAGS += -O2
 # objects is the order of their static initialisers: in a test build
 # verify/sfx_audit.cpp registers the exit reports before the objects of sound,
 # startup and loop register their destructors, as the single unit did.
+# engine/engine.cpp — the engine's parts — stands first of them all: the pages'
+# lists are made before every other object of the engine and outlive them,
+# as they did as objects of the render module (v2_render_funcs.cpp, which
+# precedes the engine in the lists below).
 # Test mode's verification layer (verify/) is built into TEST=1 builds only: the game has no original to compare
 # with, and what the engine reports at its watch points (engine/watch.h) has no listener of that kind there.
 ifdef TEST
@@ -244,6 +248,7 @@ VERIFY_SRCS := \
   src/sdl/verify/watch.cpp
 endif
 ENGINE_SRCS := \
+  src/sdl/engine/engine.cpp \
   $(VERIFY_FIRST) \
   src/sdl/engine/memory.cpp \
   src/sdl/engine/resources.cpp \

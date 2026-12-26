@@ -41,7 +41,7 @@
 // It dispatches opcodes via the off_30CAC table (216 opcodes, 0x00-0xD7).
 //
 // This v2 version reads the SAME bytecode and game data from DS segment,
-// but renders to v2_render_buf instead of drawBuffer.
+// but renders to the engine's frame.render_buf instead of drawBuffer.
 //
 // The original VM continues to run for the first window.
 // This VM runs in parallel for the second window.

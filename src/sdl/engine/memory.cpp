@@ -33,12 +33,7 @@ uint16_t v2_current_ds_val; // DS segment value for rendering calls
 // The image is test mode's: there the game's state stands over it, the carrier is bound to it (v2_startup) and
 // the verification compares it with the original's DS. The game build has no image: the game's state is the
 // carrier's fields themselves.
-// The game's engine (engine/engine.h): the level's segments and the rest of what the port keeps for the running
-// game beside its DS. Its segments are an object of their own — zero-initialized: a block of the executable's
-// BSS — which the engine names. The game's state names the engine (g_game.eng), and so does every state made
-// without an engine of its own.
-static V2FarMemory g_far_memory;
-Engine g_engine{g_far_memory};
+// (The game's engine, which the game's state names — g_game.eng — is defined in engine/engine.cpp with its parts.)
 #ifdef V2_ONLY
 GameState g_game{g_gs_evac};         // the game's state (v2_gamestate.h): its fields — what the engine's functions take
 #else

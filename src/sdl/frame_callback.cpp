@@ -1,6 +1,6 @@
 // ============================================================================
 // Callback для второго окна (render_v2)
-// Рендер-поток: копирует v2_render_buf в stableBuffer с палитрой
+// Рендер-поток: копирует the engine's frame.render_buf в stableBuffer с палитрой
 // ============================================================================
 
 #include <cstdio>
@@ -15,6 +15,7 @@
 #include "render.h"
 #include "v2_render_funcs.h"
 #include "compose.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
@@ -161,7 +162,7 @@ void render_callback_v2(void* state)
     }
     // Copy HUD (rows 176-239) from v2_display_hud_buf SNAPSHOT (captured atomically
     // with v2_display_buf + v2_display_palette at v2_swap_render_buf time). Live
-    // v2_hud_buf without snapshot caused HUD icon flicker on level transitions —
+    // the engine's frame.hud_buf without snapshot caused HUD icon flicker on level transitions —
     // HUD pixels updated mid-frame while palette snapshot was from earlier swap.
     {
         std::lock_guard<std::mutex> lock(v2_display_mutex);

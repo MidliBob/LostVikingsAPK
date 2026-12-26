@@ -4,19 +4,25 @@
 // original's code reads and stores, and what a function of the engine takes as `GameState& g`. Everything else the
 // port keeps for a running game is the engine below: the level's segments (the original's other allocations), and
 // what the port's own code remembers from one call to the next. A state knows its engine — g.eng — so a function
-// reaches the two through the one handle it is given. (Not here yet, and still variables of their files: the pages
-// and the shadow VGA, the sound driver's world, the frame counters, the input words, the view's size.)
+// reaches the two through the one handle it is given. (Not here yet, and still variables of their files: the sound
+// driver's world, the frame counters, the input words, the view's size.)
 //
-// The big parts — plain data, zero when made — are objects of their own that an engine names: the game's own stand
-// in the executable's BSS (engine/memory.cpp), a second engine brings its own. The words are the engine's members,
-// each with the value it starts with.
+// The big parts are objects of their own that an engine names — the level's segments, the frame the game thread
+// composes, the pages' lists, the shadow VGA: the game's own stand in engine/engine.cpp, a second engine brings
+// its own. The words are the engine's members, each with the value it starts with.
 #pragma once
 #include <cstdint>
 #include <cstdio>
 #include "engine/memory.h"   // V2FarMemory
+struct V2Frame;   // v2_render_funcs.h: the frame the game thread composes — the render buffer, the HUD band
+struct V2Pages;   // v2_render_funcs.h: the pages' lists, their tile words and erase epochs, the frame's lists
+struct V2Video;   // v2_render_funcs.h: the shadow VGA and its DAC
 
 struct Engine {
     V2FarMemory& mem;   // the level's segments (engine/memory.h)
+    V2Frame& frame;     // what the passes paint for the game thread (v2_render_funcs.h)
+    V2Pages& pages;     // what the three VGA pages hold (v2_render_funcs.h)
+    V2Video& video;     // the shadow VGA and its DAC (v2_render_funcs.h)
 
     // --- the loader (engine/resources.cpp) ---
     FILE* archive = nullptr;              // v2's own DATA.DAT handle: the original's is the DOS handle at ds:2BB2h
@@ -74,7 +80,18 @@ struct Engine {
     // --- the startup (engine/startup.cpp) ---
     bool startup_done = false;            // v2_startup has run: the one-time initialization of the original's 0000h..0014h call chain
 
-    explicit constexpr Engine(V2FarMemory& memory) : mem(memory) {}
+    constexpr Engine(V2FarMemory& memory, V2Frame& frame_, V2Pages& pages_, V2Video& video_)
+        : mem(memory), frame(frame_), pages(pages_), video(video_) {}
 };
 // (The game's own engine, g_engine, is declared beside GameState in v2_gamestate.h — it is the engine of a state
-// made without one — and defined in engine/memory.cpp.)
+// made without one — and defined in engine/engine.cpp.)
+
+// An engine with parts of its own, for what makes one beside the game's: the parts first, then the engine that
+// names them.
+struct V2EngineParts {
+    V2FarMemory* mem; V2Frame* frame; V2Pages* pages; V2Video* video;
+    V2EngineParts();    // every part new and in its starting state (engine/engine.cpp)
+    ~V2EngineParts();
+    V2EngineParts(const V2EngineParts&) = delete;
+    V2EngineParts& operator=(const V2EngineParts&) = delete;
+};

@@ -182,10 +182,10 @@ void fill(Snap& snap, const GameState& g) {
     snap.state.copy_of(g);
     v2_ail_interp_unlock();
     memcpy(snap.fs, g.eng.mem.fs, FS_SIZE);
-    v2_drawlist_copy(snap.draws, v2_frame_draws);   // the flip's display list (records + the used arena)
-    v2_drawlist_copy(snap.strip, v2_frame_strip);   // the strip sprites (records + the used arena)
-    snap.tile_ovr_valid = (v2_tile_override != nullptr);   // the page lists: the composed page's tile words
-    if (snap.tile_ovr_valid) memcpy(snap.tile_ovr, v2_tile_override, sizeof snap.tile_ovr);
+    v2_drawlist_copy(snap.draws, g.eng.pages.frame_draws);   // the flip's display list (records + the used arena)
+    v2_drawlist_copy(snap.strip, g.eng.pages.frame_strip);   // the strip sprites (records + the used arena)
+    snap.tile_ovr_valid = (g.eng.pages.tile_override != nullptr);   // the page lists: the composed page's tile words
+    if (snap.tile_ovr_valid) memcpy(snap.tile_ovr, g.eng.pages.tile_override, sizeof snap.tile_ovr);
     // A tile frame: the frame-kind decision of this flip took the tile path (v2_compose_page:
     // the map segments are up and the level is no chunk screen) AND this flip's level is not a
     // chunk screen (byte_2AAAF & 0x42 — sub_11439 skips the tile render there, the chunk pixels
@@ -193,17 +193,17 @@ void fill(Snap& snap, const GameState& g) {
     // title (a chunk screen) after the S&S logo (a tile level) still carried it, the presenter
     // composed them itself and its buffer showed whatever it had composed last — the S&S logo
     // under the title's palette (2026-09-11 report).
-    snap.tile_frame = v2_last_frame_tiles && !(g.byte(DS_LEVEL_FLAGS) & 0x42);
+    snap.tile_frame = g.eng.frame.last_frame_tiles && !(g.byte(DS_LEVEL_FLAGS) & 0x42);
     snap.vga_full = !snap.tile_frame;
-    memcpy(snap.vga, snap.vga_full ? v2_vga : v2_vga_bg, sizeof snap.vga);   // the page's source: the whole shadow VGA, or the tile layer's plane
-    snap.crtc = v2_vga_crtc; snap.pan = v2_vga_pan;
+    memcpy(snap.vga, snap.vga_full ? g.eng.video.vga : g.eng.video.bg, sizeof snap.vga);   // the page's source: the whole shadow VGA, or the tile layer's plane
+    snap.crtc = g.eng.video.crtc; snap.pan = g.eng.video.pan;
     snap.tiles_valid = false;
     if (snap.tile_frame) {
         const uint8_t* tg = nullptr; const uint8_t* gm = nullptr;
         v2_tile_bases(g, &tg, &gm);
         if (tg && gm) { memcpy(snap.tgfx, tg, sizeof snap.tgfx); memcpy(snap.gsm, gm, sizeof snap.gsm); snap.tiles_valid = true; }
     }
-    memcpy(snap.hud, v2_hud_buf, sizeof snap.hud);
+    memcpy(snap.hud, g.eng.frame.hud_buf, sizeof snap.hud);
     memcpy(snap.text, v2_text_items, sizeof snap.text);
     snap.lang = v2_lang_ref();
     snap.rows = v2_view_rows();

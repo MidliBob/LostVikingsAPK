@@ -96,17 +96,17 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     b[k++] = { "TGFE", &g_engine.mem.tilegfx_loaded_end,   (uint32_t)sizeof(g_engine.mem.tilegfx_loaded_end), true };
     b[k++] = { "TMPE", &g_engine.mem.tilemap_loaded_end,   (uint32_t)sizeof(g_engine.mem.tilemap_loaded_end), true };
     {
-      b[k++] = { "VGA ", v2_vga,     65536u * 4, false };
-      b[k++] = { "VCOV", v2_vga_cov, 65536u * 4, false }; }
-    b[k++] = { "DAC ", v2_dac_shadow, 768, false };
+      b[k++] = { "VGA ", g_engine.video.vga,     65536u * 4, false };
+      b[k++] = { "VCOV", g_engine.video.cov, 65536u * 4, false }; }
+    b[k++] = { "DAC ", g_engine.video.dac, 768, false };
     // The page as the presenter composes it (2026-10-08): the background VGA plane — the tile
-    // layer the window is read out of (v2_render_funcs.h v2_vga_bg) — the three pages' tile words and
+    // layer the window is read out of (v2_render_funcs.h the engine's video.bg) — the three pages' tile words and
     // their cells' erase epochs (v2_render_funcs.h page lists; the records themselves follow as the
     // variable-length PGLS block of the image). Without them a restored world showed the pages
     // of the world before the restore until the camera had repainted them (a debug LOAD, a
     // rewind step, a joining client's image). Optional: an older image loads as before.
     { uint32_t tsz = 0, esz = 0; uint8_t* tw = v2_page_tile_words(&tsz); uint8_t* ce = v2_page_cell_epochs(&esz);
-      b[k++] = { "VGAB", v2_vga_bg, 65536u * 4, true };
+      b[k++] = { "VGAB", g_engine.video.bg, 65536u * 4, true };
       b[k++] = { "PGTW", tw,        tsz,        true };
       b[k++] = { "PGCE", ce,        esz,        true }; }   // the cells' erase epochs (the records of the PGLS block are judged against them)
     // UX stage 8 tails: the sound driver's world — its resident memory and the
@@ -125,12 +125,12 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     static_assert(sizeof(V2TextItem) == 406 && V2_TEXT_ITEMS == 8,
                   "the TXTI block is the list as it lies in memory: another item or count is another block length");
     b[k++] = { "TXTI", v2_text_items, (uint32_t)sizeof(v2_text_items), true };
-    // The HUD band as the HUD mirrors have painted it (v2_render_funcs.h v2_hud_buf: the split-screen rows of every
+    // The HUD band as the HUD mirrors have painted it (v2_render_funcs.h the engine's frame.hud_buf: the split-screen rows of every
     // flip). It is painted where something changes — a portrait, a health bar, an item, the selector — and not
     // again: a world restored into a process that had not painted it showed the band black, one restored over
     // another world kept that world's band until its parts changed. Optional: an older image leaves the band as
     // it stands.
-    b[k++] = { "HUDB", v2_hud_buf, 320u * 64u, true };
+    b[k++] = { "HUDB", g_engine.frame.hud_buf, 320u * 64u, true };
     // The engine's own words beside the DS (g_extra above). Optional: an older image leaves them as they stand.
     b[k++] = { "ENGS", g_extra, (uint32_t)sizeof g_extra, true };
     *n = k;

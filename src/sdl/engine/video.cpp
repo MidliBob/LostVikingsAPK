@@ -109,7 +109,7 @@ void v2_vga_tile_1689e(GameState& g, uint16_t tile_word, uint16_t di_vga) {
     if (!tg_seg) return;
     uint8_t* tg = v2_resolve_segment(tg_seg, g);
     if (!tg) return;
-    v2_vga_bg_writer = true;   // the background VGA (v2_render_funcs.h): a tile paint reaches the background plane
+    g.eng.video.bg_writer = true;   // the background VGA (v2_render_funcs.h): a tile paint reaches the background plane
     const uint8_t* tile = tg + (tile_word & 0xFFC0);
     bool hflip = (tile_word & 0x10) != 0;
     bool vflip = (tile_word & 0x20) != 0;
@@ -128,7 +128,7 @@ void v2_vga_tile_1689e(GameState& g, uint16_t tile_word, uint16_t di_vga) {
             }
         }
     }
-    v2_vga_bg_writer = false;
+    g.eng.video.bg_writer = false;
 }
 // Shadow-VGA mirror of seg003 sub_1C8F1's DRAW half. The orig scans
 // the visible 25x43 FS window; a word with bit0 (dirty request) gets bit0
@@ -1531,8 +1531,8 @@ void v2_vga_scroll_row_bottom_170b9(GameState& g) {
 void v2_clear_pages_16880(GameState& g) {
     // OUT(0x3C4, 0x0F02); // VGA sequencer: enable all 4 planes
     // REP STOSW ax=0, cx=0x8000 words (64KB) to es:0 (VGA 0xA000)
-    memset(v2_render_buf, 0, 320 * 240);
-    memset(v2_hud_buf, 0, 320 * 64);
+    memset(g.eng.frame.render_buf, 0, 320 * 240);
+    memset(g.eng.frame.hud_buf, 0, 320 * 64);
     v2_page_lists_black();       // the page lists (v2_render_funcs.h): the wiped pages are black, they hold no sprites
     // shadow-VGA: mirror the m2c-port drawBuffer hook, NOT the DOS STOSW. The orig
     // REP STOSW (cx=0x8000 words) wipes the full 64K VGA segment, but the port
@@ -1548,7 +1548,7 @@ void v2_clear_pages_16880(GameState& g) {
     // must NOT be restored against new level's palette → would cause wrong colors
     // (green/red flicker). New chunk_bg saved later by v2_draw_viewport_chunk if
     // the new level is intro-type.
-    v2_chunk_bg_valid = false;
+    g.eng.frame.chunk_bg_valid = false;
 }
 
 // sub_167ff / sub_16807: VGA Mode X initialization.
@@ -1577,8 +1577,8 @@ void v2_vga_modex_init_167ff(GameState& g) {
     // OUT(0x3C0, 0x61);           // Attribute controller: value (overscan)
     // OUT(0x3C4, 0x0F02);         // Sequencer: enable all 4 planes
     // REP STOSW: clear 64KB VGA memory (es=0xA000, di=0, cx=0x8000, ax=0)
-    memset(v2_render_buf, 0, 320 * 240);
-    memset(v2_hud_buf, 0, 320 * 64);
+    memset(g.eng.frame.render_buf, 0, 320 * 240);
+    memset(g.eng.frame.hud_buf, 0, 320 * 64);
     // shadow-VGA: mirror the m2c-port drawBuffer hook (0x8000 BYTE addresses, not
     // the DOS STOSW's 0x8000 words) — same port quirk as v2_clear_pages_16880.
     {
@@ -1738,8 +1738,8 @@ void v2_page_flip_16775(GameState& g) {
         if (x_off > x_lvl) x_off = (uint16_t)(x_disp - x_some);
         uint16_t y_hi = g.word((uint16_t)(LUT_PAGE_ROW + page + ((y_off >> 3) * 2)));
         uint16_t y_lo = g.word((uint16_t)(LUT_SUBROW + (y_off & 7) * 2));
-        v2_vga_crtc = (uint16_t)(y_lo + y_hi + (x_off >> 2) + 8);
-        v2_vga_pan  = (uint8_t)(x_off & 3);
+        g.eng.video.crtc = (uint16_t)(y_lo + y_hi + (x_off >> 2) + 8);
+        g.eng.video.pan  = (uint8_t)(x_off & 3);
     }
     // VGA page flip registers:
     // PUSHF; CLI;

@@ -42,13 +42,13 @@ void v2_objtrace(const char* tag, int a, int b, int c, int d) {
     e.a = (int16_t)a; e.b = (int16_t)b; e.c = (int16_t)c; e.d = (int16_t)d;
 }
 // Aid: env V2_PIXWATCH=<y*320+x> — print every stage (across ALL
-// render passes) that changes that v2_render_buf pixel.
+// render passes) that changes that the engine's frame.render_buf pixel.
 void v2_pixwatch_stage(const char* stage) {
     static long _pw = -2;
     static uint8_t _pw_last = 0;
     if (_pw == -2) { const char* e = dbg::var("V2_PIXWATCH"); _pw = e ? strtol(e, 0, 0) : -1; }
     if (_pw < 0) return;
-    uint8_t cur = v2_render_buf[_pw];
+    uint8_t cur = g_engine.frame.render_buf[_pw];
     if (cur != _pw_last) {
         v2_log(Log::Probe, "PIXWATCH[%s]: %02X -> %02X\n", stage, _pw_last, cur);
         _pw_last = cur;
@@ -644,7 +644,7 @@ void v2_watch_302(const char* tag) {
 
 
 // Debug: write the frame the DISPLAY shows (176 viewport rows from
-// v2_render_buf + the 24-row split band from v2_hud_buf; a full-screen LVX
+// the engine's frame.render_buf + the 24-row split band from the engine's frame.hud_buf; a full-screen LVX
 // scene shows map rows 176..199 instead) as a PPM. Shared by V2_LADDER_SNAP
 // (per-frame list) and V2_SNAP_WAIT (inside the dialog/viking-switch wait,
 // where the per-frame counter stands still). Returns true when written.
@@ -666,11 +666,11 @@ bool v2_dbg_dump_frame_ppm(const char* fn) {
     for (int y = 0; y < rows; y++)
         for (int x = 0; x < W; x++) {
             uint8_t c = 0;
-            if (y < 176 || fs) c = v2_render_buf[y * W + x];
-            else if (x >= x0 && x < x0 + 320) c = v2_hud_buf[(y - 176) * 320 + (x - x0)];
-            fputc(v2_dac_shadow[c*3+0] << 2, f);
-            fputc(v2_dac_shadow[c*3+1] << 2, f);
-            fputc(v2_dac_shadow[c*3+2] << 2, f);
+            if (y < 176 || fs) c = g_engine.frame.render_buf[y * W + x];
+            else if (x >= x0 && x < x0 + 320) c = g_engine.frame.hud_buf[(y - 176) * 320 + (x - x0)];
+            fputc(g_engine.video.dac[c*3+0] << 2, f);
+            fputc(g_engine.video.dac[c*3+1] << 2, f);
+            fputc(g_engine.video.dac[c*3+2] << 2, f);
         }
     fclose(f);
     return true;

@@ -6,6 +6,7 @@
 #include "app/lvx.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/input.h"
 #include "engine/level.h"
@@ -464,7 +465,7 @@ static void v2_portrait_sync_11b0b(GameState& g) {
         if (snd == psnd && por == ppor) continue;           // JNZ/JZ skip pair
         uint16_t portrait_si = por;                         // re-read [0x15AD+2k]
         if (snd != 0) portrait_si += 4;                     // CMP word,0; ADD si,4
-        // orig v2 hook + CALL sub_11AA4 (VGA portrait render → v2_hud_buf)
+        // orig v2 hook + CALL sub_11AA4 (VGA portrait render → the engine's frame.hud_buf)
         v2_draw_hud_portrait(v2_current_ds_val, vk * 2, portrait_si);
         v2_vga_portrait_11aa4(g, portrait_si, vk * 2);
         g.portrait_snd_prev(vk, snd);        // sync sound tracking

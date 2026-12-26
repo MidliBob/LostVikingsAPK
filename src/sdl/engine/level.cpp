@@ -71,12 +71,12 @@ void v2_load_chunk_10cd8(GameState& g, uint16_t ax, uint16_t di) {
     // seg000 eips 0xD44..0xD8A: OUT plane select + REP MOVSB — A000:[di] ← ds:[si], plane_size bytes: di starts
     // over for each plane (push di / pop di), si runs on from 0 through the four of them, both 16 bits wide).
     {
-        v2_vga_bg_writer = true;   // the background VGA (v2_render_funcs.h): a picture chunk is background too
+        g.eng.video.bg_writer = true;   // the background VGA (v2_render_funcs.h): a picture chunk is background too
         V2FarCursor src(chunk_seg, 0, false, g);   // 0D51 mov si, 0
         for (uint32_t p = 0; p < 4; p++)
             for (uint32_t i = 0; i < plane_size; i++)
                 v2_vga_glyph_px((uint16_t)(di + i), p, src.get());
-        v2_vga_bg_writer = false;
+        g.eng.video.bg_writer = false;
     }
 }
 
@@ -902,11 +902,11 @@ static void v2_load_level_data(GameState& g) {
         // exists in the canon (every canonical tile level runs the HUD, the
         // HUD-less screens are chunk-based intros that repaint the split
         // band themselves via 10cd8 di=0). The LVX scenes are the first
-        // such combination, and the split-screen band (v2_hud_buf) kept
+        // such combination, and the split-screen band (the engine's frame.hud_buf) kept
         // showing the PREVIOUS intro chunk's bottom rows — seen live.
         // Black the band; dead branch on canonical data.
         if (!(g.level_flags_b() & 1)) {
-            memset(v2_hud_buf, 0, sizeof(uint8_t) * 320 * 64);
+            memset(g.eng.frame.hud_buf, 0, sizeof(uint8_t) * 320 * 64);
         }
     }
 }

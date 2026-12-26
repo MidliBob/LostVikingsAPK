@@ -58,6 +58,7 @@ bool v2_present_vsync = false;   // UX stage 9: SDL_RenderPresent blocks on the 
 #include "v2_render_funcs.h"
 #include "compose.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 V2Stats v2_stats;                      // the STATS overlay's figures (v2_stats.h)
 std::atomic<uint64_t> v2_tick_wait_ticks{0};   // v2_timing.h: the game thread's time inside its vsync waits
@@ -843,13 +844,13 @@ void updateDraw_v2()
         palsum += c.r + c.g + c.b;
       }
       uint32_t vsum = 0, rsum = 0, dsum = 0;
-      for (int i = 0; i < 65536 * 4; i += 97) vsum += v2_vga[i];
-      for (int i = 0; i < 320 * 240; i += 7) rsum += v2_render_buf[i];
+      for (int i = 0; i < 65536 * 4; i += 97) vsum += g_engine.video.vga[i];
+      for (int i = 0; i < 320 * 240; i += 7) rsum += g_engine.frame.render_buf[i];
       for (int i = 0; i < 320 * 176; i += 7) dsum += v2_display_buf[i];
       v2_log(Log::Present, "V2-PRESENT: calls=%d stable_sum=%u pal_sum=%u pubvalid=%d "
               "vga_sum=%u rbuf_sum=%u dbuf_sum=%u crtc=%04X pan=%u\n",
               call_count, psum, palsum, (int)v2_display_palette_valid,
-              vsum, rsum, dsum, v2_vga_crtc, v2_vga_pan);
+              vsum, rsum, dsum, g_engine.video.crtc, g_engine.video.pan);
     }
   }
 

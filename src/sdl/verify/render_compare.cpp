@@ -78,7 +78,7 @@ void v2_verify_render_buf(int frame) {
     static uint8_t v2_vga_win[320 * 176];
     const uint8_t* v2_frame =
         v2_vga_fetch_page(v2_vga_win, sizeof(v2_vga_win)) ? v2_vga_win
-                                                          : v2_render_buf;
+                                                          : g_engine.frame.render_buf;
     // Tile-anim phase parity (the f459 class): checksum tile 0xC0's 64
     // bytes in the REAL vs SHADOW tile-graphics segments at verify time.
     if (v2_objtrace_di != 0xFFFF && v2_m2c_base) {
@@ -149,7 +149,7 @@ void v2_verify_render_buf(int frame) {
     if (rbuf_cmp) {
         static uint64_t rbuf_sum = 0, emu_sum = 0; [[maybe_unused]] static int rbuf_frames = 0;
         int rd = 0;
-        for (int i = 0; i < 320*176; i++) if (orig_pixels[i] != v2_render_buf[i]) rd++;
+        for (int i = 0; i < 320*176; i++) if (orig_pixels[i] != g_engine.frame.render_buf[i]) rd++;
         rbuf_sum += rd; emu_sum += viewport_diff; rbuf_frames++;
         static int _rc = 0;
         if (++_rc % 50 == 0 || rd != viewport_diff)
@@ -230,7 +230,7 @@ void v2_verify_render_buf(int frame) {
             // v2 render_buf (clean tiles, NO glyph/sprite overlay) — tests
             // whether the dialog box FRAME comes from tiles (matches orig y39) or glyph.
             { FILE* fr = fopen(dbg::dump_path(a2_path, sizeof a2_path, "v2_a2_renderbuf.pgm"), "wb");
-              if (fr) { fprintf(fr, "P5\n320 176\n255\n"); fwrite(v2_render_buf, 1, 320*176, fr); fclose(fr); } }
+              if (fr) { fprintf(fr, "P5\n320 176\n255\n"); fwrite(g_engine.frame.render_buf, 1, 320*176, fr); fclose(fr); } }
             FILE* fb = fopen(dbg::dump_path(a2_path, sizeof a2_path, "v2_a2_drawbuffer.bin"), "wb");
             if (fb) { fwrite(myDrawInfo->drawBuffer, 1, 65536*4, fb); fclose(fb); }
             // FS tilemap first rows: real vs shadow (title-scene tile-channel probe)
@@ -593,9 +593,9 @@ void v2_palette_probe(uint8_t* s) {
     // mirror" model missed 10ffc bursts sourced from 0x7F02 under shade.)
     int bad = 0; int first_idx = -1;
     for (int i = 0; i < 256; i++) {
-        uint8_t r = (uint8_t)(v2_dac_shadow[i*3+0] << 2);
-        uint8_t g = (uint8_t)(v2_dac_shadow[i*3+1] << 2);
-        uint8_t b = (uint8_t)(v2_dac_shadow[i*3+2] << 2);
+        uint8_t r = (uint8_t)(g_engine.video.dac[i*3+0] << 2);
+        uint8_t g = (uint8_t)(g_engine.video.dac[i*3+1] << 2);
+        uint8_t b = (uint8_t)(g_engine.video.dac[i*3+2] << 2);
         if (dac[i*3+0] != r || dac[i*3+1] != g || dac[i*3+2] != b) {
             if (first_idx < 0) first_idx = i;
             bad++;
@@ -611,8 +611,8 @@ void v2_palette_probe(uint8_t* s) {
             fprintf(stderr, "V2-PAL-DIVERGE[POST_FLIP2]: colors=%d first idx=%02X "
                     "dac=%02X%02X%02X v2=%02X%02X%02X (303DE=%04X 303E0=%04X)\n",
                     bad, i, dac[i*3], dac[i*3+1], dac[i*3+2],
-                    (uint8_t)(v2_dac_shadow[i*3]<<2), (uint8_t)(v2_dac_shadow[i*3+1]<<2),
-                    (uint8_t)(v2_dac_shadow[i*3+2]<<2),
+                    (uint8_t)(g_engine.video.dac[i*3]<<2), (uint8_t)(g_engine.video.dac[i*3+1]<<2),
+                    (uint8_t)(g_engine.video.dac[i*3+2]<<2),
                     v2gs(s).pal_req(), v2gs(s).pal_src_ptr());
         }
     }

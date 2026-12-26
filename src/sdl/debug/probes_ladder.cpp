@@ -10,6 +10,7 @@
 #include "app/lvx.h"           // v2_view_rows
 #include "debug/dumps.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "v2_ds_layout.h"
@@ -50,7 +51,7 @@ void v2_probe_ladder_publish(void) {
     { static const bool _lp = dbg::is_set("V2_LADDER_TRACE");
       if (_lp) { 
         v2_log(Log::Probe, "LADDER[f%d] PUBLISH 77=%02X%02X%02X\n", v2_dbg_pre_vm_iter,
-            v2_dac_shadow[0x77*3], v2_dac_shadow[0x77*3+1], v2_dac_shadow[0x77*3+2]); } }
+            g_engine.video.dac[0x77*3], g_engine.video.dac[0x77*3+1], g_engine.video.dac[0x77*3+2]); } }
 }
 
 // The palette cycle (sub_101be) at its entry, past the console tick gate.
@@ -112,11 +113,11 @@ void v2_probe_ladder_snap(void) {
                 // raw index map alongside (visual index forensics)
                 char fn2[512]; dbg::dump_path(fn2, sizeof(fn2), "ladder_f%d.idx", v2_dbg_pre_vm_iter);
                 FILE* f2 = fopen(fn2, "wb");
-                if (f2) { fwrite(v2_render_buf, 1, 320 * v2_view_rows(), f2); fclose(f2); }   // UX stage 9: 176/200/224 rows
+                if (f2) { fwrite(g_engine.frame.render_buf, 1, 320 * v2_view_rows(), f2); fclose(f2); }   // UX stage 9: 176/200/224 rows
                 // index histogram of the 0x75-0x78 range for the same frame
                 int cnt[4] = {0,0,0,0};
                 for (int i = 0; i < 320 * v2_view_rows(); i++) {
-                    uint8_t c = v2_render_buf[i];
+                    uint8_t c = g_engine.frame.render_buf[i];
                     if (c >= 0x75 && c <= 0x78) cnt[c - 0x75]++;
                 }
                 v2_log(Log::Probe, "LADDER-SNAP[f%d] %s px75=%d px76=%d px77=%d px78=%d\n",
@@ -152,7 +153,7 @@ void v2_probe_ladder_frame(void) {
         if (_pc) {
             int n = 0;
             for (int i = 0; i < 320 * 200; i++)
-                if (v2_render_buf[i] >= 0x75 && v2_render_buf[i] <= 0x78) n++;
+                if (g_engine.frame.render_buf[i] >= 0x75 && g_engine.frame.render_buf[i] <= 0x78) n++;
             static int prev_n = -1;
             if ((n > 50) != (prev_n > 50) || (n > 50 && (v2_dbg_pre_vm_iter % 200) == 0))
                 v2_log(Log::Probe, "LADDER[f%d] px7578=%d\n", v2_dbg_pre_vm_iter, n);
@@ -166,8 +167,8 @@ void v2_probe_ladder_frame(void) {
         if (_ldt) {
             static uint8_t prev[12];
             static int primed = 0;
-            if (memcmp(prev, v2_dac_shadow + 0x75 * 3, 12) != 0) {
-                const uint8_t* d = v2_dac_shadow + 0x75 * 3;
+            if (memcmp(prev, g_engine.video.dac + 0x75 * 3, 12) != 0) {
+                const uint8_t* d = g_engine.video.dac + 0x75 * 3;
                 v2_log(Log::Probe, "LADDER[f%d] DAC75-78 = %02X%02X%02X %02X%02X%02X %02X%02X%02X %02X%02X%02X%s\n",
                     v2_dbg_pre_vm_iter, d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7],d[8],d[9],d[10],d[11],
                     primed ? "" : " (first)");

@@ -546,7 +546,7 @@ void v2_game_loop_post_render(GameState& g, bool include_anim_queue) {
 void v2_game_entry(uint16_t ds_val) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
 #ifdef V2_RENDER_FROM_SHADOW
-    v2_vm_in_frame = true;
+    g_engine.frame.vm_in_frame = true;
 #endif
 
     v2_vm_init_table();
@@ -576,7 +576,7 @@ void v2_game_entry(uint16_t ds_val) {
 #ifdef V2_RENDER_FROM_SHADOW
     // The level's load is not a frame: the frame window closes here and opens again at the first
     // v2_phase_frame_begin.
-    v2_vm_in_frame = false;
+    g_engine.frame.vm_in_frame = false;
 #endif
 }
 
@@ -630,7 +630,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     // DS-vs-DS symmetry check remains in test mode (the listener's, at this point).
     v2_watch_frame_begin(V2_FRAME_BEGIN_KEYS_TAKEN);
 #ifdef V2_RENDER_FROM_SHADOW
-    v2_vm_in_frame = true;
+    g_engine.frame.vm_in_frame = true;
 #endif
     v2_vm_init_table();
     uint8_t* ds = v2_m2c_base + ((uint32_t)ds_val << 4);
@@ -1184,7 +1184,7 @@ void v2_phase_frame_end(uint16_t ds_val) {
 
     v2_watch_frame_end(g_game);
 #ifdef V2_RENDER_FROM_SHADOW
-    v2_vm_in_frame = false;
+    g_engine.frame.vm_in_frame = false;
 #endif
 }
 
@@ -1591,7 +1591,7 @@ void v2_pw_pre_loop(GameState& g) {
     // 0x448-0x455 do this; ESC path uses word_303eb at ds:0x340B aliasing).
     // Both orig paths also OUT color 3 = (0,0,0) (eip 0x38B / 0x43D).
     g.pal_src_bset(DS_DAC_R - DS_PAL_SRC, 0); g.pal_src_bset(DS_DAC_G - DS_PAL_SRC, 0); g.pal_src_bset(DS_DAC_B - DS_PAL_SRC, 0);
-    v2_dac_shadow[9] = 0; v2_dac_shadow[10] = 0; v2_dac_shadow[11] = 0; // shadow DAC
+    g.eng.video.dac[9] = 0; g.eng.video.dac[10] = 0; g.eng.video.dac[11] = 0; // shadow DAC
    
     // Conditional sub_1450b: orig loc_10389 eip 0x3A8-0x3B3 (F10 path) and
     // sub_103ca eip 0x45A-0x465 (ESC path) check `byte_28822|28823|28824`. If
@@ -1640,7 +1640,7 @@ void v2_pw_pre_loop(GameState& g) {
     // №58: orig eip 0x4B4-0x4B9 (PUSHF/CLI; MOV ax,3Fh; OUT 3C9,al ×3; POPF)
     // writes DAC color 3 = white — the index was armed by the OUT 3C8,3 in
     // sub_103ca (0x3D5) / sub_1047c (0x487). Mirror into the shadow DAC.
-    v2_dac_shadow[9] = 0x3F; v2_dac_shadow[10] = 0x3F; v2_dac_shadow[11] = 0x3F;
+    g.eng.video.dac[9] = 0x3F; g.eng.video.dac[10] = 0x3F; g.eng.video.dac[11] = 0x3F;
     // m2c-inline at orig 2739: v2_draw_ui before sub_1e0c7
     v2_draw_ui(v2_current_ds_val);
     v2_glyph_flush_1e0c7(g);

@@ -93,7 +93,7 @@ void v2_probe_frame_sum(void) {
         static long _fsn = 0;
         uint32_t h = 2166136261u;
         for (uint32_t i = 0; i < 320u * 176u; i++)
-            h = (h ^ v2_render_buf[i]) * 16777619u;
+            h = (h ^ g_engine.frame.render_buf[i]) * 16777619u;
         v2_log(Log::Probe, "V2-FRAMESUM[%ld]=%08X\n", ++_fsn, h);
     }
 }

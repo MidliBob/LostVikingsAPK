@@ -30,12 +30,6 @@ extern uint8_t* v2_m2c_base;
 constexpr uint32_t V2_EXE_STATIC_SIZE = 0x29F00;
 void v2_set_m2c_base(void* base);
 
-#ifdef V2_RENDER_FROM_SHADOW
-// When true, v2 VM is executing its frame — rendering calls proceed.
-// When false (seg000 hooks), rendering calls are skipped.
-extern bool v2_vm_in_frame;
-#endif
-
 // Mutex to synchronize render callback DS writes with replay verify DS snapshots.
 // Render callback (sub_1797b) DECs word_3287C in DS from render thread.
 // Replay verify snapshots DS before/after each opcode in game thread.
@@ -54,7 +48,7 @@ extern std::mutex v2_ds_modify_mutex;
 // published frame was rendered at. 320 on every canonical level and on every
 // chunk screen (title, menus, intro); a wide level renders v2_view_w columns.
 #define V2_FB_MAX_W 512
-extern uint8_t  v2_render_buf[V2_FB_MAX_W*240];   // UX stage 9: 240 rows (224 shown on an LVX_TALL224 level)
+// (The buffer itself is the engine's — V2Frame::render_buf, below.)
 
 // Display buffer — game copies completed frame here under lock,
 // render thread reads it under the same lock. No race.
@@ -67,9 +61,6 @@ extern int v2_display_w;          // width of the published v2_display_buf frame
 extern int      v2_display_fullscreen;
 extern std::mutex v2_display_mutex;
 
-// HUD buffer — rendered independently from game data, 320x64
-// Screen rows 176-239 (VGA split screen: always from VGA address 0)
-extern uint8_t  v2_hud_buf[320*64];
 // UX stage 8 step 2 (co-op): per viking portrait, the player holding that
 // viking (0-based, -1 = nobody / one-player game) and the portrait's HUD
 // position — published at the swap under v2_display_mutex.
@@ -80,11 +71,7 @@ extern V2DisplayBadge v2_display_badge[3];
 extern SDL_Color v2_display_palette[256];              // written and read under v2_display_mutex
 extern std::atomic<bool> v2_display_palette_valid;
 extern uint8_t v2_display_hud_buf[320*64];
-void v2_swap_render_buf();   // publish the finished frame: v2_render_buf → v2_display_buf with its palette and HUD, under v2_display_mutex
-extern bool v2_last_frame_tiles;   // the last v2_draw_tiles took the tile path (not a chunk screen)
-// The backup of the static intro / menu chunk pixels (restored each frame in v2_draw_tiles on the intro-flag levels)
-// is valid; the level loader clears it — the old level's pixels must not be restored against the new palette.
-extern bool v2_chunk_bg_valid;
+void v2_swap_render_buf();   // publish the finished frame: the engine's render_buf → v2_display_buf with its palette and HUD, under v2_display_mutex
 
 // =====================================================================================================================
 // The presenter's overrides
@@ -92,7 +79,7 @@ extern bool v2_chunk_bg_valid;
 // UX stage 9: presenter-side interpolation (compose.cpp). The render passes
 // read the state and the FS image and paint the buffer named by these
 // thread-locals; on the game thread they stay null (= the game's state /
-// v2_render_buf), the presenter thread points them at the state over its
+// its engine's frame.render_buf), the presenter thread points them at the state over its
 // interpolated snapshot and at its own composition buffer, so both threads
 // can run the same passes at once.
 extern thread_local const GameState* v2_tls_state;
@@ -162,7 +149,7 @@ void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size);
 void v2_draw_sprites_late(uint16_t ds_val);
 // Single-tile redraw for dirty-rect (sub_1de05 inner loop) — exact orig sub_1689e equivalent
 void v2_draw_single_tile(uint16_t ds_val, uint16_t fs_offset, int abs_row, int abs_col);
-// Refresh static intro/menu chunk_bg backup from current v2_render_buf (call after
+// Refresh static intro/menu chunk_bg backup from the current frame.render_buf (call after
 // op_13/0x11 menu activation to capture cleared+moved state as new static background).
 void v2_chunk_bg_update_from_render();
 void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax);
@@ -256,7 +243,6 @@ struct V2DrawList {
 #define V2_DRAWLIST_TIDY_RECORDS 1024
 #define V2_DRAWLIST_TIDY_BYTES (768u * 1024u)
 void v2_drawlist_copy(V2DrawList& dst, const V2DrawList& src);
-extern V2DrawList v2_frame_draws;                  // the game thread's list of the sub-frame being composed
 void v2_late_list_begin(void);              // sub_1dd9c mirror: a pass starts (the late set is being decided)
 void v2_late_list_add(uint16_t slot);       // sub_1dd9c mirror: this object's type handler ran
 // Draw the list's commands in order, command i at world position (pos_x[i], pos_y[i])
@@ -310,7 +296,7 @@ void v2_page_list_erase_cells(uint16_t page, uint16_t fs_off, int ncells, const 
 // fs_off, fs_off + step, ... die on all three pages
 void v2_page_lists_erase_cells_all(uint16_t fs_off, int ncells, uint16_t step, const char* tag = "");
 // The page's TILES are page state too: each page holds, per cell, the tile word last painted
-// there (g_page_tile: 0xFFFF = never painted since the level's fill → the map's word at
+// there (pages.tile: 0xFFFF = never painted since the level's fill → the map's word at
 // composition, 0xFFFE = black, the VGA wiped by sub_16880 and not painted since). Painters:
 //   sub_16DC1 / sub_16DD9 (a row / column of tiles onto the draw page, copied onto the other
 //     two by sub_171DC / sub_1712B) → v2_page_tile_set_all(fs_off, word) per cell;
@@ -355,9 +341,9 @@ bool v2_page_lists_deserialize(const uint8_t* img, uint32_t len);
 // through the ring — so the first flip of a level shows the fill's rows where the fill put
 // them and, below them, whatever the memory held: the 0x00 of the clear, or a previous
 // scene's picture and a previous level's tiles where sub_16880 (the port's half wipe) did not
-// reach — exactly like the original. A second pixel plane of the shadow VGA, v2_vga_bg,
+// reach — exactly like the original. A second pixel plane of the shadow VGA, video.bg,
 // receives only the BACKGROUND writers: the tile painter (the sub_1689E mirror), the picture
-// chunks of sub_10cd8 (v2_vga_bg_writer set around them, checked in v2_vga_w), the span copies
+// chunks of sub_10cd8 (video.bg_writer set around them, checked in v2_vga_w), the span copies
 // and the fills — never the sprite engines, the glyphs or the flagged-tile repaint, which stay
 // commands on top. The composition reads the window out of it — byte crtc + y * 0x56 +
 // ((pan + x) >> 2), plane (pan + x) & 3 — over columns 0..319: the window starts at the
@@ -365,8 +351,7 @@ bool v2_page_lists_deserialize(const uint8_t* img, uint32_t len);
 // stays for the wings of a wide frame; index 0 stays transparent over the parallax layer).
 // The presenter carries a copy in its snapshot and derives its interpolated camera's CRTC
 // start with the same formula (v2_crtc_for_camera).
-extern uint8_t v2_vga_bg[65536 * 4];
-extern bool    v2_vga_bg_writer;                          // true while a background writer paints
+// (The plane is the engine's V2Video::bg, below, with the mark that a background writer paints.)
 extern thread_local const uint8_t* v2_tls_vga_bg;         // the presenter's copy
 // the CRTC start + pel pan sub_16775 computes for the state's camera (shadow-side formula)
 void v2_crtc_for_camera(const GameState& g, uint32_t* crtc, uint8_t* pan);
@@ -377,8 +362,8 @@ void v2_page_list_fgtile(uint16_t page, int16_t x, int16_t y, uint16_t tile_word
 extern thread_local bool v2_tls_fg_from_page;
 void v2_page_list_draw(uint16_t page, const V2DrawCmd& cmd);
 // the composition's tile words: the composed page's per-cell array (index = render-map word)
-// on the game thread, the snapshot's copy on the presenter (thread-local); nullptr = the map
-extern const uint16_t* v2_tile_override;
+// on the game thread (the engine's V2Pages::tile_override, below), the snapshot's copy on the presenter
+// (thread-local); nullptr = the map
 extern thread_local const uint16_t* v2_tls_tile_ovr;
 // the text cells come from the page's glyph commands: v2_draw_ui paints only the CJK overlay
 extern thread_local bool v2_tls_ui_cells_from_page;
@@ -390,7 +375,6 @@ extern thread_local const V2TextItem* v2_tls_text_items;
 void v2_page_list_clear(uint16_t page);
 void v2_page_lists_clear_all(void);
 void v2_compose_page(uint16_t ds_val, uint16_t page);
-extern bool v2_compose_at_flip;   // true while v2_compose_page runs: the layer gates admit it outside a frame (blocking loops)
 // debug: V2_PAGELIST_TRACE=<hex slot> — every page-list event of that slot (erase / draw /
 // clear) and its record at each flip's composition, plus the DS fields the pass mirrors
 // saw ([114D]/[114E], CUR/OLD, sprite offset, the page words) — lines "V2-PL f<frame> ..."
@@ -408,13 +392,12 @@ bool v2_pl_trace_on(int slot);
 // the engine WOULD draw with its camera there (clip 2): at every flip the game thread records
 // every active sprite near the window — the early pass's enumeration (bit 15 set, bits 13-14
 // clear, types 1 / 2 / 4, a bank), its position and a copy of its strip bytes, no clip — into
-// v2_frame_strip (pure reads of the DS; none of the handlers' DS effects), the snapshot carries
+// pages.frame_strip (pure reads of the DS; none of the handlers' DS effects), the snapshot carries
 // it, and the presenter rasterises those commands whole and draws them where the window is not.
 // A sprite partly inside the window is thus the record inside and the same bytes outside — one
 // picture. The flat path (SUBPIXEL off; the camera is the engine's there) ignores the strip.
 // The strip is a list like a page's (V2DrawList): a record and its bytes for every such sprite — at most one per
-// object slot.
-extern V2DrawList v2_frame_strip;                    // the game thread's, filled at the flip (v2_compose_page)
+// object slot. (The game thread's is the engine's V2Pages::frame_strip, below, filled at the flip.)
 void v2_strip_record(const GameState& g);      // fill it from the state: the active sprites within 64 px of the window
 
 // =====================================================================================================================
@@ -423,9 +406,8 @@ void v2_strip_record(const GameState& g);      // fill it from the state: the ac
 // The exact VGA model: every original VGA writer replayed into a flat buffer by the original's own address streams
 // (the real hardware is address-anchored: pixels stay at their byte address, the CRTC window and the band renderers
 // move around them). Layout identical to the original side's drawBuffer: linear = vga_byte_addr * 4 + plane.
-// v2_vga_cov marks the bytes a migrated v2 writer produced — the parity checker compares only those.
-extern uint8_t v2_vga[65536 * 4];
-extern uint8_t v2_vga_cov[65536 * 4];
+// A second plane marks the bytes a migrated v2 writer produced — the parity checker compares only those.
+// (The planes are the engine's V2Video, below.)
 // The writers the mirrors of other files call: one glyph pixel, the three sprite engines (type 1: 8 wide, 72
 // bytes; type 4: 16 wide, units of 2 rows; type 2: 32 wide, rows), the span copy (the orig REP MOVSB class; the
 // coverage travels with the data) and the span fill (the REP STOSB class).
@@ -435,11 +417,8 @@ void v2_vga_sprite16_type4(const uint8_t* g0, uint16_t di0, int pan, int hflip, 
 void v2_vga_sprite32_type2(const uint8_t* g0, uint16_t di0, int pan, int hflip, uint8_t mask_and, int rows, uint16_t skip_tail);
 void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes);
 void v2_vga_fill_span(uint16_t dst, uint32_t nbytes, uint8_t val);
-// The CRTC start of the last flip and its pel pan — published by the sub_16775 mirror (the shadow-side formula).
-extern uint32_t v2_vga_crtc;
-extern uint8_t v2_vga_pan;
 // The visible 320x176 window of the shadow VGA, unfolded like the real CRTC does (the pair of v2_fetch_orig_page):
-// rows from v2_vga_crtc, pitch 0x56, linear = (crtc + y * 0x56) * 4 + pan.
+// rows from the CRTC start of the last flip, pitch 0x56, linear = (crtc + y * 0x56) * 4 + pan.
 int v2_vga_fetch_page(uint8_t* out, uint32_t count);
 
 // the CRTC readout of a shadow-VGA plane (v2_vga_bg_readout's addressing: byte crtc + y * 0x56 +
@@ -451,10 +430,130 @@ void v2_vga_readout(uint8_t* buf, int fbw, int rows, const uint8_t* plane, uint3
 int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit);
 extern int v2_vga_parity_hud;
 
-// v2 shadow DAC: exact VGA DAC state maintained by the v2 mirrors
-// of the orig OUT 3C8/3C9 sites (6-bit values; published <<2 by v2_swap_render_buf).
-extern uint8_t v2_dac_shadow[768];
 // The DAC published to the presenter: at the frame's swap and at every palette dispatch tick of
 // v2_render_callback — the DOS DAC changes mid-frame, and the presenter shows each phase. Takes
 // v2_display_mutex: the presenter copies the palette under it (the swap publishes with the lock it holds).
 void v2_publish_dac_palette(void);
+
+// =====================================================================================================================
+// The engine's parts of this module (engine/engine.h): the frame the game thread composes, the pages' lists, the
+// shadow VGA with its DAC. Plain objects an engine names — g.eng.frame, g.eng.pages, g.eng.video.
+// =====================================================================================================================
+struct V2Frame {
+    // V2 rendering buffer — single persistent buffer, like drawBuffer in the original.
+    // Game thread writes, v2_swap_render_buf copies to v2_display_buf for render thread.
+    uint8_t render_buf[V2_FB_MAX_W*240];   // UX stage 9: 240 rows (224 shown on an LVX_TALL224 level)
+    // HUD buffer — rendered independently from game data, 320x64
+    // Screen rows 176-239 (VGA split screen: always from VGA address 0)
+    uint8_t hud_buf[320*64];
+    // Static intro/menu chunk pixels backup. Orig keeps static chunk pixels in VGA
+    // across frames, dirty-rect (sub_1de05) erases sprite trails by redrawing tiles
+    // (which in intro have empty content, effectively reverting to chunk pixels via
+    // CRTC page persistence). v2 single-buffer architecture lacks page-flip — so we
+    // save chunk pixels at load time and restore each frame in v2_draw_tiles for
+    // intro flag levels (= semantic equivalent of "tile redraw + chunk persistence").
+    // On op_13/0x11 (menu activation) backup is updated to match cleared+moved state.
+    uint8_t chunk_bg_backup[320*176];
+    // The backup of the static intro / menu chunk pixels (restored each frame in v2_draw_tiles on the intro-flag
+    // levels) is valid; the level loader clears it — the old level's pixels must not be restored against the new
+    // palette.
+    bool chunk_bg_valid = false;
+    bool last_frame_tiles = false;   // the last v2_draw_tiles took the tile path (not a chunk screen)
+    // When true, v2 VM is executing its frame — rendering calls proceed.
+    // When false (seg000 hooks), rendering calls are skipped.
+    bool vm_in_frame = false;
+    bool compose_at_flip = false;    // true while v2_compose_page runs: the layer gates admit it outside a frame (blocking loops)
+};
+
+// The arena of a page's list holds each image ONCE. Records that painted the same bytes — an object repainted
+// where it stands, a span copied from page to page, a frame of a looping animation come round again — share
+// them: their data_off / data_len name one range. (Every record used to carry a copy of its own. The last scene
+// of the intro and the console interludes, with their hundreds of span copies, filled the arena; a record it had
+// no room for kept no bytes and was painted from the live bank — by the presenter, from whatever the bank held
+// by then.) An index beside each list finds an image by its bytes. It is laid out anew with the arena (the
+// compaction) and is no part of the list: a list is copied, saved and restored without it.
+struct V2BlobIndex {
+    struct Entry { uint32_t hash, off, len; };   // len 0 = free
+    std::vector<Entry> e;                        // a power of two of slots, at most three quarters taken: it grows with the images
+    size_t n = 0;
+    void clear() { e.assign(e.empty() ? 4096 : e.size(), Entry{0, 0, 0}); n = 0; }
+    static uint32_t hash_of(const uint8_t* p, uint32_t len) {
+        uint32_t h = 2166136261u;
+        for (uint32_t i = 0; i < len; i++) { h ^= p[i]; h *= 16777619u; }
+        return h;
+    }
+    // the offset of the range of `arena` that holds these bytes, or -1
+    long find(const uint8_t* arena, const uint8_t* p, uint32_t len, uint32_t h) const {
+        if (e.empty()) return -1;
+        const size_t mask = e.size() - 1;
+        for (size_t i = h & mask; ; i = (i + 1) & mask) {
+            const Entry& x = e[i];
+            if (!x.len) return -1;
+            if (x.hash == h && x.len == len && memcmp(arena + x.off, p, len) == 0) return (long)x.off;
+        }
+    }
+    void place(const Entry& x) {
+        const size_t mask = e.size() - 1;
+        for (size_t i = x.hash & mask; ; i = (i + 1) & mask)
+            if (!e[i].len) { e[i] = x; return; }
+    }
+    void add(uint32_t h, uint32_t off, uint32_t len) {
+        if (e.empty()) clear();
+        if ((n + 1) * 4 > e.size() * 3) {        // three quarters taken: twice the slots, every image placed anew
+            std::vector<Entry> old;
+            old.swap(e);
+            e.assign(old.size() * 2, Entry{0, 0, 0});
+            for (const Entry& x : old) if (x.len) place(x);
+        }
+        place(Entry{h, off, len});
+        n++;
+    }
+};
+// the batch of one pass's span copies: pages, the kill epoch, the spans
+struct V2CopySpan { uint32_t w0; int n, col, row; };
+struct V2CopyBatch {
+    uint16_t dst = 0, src = 0; int di = 0, si = 0; uint32_t epoch = 0; const char* tag = ""; bool on = false;
+    std::vector<V2CopySpan> span;   // (every span of the pass: the list grows with them)
+};
+struct V2Pages {
+    // The page lists: the sprites each of the three VGA pages holds, as the pass mirrors put them there and took
+    // them away. Page role values 0 / 0x34 / 0x68.
+    V2DrawList list[3];
+    V2BlobIndex blobs[3];
+    int baked_n[3] = {0, 0, 0};              // the records and the image bytes each page's list held after its last bake
+    uint32_t baked_bytes[3] = {0, 0, 0};
+    // The cells' erase epochs per page, indexed by the render-map word of the cell (fs offset
+    // LUT_ROW[row] + col * 2, halved — the same offsets the pass mirrors scan). A command is
+    // dead in a cell whose epoch is newer than the command's own.
+    uint32_t cell_epoch[3][32768];
+    uint32_t epoch = 1;
+    // The pages' tile words: per cell the word last painted there; 0xFFFF = the
+    // map's word (never painted since the fill), 0xFFFE = black (wiped, unpainted).
+    uint16_t tile[3][32768];
+    bool tile_init = false;
+    V2CopyBatch copy;
+    V2DrawList frame_draws;                  // the game thread's list of the sub-frame being composed
+    // The late set of the current pass, reported by the sub_1dd9c mirror (v2_late_sprites_1dd9c)
+    // in its dispatch order: v2_draw_sprites_late draws exactly these slots. Valid from the
+    // mirror's begin until the late layer consumed it; without a report (test mode's phase
+    // order) the late layer falls back to its gate re-derivation.
+    uint16_t late_slots[128];
+    int      late_n = 0;
+    bool     late_valid = false;
+    V2DrawList frame_strip;                  // the strip sprites of the flip (v2_compose_page)
+    const uint16_t* tile_override = nullptr; // the composed page's tile words (game thread); nullptr = the map
+    V2Pages() { memset(cell_epoch, 0, sizeof cell_epoch); memset(tile, 0, sizeof tile); memset(late_slots, 0, sizeof late_slots); }
+};
+
+struct V2Video {
+    uint8_t vga[65536 * 4];          // the shadow VGA: linear = vga_byte_addr * 4 + plane
+    uint8_t cov[65536 * 4];          // 1 = written by a migrated v2 writer
+    uint8_t bg[65536 * 4];           // the background VGA: the tile layer's plane (above)
+    bool    bg_writer;               // true while a background writer paints
+    // The CRTC start of the last flip and its pel pan — published by the sub_16775 mirror (the shadow-side formula).
+    uint32_t crtc;
+    uint8_t  pan;
+    // v2 shadow DAC: exact VGA DAC state maintained by the v2 mirrors
+    // of the orig OUT 3C8/3C9 sites (6-bit values; published <<2 by v2_swap_render_buf).
+    uint8_t dac[768];
+};

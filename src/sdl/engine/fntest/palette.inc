@@ -25,11 +25,11 @@ void v2_fntest_call_sub_1020f(uint8_t* test_shadow, uint16_t si, uint16_t dx) {
 void v2_fntest_call_sub_10e99(uint8_t* test_shadow) { GameState w{test_shadow}; v2_pal_correct_10e99(w); }
 // Units 33-34 (DAC): run the v2 palette-dispatch mirrors on a case image and
 // expose the resulting shadow-DAC state. which: 0=sub_10fe6, 1=sub_10ffc.
-// The caller resets v2_dac_shadow to the same baseline as the oracle's
+// The caller resets the engine's video.dac to the same baseline as the oracle's
 // drawPalette before each case (both start equal; only call effects differ).
 void v2_fntest_call_pal(uint8_t* test_shadow, int which, uint8_t* dac_out768) {
     GameState w{test_shadow};
     if (which == 0) v2_pal_dac_write_10fe6(w);
     else            v2_pal_anim_10ffc(w);
-    memcpy(dac_out768, v2_dac_shadow, 768);
+    memcpy(dac_out768, g_engine.video.dac, 768);
 }

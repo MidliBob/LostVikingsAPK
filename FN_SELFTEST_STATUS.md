@@ -292,7 +292,7 @@ CRTC-развёрткой pitch 86 после fix #19; PAL-датчик shadow-D
 #22), D (вся декомпрессия DATA.DAT ✓). Класс E — headless replay
 (scenarios.sh).
 
-| 33 | `sub_10fe6` | полный DAC-аплоад (vsync dispatch mode 4); источник ХАРДКОД ds:0x8202 | DS: word_303DE=0; DAC: 768 байт | 2 006 = grid 6 + fuzz 2 000 | **PASS, 0 диффов** | НОВЫЙ канал сравнения: оракульский drawPalette (сброшенный в 0-бейзлайн) vs v2_dac_shadow<<2 — доказан порчей (подмена источника positive-бёрста → DIFF ровно на слотах) | (этот) |
+| 33 | `sub_10fe6` | полный DAC-аплоад (vsync dispatch mode 4); источник ХАРДКОД ds:0x8202 | DS: word_303DE=0; DAC: 768 байт | 2 006 = grid 6 + fuzz 2 000 | **PASS, 0 диффов** | НОВЫЙ канал сравнения: оракульский drawPalette (сброшенный в 0-бейзлайн) vs `video.dac`<<2 движка — доказан порчей (подмена источника positive-бёрста → DIFF ровно на слотах) | (этот) |
 | 34 | `sub_10ffc` | DAC-анимационные бёрсты по 8 каналам из ds:[word_303E0] (и 0x7F02, и 0x8202) | маска 0x2583, per-канал timer/reload/start/end; DS: [bx+0x258C] перезарядки, 303DE=0; DAC: positive/negative бёрсты | 20 011 = grid 11 (JZ-грань, диапазоны, **byte-SF кейсы: end=0<start=0xFF → POSITIVE с DAC-wrap 0xFF→0x00; negative big count=0x81 c wrap**, timer-skip, gate-off, 8 каналов сразу, wild 303E0) + fuzz 20 000 | **PASS, 0 диффов** | найдена ДО прогона дивергенция №21: v2-модель ветвления по int16-разности вместо БАЙТОВОГО SF (bit7); + дыра порт-зеркала positive (int-цикл не исполнялся при end<start, а REP OUTSB выводит) — обе исправлены; изолятор: прямой вызов обёртки (C-return тела без RETN рвали sp-канарейку CALL_) | (этот) |
 
 ## Магистраль (2026-07-24): прямые юниты на весь остаток

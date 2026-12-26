@@ -4464,7 +4464,7 @@ int ft_selftest_vmops() {
 // Units 33-34: DAC dispatch pair — sub_10fe6 (full upload, source hardcoded
 // ds:0x8202) / sub_10ffc (per-channel animation bursts from ds:[word_303E0]).
 // NEW compare channel: oracle drawPalette (reset to zero baseline, then
-// v2_fetch_orig_dac after the call) vs v2_dac_shadow<<2 (reset the same way).
+// v2_fetch_orig_dac after the call) vs the engine's video.dac<<2 (reset the same way).
 // Plus the standard full-DS diff (0x7EFE clear, [bx+0x258C] timer reloads).
 // ============================================================================
 struct FtPalCh { uint8_t timer, reload, start, end; };   // [bx+0x258C/0x2584/0x2594/0x259C]
@@ -11363,7 +11363,7 @@ int ft_selftest_11439(uint32_t seed) {
 
 // ---------------------------------------------------------------------------
 // sub_1106f: DAC blank — the oracle's OUT 3C8/3C9 port hooks feed the
-// drawPalette array; v2's model is a zeroed v2_dac_shadow. Compare all 768.
+// drawPalette array; v2's model is a zeroed the engine's video.dac. Compare all 768.
 
 int ft_selftest_1106f(uint32_t seed) {
     (void)seed;
@@ -12623,7 +12623,7 @@ static int ft_selftest_seg_loader(int which) {
 
 // ---- Unit 72: sub_11b0b — portrait/sound sync (DS effects) ------------------
 // Oracle renders via sub_11AA4 (drawBuffer only, no DS writes — verified);
-// v2's render call is gated off by v2_vm_in_frame=false here. Compared: the
+// v2's render call is gated off by the engine's frame.vm_in_frame=false here. Compared: the
 // skip/render condition pairs and the prev-tracking writes [0x42F+2k]/[0x423+2k].
 // Portrait index domain kept to the real LUT range (small even values) — the
 // oracle's sub_11AA4 reads ds:[table] rows derived from si.

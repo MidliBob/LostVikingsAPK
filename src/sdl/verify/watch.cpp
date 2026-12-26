@@ -378,7 +378,7 @@ void v2_watch_post_flip1_end(void) {
 
 // The end of v2_phase_render3 (after the third page flip).
 void v2_watch_render3_end(void) {
-    // A2: per-frame render-buffer compare orig drawBuffer vs v2_render_buf.
+    // A2: per-frame render-buffer compare orig drawBuffer vs the engine's frame.render_buf.
     // Both formats are 1-byte-per-pixel linear (m2c port flattened VGA Mode X).
     // Catches render bugs (e.g., dialog cut-off, ladder palette anim)
     // that don't show as DS divergence — pixel-level only.

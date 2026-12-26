@@ -8,6 +8,7 @@
 #include "debug/probes.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/fntest.h"
 #include "engine/input.h"
 #include "engine/loop.h"
@@ -283,7 +284,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         uint8_t gn = (uint8_t)(cx & 0x3E); g.pal_src_bset(DS_DAC_G - DS_PAL_SRC, gn);
         cx >>= 5;
         uint8_t b = (uint8_t)(cx & 0x3E); g.pal_src_bset(DS_DAC_B - DS_PAL_SRC, b);
-        v2_dac_shadow[9] = r; v2_dac_shadow[10] = gn; v2_dac_shadow[11] = b; // shadow DAC
+        g.eng.video.dac[9] = r; g.eng.video.dac[10] = gn; g.eng.video.dac[11] = b; // shadow DAC
         bx_read += 4;
     } else if (cmd_type == 8) {
         uint8_t ch = (uint8_t)g.word((uint16_t)(bx_read + DS_CMD_ENTRY_SI));
@@ -318,7 +319,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         v2_page_flip_16775(g); v2_swap_render_buf();                  // 01A2:2777 sub_16775
         v2_vsync_wait_10130(g);                                       // 01A2:277A sub_10130
         // m2c port: v2_draw_tiles + v2_draw_sprites + v2_draw_ui BEFORE sub_1DE05
-        // (eip 01A2:277D in orig — inline insertion). Without these, v2_render_buf
+        // (eip 01A2:277D in orig — inline insertion). Without these, the engine's frame.render_buf
         // never gets full clear → dialog text pixels accumulate across cmd dispatches.
         v2_draw_tiles(v2_current_ds_val);
         v2_pixwatch_stage("p4-tiles");
@@ -384,10 +385,10 @@ void v2_cmd_loop_1086f(GameState& g) {
     //   appearance because each page was fully redrawn at its last cmd_type=2.
     //
     // WHY V2 NEEDS THE EXTRA REDRAW:
-    // v2_render_buf is a SINGLE buffer (320x200, no Mode-X pages). sub_16775 is
+    // the engine's frame.render_buf is a SINGLE buffer (320x200, no Mode-X pages). sub_16775 is
     // a no-op for compositing; v2_swap_render_buf just copies render→display.
     // So a bare v2_draw_ui here writes glyphs on top of WHATEVER was last left
-    // in v2_render_buf — typically tiles+sprites+previous dialog text from the
+    // in the engine's frame.render_buf — typically tiles+sprites+previous dialog text from the
     // last cmd_type=2 render. Box A pixels persist; box B drawn on top; viking-
     // switch wait swaps the dirty render_buf into display_buf → user sees both.
     //

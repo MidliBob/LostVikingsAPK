@@ -220,13 +220,19 @@ not moved yet goes with the last of them (none is left), and the generated
 executors name no image.
 
 What a running game is beside its DS is one object, `Engine`
-(`src/sdl/engine/engine.h`): the level's segments — the original's other
-allocations, `g.eng.mem` — the archive's handle and the words the port's own
-code carries from one call to the next (the level loaded last, the world's
-generation, the script VM's DI between objects, the palette's tick). A state
-knows its engine (`g.eng`), so a function reaches both through the handle it
-is given. The pages and the shadow VGA, the sound driver's world, the frame
-counters and the input words are not there yet.
+(`src/sdl/engine/engine.h`). Its big parts are objects the engine names:
+the level's segments — the original's other allocations, `g.eng.mem` — the
+frame the game thread composes (`g.eng.frame`: the render buffer, the HUD
+band), what the three VGA pages hold (`g.eng.pages`: their display lists,
+tile words and erase epochs, the flip's lists) and the shadow VGA with its
+DAC (`g.eng.video`). Its words are the archive's handle and what the port's
+own code carries from one call to the next (the level loaded last, the
+world's generation, the script VM's DI between objects, the palette's
+tick). A state knows its engine (`g.eng`), so a function reaches both
+through the handle it is given; a render pass, which works on the state its
+thread is given (`v2_render_state()`), takes the engine from that state.
+The sound driver's world, the frame counters, the input words and the
+view's size are not there yet.
 
 A dump whose file the sources name themselves — `ladder_f<frame>.ppm` of
 `V2_LADDER_SNAP`, `v2_cc_trace.log`, the pictures of a render divergence, a

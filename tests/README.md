@@ -78,7 +78,7 @@ deterministic). Game logic + render + verify run as in test mode.
 
 **Divergence detection**: 6 verify mechanisms catch any orig↔v2 mismatch:
 - PSNAP — DS state at 22 phase boundaries (350+ watch addresses)
-- A2 render — pixel-level orig drawBuffer vs v2_render_buf
+- A2 render — pixel-level orig drawBuffer vs the engine's `frame.render_buf`
 - Audit — SFX/music event ordering
 - Audio symmetry — DS slot table sync
 - Game-loop verify — full DS + 7 segment compares
@@ -214,7 +214,7 @@ diverge_f1_A2-render/
 ├── ds_v2.bin             # 64KB v2 shadow DS dump
 ├── ds_diff.txt           # ASCII: first 100 byte differences (addr, orig, v2)
 ├── orig_buffer.ppm       # 320×176 PPM of orig drawBuffer (current page)
-├── v2_buffer.ppm         # 320×176 PPM of v2_render_buf
+├── v2_buffer.ppm         # 320×176 PPM of the engine's `frame.render_buf`
 └── diff.ppm              # RED pixels where buffers differ, original elsewhere
 ```
 

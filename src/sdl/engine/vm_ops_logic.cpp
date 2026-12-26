@@ -947,13 +947,13 @@ void v2_vm_op_13_palette_hud_quit(V2VM& vm) {
         // Net visual effect: HUD picture COPIED to top of viewport, HUD cleared.
         // = "picture moves from HUD area UP to viewport top".
         //
-        // V2 architecture: v2_hud_buf (320×64) holds HUD; v2_render_buf (320×176) holds
+        // V2 architecture: the engine's frame.hud_buf (320×64) holds HUD; the engine's frame.render_buf (320×176) holds
         // viewport. Translate orig's intermixed VGA ops to per-buffer ops:
-        //   - Copy v2_hud_buf → v2_render_buf top 64 rows (viewport top gets HUD picture)
-        //   - Clear v2_hud_buf (HUD area emptied)
-        //   - Clear v2_render_buf rows 64..176 (rest of viewport cleared)
+        //   - Copy the engine's frame.hud_buf → the engine's frame.render_buf top 64 rows (viewport top gets HUD picture)
+        //   - Clear the engine's frame.hud_buf (HUD area emptied)
+        //   - Clear the engine's frame.render_buf rows 64..176 (rest of viewport cleared)
         // Clear HUD area (= orig STOSB di=0..0x2ADC head part)
-        memset(v2_hud_buf, 0, 320 * 64);
+        memset(vm.g.eng.frame.hud_buf, 0, 320 * 64);
         // shadow-VGA: replay the orig 5-op VGA sequence into the shadow VGA verbatim.
         {
             v2_vga_copy_span(0x2ADC, 0x0000, 0x1600);

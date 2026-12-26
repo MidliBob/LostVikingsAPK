@@ -22,6 +22,7 @@
 #include "../verify/render_compare.h"   // the dirty-lag counters of the pixel compare (test mode)
 #endif
 #include "../v2_render_funcs.h"
+#include "engine/engine.h"
 #ifdef __linux__
 #include <execinfo.h>
 #endif
@@ -214,12 +215,12 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
         snprintf(p, sizeof(p), "%s/v2_buffer.ppm", subdir);
         // Use orig palette if available, else null (grayscale)
         const SDL_Color* pal = myDrawInfo ? myDrawInfo->drawPalette : nullptr;
-        headless_write_ppm(p, v2_render_buf, 320, 176, pal);
+        headless_write_ppm(p, g_engine.frame.render_buf, 320, 176, pal);
     }
     if (const uint8_t* orig_px = orig_page_unfold()) {
         char p[768];
         snprintf(p, sizeof(p), "%s/diff.ppm", subdir);
-        headless_write_diff_ppm(p, orig_px, v2_render_buf,
+        headless_write_diff_ppm(p, orig_px, g_engine.frame.render_buf,
                                 320, 176, myDrawInfo->drawPalette);
     }
 

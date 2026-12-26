@@ -31,8 +31,8 @@ void v2_fntest_set_animdata(const uint8_t* data, uint32_t len) {
     g_engine.mem.animdata_valid = true;
 }
 uint8_t* v2_fntest_vga_ptr(void) {
-    return v2_vga;
+    return g_engine.video.vga;
 }
 
-void v2_fntest_reset_v2_dac(void) { memset(v2_dac_shadow, 0, 768); }
-uint8_t* v2_fntest_dac_shadow_ptr(void) { return v2_dac_shadow; }
+void v2_fntest_reset_v2_dac(void) { memset(g_engine.video.dac, 0, 768); }
+uint8_t* v2_fntest_dac_shadow_ptr(void) { return g_engine.video.dac; }
