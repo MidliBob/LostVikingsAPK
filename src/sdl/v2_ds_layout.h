@@ -483,6 +483,7 @@ constexpr uint16_t DS_SPEC_KEY_Y            = 0x9181; // byte_31661: spec key Y 
 constexpr uint16_t DS_SPEC_KEY_S            = 0x918B; // byte_3166B: spec key S state (SDL INT9; ==1 gate)
 constexpr uint16_t DS_SPEC_KEY_N            = 0x919D; // byte_3167D: spec key N state (SDL INT9; live atomic)
 constexpr uint16_t DS_SPEC_KEY_M            = 0x919E; // byte_3167E: spec key M state (SDL INT9; ==1 gate)
+constexpr uint16_t DS_SPEC_KEY_F4           = 0x91AA; // byte_3168A: spec key F4 state (the frame's end: ==1 → cleared, INT 3)
 constexpr uint16_t DS_SPEC_KEY_F5           = 0x91AB; // byte_3168B: spec key F5 state (prev level; ==1)
 constexpr uint16_t DS_SPEC_KEY_F6           = 0x91AC; // byte_3168C: spec key F6 state (next level; ==1)
 constexpr uint16_t DS_SOUND_FIELD_8EA       = 0x98EA; // word_31DCA: sound-init field (set 0xFFFF)

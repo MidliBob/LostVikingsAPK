@@ -61,7 +61,7 @@ extern std::atomic<bool> need_quit;
 
 // SDL spec-key state (replaces the orig int 9 ISR's writes to byte_31669 etc.); the roles of the keys and the
 // two-stage atomic → snapshot model are described at the definitions in render.cpp.
-extern std::atomic<uint8_t> sdl_spec_state[256];         // held state per DOS scan slot (render thread)
+extern std::atomic<uint8_t> sdl_spec_state[256];         // the key's byte per DOS scan slot: 1 from a make code to the break code or the game's own clear
 extern std::atomic<uint8_t> sdl_spec_press_latch[256];   // a KEYDOWN since the last snapshot: catches a tap between two snapshots
 extern std::atomic<uint16_t> sdl_input_press_edges;      // the tap accumulator of the action bits, drained by each sub_12352
 // what the draining sub_12352 call took from the accumulator — the original's side stashes it here for the mirror's
@@ -77,6 +77,13 @@ uint8_t sdl_spec_state_get(uint16_t off);
 // Latch the snapshot (state OR press latch, the latch cleared) on the game thread; the due replay events are
 // applied first.
 void sdl_spec_snapshot_take();
+// A key of the byte table went down (the press, and every typematic repeat: a make code) or up — the INT 9
+// handler's store into the key's byte. The window's event handling of either build and the replay's drain.
+void sdl_spec_key_event(uint16_t spec_off, bool down);
+// The game stored 0 into the key's byte after acting on it — sub_108c8's ALT+S and ALT+M, the frame's F4: the byte
+// stays 0 while the key is held on, until its next make code.
+void sdl_spec_consumed(uint16_t spec_off);
+bool sdl_spec_game_clears(uint16_t spec_off);   // the key is one of those three: a typematic repeat of it does something in the game
 
 // The Enter-key trace of the test build: called from the original's sub_12352 right after word_28898 / word_2889a
 // are set.

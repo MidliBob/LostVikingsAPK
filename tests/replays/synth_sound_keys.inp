@@ -2,9 +2,9 @@
 # Built on the level1.inp prefix (frames <3580 — title skip; world state identical to the level1
 # replay) and the two SPACEs of synth_pause_item that dismiss the level's opening box.
 # sub_108c8 reads the keys once a frame: with ALT down, S XORs the low byte of the effects' mute
-# word (ds:0304h) and M the music's (ds:0302h), and clears the key's byte. The port fills that
-# byte from the key's state before every read, so a held key toggles at every frame: each tap
-# here is one frame long.
+# word (ds:0304h) and M the music's (ds:0302h), and clears the key's byte — which the keyboard
+# interrupt sets again at the key's next make code only: a held key switches once (and once more
+# at each typematic repeat). Each tap here is one frame long.
 #   3800        ALT down
 #   3810        S: effects muted — the occupied effect slots are stopped (fnAB, fn98; FFFFh, FFFFh)
 #   3900        S: effects on

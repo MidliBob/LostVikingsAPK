@@ -317,6 +317,7 @@ void v2_audio_tick_108c8(GameState& g) {
     if (g.key_alt_b() != 1) return;        // CMP byte_31684, 1; JNZ ret
     if (g.spec_key_s_b() == 1) {              // CMP byte_3166B, 1; JNZ skip
         g.spec_key_s_b(0);                                                   // MOV byte_3166B, 0
+        sdl_spec_consumed(DS_SPEC_KEY_S);                                    // (the port's INT 9: the byte stays 0 until S's next make code)
         // The XOR goes into the byte's member, and into the image where there is one (the accessor's store). Through a reference into the
         // image it left the member behind, and the frame's check ended the game at ALT+S.
         g.sfx_mute_lob((uint8_t)(g.sfx_mute_lob() ^ 1));                                // XOR byte ptr word_287E4, 1
@@ -344,6 +345,7 @@ void v2_audio_tick_108c8(GameState& g) {
     g.spec_key_m_b(sdl_spec_get(0x919E));  // SDL M — exact orig INT9
     if (g.spec_key_m_b() != 1) return;        // CMP byte_3167E, 1; JNZ ret
     g.spec_key_m_b(0);                                                       // MOV byte_3167E, 0
+    sdl_spec_consumed(DS_SPEC_KEY_M);                                        // (the port's INT 9: the byte stays 0 until M's next make code)
     g.music_mute_lob((uint8_t)(g.music_mute_lob() ^ 1));                                // XOR byte ptr word_287E2, 1 (the member, and the image where there is one, as at ALT+S)
     if (v2_snes_sound_enabled()) v2_snes_snd_set_music_on(g.music_mute() == 0);         // UX stage 10: $0302 mirror
     if (g.music_mute_lob() != 0) {                                                      // JNZ loc_10959 (music STOP path)

@@ -262,8 +262,24 @@ static void save_pgm(const char* path, const uint8_t* buf_320x176_or_344_stride,
 //
 // Two-stage atomic→snap to avoid orig/v2 desync within a frame: render
 // thread updates atomic; v2_phase_frame_begin snapshots once per frame.
+//
+// The byte of a key is the original's byte_316XX as its INT 9 handler and the game together leave it
+// (seg000 6440h): a make code — the press and every typematic repeat — stores 1 (6466), the break code
+// stores 0 (6492), and the game stores 0 itself where it has acted on the key: three places, and only
+// these — sub_108c8's ALT+S (08E6 mov byte_3166B, 0) and ALT+M (093C mov byte_3167E, 0) and the frame's
+// F4 (00F1 mov byte_3168A, 0). A byte the game has cleared stays 0 while the key is held on: the sound is
+// switched once for a press, and again at each typematic repeat, as on the PC. sdl_spec_state is that byte:
+// a KEYDOWN (a repeat too) stores 1, a KEYUP 0, and the game's clear reaches it through sdl_spec_consumed —
+// the game's read sites copy the snapshot's value into the DS byte before they test it, so without the
+// clear the held key was back at 1 for every frame's read, and the sound switched at every frame the keys
+// were held. (The key itself, down or up, is sdl_spec_held: a press that came after the snapshot the game
+// acted on is a make after the game's clear — the byte is 1 again at the next snapshot.)
 std::atomic<uint8_t> sdl_spec_state[256] = {};
+static std::atomic<uint8_t> sdl_spec_held[256] = {};
 static uint8_t sdl_spec_snap[256] = {};
+// The three stores of a key event, the game's clear and the snapshot each stand whole under this lock: the
+// window's thread makes the first, the game's thread the other two.
+static std::mutex sdl_spec_mutex;
 
 // Latch: catches brief KEYDOWN+KEYUP between frame_begins. KEYDOWN sets latch=1.
 // snap_take captures (state OR latch) then clears latch. snap stays = 1 for at
@@ -422,17 +438,48 @@ void sdl_spec_snapshot_refresh_only() {
     // No-op: snap_take at frame_begin only (race-free).
 }
 
+// A key of the byte table went down (a typematic repeat is a make code like the press) or up: the INT 9
+// handler's store into its byte. Called by the window's event handling of either build and by the replay's
+// drain.
+void sdl_spec_key_event(uint16_t spec_off, bool down) {
+    const int i = spec_off & 0xFF;
+    std::lock_guard<std::mutex> lk(sdl_spec_mutex);
+    sdl_spec_held[i].store(down ? 1 : 0, std::memory_order_relaxed);
+    sdl_spec_state[i].store(down ? 1 : 0, std::memory_order_relaxed);
+    // Latch press so brief tap caught by next snap_take.
+    if (down) sdl_spec_press_latch[i].store(1, std::memory_order_relaxed);
+}
+
+// The keys whose byte the game clears itself (the three places named at sdl_spec_state): S, M, F4.
+bool sdl_spec_game_clears(uint16_t spec_off) {
+    return spec_off == DS_SPEC_KEY_S || spec_off == DS_SPEC_KEY_M || spec_off == DS_SPEC_KEY_F4;
+}
+
+// The game stored 0 into the key's byte after acting on it (the three places named at sdl_spec_state): the
+// byte is 0 until the next make code.
+void sdl_spec_consumed(uint16_t spec_off) {
+    std::lock_guard<std::mutex> lk(sdl_spec_mutex);
+    sdl_spec_state[spec_off & 0xFF].store(0, std::memory_order_relaxed);
+}
+
 void sdl_spec_snapshot_take() {
     // Replay determinism: apply all due frame-gated replay events on
     // THIS (game) thread before latching the snapshot.
     v2_replay_drain_to_state();
-    for (int i = 0; i < 256; i++) {
-        // snap = state OR press_latch. Latch catches brief KEYDOWN+KEYUP
-        // between frame_begins (sub-frame taps that state alone misses).
-        // Latch consumed (cleared) after capture so press is visible exactly
-        // one frame, not multiple — matches orig DOS INT9 single-press semantic.
-        uint8_t latch = sdl_spec_press_latch[i].exchange(0, std::memory_order_relaxed);
-        sdl_spec_snap[i] = (uint8_t)(sdl_spec_state[i].load(std::memory_order_relaxed) | latch);
+    {
+        std::lock_guard<std::mutex> lk(sdl_spec_mutex);
+        for (int i = 0; i < 256; i++) {
+            // snap = state OR press_latch. Latch catches brief KEYDOWN+KEYUP
+            // between frame_begins (sub-frame taps that state alone misses).
+            // Latch consumed (cleared) after capture so press is visible exactly
+            // one frame, not multiple — matches orig DOS INT9 single-press semantic.
+            uint8_t latch = sdl_spec_press_latch[i].exchange(0, std::memory_order_relaxed);
+            // a make since the last snapshot whose key is still down: the byte is 1 from that make on —
+            // where the game cleared it in between (sdl_spec_consumed) as well: the make came after the
+            // snapshot the game acted on
+            if (latch && sdl_spec_held[i].load(std::memory_order_relaxed)) sdl_spec_state[i].store(1, std::memory_order_relaxed);
+            sdl_spec_snap[i] = (uint8_t)(sdl_spec_state[i].load(std::memory_order_relaxed) | latch);
+        }
     }
     // No press_snap here anymore: sdl_input_press_edges stays untouched
     // at the frame boundary and is drained by the NEXT sub_12352 call itself
@@ -804,13 +851,7 @@ void updateDraw()
 					 // byte=0 after consuming action (e.g. sub_108c8 ALT+M toggle);
 					 // typematic KEYDOWN repeat will re-set byte=1 → consume cycle
 					 // → multi-toggle on hold, matching orig.
-					 if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
-					   sdl_spec_state[spec_off & 0xFF].store(1, std::memory_order_relaxed);
-					   // Latch press so brief tap caught by next snap_take.
-					   sdl_spec_press_latch[spec_off & 0xFF].store(1, std::memory_order_relaxed);
-					 } else if (event.type == SDL_KEYUP) {
-					   sdl_spec_state[spec_off & 0xFF].store(0, std::memory_order_relaxed);
-					 }
+					 sdl_spec_key_event(spec_off, event.type == SDL_KEYDOWN);
 				   }
 				   break;
 

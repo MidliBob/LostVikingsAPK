@@ -1131,6 +1131,24 @@ void v2_phase_frame_end(uint16_t ds_val) {
         v2_net_send_hash(v2_dbg_pre_vm_iter, v2_ds_hash(v2_game_segment(held)));
     }
 
+    // F4 — the debugger's trap (seg000 eip 0x00EA..0x00F6, right after sub_1086F's call):
+    //   00EA cmp byte_3168A, 1 / 00EF jnz loc_100F7
+    //   00F1 mov byte_3168A, 0
+    //   00F6 int 3
+    // The key's byte is the port's INT 9 here as at the other key sites: the snapshot's value goes into the DS
+    // byte before the test. The game clears the byte itself, and the adapter is told (render.cpp
+    // sdl_spec_consumed): F4 held on does not come back at the next frame. The trap leaves nothing else —
+    // DOS's own INT 3 handler is an IRET.
+    {
+        GameState& g = g_game;
+        g.byte(DS_SPEC_KEY_F4, sdl_spec_get(DS_SPEC_KEY_F4));                // SDL F4 — exact orig INT9
+        if (g.byte(DS_SPEC_KEY_F4) == 1) {                                    // 00EA cmp byte_3168A, 1 / jnz loc_100F7
+            g.byte(DS_SPEC_KEY_F4, 0);                                        // 00F1 mov byte_3168A, 0
+            sdl_spec_consumed(DS_SPEC_KEY_F4);
+            // 00F6 INT 3 — trap to the debugger
+        }
+    }
+
     // End-of-frame level transition check.
     // Verified with seg000 lines 122-146 (eip 0x00F7..0x012D, loc_100f7).
     // Original: after pass 3, check transition conditions:

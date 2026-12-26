@@ -199,16 +199,27 @@ const char* raw_key_name(SDL_Keycode k) {
     return nullptr;
 }
 
+// A typematic repeat of this key does something in the game: it is a letter of the INT9 [28C] channel, or the
+// game clears the key's byte itself after acting on it — the repeat's make code stores 1 there again
+// (render.cpp, sdl_spec_state).
+bool repeat_has_effect(SDL_Keycode sym) {
+    if (sdl_int9_dos_scan(SDL_GetScancodeFromKey(sym))) return true;
+    uint16_t key_val = 0, spec_off = 0;
+    v2_keymap_lookup_sdl(sym, &key_val, &spec_off);
+    return sdl_spec_game_clears(spec_off);
+}
+
 void log_keyboard_event(const SDL_Event* e) {
     if (!g_record_file) return;
     uint8_t kind;
     if (e->type == SDL_KEYDOWN && e->key.repeat) {
-        // A live typematic repeat's ONLY game effect is the INT9 [28C]
-        // note (press_edges / spec latches / key bits are all !repeat-gated
-        // in both event loops). Record repeats of [28C]-mapped keys as KR so
-        // replays feed the channel the same series; repeats of unmapped
-        // scancodes are live no-ops and stay unrecorded.
-        if (!sdl_int9_dos_scan(SDL_GetScancodeFromKey(e->key.keysym.sym)))
+        // A live typematic repeat has two game effects: the INT9 [28C]
+        // note, and the make code's 1 in the byte of a key the game clears
+        // itself (render.cpp sdl_spec_state: S and M with ALT, F4) — press_edges
+        // and the key bits are !repeat-gated in both event loops. Record
+        // repeats of such keys as KR so replays feed the same series; repeats
+        // of the other scancodes are live no-ops and stay unrecorded.
+        if (!repeat_has_effect(e->key.keysym.sym))
             return;
         kind = 2;
     } else {
@@ -245,7 +256,7 @@ std::string with_player(const char* action, int player) {
 void net_capture_impl(const SDL_Event* e, bool from_replay, int player) {
     uint8_t kind;
     if (e->type == SDL_KEYDOWN && e->key.repeat) {
-        if (!sdl_int9_dos_scan(SDL_GetScancodeFromKey(e->key.keysym.sym))) return;   // a live no-op
+        if (!repeat_has_effect(e->key.keysym.sym)) return;   // a live no-op
         kind = 2;
     } else {
         kind = (uint8_t)(e->type == SDL_KEYDOWN ? 0 : 1);
@@ -378,11 +389,12 @@ void apply_replay_event(const SDL_Event& e, const char* via, int player) {
         // password screen consumes [28C], not only key bits.
         sdl_int9_note_keydown(SDL_GetScancodeFromKey(e.key.keysym.sym));
         // A KR event mirrors the live typematic path exactly — the
-        // event loops gate press_edges and the spec latches with !repeat,
-        // so a replayed repeat contributes ONLY the [28C] note (and the
-        // no-op key-bit OR below, same as live).
+        // event loops gate press_edges with !repeat, so a replayed repeat
+        // contributes the [28C] note, the make code's 1 in the key's byte
+        // (sdl_spec_key_event, as live) and the no-op key-bit OR below.
         if (e.key.repeat) {
             input_keys |= key_val; input_keys_v2 |= key_val;
+            if (spec_off) sdl_spec_key_event(spec_off, true);
             return;
         }
         // Tap accumulator: BOTH live event loops OR every KEYDOWN
@@ -400,14 +412,7 @@ void apply_replay_event(const SDL_Event& e, const char* via, int player) {
     } else {
         input_keys &= (uint16_t)~key_val; input_keys_v2 &= (uint16_t)~key_val;
     }
-    if (spec_off) {
-        if (e.type == SDL_KEYDOWN) {
-            sdl_spec_state[spec_off & 0xFF].store(1, std::memory_order_relaxed);
-            sdl_spec_press_latch[spec_off & 0xFF].store(1, std::memory_order_relaxed);
-        } else {
-            sdl_spec_state[spec_off & 0xFF].store(0, std::memory_order_relaxed);
-        }
-    }
+    if (spec_off) sdl_spec_key_event(spec_off, e.type == SDL_KEYDOWN);
 }
 
 int v2_replay_drain_impl(void) {
@@ -643,7 +648,8 @@ void v2_input_recorder_init(const char* record_file, const char* replay_file, in
         fprintf(g_record_file, "# Format: <frame> <KD|KU|KR> <ACTION> <seq>  (frame = v2_dbg_pre_vm_iter;\n"
                                "# seq = global sub_12352 call number: replay injects the event right\n"
                                "# before the same-numbered input read — intra-frame exact delivery.\n"
-                               "# KR = typematic repeat (#86): feeds only the INT9 [28C] channel.\n"
+                               "# KR = typematic repeat (#86): feeds the INT9 [28C] channel, and the byte of\n"
+                               "# a key the game clears itself after acting on it (S and M with ALT, F4).\n"
                                "# 3-column files from older builds replay via the legacy frame clock.)\n");
         { char ob[192]; v2_options_sim_string(ob, sizeof ob);   // the options that shape this world: the replay plays with them, whatever the replayer's cfg
           fprintf(g_record_file, "# options %s\n", ob); }

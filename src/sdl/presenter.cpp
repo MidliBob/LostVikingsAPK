@@ -1154,12 +1154,10 @@ void v2_presenter_iteration(void)
                   // Matches render.cpp behavior. Without clear on KEYUP, F10/X/Q
                   // etc. stay 1 forever → triggers re-fire every iter (e.g.,
                   // F10 menu reopens immediately after N dismissal).
-                  if (event.type == SDL_KEYDOWN && event.key.repeat == 0) {
-                      sdl_spec_state[spec_off & 0xFF].store(1, std::memory_order_relaxed);
-                      sdl_spec_press_latch[spec_off & 0xFF].store(1, std::memory_order_relaxed);
-                  } else if (event.type == SDL_KEYUP) {
-                      sdl_spec_state[spec_off & 0xFF].store(0, std::memory_order_relaxed);
-                  }
+                  // (A typematic repeat is a make code like the press: it stores 1 again — into a byte the
+                  // game has cleared after acting on the key, S and M with ALT, as much as into one that is
+                  // 1 already. render.cpp, sdl_spec_state.)
+                  sdl_spec_key_event(spec_off, event.type == SDL_KEYDOWN);
               }
               break;
           }
