@@ -372,38 +372,55 @@ uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max) {
     return v2_chunk_read_private(cid, dest, max);
 }
 
-// sub_17561: AIL sound driver init.
-// Original: complex AIL library initialization (sub_1C75D, sub_1C763, etc.)
-// For v2: sound handled by SDL wrappers, AIL not used.
+// sub_17561: AIL sound driver init — its DS side, at the original's place in the startup.
+// Original: the driver chain through the far stubs of seg002 — sub_1C1EA (the library's start), sub_1C537
+// (install the driver image at [992C]:[992A]), sub_1C5EF (fn64: the description table), sub_1C615 (fn65: detect),
+// sub_1C61B (fn66: the timer), sub_1C76F (fn99: the timbre cache's size), sub_1C775 (fn9A: the cache).
+// The port runs that chain on its own driver — the same image, interpreted or as its native port — in
+// v2_ail_boot (v2_ail.cpp), and not here: the first music start calls it (v2_music_play_176bd_v2), and it stores
+// the driver's own answers into the words below ([98E6], [98E8] / [98EA], [9942], [9934] / [9932], [A39A]).
+// Until then these words hold what this function puts there: the flags, the cache's size as the driver of the
+// game's configuration reports it, the cache block's segment in the order of the original's allocations.
 void v2_ail_init_17561(GameState& g) {
     // sub_17561: AIL sound driver init. Verified with seg000 lines 17057-17149.
-    // Every DS write replicated instruction-by-instruction.
+    // The DS writes of the path the port's configuration takes, in the original's order; the driver's calls
+    // are v2_ail_boot's (see above).
 
     // 1. ds:A39Ah = 0 (entry)
     g.ail_init_done(0);
     // 2. ds:A378h = 0
     g.ail_music_state(0);
-    // 3. CALLF sub_1C1EA — AIL startup detect. NOP for v2.
+    // 3. CALLF sub_1C1EA — the library's start (it has no driver yet): nothing of it is in the DS.
 
     // 4. Sound check: (ds:302 & ds:304) & 0x8000
     if ((g.music_mute() & g.sfx_mute()) & 0x8000) {
-        // Sound disabled → loc_17693: just set ds:A39A = 1 and return
+        // Sound disabled → loc_17693 (7693..76BB): the library's timer without a driver —
+        //   push cs / push 76BCh / call far 0D4F:07C3   the timer's callback: a far return at cs:76BC
+        //   push ax / push ax / push 7Dh / push 0 / call far 0D4F:09D6   its rate: 125 per second
+        //   call far 0D4F:08F5                          the timer started
+        // (the PIT runs at the library's rate with the sound off too; the port's clock is the frame's, it has
+        // no timer to register) — then ds:A39A = 1 and return
         g.ail_init_done(1);
         return;
     }
 
     // Sound enabled path (loc_17581):
-    // 5. sub_1C537(ds:992C, ds:992A) → ds:98E6 = driver handle
-    //    Original returns non-0xFFFF. V2: handle excluded from verify.
-    // 6. If handle == 0xFFFF → failure (loc_17679)
-    //    In practice: always succeeds in original game.
+    // 5. sub_1C537(ds:992C, ds:992A) → ds:98E6 = the driver's handle: stored by v2_ail_boot (0, the one driver).
+    // 6. If handle == 0xFFFF → failure (loc_17679: both mute words = 8000h, the message at DS:2E05 — "Unable
+    //    to initialize sound card.  Defaulting to no sound..." —, a wait of 7D0h, then loc_17693). The port's
+    //    driver is the image the archive holds — its install does not fail; the exit is v2_ail_boot's, for the
+    //    one failure its chain can meet (8 below).
 
-    // 7. sub_1C5EF(handle) → ds:98EA = dx (GTL segment), ds:98E8 = ax (GTL offset)
-    g.sound_field_8ea(0xFFFF); // dx = 0xFFFF in practice
+    // 7. sub_1C5EF(handle) → ds:98EA = dx, ds:98E8 = ax: the far address of the driver's description table.
+    //    v2_ail_boot stores the driver's; until then the segment word holds FFFFh.
+    g.sound_field_8ea(0xFFFF);
 
-    // 8. sub_1C615 validation → ax = 1 (hardcoded in m2c). If 0 → failure.
+    // 8. sub_1C615 (fn65, the device's detection with the four configuration words [86BA]..[86C0]) → ax;
+    //    0 → failure (loc_17679, as at 6). v2_ail_boot makes the call and takes that exit when the driver
+    //    answers 0; the port's chip answers the detection.
 
-    // 9. sub_1C76F(handle) → ds:9942 = ax = 0xE00 (hardcoded)
+    // 9. sub_1C76F(handle) → ds:9942 = ax, the timbre cache's size: E00h is what the Sound Blaster Pro FM
+    //    driver answers (fn99) — v2_ail_boot stores the driver's answer again at the boot.
     g.sound_field_942(0x0E00);
 
     // 10. ds:A39A = 1
@@ -414,20 +431,23 @@ void v2_ail_init_17561(GameState& g) {
     // 12. ds:9932 = 0
     g.sound_init_932(0);
 
-    // 13. CALLF sub_1C775 — AIL XMI buffer setup. NOP for v2.
+    // 13. CALLF sub_1C775 (fn9A: the cache block handed to the driver) — v2_ail_boot's.
 
     // 14. If ds:86B6h == 8 → ds:A378 = 1
     if (g.sound_card() == 8) {
         g.ail_music_state(1);
         // 15. If also ds:86B8h == 3 → decompress chunk 0x215, play music
         if (g.music_card() == 3) {
-            g.ail_music_state(0);
-            // INT 21h print string — NOP
-            // Decompress chunk 0x215 → sound data segment ds:2E6B
-            // For v2: chunk already loaded by v2_alloc_segments_12ab8 (sound chunk path)
+            g.ail_music_state(0);                                          // 764A mov word ptr [0A378h], 0
+            // 7650 mov dx, 2DCEh / mov ax, 0900h / int 21h — the string at DS:2DCE on the DOS console:
+            // "Loading instrument bank for the MT32. Please wait."
+            // Decompress chunk 0x215 → sound data segment ds:2E6B (the track's place: the sequence of the MT-32's
+            // timbres, played once to load them — its timbre requests are installed, [A378] being 0)
+            const uint16_t es_seg = g.seg_sound();                         // 765B mov es, [2E6Bh]
+            v2_chunk_sizes_by_seg[es_seg] = v2_read_chunk(g, 0x215, es_seg, 0);   // 7658 mov ax, 215h / 765F mov di, 0 / call sub_10982
             // Mirror orig sub_176bd(ax=0, bx=ds:2E6B, si=0) — play music
-            fx::play_music(g, g.seg_sound());
-            g.ail_music_state(1);
+            fx::play_music(g, g.seg_sound());                              // 7665 mov ax, 0 / mov bx, [2E6Bh] / mov si, 0 / call sub_176BD
+            g.ail_music_state(1);                                          // 7672 mov word ptr [0A378h], 1
         }
     }
     // locret_17678: return (success)

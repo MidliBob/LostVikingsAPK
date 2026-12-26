@@ -361,8 +361,9 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     }
 
     // --- sub_17561 tail, DS effects included --------------------------------
-    wrw(g, DS_A39A_INIT, 0);                     // eip 0x7561
-    wrw(g, DS_A378_BUSY, 0);                     // eip 0x7567
+    // (eip 0x7561 [A39A] = 0 and 0x7567 [A378] = 0 are the function's entry: v2_ail_init_17561 stored them at
+    // the startup, the original's place — and [A378] may hold 1 since (763D, the [86B6] == 8 case), which the
+    // timbre loop of the music start this boot runs in tests.)
     // sub_1c537 install: returns the driver id; single-blob model → 0.
     wrw(g, DS_98E6_DRV, 0);                      // eip 0x7591
     uint16_t drv = 0;
@@ -385,6 +386,21 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         uint16_t a[5] = { drv, rdw(g, DS_86BA_IO), rdw(g, (uint16_t)(DS_86BA_IO + 2)),
                           rdw(g, (uint16_t)(DS_86BA_IO + 4)), rdw(g, (uint16_t)(DS_86BA_IO + 6)) };
         uint16_t ax = sh_call(0x65, a, 5);
+        if (ax == 0) {
+            // eip 0x75CC or ax, ax / jnz / jmp loc_17679 — the device is not there. The original's exit:
+            //   7679 mov word ptr [302h], 8000h / 767F mov word ptr [304h], 8000h   both mute words: no sound
+            //   7685 mov dx, 2E05h / mov ax, 0900h / int 21h   "Unable to initialize sound card.  Defaulting to
+            //        no sound..." on the DOS console
+            //   768D mov ax, 7D0h / call sub_1237F             the pause for it to be read
+            //   loc_17693                                      the library's timer without a driver (see
+            //        v2_ail_init_17561, engine/sound.cpp: the port has none to register), [A39A] = 1
+            g.music_mute(0x8000);
+            g.sfx_mute(0x8000);
+            wrw(g, DS_A39A_INIT, 1);
+            v2_log(Log::Ail, "V2-AIL: fn65 detect returned 0 — the device is not there: no sound from here on "
+                    "(the original's \"Unable to initialize sound card.  Defaulting to no sound...\")\n");
+            return 0;
+        }
         if (ax != 1)
             v2_log(Log::Ail, "V2-AIL: fn65 detect returned %04X (chip model rejected?)\n", ax);
     }
@@ -429,8 +445,8 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         uint16_t a[4] = { drv, 0, CACHE_PARA, cache_size };
         sh_call(0x9A, a, 4);
     }
-    // (orig eip 0x7636: [86B6]==8 GM special case — not our device path; its
-    // chunk-0x215 load happens through the normal music-load mirror anyway.)
+    // (orig eip 0x7636: the [86B6]==8 case and, with [86B8]==3, the MT-32's timbre sequence — chunk 215h loaded
+    // to [2E6B]:0 and played — are the game's side of sub_17561: v2_ail_init_17561, engine/sound.cpp.)
     // (under the lock: v2_ail_tick reads the flag on the audio thread, which
     // ticks the game build's driver from here on — v2_native_opl.cpp)
     v2_ail_interp_lock();
