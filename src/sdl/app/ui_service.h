@@ -2,5 +2,6 @@
 // tools.
 #pragma once
 #include <cstdint>
+#include "v2_gamestate.h"   // GameState
 
-void v2_ui_service(uint8_t* s);
+void v2_ui_service(GameState& g);

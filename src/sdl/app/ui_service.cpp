@@ -45,11 +45,11 @@ namespace {
 // UX stage 3: the game-thread side of the options menu / debug tools
 // (v2_ui.h). Runs once per tick at the top of v2_game_loop_pre_vm.
 // ============================================================================
-void v2_ui_fill_levels(uint8_t* s) {
+void v2_ui_fill_levels(GameState& g) {
     int n = 0;
     for (int lvl = 0; lvl < 37 && n < 64; lvl++) {          // the DS password table (sub_1287a)
         V2UiLevel& e = v2_ui_levels[n++]; e.slot = lvl;
-        for (int k = 0; k < 4; k++) e.pw[k] = (char)(s[0x85A5 + lvl * 4 + k] & 0x7F);
+        for (int k = 0; k < 4; k++) e.pw[k] = (char)(g.byte((uint16_t)(0x85A5 + lvl * 4 + k)) & 0x7F);
         e.pw[4] = 0;
     }
     for (int lvl = 48; lvl < 64 && n < 64; lvl++) {          // LVX slots (their own passwords)
@@ -62,9 +62,9 @@ void v2_ui_fill_levels(uint8_t* s) {
     v2_ui_nlevels = n;
 }
 }  // namespace
-void v2_ui_service(uint8_t* s) {
+void v2_ui_service(GameState& g) {
     v2_options_ensure_loaded();
-    if (v2_ui_nlevels.load() == 0 && v2_shadow_initialized) v2_ui_fill_levels(s);
+    if (v2_ui_nlevels.load() == 0 && v2_shadow_initialized) v2_ui_fill_levels(g);
     // the menu pauses the game at the tick boundary (the presenter keeps running) —
     // not in a network game (UX stage 8 tails): one player's menu must not stall everybody
     while (v2_ui_menu_open.load() && !need_quit && !v2_net_active()) SDL_Delay(8);
@@ -100,10 +100,10 @@ void v2_ui_service(uint8_t* s) {
         // only: test mode keeps the AIL call parity (nothing beyond the original's calls).
 #ifdef V2_ONLY
         { static Watched<int> music_volume{-1};   // -1: the first tick's value is where the watch starts, no change
-          on_change(music_volume, v2_options.music_volume.load(), [s](int mv, int before) {
+          on_change(music_volume, v2_options.music_volume.load(), [&g](int mv, int before) {
               if (before < 0) return;
-              const uint16_t h = ld16u(s + 0x990C);
-              if (h != 0xFFFF) v2_ail_seq_set_volume(s, h, (uint16_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
+              const uint16_t h = g.word(0x990C);
+              if (h != 0xFFFF) v2_ail_seq_set_volume(g.ds, h, (uint16_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
               if (v2_snes_sound_enabled()) {
                   v2_snes_snd_set_music_volume((uint8_t)(mv < 0 ? 0 : mv > 100 ? 100 : mv));
                   { static const bool tr = dbg::is_one("V2_VOL_TRACE");
@@ -114,9 +114,9 @@ void v2_ui_service(uint8_t* s) {
     }
     // options: parallax on/off at runtime (display lane), interludes on/off
     static Watched<int> parallax{-1};   // -1: the first tick's value is where the watch starts, no change
-    on_change(parallax, v2_options.parallax.load() ? 1 : 0, [s](int on, int before) {
+    on_change(parallax, v2_options.parallax.load() ? 1 : 0, [&g](int on, int before) {
         if (before < 0) return;
-        if (on) v2_parallax_load(s); else v2_parallax.on = false;
+        if (on) v2_parallax_load(g); else v2_parallax.on = false;
     });
     // Debug hook: V2_TEST_SOUND_MODE=<pre-VM frame>:<mode> switches the SOUND option
     // at that frame as the F1 menu would (the late-arming worlds — MT32 / SC55
@@ -171,13 +171,13 @@ void v2_ui_service(uint8_t* s) {
         on_change(language, v2_options.language.load(), [](int want, int) { v2_locale_activate(want); });
     }
     static Watched<uint16_t> level{0xFFFF};
-    on_change(level, (uint16_t)v2gs(s).level(), [s](uint16_t lv, uint16_t) {
+    on_change(level, (uint16_t)g.level(), [&g](uint16_t lv, uint16_t) {
         // a Genesis interlude slot that just started while scenes are off: hand
         // over to its next level at once — the head copy already put +0x16
         // into DS_LEVEL_LOAD, so arming the transition bit is the exact path
         // a finished scene takes (v2_level_desc_init_116e3 resets the mode).
         if (!v2_options.scenes.load() && v2_lvx_demo_cid(lv)) {
-            v2gs(s).frame_flags(v2gs(s).frame_flags() | 1);
+            g.frame_flags(g.frame_flags() | 1);
             v2_ui_toast("SCENE SKIPPED");
         }
     });
@@ -196,14 +196,14 @@ void v2_ui_service(uint8_t* s) {
             if (!v2_net_is_host()) v2_ui_toast("ONLY THE HOST LOADS");
             else if (v2_file_read_all(p, img)) { v2_net_send_image(g_sub12352_seq + 1, img, true); v2_ui_toast("STATE SENT TO ALL"); }
             else v2_ui_toast("LOAD FAILED");
-        } else if (v2_state_load(p) == 0) { v2_parallax_load(s); v2_ui_toast("STATE LOADED"); }
+        } else if (v2_state_load(p) == 0) { v2_parallax_load(g); v2_ui_toast("STATE LOADED"); }
         else v2_ui_toast("LOAD FAILED");
     }
     if ((k = v2_ui_req_level.exchange(-1)) >= 0) {
         if (net_game) v2_ui_toast("NOT IN A NETWORK GAME");
         else {
-            v2gs(s).level_load((uint16_t)k);
-            v2gs(s).frame_flags(v2gs(s).frame_flags() | 1);   // sub_102ad's arming, as V2_START_LEVEL
+            g.level_load((uint16_t)k);
+            g.frame_flags(g.frame_flags() | 1);   // sub_102ad's arming, as V2_START_LEVEL
             v2_ui_toast("LEVEL JUMP");
         }
     }
@@ -224,7 +224,7 @@ void v2_ui_service(uint8_t* s) {
     if (v2_ui_rewind_hold.load() && net_game) {
         if ((tick & 31) == 0) v2_ui_toast("NOT IN A NETWORK GAME");
     } else if (v2_ui_rewind_hold.load()) {
-        if ((tick & 3) == 0) { if (v2_rw_restore(s)) v2_parallax_load(s); else v2_ui_toast("REWIND: EMPTY"); }
+        if ((tick & 3) == 0) { if (v2_rw_restore(g)) v2_parallax_load(g); else v2_ui_toast("REWIND: EMPTY"); }
     } else if ((tick & 7) == 0) {
         v2_rw_capture();
     }

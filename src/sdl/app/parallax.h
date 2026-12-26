@@ -36,6 +36,3 @@ std::shared_ptr<const void> v2_parallax_hold();
 bool v2_parallax_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size, uint32_t* out_len);
 void v2_parallax_load(GameState& g);
 void v2_parallax_tick();
-
-// The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline void v2_parallax_load(uint8_t* s) { GameState g{s}; v2_parallax_load(g); }

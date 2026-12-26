@@ -252,7 +252,7 @@ void v2_run_transition_chain(GameState& g) {
 }
 
 static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
-    v2_ui_service(g.ds);                  // UX stage 3: menu pause / options / debug tools
+    v2_ui_service(g);                  // UX stage 3: menu pause / options / debug tools
     // sub_12352: input processing. Exact replica.
     // ax = 0
     // sub_12352 mirror:
