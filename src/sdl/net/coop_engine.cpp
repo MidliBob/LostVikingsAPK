@@ -249,13 +249,15 @@ void v2_coop_spawn_trackers(uint8_t* s) {
         if (col2 != p.cam_col2) {
             bool dec = (int16_t)col2 < (int16_t)p.cam_col2;
             p.cam_col2 = col2;
-            v2_coop_scan_as(s, p, dec ? v2_scroll_spawn_up_13a14 : v2_scroll_spawn_down_13a34);
+            if (dec) v2_coop_scan_as(s, p, v2_scroll_spawn_up_13a14);
+            else     v2_coop_scan_as(s, p, v2_scroll_spawn_down_13a34);
         }
         uint16_t row2 = (uint16_t)((p.cam_y >> 3) >> 1);
         if (row2 != p.cam_row2) {
             bool dec = (int16_t)row2 < (int16_t)p.cam_row2;
             p.cam_row2 = row2;
-            v2_coop_scan_as(s, p, dec ? v2_scroll_spawn_left_13a74 : v2_scroll_spawn_right_13a54);
+            if (dec) v2_coop_scan_as(s, p, v2_scroll_spawn_left_13a74);
+            else     v2_coop_scan_as(s, p, v2_scroll_spawn_right_13a54);
         }
     }
 }
