@@ -198,6 +198,44 @@ class Small(unittest.TestCase):
             self.assertTrue(any('chunk_01c1.gen.inc:2: a generated executor names the image' in e for e in errors),
                             (stmt, errors))
 
+    def test_the_renderers_states_are_states(self):
+        for call in ('v2_cam_follow(cur.state);', 'v2_cam_follow(prev->state);', 'v2_cam_follow(work);',
+                     'v2_cam_follow(v2_render_state());'):
+            self.setUp()
+            self.src[R] = 'void v2_draw_cam(const Snap& cur, const Snap* prev, GameState& work) { %s }\n' % call
+            errors, _, _ = self.run_check()
+            self.assertTrue(any('the pointer overload of v2_cam_follow has no caller' in e for e in errors), (call, errors))
+
+    def test_a_snapshots_image_is_not_addressed(self):
+        cases = {
+            'int x = ld16s(cur.state.ds + 0x44);': 'a word helper on the image',
+            'int x = prev->state.ds[3];': 'an index into the image',
+            'st16(work.ds + 0x44, 1);': 'a word helper on the image',
+        }
+        for stmt, what in cases.items():
+            self.setUp()
+            self.src[E + 'cam.cpp'] += 'void v2_cam_x(const Snap& cur, const Snap* prev, GameState& work) { %s }\n' % stmt
+            errors, _, _ = self.run_check()
+            self.assertTrue(any(what in e for e in errors), (stmt, errors))
+
+    def test_the_image_is_not_copied_or_written_out_whole(self):
+        cases = {
+            'memcpy(snap.ds, g.ds, 0x10000);': 'the image copied whole',
+            'memmove(buf, v2_vm_shadow_ds, 0x10000);': 'the image copied whole',
+            'fwrite(g_game.ds, 1, 0x10000, f);': 'the image written out',
+        }
+        for stmt, what in cases.items():
+            self.setUp()
+            self.src[E + 'cam.cpp'] += 'void v2_cam_x(GameState& g) { %s }\n' % stmt
+            errors, _, _ = self.run_check()
+            self.assertTrue(any(what in e for e in errors), (stmt, errors))
+            errors, _, _ = self.run_check(exceptions=[(E + 'cam.cpp', stmt, 'the snapshot')])
+            self.assertEqual(errors, [])
+        self.setUp()                                   # a copy INTO a buffer of the file's own from somewhere else is no such thing
+        self.src[E + 'cam.cpp'] += 'void v2_cam_x(GameState& g) { memcpy(snap.fs, v2_fs, 16); work.store(0, cur.ds, 0x10000); (void)g; }\n'
+        errors, _, _ = self.run_check()
+        self.assertEqual(errors, [])
+
 
 class Tree(unittest.TestCase):
     def test_the_tree_has_no_violations(self):

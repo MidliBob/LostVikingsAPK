@@ -209,9 +209,9 @@ A function of the engine takes the game's state as `GameState& g`
 typed carrier follows every store. `make state-access-check`
 (`tests/state_access_check.py`, a text scan the CI runs) keeps the files
 moved to it so: none takes the DS as a pointer, builds a view of it by hand
-or addresses its image, a pointer overload kept for callers not moved yet
-(the renderer) goes with the last of them, and the generated executors name
-no image.
+addresses its image or copies it whole; a pointer overload kept for a caller
+not moved yet goes with the last of them (none is left), and the generated
+executors name no image.
 
 A dump whose file the sources name themselves — `ladder_f<frame>.ppm` of
 `V2_LADDER_SNAP`, `v2_cc_trace.log`, the pictures of a render divergence, a

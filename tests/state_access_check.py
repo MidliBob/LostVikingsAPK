@@ -5,9 +5,9 @@ A function of the engine takes the state as `GameState& g` (src/sdl/v2_gamestate
 stores — g.level(), g.obj_world_x(i), g.word(addr), ObjMem{g, slot}.u16(col) — so that the typed carrier follows
 every store. This check keeps the files that have been moved to it so. They are MOVED below, by their place under
 src/sdl: the engine's files with the script VM's, the debug probes and the watch points' listeners, the co-op, the
-application's services and the sound bridge. (The function tests' wrappers, engine/fntest/*.inc, take a case's
-image by design and build the state from it; test mode's verification layer compares images and is not in the
-list.)
+application's services, the sound bridge, the render passes and the presenter's compositor. (The function tests'
+wrappers, engine/fntest/*.inc, take a case's image by design and build the state from it; test mode's
+verification layer compares images and is not in the list.)
 
   1. No function of a moved file or of its header takes the DS as its first parameter by a pointer: `uint8_t* s`,
      `shadow` or `ds` (const or not, named or commented out). The one-line pointer overloads of rule 4 are the
@@ -18,15 +18,19 @@ list.)
   3. The image is not read or stored by its address: no word helper (ld16u, st16, ...), no index, no memset /
      memcpy / memmove / fread and no pointer arithmetic on `g.ds`, `g_game.ds`, a VM's `vm.g.ds` or
      `v2_vm_shadow_ds`, and no local pointer is set to the image (`uint8_t* p = g.ds;`: what is read through it
-     is read past this check). Handing the image itself to code that still takes a pointer — the renderer, the
-     sound driver, the carrier's own functions — is what `g.ds` is for. The places that do address the image
-     are listed in EXCEPTIONS with their reasons.
+     is read past this check). Handing the image itself to code that still takes a pointer — the sound driver,
+     the carrier's own functions, test mode's compares — is what `g.ds` is for. The places that do address the
+     image are listed in EXCEPTIONS with their reasons.
   4. A pointer overload of a moved function — `inline ... name(uint8_t* s, ...) { GameState g{s}; ... }` in a
      header of the port — has a caller that needs it: somewhere in the port's sources the function is called with a
-     first argument that is not a state (g, w, g_game, scratch, replay, a VM's vm.g), or is named without being
-     called (a function pointer). An overload nobody needs any more is to be removed with its last caller.
+     first argument that is not a state (g, w, g_game, scratch, replay, work, a VM's vm.g, a snapshot's
+     cur.state, a pass's v2_render_state()), or is named without being called (a function pointer). An overload
+     nobody needs any more is to be removed with its last caller.
   5. The generated executors (src/sdl/gen/*.gen.inc) name no image: no `vm.shadow`, no `vm.ds`, no v2gs(). Their
      generator (tools/data/gen_transpile.py) emits the accessors of the VM's state, `vm.g.field()`.
+  6. The image is not copied or written out whole: no memcpy / memmove with the image as its source, no fwrite
+     of it. A state as 64 KB of bytes is what step N4 takes out of the game build; the places that still take it
+     so — the snapshot the presenter composes from, the debug dumps — are in EXCEPTIONS.
 
     python3 tests/state_access_check.py        # prints the violations, exit status 1 if there are any
 
@@ -66,6 +70,14 @@ EXCEPTIONS = [
      "the same at an offset a writer hunt names (v2_hw_wp_arm_ds)"),
     (ENGINE + 'memory.cpp', 'uint8_t v2_vm_shadow_ds[V2_VM_SHADOW_SIZE];', "the image's own definition"),
     (ENGINE + 'memory.h', 'extern uint8_t v2_vm_shadow_ds[V2_VM_SHADOW_SIZE];', "and its declaration"),
+    (SDL + 'compose.cpp', 'memcpy(snap.ds, g.ds, DS_SIZE);',
+     "the snapshot of a page flip: the state as it stood then, kept as a copy of the image"),
+    (SDL + 'v2_render_funcs.cpp', 'if (FILE* f = fopen(path, "wb")) { fwrite(g_game.ds, 1, 0x10000u, f); fclose(f); }',
+     "V2_DSHASH_DUMP: the DS of a publish as a file, for a compare of two builds"),
+    (SDL + 'v2_render_funcs.cpp', 'FILE* fd = fopen(p2, "wb"); if (fd) { fwrite(g_game.ds, 1, 0x10000, fd); fclose(fd); } } }',
+     "V2_FLIP_DSDUMP: the same at a page flip"),
+    (SDL + 'debug/probes_frame.cpp', 'if (f) { fwrite(v2_vm_shadow_ds, 1, 0x10000, f); fclose(f); dumped = 1; }',
+     "V2_GS_DUMP_DS: the live DS once, for the layout's research"),
 ]
 
 # (file, function): why this function of a moved file takes the image's pointer
@@ -77,19 +89,24 @@ POINTER_TAKERS = [
 ]
 
 PTR_NAME = r'(?:s|shadow|ds)'
-STATE_NAME = r'(?:g|g_game|w|scratch|replay)'                 # a state by the names the sources give one; a VM's is vm.g
-IMAGE = r'(?:\b(?:\w+\.)?' + STATE_NAME + r'\.ds\b|\bv2_vm_shadow_ds\b)'   # a state's image, a VM's (vm.g.ds), the game's own by its global
+# a state by the names the sources give one; a VM's is vm.g, a snapshot's cur.state / prev->state, the compositor's
+# working copy `work`
+STATE_NAME = r'(?:g|g_game|w|scratch|replay|work|state)'
+OWNER = r'(?:\w+(?:\.|->))?'
+IMAGE = r'(?:\b' + OWNER + STATE_NAME + r'\.ds\b|\bv2_vm_shadow_ds\b)'   # a state's image, a VM's (vm.g.ds), the game's own by its global
 PARAM = re.compile(r'\b(\w+)\s*\(\s*(?:const\s+)?uint8_t\s*\*\s*(?:/\*\s*)?' + PTR_NAME + r'\b(?:\s*\*/)?\s*[,)]')
 BRIDGE = re.compile(r'^\s*inline\b[^\n(]*?\b(\w+)\s*\(\s*(?:const\s+)?uint8_t\s*\*\s*s\b[^\n]*\{\s*(?:const\s+)?GameState\s+g\{')
-VIEW = re.compile(r'\bv2gs\s*\(\s*(?:' + PTR_NAME + r'|(?:\w+\.)?' + STATE_NAME + r'\.ds|v2_vm_shadow_ds)\s*\)')
+VIEW = re.compile(r'\bv2gs\s*\(\s*(?:' + PTR_NAME + r'|' + OWNER + STATE_NAME + r'\.ds|v2_vm_shadow_ds)\s*\)')
 ADDRESSED = [
     (re.compile(r'\b(ld16u|ld16s|ld32u|ld32s|st16|st32|ld16u_wrap|st16_wrap)\s*\(\s*' + IMAGE), 'a word helper on the image'),
     (re.compile(IMAGE + r'\s*\['), 'an index into the image'),
     (re.compile(r'\b(memset|memcpy|memmove|fread)\s*\(\s*' + IMAGE), 'a bulk store into the image'),
     (re.compile(IMAGE + r'\s*[+-](?![+\-=>])'), 'pointer arithmetic on the image'),
     (re.compile(r'\buint8_t\s*\*\s*(?:const\s+)?\w+\s*=\s*' + IMAGE + r'\s*;'), 'a local pointer to the image'),
+    (re.compile(r'\b(memcpy|memmove)\s*\([^;]*?,\s*' + IMAGE + r'\s*,'), 'the image copied whole'),
+    (re.compile(r'\bfwrite\s*\(\s*' + IMAGE), 'the image written out'),
 ]
-STATE_ARG = re.compile(r'(?:' + STATE_NAME + r'|\w+\.g)$')
+STATE_ARG = re.compile(r'(?:' + STATE_NAME + r'|\w+\.g|\w+(?:\.|->)state|v2_render_state)$')
 GENERATED = re.compile(r'\bvm\.(?:shadow|ds)\b|\bv2gs\s*\(')
 
 
