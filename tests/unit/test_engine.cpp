@@ -1,12 +1,15 @@
 // The engine (src/sdl/engine/engine.h): what a running game keeps beside its DS is one object, a state knows the
-// engine it belongs to, and a second engine beside the game's has segments, words, a frame, pages and a shadow VGA
-// of its own.
+// engine it belongs to, and a second engine beside the game's has segments, words, a frame, pages, a shadow VGA and
+// a sound world of its own — and no devices: what the game's engine was answered by the host is what it is given
+// (src/sdl/engine/host.h).
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include "unit.h"
 #include "engine/engine.h"
+#include "engine/host.h"
 #include "engine/memory.h"
+#include "v2_ail.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"
@@ -152,4 +155,89 @@ UNIT_TEST(engine_a_pass_paints_the_engine_of_the_state_its_thread_renders) {
     CHECK_EQ(p.tile[0][0x0102 >> 1], 0xFFFF);           // the other pages' cell: never painted — the map's word
     CHECK_EQ(p.tile[2][0x0102 >> 1], 0xFFFF);
     CHECK(g_engine.pages.tile_init == games_tile_init);
+}
+
+UNIT_TEST(engine_the_games_engine_is_the_front_one_and_another_is_not) {
+    World w;
+    CHECK(g_engine.front);
+    CHECK(!w.eng.front);
+    CHECK(g_engine.sound.audible);                     // the game's sound world reaches the chip
+    CHECK(!w.eng.sound.audible);
+    CHECK(&w.eng.sound == w.parts.sound);
+    CHECK(w.eng.tape == nullptr);
+}
+
+UNIT_TEST(engine_a_tape_gives_the_answers_back_in_the_order_they_were_put) {
+    V2HostTape tape;
+    CHECK(tape.spent());
+    tape.put(V2HostTape::KeysLatch, 0, 0x0123);
+    tape.put(V2HostTape::Key, 0x91B0, 1);
+    tape.put(V2HostTape::Presses, 0, 0x8000);
+    CHECK(!tape.spent());
+    CHECK_EQ(tape.take(V2HostTape::KeysLatch, 0, 7), 0x0123);
+    CHECK_EQ(tape.take(V2HostTape::Key, 0x91B0, 7), 1);
+    CHECK(!tape.spent());
+    CHECK_EQ(tape.take(V2HostTape::Presses, 0, 7), 0x8000);
+    CHECK(tape.spent());
+    tape.rewind();
+    CHECK(tape.spent());
+    CHECK_EQ(tape.q.size(), (size_t)0);
+}
+
+UNIT_TEST(engine_another_engine_is_answered_what_the_games_was) {
+    World w;
+    V2HostTape tape;
+    g_engine.tape = &tape;                             // the game's engine: its answers are written down
+    w.eng.tape = &tape;                                // the other engine: it takes them
+    // the game's questions: a latched key's byte, a key as it stands, the keys held — whatever the adapters say
+    const uint8_t f10 = v2_host_key(g_game, 0x91B0);
+    const uint8_t y = v2_host_key_now(g_game, 0x9181);
+    const uint16_t held = v2_host_keys_held(g_game);
+    CHECK_EQ(tape.q.size(), (size_t)3);
+    CHECK_EQ(tape.q[0].kind, (uint8_t)V2HostTape::Key);  CHECK_EQ(tape.q[0].arg, 0x91B0); CHECK_EQ(tape.q[0].value, f10);
+    CHECK_EQ(tape.q[1].kind, (uint8_t)V2HostTape::KeyNow); CHECK_EQ(tape.q[1].arg, 0x9181); CHECK_EQ(tape.q[1].value, y);
+    CHECK_EQ(tape.q[2].kind, (uint8_t)V2HostTape::KeysHeld); CHECK_EQ(tape.q[2].value, held);
+    // an answer the adapters never give: the other engine must take the tape's, not ask them
+    tape.q[0].value = 0x5A; tape.q[1].value = 0xA5; tape.q[2].value = 0x1234;
+    CHECK_EQ(v2_host_key(w.g, 0x91B0), 0x5A);
+    CHECK_EQ(v2_host_key_now(w.g, 0x9181), 0xA5);
+    CHECK_EQ(v2_host_keys_held(w.g), 0x1234);
+    CHECK(tape.spent());
+    CHECK_EQ(tape.q.size(), (size_t)3);                // it wrote nothing down
+    // what is the front engine's alone leaves the tape and the adapters as they are
+    v2_host_key_consumed(w.g, 0x91B0);
+    v2_host_keys_clear(w.g);
+    v2_host_loop_keys(w.g, "unit");
+    v2_host_retrace_wait(w.g);
+    CHECK(tape.spent());
+    g_engine.tape = nullptr;
+    // without a tape the game's engine writes nothing down
+    (void)v2_host_key(g_game, 0x91B0);
+    CHECK_EQ(tape.q.size(), (size_t)3);
+}
+
+UNIT_TEST(engine_a_world_that_is_not_audible_ticks_by_its_engines_frames) {
+    World w;
+    V2SoundWorld& s = *w.parts.sound;
+    w.eng.render_frame = 5;
+    v2_ail_pump(w.g);                                  // no driver yet: no rate, nothing accrued
+    CHECK_EQ(s.tick_frame, -1);
+    s.tick_hz = 120.0;                                 // two ticks per refresh (the driver's descriptor, at its boot)
+    v2_ail_pump(w.g);                                  // the first pump with a rate: the count starts at this frame
+    CHECK_EQ(s.tick_frame, 5);
+    CHECK(s.tick_acc == 0.0);
+    v2_ail_pump(w.g);                                  // the same frame again (a wait loop pumps every turn): nothing more
+    CHECK(s.tick_acc == 0.0);
+    w.eng.render_frame = 6;
+    v2_ail_pump(w.g);                                  // one frame on: two ticks are due and are taken (the driver is not up: none is run)
+    CHECK_EQ(s.tick_frame, 6);
+    CHECK(s.tick_acc == 0.0);
+    s.tick_hz = 90.0;                                  // a rate that leaves a fraction: 1.5 ticks a frame
+    w.eng.render_frame = 7;
+    v2_ail_pump(w.g);
+    CHECK(s.tick_acc == 0.5);
+    w.eng.render_frame = 8;
+    v2_ail_pump(w.g);
+    CHECK(s.tick_acc == 0.0);
+    CHECK_EQ(s.opl_count, 0u);                         // its chip heard nothing: no driver ran
 }

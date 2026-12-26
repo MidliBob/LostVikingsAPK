@@ -71,7 +71,7 @@ extern V2DisplayBadge v2_display_badge[3];
 extern SDL_Color v2_display_palette[256];              // written and read under v2_display_mutex
 extern std::atomic<bool> v2_display_palette_valid;
 extern uint8_t v2_display_hud_buf[320*64];
-void v2_swap_render_buf(GameState& g);   // publish the finished frame: the engine's render_buf → v2_display_buf with its palette and HUD, under v2_display_mutex
+void v2_swap_render_buf(GameState& g);   // publish the finished frame (the front engine's: another engine's flip is not shown): the engine's render_buf → v2_display_buf with its palette and HUD, under v2_display_mutex
 
 // =====================================================================================================================
 // The presenter's overrides

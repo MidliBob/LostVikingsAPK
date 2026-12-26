@@ -414,6 +414,7 @@ static void v2_dbg_role_bases(const GameState& g, uint16_t rb[3]);   // below v2
 
 static void v2_publish_dac_palette_locked(void);   // below: the DAC into the presenter's palette, v2_display_mutex held
 void v2_swap_render_buf(GameState& g) {
+    if (!g.eng.front) return;                // the window shows the front engine's game: another engine publishes nothing
     V2Frame& frame = g.eng.frame;
     V2Video& video = g.eng.video;
 #ifdef V2_RENDER_FROM_SHADOW

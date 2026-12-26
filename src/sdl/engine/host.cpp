@@ -1,6 +1,7 @@
 // host.cpp — the engine's questions to the process (engine/host.h), answered by the process's devices.
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
 #include <SDL2/SDL.h>
 #include "engine/host.h"
 #include "app/ui_service.h"
@@ -16,6 +17,47 @@
 #include "v2_net.h"   // UX stage 8 step 3: the per-frame hash of the lockstep
 #include "v2_render_funcs.h"
 #include "v2_timing.h"
+#include "app/log.h"
+#include "engine/startup.h"   // v2_port_fatal
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The tape (engine/host.h): the front engine's answers for a twin
+// ---------------------------------------------------------------------------------------------------------------------
+namespace {
+const char* kind_name(uint8_t k) {
+    switch (k) {
+        case V2HostTape::KeysLatch: return "the frame's key latch";
+        case V2HostTape::Key:       return "a latched key";
+        case V2HostTape::KeyNow:    return "a key as it stands";
+        case V2HostTape::Presses:   return "the presses of an input read";
+        case V2HostTape::KeysHeld:  return "the keys held at an input read";
+        default:                    return "?";
+    }
+}
+// the front engine's answer goes onto the tape, when a twin follows
+inline uint16_t answered(GameState& g, V2HostTape::Kind kind, uint16_t arg, uint16_t value) {
+    if (g.eng.tape) g.eng.tape->put(kind, arg, value);
+    return value;
+}
+}  // namespace
+uint16_t V2HostTape::take(Kind kind, uint16_t arg, int frame) {
+    if (rd >= q.size()) {
+        char text[256];
+        snprintf(text, sizeof text, "V2-TWIN: frame %d: the twin asks for %s (%04X) where the game asked nothing more — the two engines have parted",
+                 frame, kind_name(kind), arg);
+        v2_log_out(Log::Game, "%s\n", text);
+        v2_port_fatal(text);
+    }
+    const Rec& r = q[rd++];
+    if (r.kind != kind || r.arg != arg) {
+        char text[320];
+        snprintf(text, sizeof text, "V2-TWIN: frame %d: the twin asks for %s (%04X) where the game asked for %s (%04X) — the two engines have parted",
+                 frame, kind_name(kind), arg, kind_name(r.kind), r.arg);
+        v2_log_out(Log::Game, "%s\n", text);
+        v2_port_fatal(text);
+    }
+    return r.value;
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The keyboard
@@ -23,23 +65,26 @@
 // SDL spec-key snapshot — covers V2_ONLY where seg000 sub_12352 doesn't run.
 // In test mode seg000 also takes snapshot at sub_12352 line 5623; both
 // paths update the same buffer so worst case it's refreshed twice/frame.
+// The answer is the character the keyboard has pending for this frame boundary — 100h | DOS scan, or 0 — which
+// goes into the asking state's [28C] (the twin's as the game's).
 void v2_host_keys_latch(GameState& g) {
-    (void)g;
-    sdl_spec_snapshot_take();
+    const uint16_t pend = g.eng.front ? answered(g, V2HostTape::KeysLatch, 0, sdl_spec_snapshot_latch())
+                                      : g.eng.tape->take(V2HostTape::KeysLatch, 0, g.eng.game_frame);
+    if (pend & 0x100) v2_mirror_int9_char(g, (uint8_t)(pend & 0xFF));
 }
 
 uint8_t v2_host_key(GameState& g, uint16_t spec_off) {
-    (void)g;
-    return sdl_spec_get(spec_off);
+    if (!g.eng.front) return (uint8_t)g.eng.tape->take(V2HostTape::Key, spec_off, g.eng.game_frame);
+    return (uint8_t)answered(g, V2HostTape::Key, spec_off, sdl_spec_get(spec_off));
 }
 
 uint8_t v2_host_key_now(GameState& g, uint16_t spec_off) {
-    (void)g;
-    return sdl_spec_state_get(spec_off);
+    if (!g.eng.front) return (uint8_t)g.eng.tape->take(V2HostTape::KeyNow, spec_off, g.eng.game_frame);
+    return (uint8_t)answered(g, V2HostTape::KeyNow, spec_off, sdl_spec_state_get(spec_off));
 }
 
 void v2_host_key_consumed(GameState& g, uint16_t spec_off) {
-    (void)g;
+    if (!g.eng.front) return;                // the adapter's byte is the front engine's to clear
     sdl_spec_consumed(spec_off);
 }
 
@@ -49,17 +94,17 @@ void v2_host_key_consumed(GameState& g, uint16_t spec_off) {
 // double-count). Also fixes V2_ONLY recording, which previously had
 // no drain site at all (pending events flushed only at shutdown).
 uint16_t v2_host_presses(GameState& g) {
-    (void)g;
+    if (!g.eng.front) return g.eng.tape->take(V2HostTape::Presses, 0, g.eng.game_frame);
     v2_input_tick_12352();
     const uint16_t new_kd = sdl_input_press_edges.exchange(0, std::memory_order_relaxed);
     g_last_sub12352_new_keydowns = new_kd;
-    return new_kd;
+    return answered(g, V2HostTape::Presses, 0, new_kd);
 }
 
 // NOTE: input_keys is held-state tracker (KEYDOWN ORs, KEYUP clears).
 uint16_t v2_host_keys_held(GameState& g) {
-    (void)g;
-    return input_keys;
+    if (!g.eng.front) return g.eng.tape->take(V2HostTape::KeysHeld, 0, g.eng.game_frame);
+    return answered(g, V2HostTape::KeysHeld, 0, input_keys);
 }
 
 // Mirror orig sub_11080 word_30bbe clear (eip 0x10E5) on input_keys/input_keys_v2.
@@ -68,7 +113,7 @@ uint16_t v2_host_keys_held(GameState& g) {
 // transition leaks into v2_read_input_12352_iter via input_keys → dialog cmd 4 wait
 // sees ax=0x8000 → edge fires on first iter → dialog auto-dismiss.
 void v2_host_keys_clear(GameState& g) {
-    (void)g;
+    if (!g.eng.front) return;                // the adapter's word is the front engine's to clear
     input_keys.store(0, std::memory_order_relaxed);
     input_keys_v2.store(0, std::memory_order_relaxed);
 }
@@ -85,7 +130,7 @@ void v2_host_keys_clear(GameState& g) {
 // recording made by the game build before the read-then-tick order of these loops
 // lands such an event one iteration later now — the tag tells which ones to move.
 void v2_host_loop_keys(GameState& g, const char* site) {
-    (void)g;
+    if (!g.eng.front) return;                // the replay is delivered once: to the adapters, which the front engine reads
     v2_replay_drain_in_loop = true; v2_replay_drain_site = site;
     v2_replay_drain_to_state();
     v2_replay_drain_in_loop = false; v2_replay_drain_site = nullptr;
@@ -95,7 +140,7 @@ void v2_host_loop_keys(GameState& g, const char* site) {
 // The display
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_host_retrace_wait(GameState& g) {
-    (void)g;
+    if (!g.eng.front) return;                // no display to keep pace with
 #if defined(V2_ONLY) && !defined(HEADLESS)
     v2_tick_sleep();              // stage 6.3: single pacing source (v2_timing.h)
 #elif defined(HEADLESS)
@@ -108,12 +153,12 @@ void v2_host_retrace_wait(GameState& g) {
 }
 
 void v2_host_loop_wait(GameState& g) {
-    (void)g;
+    if (!g.eng.front) return;
     v2_tick_sleep();  // stage 6.3: single pacing source
 }
 
 void v2_host_delay(GameState& g, uint32_t ms) {
-    (void)g;
+    if (!g.eng.front) return;
     SDL_Delay(ms);
 }
 
@@ -122,7 +167,7 @@ void v2_host_delay(GameState& g, uint32_t ms) {
 // myDrawInfo->myPixelOffset. v2 mirrors via myDrawInfo_v2->myPixelOffset
 // so v2 render output also reflects pan adjustment.
 void v2_host_pixel_pan(GameState& g, uint8_t pan) {
-    (void)g;
+    if (!g.eng.front) return;                // the window shows the front engine's game
     if (myDrawInfo_v2) myDrawInfo_v2->myPixelOffset = pan / 2;
 }
 
@@ -131,7 +176,7 @@ void v2_host_pixel_pan(GameState& g, uint8_t pan) {
 // burst phase on the level-2 lift); one-snap-per-frame publishing turned
 // that into hard 35 Hz flicker. See v2_publish_dac_palette (v2_render_funcs.cpp).
 void v2_host_dac(GameState& g) {
-    (void)g;
+    if (!g.eng.front) return;
     v2_publish_dac_palette();
 }
 
@@ -139,10 +184,12 @@ void v2_host_dac(GameState& g) {
 // The process
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_host_service(GameState& g) {
+    if (!g.eng.front) return;                // the menu and the options act on the game the process shows
     v2_ui_service(g);                  // UX stage 3: menu pause / options / debug tools
 }
 
 void v2_host_frame_limit(GameState& g) {
+    if (!g.eng.front) return;                // the run is the front engine's
 #ifdef HEADLESS
     // HEADLESS: enforce --max-frames timeout. Exit cleanly when reached.
     (void)g;
@@ -160,6 +207,7 @@ void v2_host_frame_limit(GameState& g) {
 // UX stage 8 step 3: the lockstep's proof — every client hashes its DS at
 // the same point of the same frame; the host compares (V2-NET-DESYNC).
 void v2_host_frame_hash(GameState& g) {
+    if (!g.eng.front) return;
     if (v2_net_active() && v2_net_synced()) {
         static uint8_t held[0x10000];
         v2_net_send_hash(g.eng.game_frame, v2_ds_hash(v2_game_segment(held)));

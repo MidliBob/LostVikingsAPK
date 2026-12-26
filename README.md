@@ -224,15 +224,29 @@ What a running game is beside its DS is one object, `Engine`
 the level's segments — the original's other allocations, `g.eng.mem` — the
 frame the game thread composes (`g.eng.frame`: the render buffer, the HUD
 band), what the three VGA pages hold (`g.eng.pages`: their display lists,
-tile words and erase epochs, the flip's lists) and the shadow VGA with its
-DAC (`g.eng.video`). Its words are the archive's handle and what the port's
-own code carries from one call to the next (the level loaded last, the
-world's generation, the script VM's DI between objects, the palette's
-tick). A state knows its engine (`g.eng`), so a function reaches both
-through the handle it is given; a render pass, which works on the state its
-thread is given (`v2_render_state()`), takes the engine from that state.
-The sound driver's world, the frame counters, the input words and the
-view's size are not there yet.
+tile words and erase epochs, the flip's lists), the shadow VGA with its DAC
+(`g.eng.video`) and the sound driver's world (`g.eng.sound`: the driver,
+its timbre cache, the sound chunks' sizes). Its words are the archive's
+handle and what the port's own code carries from one call to the next: the
+level loaded last, the world's generation, the frame counters, the view's
+size, the script VM's DI between objects, the palette's tick, the parallax
+layer and the text items of the display lane. A state knows its engine
+(`g.eng`), so a function reaches both through the handle it is given; a
+render pass, which works on the state its thread is given
+(`v2_render_state()`), takes the engine from that state.
+
+What the engine needs of the process around it — the keyboard adapters and
+the replay behind them, the display's pace, the presenter, the F1 menu, the
+run's frame budget — it asks for through `src/sdl/engine/host.h`: the
+engine's files name no device. The game's own engine is the front one
+(`Engine::front`) and is answered by the devices. Another engine of the
+process has none: it is answered from a tape of what the front engine was
+answered, publishes nothing, and its sound driver plays into a silent chip.
+`V2_TWIN=1` runs such a twin beside the game — the entry, then every frame
+— and compares the two after each: the DS, the level's segments, the shadow
+VGA, the pages' words, the engines' own words (`tests/twin_check.sh`). Not
+the engine's yet: the co-op players' words and cameras (`v2_coop.h`) — the
+twin is a one-player test.
 
 A dump whose file the sources name themselves — `ladder_f<frame>.ppm` of
 `V2_LADDER_SNAP`, `v2_cc_trace.log`, the pictures of a render divergence, a
@@ -713,6 +727,10 @@ bash tests/bundle_dir_check.sh                # the game finds ds_static.bin and
 bash tests/snes_sfx_map_check.sh              # tools/assets/snes_sfx_map.json is what its tool derives: the anim
                                               # corpus of every canon replay (V2_ANIM_DUMP), then snes_sfx_map.py
                                               # --check (needs the SNES DE ROM and assets_raw/)
+bash tests/twin_check.sh                      # a second engine of the process, given what the game's engine was
+                                              # answered by the host, stands where the game stands after every
+                                              # frame of every canon replay (V2_TWIN) and leaves the game as it
+                                              # is without it; a bit changed in the twin ends the run
 bash tests/mt32_dump.sh                       # the MT-32 world: its MIDI stream against the level's MT-32 track
 bash tests/wide_canon.sh                      # the wide view: the canon replays at 320 px, byte for byte
 bash tests/quit_chain_check.sh                # the quit to DOS (make quit-chain-check): the title's F10 and the

@@ -115,7 +115,7 @@ void v2_vm_pass_14207(GameState& g) {
 // Per-frame update: PERSISTENT shadow — NO memcpy from real DS.
 // v2 maintains its own state. Only trace counters and real_ds_ptr updated.
 // (real_ds: the original's DS, where test mode has it — not the game's state.)
-static void v2_vm_frame_update(uint8_t* real_ds) {
+static void v2_vm_frame_update(GameState& g, uint8_t* real_ds) {
     // No sync copies needed — v2 runs in separate thread with barrier synchronization.
     // Each phase runs at the same time as the original → no timing artifacts.
 
@@ -135,9 +135,9 @@ static void v2_vm_frame_update(uint8_t* real_ds) {
     v2_ail_interp_lock();
     {
         static const bool _irb = dbg::is_set("V2_GS_IMAGE_REBUILD");
-        if (_irb) v2_gs_image_render(g_game.ds);
+        if (_irb) v2_gs_image_render(g.ds);
     }
-    v2_gs_evac_check(g_game.ds);
+    v2_gs_evac_check(g.ds);
     v2_ail_interp_unlock();
 
 
@@ -156,10 +156,10 @@ static void v2_vm_frame_update(uint8_t* real_ds) {
 }
 
 // Combined: init or update
-void v2_vm_reset_frame_state(uint8_t* real_ds) {
+void v2_vm_reset_frame_state(GameState& g, uint8_t* real_ds) {
     // v2_startup handles initialization via v2_load_exe_ds + sub_12948..sub_108b8.
     // If shadow not initialized yet, v2_startup will handle it.
-    v2_vm_frame_update(real_ds);
+    v2_vm_frame_update(g, real_ds);
 }
 
 // ============================================================================

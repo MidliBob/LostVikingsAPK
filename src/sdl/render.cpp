@@ -464,6 +464,13 @@ void sdl_spec_consumed(uint16_t spec_off) {
 }
 
 void sdl_spec_snapshot_take() {
+    const uint16_t pend = sdl_spec_snapshot_latch();
+    if (pend & 0x100) v2_mirror_int9_char(g_game, (uint8_t)(pend & 0xFF));
+}
+// The latch itself: the snapshot of the keys' bytes, and the character the keyboard has pending for this frame
+// boundary — 100h | DOS scan, or 0 — which the caller delivers (sdl_spec_snapshot_take above into the game's state;
+// engine/host.cpp v2_host_keys_latch into the state it is asked for, and onto the tape of a twin).
+uint16_t sdl_spec_snapshot_latch() {
     // Replay determinism: apply all due frame-gated replay events on
     // THIS (game) thread before latching the snapshot.
     v2_replay_drain_to_state();
@@ -486,7 +493,7 @@ void sdl_spec_snapshot_take() {
     // at the frame boundary and is drained by the NEXT sub_12352 call itself
     // (LAYER 1 + same-call ax OR) — single-delivery, no cross-frame replay.
     // Drain the INT9 letter channel - one char per frame boundary,
-    // written to BOTH real and shadow DS by v2_mirror_int9_char.
+    // written to BOTH real and shadow DS by v2_mirror_int9_char (the caller's call).
     {
         uint16_t pend = sdl_int9_char_pending.exchange(0, std::memory_order_relaxed);
         if (pend & 0x100) {
@@ -498,9 +505,10 @@ void sdl_spec_snapshot_take() {
                 v2_log(Log::Input, "INT9-DRAIN[f%d]: scan=%02X\n",
                         g_engine.game_frame, pend & 0xFF);
             }
-            v2_mirror_int9_char(g_game, (uint8_t)(pend & 0xFF));
+            return pend;
         }
     }
+    return 0;
 }
 
 

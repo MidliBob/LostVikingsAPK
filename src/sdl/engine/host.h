@@ -7,9 +7,32 @@
 // one of the functions below, asked for the state it is given: the engine's files name no adapter and no device.
 // (The sound driver is asked through v2_ail.h, and a flip is handed to the presenter by v2_swap_render_buf —
 // v2_render_funcs.h.)
+//
+// The questions are answered by the process's devices for the FRONT engine — the game's own (Engine::front). For
+// another engine of the process there are no devices: a question whose answer the game depends on is answered from
+// the tape — what the front engine was answered, in the order of its questions — and the rest (the pace, the
+// window, the menu, the frame budget) is nothing to it. That is the twin: a second engine that is given the first
+// one's answers and must arrive at the first one's state (engine/loop.cpp, V2_TWIN).
 #pragma once
+#include <cstddef>
 #include <cstdint>
+#include <vector>
 #include "v2_gamestate.h"   // GameState
+
+// What the host answered the front engine: one record per question whose answer the game depends on, in the order
+// the questions were asked. The front engine writes it when a twin follows (Engine::tape), the twin reads it.
+struct V2HostTape {
+    enum Kind : uint8_t { KeysLatch = 1, Key, KeyNow, Presses, KeysHeld };
+    struct Rec { uint8_t kind; uint16_t arg; uint16_t value; };
+    std::vector<Rec> q;
+    size_t rd = 0;
+    void put(Kind kind, uint16_t arg, uint16_t value) { q.push_back({(uint8_t)kind, arg, value}); }
+    // The twin's next answer. The question must be the one the front engine asked there — its kind and its
+    // argument: another one means the two have parted, and the run ends saying which (engine/host.cpp).
+    uint16_t take(Kind kind, uint16_t arg, int frame);
+    bool spent() const { return rd == q.size(); }
+    void rewind() { q.clear(); rd = 0; }
+};
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The keyboard: the port's INT 9 (render.h) — a byte per key of the scancode table, the word of the action bits

@@ -71,6 +71,9 @@ enum V2Phase {
 void v2_signal_phase(V2Phase phase, uint16_t ds_val);  // signal v2 thread + wait
 void v2_game_thread_start();   // launch v2 thread (called once at startup)
 void v2_game_thread_stop();    // stop v2 thread
+// The twin of the game build (V2_TWIN=1, engine/loop.cpp): armed before the game's entry, entered after it.
+void v2_twin_arm(void);
+void v2_twin_entry(uint16_t ds_val);
 void v2_game_entry(GameState& g, uint16_t ds_val);   // the mirror's entry: the one-time init chain and the first level's load (the original's 0000h..001Dh)
 
 // The render thread's tick counter — bumped by render.cpp's render thread after each (orig + v2) render_callback pair;
@@ -87,7 +90,10 @@ extern std::mutex v2_render_tick_mutex;
 // restore).
 extern std::atomic<int> v2_frame_seen;
 inline int v2_frame_now() { return v2_frame_seen.load(std::memory_order_relaxed); }
-inline void v2_frame_step() { v2_frame_seen.store(++g_engine.game_frame, std::memory_order_relaxed); }
+inline void v2_frame_step(Engine& eng) {
+    ++eng.game_frame;
+    if (eng.front) v2_frame_seen.store(eng.game_frame, std::memory_order_relaxed);   // the other threads follow the game the process shows
+}
 // (The deterministic render-frame index — one per game frame, not inflated by the blocking loops — is the engine's
 // render_frame, engine/engine.h.)
 

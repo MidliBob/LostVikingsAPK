@@ -325,6 +325,13 @@ const Var k_vars[] = {
     { "V2_TRACE_LEN_LOG", "", test, "TRACE-LEN at every compared frame: the lengths of the two VM traces" },
     { "V2_TRACE_OBJECT", "<hex slot>", all,
       "the traced object: one line per VM instruction of the object in that slot" },
+    { "V2_TWIN", "1", game,
+      "a second engine of the process runs the same game beside the game's own, given what the host answered the "
+      "game; the two are compared at the entry and after every frame (V2-TWIN): the test of the engine as an "
+      "instance" },
+    { "V2_TWIN_POKE", "<n>", game,
+      "with V2_TWIN: after the twin's n-th frame one bit of its DS is turned, and the comparison must end the run "
+      "(tests/twin_check.sh)" },
     { "V2_UI_BOXSHOT", "<dir>", all,
       "the indexed frame with the glyph layer as <dir>/uibox_<n>.ppm each time the text box changes while non-empty "
       "(the game thread's passes, up to 16 shots)" },

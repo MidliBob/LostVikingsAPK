@@ -16,7 +16,7 @@ V2Pages g_pages;
 V2Video g_video;
 V2SoundWorld g_sound{true};   // the game's world is the audible one: its driver's port writes reach the chip (v2_ail.h)
 }
-Engine g_engine{g_far_memory, g_frame, g_pages, g_video, g_sound};
+Engine g_engine{g_far_memory, g_frame, g_pages, g_video, g_sound, true};   // the front engine: the process's devices are its host (engine/host.h)
 
 V2EngineParts::V2EngineParts()
     : mem(new V2FarMemory()), frame(new V2Frame()), pages(new V2Pages()), video(new V2Video()), sound(new V2SoundWorld()) {}

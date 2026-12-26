@@ -77,6 +77,7 @@ uint8_t sdl_spec_state_get(uint16_t off);
 // Latch the snapshot (state OR press latch, the latch cleared) on the game thread; the due replay events are
 // applied first.
 void sdl_spec_snapshot_take();
+uint16_t sdl_spec_snapshot_latch();   // the same latch; the pending character (100h | DOS scan, or 0) is the caller's to deliver
 // A key of the byte table went down (the press, and every typematic repeat: a make code) or up — the INT 9
 // handler's store into the key's byte. The window's event handling of either build and the replay's drain.
 void sdl_spec_key_event(uint16_t spec_off, bool down);

@@ -7,6 +7,7 @@
 #include <condition_variable>
 #include <atomic>
 #include <chrono>
+#include <memory>
 #include <thread>
 #include <SDL2/SDL.h>
 #include "engine/loop.h"
@@ -535,7 +536,7 @@ void v2_game_entry(GameState& g, uint16_t ds_val) {
     uint8_t* ds = v2_m2c_base + ((uint32_t)ds_val << 4);
 
     // Reset per-frame shadow state from current game state
-    v2_vm_reset_frame_state(ds);
+    v2_vm_reset_frame_state(g, ds);
     v2_current_ds_val = ds_val;
 
     // One-time startup: load ds_static.bin + sub_12948..sub_108b8.
@@ -575,7 +576,7 @@ void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
     // frame (incl. sub_115d2 internal sub-frames where orig doesn't signal
     // intermediate phases). Both sides read same value at SFX fire moment →
     // deterministic handle hash with frame entropy works correctly.
-    v2_frame_step();                        // the frame counter's step (engine/loop.h: the game thread's word and the other threads' copy)
+    v2_frame_step(g.eng);                   // the frame counter's step (engine/loop.h: the game thread's word and the other threads' copy)
     v2_watch_frame_begin(V2_FRAME_BEGIN_COUNTED);
     v2_watch_frame_begin(V2_FRAME_BEGIN_BEFORE_PUMP);
     // Native AIL: pump the verify-pair sequencer (V2_ONLY: the audible
@@ -613,7 +614,7 @@ void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
 #endif
     v2_vm_init_table();
     uint8_t* ds = v2_m2c_base + ((uint32_t)ds_val << 4);
-    v2_vm_reset_frame_state(ds);
+    v2_vm_reset_frame_state(g, ds);
     v2_current_ds_val = ds_val;
 
     // Level change detection — only for initial load.
@@ -1200,7 +1201,7 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
 // V2_ONLY inline spins → record and replay step through menus with identical
 // per-iteration counts.
 static inline void v2_blocking_loop_tick(GameState& g, const char* site) {   // site: the loop mirror, for V2_DRAIN_LOG
-    v2_frame_step();                        // the frame counter's step (engine/loop.h)
+    v2_frame_step(g.eng);                   // the frame counter's step (engine/loop.h)
     // №52: replay events must keep flowing INSIDE blocking loops too (engine/host.h v2_host_loop_keys has the
     // story).
     v2_probe_loop_tick(site);               // V2_DRAIN_LOG: the counter this tick produced
@@ -1936,6 +1937,144 @@ void v2_frame_delay_note_render1(void) {
                     v2_vsync_game_period_ms(), v2_presenter_latch_margin_ms(), late ? " LATE" : "");
 }
 }  // namespace
+
+// ============================================================================
+// The twin (debug: V2_TWIN=1) — the test of the engine as an instance.
+//
+// A second engine of the process — a state, far memory, a frame, pages, a shadow VGA and a sound driver of its
+// own, none of them the game's — runs the same game beside the game's own engine. It has no devices (engine/host.h):
+// what the game depends on of the process around it — the keys — it is given from the tape, the answers the game's
+// engine got, in the order of the questions; it publishes nothing, waits for nothing, and its sound driver plays
+// into a silent chip, ticked by its own frame counter. After the game's entry and after every frame of the game the
+// twin runs the same — the entry, the twelve phases — and must stand where the game stands: every byte of the
+// DS, the level's segments, the shadow VGA with its DAC, the pages' tile words and the engine's own words are
+// compared, and the tape must be spent. A difference ends the run and says where.
+//
+// What the twin proves: a running game is its state and its engine — nothing a frame reads or stores lives in a
+// variable of the process — and two of them stand side by side. Its limits: one player (the other players' pads
+// are not taped), the native sound driver, the driver ticked by frames (arming the twin switches the frame mode
+// on, as a lockstep game does), no state image loaded at the start (V2_LOAD_STATE) and no request of the F1 menu
+// that changes the game (the twin follows the keys, not the menu).
+// ============================================================================
+namespace {
+struct V2Twin {
+    V2EngineParts parts;                                   // every part new, as an engine's start
+    std::unique_ptr<V2GsEvac> fields{new V2GsEvac()};
+    Engine eng{*parts.mem, *parts.frame, *parts.pages, *parts.video, *parts.sound};
+    GameState g{*fields, eng};
+    V2HostTape tape;
+    long frames = 0;
+};
+V2Twin* g_twin = nullptr;
+
+[[noreturn]] void v2_twin_parted(const char* text) {
+    v2_log_out(Log::Game, "%s\n", text);
+    v2_port_fatal(text);
+}
+// two runs of bytes that must be the same: the first difference ends the run
+void v2_twin_same(const char* what, const uint8_t* a, const uint8_t* b, size_t n, const char* at) {
+    if (memcmp(a, b, n) == 0) return;
+    size_t i = 0, diffs = 0;
+    for (size_t k = 0; k < n; k++) if (a[k] != b[k]) { if (!diffs) i = k; diffs++; }
+    char text[320];
+    snprintf(text, sizeof text, "V2-TWIN: DIVERGE at %s, game frame %d: %s differs in %zu bytes, the first at %04zX: game %02X, twin %02X",
+             at, g_engine.game_frame, what, diffs, i, a[i], b[i]);
+    v2_twin_parted(text);
+}
+void v2_twin_same_word(const char* what, long a, long b, const char* at) {
+    if (a == b) return;
+    char text[256];
+    snprintf(text, sizeof text, "V2-TWIN: DIVERGE at %s, game frame %d: %s: game %ld, twin %ld", at, g_engine.game_frame, what, a, b);
+    v2_twin_parted(text);
+}
+// the twin against the game, where both have finished the same step
+void v2_twin_compare(const char* at) {
+    V2Twin& t = *g_twin;
+    if (!t.tape.spent()) {
+        char text[256];
+        snprintf(text, sizeof text, "V2-TWIN: DIVERGE at %s, game frame %d: the twin asked %zu of the game's %zu questions to the host",
+                 at, g_engine.game_frame, t.tape.rd, t.tape.q.size());
+        v2_twin_parted(text);
+    }
+    t.tape.rewind();
+    static uint8_t held_a[0x10000], held_b[0x10000];
+    v2_twin_same("the DS", g_game.segment(held_a), t.g.segment(held_b), 0x10000, at);
+    const Engine& a = g_engine; const Engine& b = t.eng;
+    v2_twin_same_word("the frame counter", a.game_frame, b.game_frame, at);
+    v2_twin_same_word("the render frame", a.render_frame, b.render_frame, at);
+    v2_twin_same_word("the level loaded", a.current_level, b.current_level, at);
+    v2_twin_same_word("the world's generation", (long)a.world_gen, (long)b.world_gen, at);
+    v2_twin_same_word("the view's width", a.view_w, b.view_w, at);
+    v2_twin_same_word("the view's height", a.view_h, b.view_h, at);
+    v2_twin_same_word("the script VM's DI", a.vm_di_track, b.vm_di_track, at);
+    v2_twin_same_word("the palette's tick", a.pal_tick_acc, b.pal_tick_acc, at);
+    v2_twin_same_word("the page flips", a.pageflip_count, b.pageflip_count, at);
+    const V2FarMemory& ma = a.mem; const V2FarMemory& mb = b.mem;
+    v2_twin_same("the tile map", ma.tilemap, mb.tilemap, sizeof ma.tilemap, at);
+    v2_twin_same("the tile graphics", ma.tilegfx, mb.tilegfx, sizeof ma.tilegfx, at);
+    v2_twin_same("the animation data", ma.animdata, mb.animdata, sizeof ma.animdata, at);
+    v2_twin_same("the GS segment", ma.gs, mb.gs, sizeof ma.gs, at);
+    v2_twin_same("the tile data", ma.gs_tiledata, mb.gs_tiledata, sizeof ma.gs_tiledata, at);
+    v2_twin_same("the sound arena", ma.sound, mb.sound, sizeof ma.sound, at);
+    v2_twin_same("the chunk buffer", ma.chunk, mb.chunk, sizeof ma.chunk, at);
+    v2_twin_same("the FS segment", ma.fs, mb.fs, sizeof ma.fs, at);
+    v2_twin_same("the sprite segment", ma.sprite, mb.sprite, sizeof ma.sprite, at);
+    v2_twin_same("the shadow VGA", a.video.vga, b.video.vga, sizeof a.video.vga, at);
+    v2_twin_same("the background VGA", a.video.bg, b.video.bg, sizeof a.video.bg, at);
+    v2_twin_same("the DAC", a.video.dac, b.video.dac, sizeof a.video.dac, at);
+    v2_twin_same_word("the CRTC start", (long)a.video.crtc, (long)b.video.crtc, at);
+    v2_twin_same("the HUD band", a.frame.hud_buf, b.frame.hud_buf, sizeof a.frame.hud_buf, at);
+    v2_twin_same("the pages' tile words", (const uint8_t*)a.pages.tile, (const uint8_t*)b.pages.tile, sizeof a.pages.tile, at);
+    v2_twin_same("the pages' erase epochs", (const uint8_t*)a.pages.cell_epoch, (const uint8_t*)b.pages.cell_epoch, sizeof a.pages.cell_epoch, at);
+    v2_twin_same_word("the erase epoch", (long)a.pages.epoch, (long)b.pages.epoch, at);
+    for (int i = 0; i < 3; i++) v2_twin_same_word("a page's records", a.pages.list[i].n, b.pages.list[i].n, at);
+    v2_twin_same("the text items", (const uint8_t*)a.text_items, (const uint8_t*)b.text_items, sizeof a.text_items, at);
+    v2_twin_same_word("the parallax layer", a.parallax.on, b.parallax.on, at);
+    v2_twin_same("the timbre cache", a.sound.cache, b.sound.cache, sizeof a.sound.cache, at);
+    v2_twin_same_word("the sound driver's boot", a.sound.booted, b.sound.booted, at);
+    v2_twin_same_word("the music's handle", a.sound.id_music, b.sound.id_music, at);
+}
+// one game frame of the twin: the twelve phases in the original's order, the passes of this thread rendering the
+// twin's state for their length (v2_render_funcs.h v2_tls_state)
+void v2_twin_frame(uint16_t ds) {
+    V2Twin& t = *g_twin;
+    v2_tls_state = &t.g;
+    v2_phase_frame_begin(t.g, ds); v2_phase_pre_vm(t.g, ds); v2_phase_vm(t.g, ds); v2_phase_post_vm(t.g, ds);
+    v2_phase_render1(t.g, ds); v2_phase_post_flip1(t.g, ds); v2_phase_render2(t.g, ds); v2_phase_post_flip2(t.g, ds);
+    v2_phase_render3(t.g, ds); v2_phase_audio_tick(t.g, ds); v2_phase_post_flip3(t.g, ds); v2_phase_frame_end(t.g, ds);
+    v2_tls_state = nullptr;
+    t.frames++;
+    // debug: V2_TWIN_POKE=<n> — after the twin's n-th frame one bit of its DS is turned (the camera's X, ds:0044h):
+    // the comparison below must end the run (tests/twin_check.sh: the check that the comparison is alive)
+    { static const int poke = dbg::num_if_set("V2_TWIN_POKE", -1);
+      if (poke >= 0 && t.frames == poke) t.g.byte(0x0044, (uint8_t)(t.g.byte(0x0044) ^ 1)); }
+    v2_twin_compare("the frame's end");
+    if (t.frames == 1 || (t.frames & 0xFF) == 0)
+        v2_log_out(Log::Game, "V2-TWIN: %ld frames, the twin stands where the game stands (game frame %d)\n", t.frames, g_engine.game_frame);
+}
+}  // namespace
+// Before the game's entry: the twin is made and the tape laid, so that the game's first questions are heard.
+void v2_twin_arm(void) {
+    static const bool on = dbg::is_one("V2_TWIN");
+    if (!on || g_twin) return;
+    if (g_v2_coop_players > 1) { v2_log_out(Log::Game, "V2-TWIN: not armed — one player only (the other players' pads are not taped)\n"); return; }
+    if (dbg::var("V2_LOAD_STATE")) { v2_log_out(Log::Game, "V2-TWIN: not armed — a state image is loaded at the start (V2_LOAD_STATE)\n"); return; }
+    v2_nopl_force_frame_ticks();             // both drivers tick by their engines' frame counters
+    g_twin = new V2Twin();
+    g_twin->eng.tape = &g_twin->tape;
+    g_engine.tape = &g_twin->tape;
+    v2_log_out(Log::Game, "V2-TWIN: armed — a second engine follows the game's\n");
+}
+// After the game's entry (the startup, the first level's load): the twin's, and the first comparison.
+void v2_twin_entry(uint16_t ds_val) {
+    if (!g_twin) return;
+    v2_tls_state = &g_twin->g;
+    v2_game_entry(g_twin->g, ds_val);
+    v2_tls_state = nullptr;
+    v2_twin_compare("the entry");
+    v2_log_out(Log::Game, "V2-TWIN: the entry — the twin stands where the game stands\n");
+}
+
 static void v2_game_thread_func() {
     static const int seq[12] = { V2_PHASE_FRAME_BEGIN, V2_PHASE_PRE_VM, V2_PHASE_VM, V2_PHASE_POST_VM,
                                  V2_PHASE_RENDER1, V2_PHASE_POST_FLIP1, V2_PHASE_RENDER2, V2_PHASE_POST_FLIP2,
@@ -1961,6 +2100,7 @@ static void v2_game_thread_func() {
             phase_ms[i] = SDL_GetTicks() - t;
             if (seq[i] == V2_PHASE_RENDER1) v2_frame_delay_note_render1();
         }
+        if (g_twin) v2_twin_frame(ds);        // V2_TWIN: the second engine's frame, and the comparison
         if (SDL_GetTicks() - frame_start_ms > 30)
             v2_log(Log::Loop, "FPS-PHASE: FB=%u PV=%u VM=%u PoV=%u R1=%u PF1=%u R2=%u PF2=%u R3=%u AT=%u PF3=%u FE=%u total=%u\n",
                     phase_ms[0], phase_ms[1], phase_ms[2], phase_ms[3], phase_ms[4], phase_ms[5],

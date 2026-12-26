@@ -22,6 +22,7 @@ struct V2Frame;   // v2_render_funcs.h: the frame the game thread composes — t
 struct V2Pages;   // v2_render_funcs.h: the pages' lists, their tile words and erase epochs, the frame's lists
 struct V2Video;   // v2_render_funcs.h: the shadow VGA and its DAC
 struct V2SoundWorld;   // v2_ail.h: the sound driver and what the game's sound calls keep beside the DS
+struct V2HostTape;     // engine/host.h: what the host answered the front engine, for a twin that follows it
 
 struct Engine {
     V2FarMemory& mem;   // the level's segments (engine/memory.h)
@@ -30,6 +31,13 @@ struct Engine {
     V2Video& video;     // the shadow VGA and its DAC (v2_render_funcs.h)
     V2SoundWorld& sound;   // the sound driver's world (v2_ail.h)
 
+    // --- the host (engine/host.h) ---
+    // The game the process shows and plays is the FRONT engine's — the game's own, g_engine: its flips go to the
+    // window, its sound to the audio device, its keys come from the keyboard adapters and the replay, its frames
+    // keep the display's pace. Another engine of the process has no devices: it is answered from the tape — what
+    // the host answered the front engine, in the order of the questions — publishes nothing and waits for nothing.
+    const bool front;
+    V2HostTape* tape = nullptr;           // the front engine's: where its answers are written, when a twin follows; a twin's: where it takes its own
     // --- the loader (engine/resources.cpp) ---
     FILE* archive = nullptr;              // v2's own DATA.DAT handle: the original's is the DOS handle at ds:2BB2h
     // --- the level (engine/level.cpp, engine/loop.cpp) ---
@@ -120,8 +128,9 @@ struct Engine {
     // --- the startup (engine/startup.cpp) ---
     bool startup_done = false;            // v2_startup has run: the one-time initialization of the original's 0000h..0014h call chain
 
-    constexpr Engine(V2FarMemory& memory, V2Frame& frame_, V2Pages& pages_, V2Video& video_, V2SoundWorld& sound_)
-        : mem(memory), frame(frame_), pages(pages_), video(video_), sound(sound_) {}
+    constexpr Engine(V2FarMemory& memory, V2Frame& frame_, V2Pages& pages_, V2Video& video_, V2SoundWorld& sound_,
+                     bool is_front = false)
+        : mem(memory), frame(frame_), pages(pages_), video(video_), sound(sound_), front(is_front) {}
 };
 // (The game's own engine, g_engine, is declared beside GameState in v2_gamestate.h — it is the engine of a state
 // made without one — and defined in engine/engine.cpp.)
