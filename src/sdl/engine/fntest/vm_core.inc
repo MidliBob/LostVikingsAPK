@@ -2,7 +2,10 @@
 // declares them). A part of vm_core.cpp's translation unit in test mode: the file includes this one at its end under
 // #ifndef V2_ONLY — the wrappers reach its static replicas, and the game is built without them.
 
+// (A wrapper takes the case's image and hands the replica its state: the carrier is bound to that image by the
+// harness, v2_fn_test.cpp's ft_world_bind.)
 void v2_fntest_call_sub_14207(uint8_t* test_shadow) {
+    GameState w{test_shadow};
     // Same VM environment as v2_fntest_call_vm_exec: selftest bypasses game
     // init (optable), the accumulator lives in the case image, VM FATALs are
     // soft, and segment resolution is linear for oracle parity.
@@ -13,7 +16,7 @@ void v2_fntest_call_sub_14207(uint8_t* test_shadow) {
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
     v2_vm_di_track = 0;      // oracle io_regs enter with di=0
-    v2_vm_pass_14207(test_shadow);
+    v2_vm_pass_14207(w);
     v2_replay_verify_active = saved_rv;
     v2_vm_acc_base = saved_acc_base;
 }
@@ -56,6 +59,7 @@ void v2_fntest_call_tile(int which, uint8_t* test_shadow,
 // v2_vm_accumulator is a file-scope global carried across opcodes — reset it
 // so each synthetic case starts from the canonical zero accumulator.
 void v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si) {
+    GameState w{test_shadow};
     v2_vm_init_table();      // selftest bypasses the game init that fills the optable
     // The accumulator lives at DS:0x8A (macro over v2_vm_acc_base) — point it
     // at the case image for the call so acc is part of the compared DS state,
@@ -71,7 +75,7 @@ void v2_fntest_call_vm_exec(uint8_t* test_shadow, uint16_t si) {
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
     v2_vm_di_track = 0;      // oracle io_regs enter with di=0
-    v2_vm_execute_object(test_shadow, si);
+    v2_vm_execute_object(w, si);
     v2_replay_verify_active = saved_rv;
     v2_vm_acc_base = saved_acc_base;
 }

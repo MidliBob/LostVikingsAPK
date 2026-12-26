@@ -244,7 +244,7 @@ void v2_run_transition_chain(GameState& g) {
     // 3. INC word_2880F (ds:0x032F)
     g.transition((uint16_t)(g.transition() + 1));
     // 4. sub_14207: full VM pass (with priority object loop)
-    v2_vm_pass_14207(g.ds);   // extracted exact sweep (live [372]/[376] re-reads)
+    v2_vm_pass_14207(g);   // extracted exact sweep (live [372]/[376] re-reads)
     // 5. JMP sub_11080: level loader. Loads new level, clears state, runs sub_12345.
     v2_load_level_11080(g);
     // Update v2_current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
@@ -389,7 +389,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
             g.transition((uint16_t)(g.transition() + 1)); // INC word_2880F
             // sub_14207: full VM pass (with priority object loop)
             v2_watch_transition(g.ds, V2_TRANSITION_BEFORE_VM);
-            v2_vm_pass_14207(g.ds);   // extracted exact sweep (live [372]/[376] re-reads)
+            v2_vm_pass_14207(g);   // extracted exact sweep (live [372]/[376] re-reads)
             // Exact original flow: sub_10138 → VM(old level) → JMP sub_11080 → JMP sub_12345
             // → RETN(0x002D) → sub_11ba5..sub_1673c → sub_14207(VM on new level).
             // v2 replicates: v2_load_level_11080 loads new level, sub_12345 clears input.
@@ -596,7 +596,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
     // ====== VM (eip 0x0039) ======
     // Re-read ds:0x372 each iteration — VM opcode 0x14 creates objects
     for (uint16_t si = 0; si < g_game.obj_count(); si += 2) {
-        v2_vm_execute_object(v2_vm_shadow_ds, si);
+        v2_vm_execute_object(g_game, si);
     }
 
     // ====== POST-VM (eip 0x003C..0x004E) ======
@@ -934,17 +934,17 @@ void v2_phase_vm(uint16_t ds_val) {
     v2_watch_vm_begin();
 
     // sub_14207 init: sub_15517 + clear priority + collision (eip 0x4207-0x4210)
-    v2_vm_pass_14207_init(v2_vm_shadow_ds);
+    v2_vm_pass_14207_init(g_game);
 
     // Re-read ds:0x372 each iteration — VM opcode 0x14 creates objects and increases table_end
     for (uint16_t si = 0; si < g_game.obj_count(); si += 2) {
-        v2_vm_execute_object(v2_vm_shadow_ds, si);
+        v2_vm_execute_object(g_game, si);
         // Priority object loop: exact replica of sub_14207 loc_14219..loc_14241
         uint16_t prio_count = g_game.prio_count();
         if (prio_count != 0) {
             for (uint16_t di = 0; (int16_t)di < (int16_t)prio_count; di++) {
                 uint16_t prio_obj = g_game.word((uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;
-                v2_vm_execute_object(v2_vm_shadow_ds, prio_obj);
+                v2_vm_execute_object(g_game, prio_obj);
             }
             g_game.prio_count(0);
         }

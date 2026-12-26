@@ -79,10 +79,10 @@ uint16_t v2_trace_object = 0xFFFF;   // extern in engine/vm_gen.h (G_POST)
 // previous object's exit di / the priority-loop counter at sub_14207.
 uint16_t v2_vm_di_track = 0;
 
-void v2_vm_pass_14207_init(uint8_t* ds) {
-    v2_clear_velocities_15517(ds);
-    v2gs(ds).prio_count(0);        // word_28856 = 0
-    v2gs(ds).coll_phase(0);        // word_28870 = 0
+void v2_vm_pass_14207_init(GameState& g) {
+    v2_clear_velocities_15517(g);
+    g.prio_count(0);        // word_28856 = 0
+    g.coll_phase(0);        // word_28870 = 0
 }
 
 // sub_14207 (eip 0x4207..0x424B): sub_15517 + the full per-object VM sweep
@@ -91,11 +91,11 @@ void v2_vm_pass_14207_init(uint8_t* ds) {
 // re-reads it LIVE every iteration (a drained object's spawn op at
 // op site can append to the queue mid-drain). [372] is also
 // re-read live (op_14 creates objects).
-void v2_vm_pass_14207(uint8_t* shadow) {
-    v2_vm_pass_14207_init(shadow);
-    for (uint16_t si_v = 0; si_v < v2gs(shadow).obj_count(); si_v += 2) {
-        v2_vm_execute_object(shadow, si_v);
-        if (v2gs(shadow).prio_count() != 0) {
+void v2_vm_pass_14207(GameState& g) {
+    v2_vm_pass_14207_init(g);
+    for (uint16_t si_v = 0; si_v < g.obj_count(); si_v += 2) {
+        v2_vm_execute_object(g, si_v);
+        if (g.prio_count() != 0) {
             // Priority drain — orig loops on the DI REGISTER (eip 0x4224-0x4239):
             //   MOV di,0; loc_14227: si=[di+0x378]; CALL sub_1424c; INC di;
             //   CMP di,[0x376] (live); JL loc_14227.
@@ -106,21 +106,22 @@ void v2_vm_pass_14207(uint8_t* shadow) {
             v2_vm_di_track = 0;                                   // MOV di,0
             while (true) {
                 uint16_t di = v2_vm_di_track;
-                uint16_t pobj = ld16u(shadow + (uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;
-                v2_vm_execute_object(shadow, pobj);               // may skew di_track
+                uint16_t pobj = g.word((uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;
+                v2_vm_execute_object(g, pobj);                    // may skew di_track
                 v2_vm_di_track = (uint16_t)(v2_vm_di_track + 1);  // INC di
                 if (!((int16_t)v2_vm_di_track <
-                      (int16_t)v2gs(shadow).prio_count()))     // live CMP/JL
+                      (int16_t)g.prio_count()))                   // live CMP/JL
                     break;
             }
-            v2gs(shadow).prio_count(0);
+            g.prio_count(0);
         }
     }
 }
 
 // Per-frame update: PERSISTENT shadow — NO memcpy from real DS.
 // v2 maintains its own state. Only trace counters and real_ds_ptr updated.
-static void v2_vm_frame_update(uint8_t* ds) {
+// (real_ds: the original's DS, where test mode has it — not the game's state.)
+static void v2_vm_frame_update(uint8_t* real_ds) {
     // No sync copies needed — v2 runs in separate thread with barrier synchronization.
     // Each phase runs at the same time as the original → no timing artifacts.
     v2_vm_acc_base = v2_vm_shadow_ds;
@@ -155,15 +156,15 @@ static void v2_vm_frame_update(uint8_t* ds) {
 
     v2_watch_vm_frame_update();
 #ifndef V2_ONLY
-    v2_vm_real_ds_ptr = ds;
+    v2_vm_real_ds_ptr = real_ds;
 #endif
 }
 
 // Combined: init or update
-void v2_vm_reset_frame_state(uint8_t* ds) {
+void v2_vm_reset_frame_state(uint8_t* real_ds) {
     // v2_startup handles initialization via v2_load_exe_ds + sub_12948..sub_108b8.
     // If shadow not initialized yet, v2_startup will handle it.
-    v2_vm_frame_update(ds);
+    v2_vm_frame_update(real_ds);
 }
 
 // ============================================================================
@@ -379,40 +380,40 @@ bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx, int& max) {
 
 #endif // V2_GENCODE
 
-void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
+void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     v2_trace_object_env_init();
 
-    uint16_t code_seg = ld16u(shadow + obj_idx + OBJ_CODE_SEG);
+    uint16_t code_seg = ObjMem{g, obj_idx}.u16(OBJ_CODE_SEG);
     if (!code_seg) return;
 
     // The object has code: its pass is entered (test mode compares the animation-update flag of both sides here).
-    v2_watch_vm_object_entry(shadow, obj_idx);
+    v2_watch_vm_object_entry(g.ds, obj_idx);
 
     // Exact replica of sub_1424c init logic:
     // 1. Check timer flag (0x1000) + timer countdown
-    uint16_t flags = ld16u(shadow + obj_idx + OBJ_FLAGS);
+    uint16_t flags = ObjMem{g, obj_idx}.u16(OBJ_FLAGS);
     if (flags & 0x1000) {
-        uint16_t timer = ld16u(shadow + obj_idx + OBJ_TIMER);
+        uint16_t timer = ObjMem{g, obj_idx}.u16(OBJ_TIMER);
         if (timer != 0) {
             // Original: DEC [si+0x1715] then FALL THROUGH to loc_14266 (continue VM processing).
             // Does NOT skip execution — timer is just decremented.
-            ObjMem{shadow, (uint16_t)(obj_idx)}.w16(OBJ_TIMER, timer - 1);
+            ObjMem{g, (uint16_t)(obj_idx)}.w16(OBJ_TIMER, timer - 1);
         }
     }
 
     // 2. Store current obj to ds:0x42
-    v2gs(shadow).cur_obj(obj_idx);
+    g.cur_obj(obj_idx);
     V2CoopExecGuard _coop_exec(obj_idx);    // co-op (v2_coop.h): this object's view of the input words while its code runs
 
     // 3. Clear ds:0x38E
-    v2gs(shadow).coll_bit_idx(0);
+    g.coll_bit_idx(0);
 
     int slot = obj_idx / 2;
     if (slot >= 128) return;
 
     // The object's pass begins, before its animation update: test mode records the pre-animation DS hash here
     // (the opcode=0xFE marker of its trace); the game is built without a listener.
-    v2_watch_vm_object_begin(shadow, obj_idx, slot);
+    v2_watch_vm_object_begin(g.ds, obj_idx, slot);
 
     // 4. Exact replica of sub_1424c loc_14270..loc_142a2
     // loc_14270: es = ds:[si+0x1355]  — ALWAYS set from code_seg
@@ -420,25 +421,25 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
 
     // loc_14274: test [si+0x1585], 0x200; JNZ → animation update
     // loc_1427C: cmp ds:0x32F, 0; JZ → skip to loc_142a2
-    bool anim_update = (flags & 0x200) || v2gs(shadow).transition() != 0;
+    bool anim_update = (flags & 0x200) || g.transition() != 0;
     if (anim_update) {
-        uint16_t anim_idx = ld16u(shadow + obj_idx + OBJ_ANIM_IDX);
+        uint16_t anim_idx = ObjMem{g, obj_idx}.u16(OBJ_ANIM_IDX);
         if (anim_idx & 0x8000) return;
         uint16_t bx_anim = anim_idx * 0x15;
-        uint16_t anim_seg = v2gs(shadow).seg_anim();
+        uint16_t anim_seg = g.seg_anim();
         es_seg = anim_seg;
-        uint8_t* anim_es = v2_resolve_segment(anim_seg, shadow);
+        uint8_t* anim_es = v2_resolve_segment(anim_seg, g.ds);
         uint16_t new_pc = ld16u(anim_es + bx_anim + 3);
-        ObjMem{shadow, (uint16_t)(obj_idx)}.w16(OBJ_PC, new_pc);
+        ObjMem{g, (uint16_t)(obj_idx)}.w16(OBJ_PC, new_pc);
     }
 
     // loc_142a2: bx = [si+0x132D]  — read PC from shadow (may have been updated above)
-    uint16_t init_pc = ld16u(shadow + obj_idx + OBJ_PC);
+    uint16_t init_pc = ObjMem{g, obj_idx}.u16(OBJ_PC);
 
     V2VM vm;
-    vm.ds = shadow;      // Full 64KB shadow — all reads/writes go through shadow
-    vm.shadow = shadow;
-    vm.es = v2_resolve_segment(es_seg, shadow);
+    vm.ds = g.ds;      // Full 64KB shadow — all reads/writes go through shadow
+    vm.shadow = g.ds;
+    vm.es = v2_resolve_segment(es_seg, g.ds);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr; // seg000 CS base
     vm.obj = obj_idx;
     vm.slot = slot;
@@ -453,9 +454,9 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
     // fallback counter 0/0 across canon 58 + monkey 37) — a false return
     // (pc outside the model) is a hard bug, not a fallback case.
     if (v2_gencode_enabled() && !v2_gen_tmpl_dirty
-        && es_seg != 0 && es_seg == v2gs(shadow).seg_anim()) {
+        && es_seg != 0 && es_seg == g.seg_anim()) {
         bool g_ok = false, g_known = true;
-        switch (v2gs(shadow).template_chunk()) {
+        switch (g.template_chunk()) {
         case 0x1C1: g_ok = v2_gen_exec_1c1_entry(vm, max_ops); break;
         case 0x1C2: g_ok = v2_gen_exec_1c2_entry(vm, max_ops); break;
         case 0x1C3: g_ok = v2_gen_exec_1c3_entry(vm, max_ops); break;
@@ -468,7 +469,7 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
             if (!g_ok && !v2_fntest_loop_allowed) {
                 fprintf(stderr, "FATAL: #96 pc 0x%04X outside the generated model "
                         "(obj=%d tmpl=0x%04X) — interpreter loop is retired\n",
-                        vm.pc, obj_idx, v2gs(shadow).template_chunk());
+                        vm.pc, obj_idx, g.template_chunk());
                 need_quit = true; SDL_Delay(50); _exit(1);
             }
             if (g_ok) return;   // gen path is complete
@@ -495,11 +496,11 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
         // travel to the instruction's end in the token. The game is built without a listener: traces are
         // never compared there, hashes would be pure overhead (~64KB scan per opcode ≈ 100MB/frame at
         // 1600 ops/frame).
-        const V2WatchStep step_watch = v2_watch_vm_step_begin(shadow, obj_idx);
+        const V2WatchStep step_watch = v2_watch_vm_step_begin(g.ds, obj_idx);
         uint8_t opcode = vm.read_u8();
         // Stage-1 disassembler ground truth (V2_PC_DUMP): shared helper —
         // the gencode path records the same stream from G_PRE.
-        v2_pcdump_note(shadow, pc_before, opcode);
+        v2_pcdump_note(g.ds, pc_before, opcode);
         // Orig loc_142A6: MOV si,es:[bx]; AND si,0xFF; SHL si,1 — si enters
         // every handler as opcode*2 (the shadow-register model).
         vm.si_track = (uint16_t)(opcode << 1);
@@ -521,7 +522,7 @@ void v2_vm_execute_object(uint8_t* shadow, uint16_t obj_idx) {
 
         // The instruction has run: test mode records its trace entry here — for ALL opcodes, used by
         // trace_compare to find first divergence between orig and v2 — and the per-slot ring.
-        v2_watch_vm_step_end(step_watch, shadow, obj_idx, vm.slot, opcode, pc_before, vm.pc,
+        v2_watch_vm_step_end(step_watch, g.ds, obj_idx, vm.slot, opcode, pc_before, vm.pc,
                              acc_before, v2_vm_accumulator, vm.es);
     }
     v2_vm_di_track = vm.di_track;   // persist exit di for the next object

@@ -466,7 +466,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // sub_12345: clear input only (NOT the full sub_12352..sub_10138 chain!)
     v2_input_clear_12345(g);
     // sub_14207: VM execution — runs ONCE for the entire sub_115d2 call
-    v2_vm_pass_14207(g.ds);   // extracted exact sweep (live [372]/[376] re-reads)
+    v2_vm_pass_14207(g);   // extracted exact sweep (live [372]/[376] re-reads)
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_VM);           // orig sub_115d2 eip 0x15D5 (after sub_14207)
     // sub_1386b..sub_13916: physics, collision, spawn.
     // Flag the transition path so the MAIN_AFTER_* snap compares inside

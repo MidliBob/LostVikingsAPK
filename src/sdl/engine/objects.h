@@ -34,4 +34,3 @@ void v2_anim_queue_1406d(GameState& g);
 inline bool v2_spawn_visible_entry_13ae0(uint8_t* s, uint16_t si_idx, uint16_t di_off) { GameState g{s}; return v2_spawn_visible_entry_13ae0(g, si_idx, di_off); }
 inline bool v2_spawn_gate_13d30(uint8_t* s, uint16_t di_spawn) { GameState g{s}; return v2_spawn_gate_13d30(g, di_spawn); }
 inline int32_t v2_spawn_slot_13d52(uint8_t* s) { GameState g{s}; return v2_spawn_slot_13d52(g); }
-inline void v2_clear_velocities_15517(uint8_t* s) { GameState g{s}; v2_clear_velocities_15517(g); }
