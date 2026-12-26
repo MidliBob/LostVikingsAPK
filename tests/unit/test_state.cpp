@@ -124,8 +124,19 @@ UNIT_TEST(state_a_byte_and_a_word_at_a_computed_address) {
     CHECK_EQ(g.word(DS_LEVEL), ld16u(w.img + DS_LEVEL));
     g.word(DS_LEVEL, 0x0BAD);
     CHECK_EQ(g.level(), 0x0BAD);
-    CHECK(g.bytes(DS_CHUNK_HDR) == w.img + DS_CHUNK_HDR);   // a run to read in place is the image's own bytes
-    CHECK_EQ(g.bytes(0x687D)[71], w.img[0x687D + 71]);
+    uint8_t held[72];
+    const uint8_t* cell = g.bytes(0x687D, 72, held);   // a run to read in place: the bytes of the member that owns them
+    CHECK(cell != held);                               // (a glyph's cell lies in one field)
+    CHECK_EQ(cell[0], w.img[0x687D]);
+    CHECK_EQ(cell[71], w.img[0x687D + 71]);
+    const uint8_t* across = g.bytes(OBJ_WORLD_X, 4, held);   // two objects' words of one column: the carrier keeps an object's columns together, the run is gathered
+    CHECK(across == held);
+    CHECK_EQ(held[0], w.img[OBJ_WORLD_X]);
+    CHECK_EQ(held[3], w.img[OBJ_WORLD_X + 3]);
+    const uint8_t* wrapped = g.bytes(0xFFFE, 4, held);                      // and one that leaves the segment, at 16-bit addresses
+    CHECK(wrapped == held);
+    CHECK_EQ(held[1], w.img[0xFFFF]);
+    CHECK_EQ(held[2], w.img[0x0000]);
     g.word(0xFFFF, 0x1122);                            // the low byte in the segment, the high one behind it
     CHECK_EQ(w.img[0xFFFF], 0x22);
     CHECK_EQ(w.img[0x10000], 0x11);

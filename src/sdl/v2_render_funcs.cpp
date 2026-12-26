@@ -1713,7 +1713,8 @@ static inline uint16_t v2_cmd_data_len(const V2DrawCmd& c) {
 }
 static const uint8_t* v2_cmd_live_data(const V2DrawCmd& c) {
     if (c.type == V2_CMD_GLYPH) {
-        return v2_glyph_bytes(v2_render_state(), c.off);
+        static thread_local uint8_t cell[72];   // (as the gathered bytes below: valid until this thread's next call)
+        return v2_glyph_bytes(v2_render_state(), c.off, cell);
     }
     if (!c.seg) return nullptr;
 #ifdef V2_RENDER_FROM_SHADOW
@@ -2837,7 +2838,8 @@ void v2_draw_ui(uint16_t ds_val) {
     uint8_t* buf = v2_tls_out ? v2_tls_out : v2_render_buf;   // UX stage 9
 
     // Scan UI element list: 40 columns × 22 rows at ds:0x956C
-    const uint8_t* ui_list = g.bytes(DS_GLYPH_BUF);
+    uint8_t ui_held[0x370];
+    const uint8_t* ui_list = g.bytes(DS_GLYPH_BUF, sizeof ui_held, ui_held);
 
     // Debug: count non-zero cells and dump row occupancy.
     {
@@ -2894,7 +2896,8 @@ void v2_draw_ui(uint16_t ds_val) {
 
         // Glyph data at ds:0x687D + glyph_index * 72
         // Original: si = 0x687E + glyph_index*72, reads mask at [si-1]
-        const uint8_t* glyph = v2_glyph_bytes(g, glyph_index);   // UX6: the language page for its codes
+        uint8_t cell[72];
+        const uint8_t* glyph = v2_glyph_bytes(g, glyph_index, cell);   // UX6: the language page for its codes
 
         for (int plane = 0; plane < 4; plane++) {
             for (int strip = 0; strip < 2; strip++) {
@@ -3117,7 +3120,8 @@ void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait
     // Portrait graphics pointer: ds:[si-0x7A7E] + 0x497D
     // Cast to uint16_t for x86 16-bit address wrapping
     uint16_t portrait_ptr = g.word((uint16_t)(portrait_si - 0x7A7E));
-    const uint8_t* portrait_data = g.bytes((uint16_t)(portrait_ptr + 0x497D));
+    uint8_t portrait_held[4 * 56];
+    const uint8_t* portrait_data = g.bytes((uint16_t)(portrait_ptr + 0x497D), sizeof portrait_held, portrait_held);
 
     // HUD VGA offset: ds:[di-0x7A84]
     uint16_t vga_off = g.word((uint16_t)(viking_di - 0x7A84));
@@ -3165,7 +3169,8 @@ void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
         item_id = 0x17;
 
     // Item graphics: 256 bytes at ds:0x507D + item_id * 256
-    const uint8_t* item_data = g.bytes((uint16_t)(DS_HUD_ITEM_GFX + (item_id << 8)));
+    uint8_t item_held[256];
+    const uint8_t* item_data = g.bytes((uint16_t)(DS_HUD_ITEM_GFX + (item_id << 8)), sizeof item_held, item_held);
 
     // VGA offset from lookup table (uint16_t cast for x86 16-bit wrapping)
     uint16_t vga_off = g.word((uint16_t)(slot_di - 0x7A9E));
@@ -3210,7 +3215,8 @@ void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di) {
     if (!v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
-    const uint8_t* sel_data = g.bytes(DS_HUD_SEL_GFX);
+    uint8_t sel_held[256];
+    const uint8_t* sel_data = g.bytes(DS_HUD_SEL_GFX, sizeof sel_held, sel_held);
 
     // VGA offset from lookup table (di already shifted by caller, uint16_t for x86 wrapping)
     uint16_t vga_base = g.word((uint16_t)(slot_di - 0x7A9E));
@@ -3283,7 +3289,8 @@ void v2_draw_hud_healthbar(uint16_t ds_val, uint16_t health_ax, uint16_t viking_
     // uint16_t casts for x86 16-bit address wrapping
     uint16_t idx = viking_bx + health_ax * 3;
     uint16_t data_off = g.word((uint16_t)(idx * 2 - 0x7AB6));
-    const uint8_t* bar_data = g.bytes(data_off);
+    uint8_t bar_held[4 * 192];
+    const uint8_t* bar_data = g.bytes(data_off, sizeof bar_held, bar_held);
 
     // VGA position: ds:[di*2 - 0x7AA4]
     uint16_t vga_off = g.word((uint16_t)(pos_di * 2 - 0x7AA4));

@@ -1071,11 +1071,11 @@ struct V2StateView {
     // member+image (write-through). No field gives a reference into the
     // image: a store through one bypasses the carrier (the mute words' XOR
     // of sub_108c8's replica did, and the frame's check ended the game).
-    // _bytes() stays image-backed (write-through keeps it live for readers)
-    // and gives the bytes to read: a store goes through _bset().
+    // _bytes() gives the field's bytes to read — the member array of a state
+    // that has its carrier, the image's otherwise: a store goes through _bset().
 // FLIPPED stage (wave 9): byte reads come from the typed member — the
 // member IS the carrier. Write-through still keeps the image live for the
-// serializer/oracles and the remaining flat readers (_bytes()).
+// serializer/oracles.
 #define V2_GS_ABE1(name, off) \
     uint8_t  name##_b() const          { if (v2_gs_evac_on(ds)) { \
         uint8_t _img = ds[(off)]; \
@@ -1083,7 +1083,7 @@ struct V2StateView {
         return g_gs_evac.name; } return ds[(off)]; } \
     void     name##_b(uint8_t v)       { if (v2_gs_evac_on(ds)) g_gs_evac.name = v; ds[(off)] = v; }
 #define V2_GS_ABEN(name, off, n) \
-    const uint8_t* name##_bytes() const { return ds + (off); } \
+    const uint8_t* name##_bytes() const { if (const V2GsEvac* c = fields()) return c->name; return ds + (off); } \
     uint8_t  name##_bat(uint32_t i) const { V2_GS_BCHK(off, (uint32_t)(n), i) \
         if (i < (uint32_t)(n) && v2_gs_evac_on(ds)) return g_gs_evac.name[i]; \
         return byte((uint16_t)((off) + i)); } \
@@ -1138,9 +1138,21 @@ struct V2StateView {
             return (uint16_t)(*v2_gs_member(*c, addr) | ((addr == 0xFFFF ? ds[0x10000] : *v2_gs_member(*c, (uint16_t)(addr + 1))) << 8));
         return ld16u(ds + addr); }
     void     word(uint16_t addr, uint16_t v)  { v2_gs_evac_mirror_w(ds, addr, v); st16(ds + addr, v); }
-    // The bytes of the DS from an address on, to read in place: a glyph's cell, a table the renderer takes. (Not a
-    // way to store: a store goes through byte(), word(), fill() or store().)
-    const uint8_t* bytes(uint16_t addr) const { return ds + addr; }
+    // The bytes of the DS from an address on, n of them, to read in place: a glyph's cell, a table the renderer
+    // takes. A state that has its carrier gives the bytes of the member that owns them when the run lies in one
+    // member; a run that leaves it — or the segment — is gathered into `held` (n bytes of the caller's), each
+    // byte at its 16-bit address. A state that is an image alone gives the image's bytes. (Not a way to store: a
+    // store goes through byte(), word(), fill() or store().)
+    const uint8_t* bytes(uint16_t addr, uint32_t n, uint8_t* held) const {
+        const V2GsEvac* c = fields();
+        if (!c) return ds + addr;
+        const uint32_t first = v2_gs_route[addr];
+        bool in_place = (uint32_t)addr + n <= 0x10000u;
+        for (uint32_t i = 1; in_place && i < n; i++) in_place = (v2_gs_route[addr + i] == first + i);
+        if (in_place) return v2_gs_member(*c, addr);
+        for (uint32_t i = 0; i < n; i++) held[i] = *v2_gs_member(*c, (uint16_t)(addr + i));
+        return held;
+    }
     // A run of bytes filled with one value — a REP STOSB, a REP STOSW of a word whose two bytes are the same: the
     // image, and the members under the run. The run is one that stays inside the segment (addr + len <= 10000h),
     // here and in store(): a string instruction's cursor wraps at FFFFh and these do not, so a run whose end is
@@ -1230,7 +1242,7 @@ struct V2StateViewC {
 #undef V2_GS_A1
     uint8_t  byte(uint16_t addr) const        { return ds[addr]; }             // at a computed address
     uint16_t word(uint16_t addr) const        { return ld16u(ds + addr); }
-    const uint8_t* bytes(uint16_t addr) const { return ds + addr; }            // a run to read in place
+    const uint8_t* bytes(uint16_t addr, uint32_t /*n*/, uint8_t* /*held*/) const { return ds + addr; }   // a run to read in place: the image's
 };
 
 // Inline factories: typed access at any call site without a local view.

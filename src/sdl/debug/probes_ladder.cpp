@@ -32,8 +32,9 @@ void v2_probe_ladder_vsync(GameState& g, uint16_t pal_mode) {
     {
         static const bool _lt2 = dbg::is_set("V2_LADDER_TRACE");
         if (_lt2 && pal_mode != 0) {
-            const uint8_t* p7 = g.bytes(DS_PAL_SRC + 0x75 * 3);
-            const uint8_t* p8 = g.bytes(DS_PAL_OUT + 0x75 * 3);
+            uint8_t h7[12], h8[12];
+            const uint8_t* p7 = g.bytes(DS_PAL_SRC + 0x75 * 3, 12, h7);
+            const uint8_t* p8 = g.bytes(DS_PAL_OUT + 0x75 * 3, 12, h8);
             v2_log(Log::Probe, "LADDER[f%d] req=%u 7F02:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X 8202:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X\n",
                 v2_dbg_pre_vm_iter, pal_mode,
                 p7[0],p7[1],p7[2],p7[3],p7[4],p7[5],p7[6],p7[7],p7[8],p7[9],p7[10],p7[11],
@@ -134,7 +135,8 @@ void v2_probe_ladder_frame(void) {
         static const bool _lw = dbg::is_set("V2_LADDER_TRACE");
         if (_lw) {
             static uint8_t prev[8]; static int primed = 0;
-            const uint8_t* lut = g_game.bytes(0x93BC);
+            uint8_t lut_held[8];
+            const uint8_t* lut = g_game.bytes(0x93BC, 8, lut_held);
             if (!primed || memcmp(prev, lut, 8) != 0) {
                 v2_log(Log::Probe, "LADDER[f%d] LUT93BC = %02X %02X %02X %02X %02X %02X %02X %02X%s\n",
                     v2_dbg_pre_vm_iter, lut[0],lut[1],lut[2],lut[3],lut[4],lut[5],lut[6],lut[7],

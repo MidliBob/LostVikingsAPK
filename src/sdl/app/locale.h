@@ -15,9 +15,10 @@ using V2LangRef = std::shared_ptr<const V2LangBank>;
 V2LangRef v2_lang_ref();                            // the game thread's: the active bank (empty: the original English)
 extern thread_local const V2LangRef* v2_tls_lang;   // a presenter's pass: the flip's bank in place of the active one
 
-// Glyph cell data: the language bank's page for its codes, ds:0x687D + idx * 72 otherwise.
+// Glyph cell data, 72 bytes: the language bank's page for its codes, ds:0x687D + idx * 72 otherwise — read in place,
+// or gathered into `held` (72 bytes of the caller's) where the state's fields do not hold the cell in one run.
 // (The bank: the active one, or the flip's in a presenter's pass — v2_tls_lang; v2_lang_wide_glyph the same.)
-const uint8_t* v2_glyph_bytes(const GameState& g, uint16_t glyph_index);
+const uint8_t* v2_glyph_bytes(const GameState& g, uint16_t glyph_index, uint8_t* held);
 
 // UX stage 6 phase 2: a text item of a CJK language bank — a box's UTF-8 text
 // (or a raw YES/NO word) that v2_draw_ui paints with the bank's Unifont 16x16

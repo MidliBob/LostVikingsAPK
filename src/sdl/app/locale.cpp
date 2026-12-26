@@ -155,14 +155,14 @@ uint8_t v2_text_byte(const uint8_t* seg001, uint16_t ptr) {
     return seg001[ptr];
 }
 // glyph cell data: the bank's page for its codes, ds:0x687D + idx*72 otherwise
-const uint8_t* v2_glyph_bytes(const GameState& g, uint16_t glyph_index) {
+const uint8_t* v2_glyph_bytes(const GameState& g, uint16_t glyph_index, uint8_t* held) {
     uint16_t code = (uint16_t)(glyph_index + 0x10);
     const V2LangBank* const b = lang_of_pass();
     if (b && code >= b->g0 && code < (uint16_t)(b->g0 + b->nglyph))
         return b->page + (code - b->g0) * 72;
     if (b && code >= 0x21 && code < (uint16_t)(0x21 + b->nascii))   // the language's face for the DOS codes
         return b->page + (b->nglyph + (code - 0x21)) * 72;
-    return g.bytes((uint16_t)(0x687Du + glyph_index * 72u));
+    return g.bytes((uint16_t)(0x687Du + glyph_index * 72u), 72, held);
 }
 
 // loc_124c5: render text from seg001 to glyph buffer.
