@@ -8,7 +8,7 @@
 # or as a copy handed over with the snapshot — the flip's DS, its tile graphics, its parallax layer, its language
 # bank. A word shared any other way is a report here.
 #
-# Two scenes on the ThreadSanitizer build (TSAN=1 make -> vikings_tsan) under SDL's dummy drivers:
+# Three scenes on the ThreadSanitizer build (TSAN=1 make -> vikings_tsan) under SDL's dummy drivers:
 #   canon   — a canon replay from its first frame to its last (REPLAY, default level1: the intro, the level's
 #             load and the play — the three threads at work the whole way)
 #   locale  — the content pack's title in Japanese and the demo after it. A scripted controller
@@ -17,6 +17,11 @@
 #             V2_TEST_LANGUAGE switches twice more while the game runs: the game thread loads a bank, and then
 #             the demo's level with its parallax layer, while the presenter still paints the flips before.
 #             Skipped without a content pack that has the language banks.
+#   mt32    — the canon replay's first MT32_FRAMES frames (default 1500) with SOUND = MT-32 chosen in the options: the
+#             game's MT-32 driver runs as a second instance on the audio thread, fed with the calls the game
+#             thread makes to the audible driver (src/sdl/v2_mt32.h). It is built when the audible driver boots
+#             — at the first music — from the game's DS as it stands then, and the game thread goes on storing
+#             into that DS meanwhile. No ROM is needed: without one the instance still runs, unheard.
 # A scene fails on any ThreadSanitizer report (the racing places are listed), or when the run did not end by
 # itself with status 0; the locale scene also when the languages were not switched.
 #
@@ -29,11 +34,13 @@
 #   bash tests/tsan_check.sh
 #   REPLAY=level2 bash tests/tsan_check.sh
 #   SCENES=canon bash tests/tsan_check.sh
+#   SCENES=mt32 MT32_FRAMES=3000 bash tests/tsan_check.sh
 set -u
 export V2_CONTENT=0   # the pack is given explicitly below (the store and the image of ONE tree)
 BIN=${BIN:-vikings_tsan}
 REPLAY=${REPLAY:-level1}
-SCENES=${SCENES:-canon locale}
+SCENES=${SCENES:-canon locale mt32}
+MT32_FRAMES=${MT32_FRAMES:-1500}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CONTENT=${CONTENT:-$ROOT/content}
 if [ ! -x "$ROOT/$BIN" ]; then echo "FAIL: $BIN not built (TSAN=1 make)"; exit 1; fi
@@ -107,6 +114,17 @@ for scene in $SCENES; do
         n=$(grep -a -c 'V2-LOCALE: .* active' "$D/run_locale.log")
         if [ "$n" -lt 5 ]; then echo "FAIL: locale — $n language activation(s) in the log, the scene has five: the controller's two visits to the options menu did not switch the language (see $D/run_locale.log)"; fail=1; fi
         verdict locale $rc
+        ;;
+    mt32)
+        inp="$ROOT/tests/replays/$REPLAY.inp"
+        if [ ! -f "$inp" ]; then echo "FAIL: mt32 — no replay $inp"; fail=1; continue; fi
+        printf 'sound=3\n' > "$D/v2_options.cfg"
+        # at the game's own pace (no V2_FAST_VSYNC): the instance is paced by the audio clock
+        ( cd "$D" && env LD_LIBRARY_PATH="$LIBPATH" SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy V2_NOVSYNC=1 V2_VIEW_W=320 \
+            timeout -k 5 900 ./vikings --replay-input="$inp" --max-frames="$MT32_FRAMES" > "$D/run_mt32.log" 2>&1 )
+        rc=$?
+        grep -a -q 'V2-MT32: instance up' "$D/run_mt32.log" || { echo "FAIL: mt32 — the MT-32 instance was never built (see $D/run_mt32.log)"; fail=1; }
+        verdict mt32 $rc
         ;;
     *) echo "FAIL: unknown scene $scene"; fail=1 ;;
     esac
