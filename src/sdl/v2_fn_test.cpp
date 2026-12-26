@@ -10143,6 +10143,21 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
             w[n++] = FtWr{0x418, v3};
             CASE(w, n, 0, "grid", grid);
         }
+        // the clobbered DI beyond the slots: the loop's test is signed (21B3 cmp di, 18h / 21B6 jl) — a resume
+        // point of 8000h or more is "less" and the walk goes on from there, over whatever words stand at
+        // [di+3E4h] / [di+3FCh]; one past the last slot ends it; 7FF8h wraps to slot 0
+        static const uint16_t V3X[] = {0xFFF4, 0x4000, 0x7FF8, 0x0004};
+        for (uint16_t v3 : V3X) {
+            FtWr w[8]; int n = 0;
+            w[n++] = FtWr{0x3E4, 0x0007};
+            w[n++] = FtWr{0x3FC, 0x0001};                          // slot 0 differs: synced, and DI clobbered
+            w[n++] = FtWr{(uint16_t)(0x3E4 + 0x14), 0x0009};       // a late slot differs too
+            w[n++] = FtWr{(uint16_t)(0x3FC + 0x14), 0x0002};
+            w[n++] = FtWr{0x414, 0x0001};
+            w[n++] = FtWr{0x416, 0x0002};
+            w[n++] = FtWr{0x418, v3};
+            CASE(w, n, 0, "clobber", grid);
+        }
         for (int i = 0; i < 200; i++) {
             FtWr w[16]; int n = 0;
             for (int sl = 0; sl < 3; sl++) {
