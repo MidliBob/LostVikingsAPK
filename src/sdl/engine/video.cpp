@@ -106,7 +106,7 @@ void v2_vga_mode_restore_1686f(GameState& g) {
 void v2_vga_tile_1689e(GameState& g, uint16_t tile_word, uint16_t di_vga) {
     uint16_t tg_seg = g.seg_tilegfx();
     if (!tg_seg) return;
-    uint8_t* tg = v2_resolve_segment(tg_seg, g.ds);
+    uint8_t* tg = v2_resolve_segment(tg_seg, g);
     if (!tg) return;
     v2_vga_bg_writer = true;   // the background VGA (v2_render_funcs.h): a tile paint reaches the background plane
     const uint8_t* tile = tg + (tile_word & 0xFFC0);
@@ -374,8 +374,8 @@ static void v2_vga_masked_tile(GameState& g, uint16_t tile_word, uint16_t di_vga
     uint16_t mseg = g.seg_gs();
     uint16_t tseg = g.seg_tilegfx();
     if (!mseg || !tseg) return;
-    uint8_t* mb = v2_resolve_segment(mseg, g.ds);
-    uint8_t* tb = v2_resolve_segment(tseg, g.ds);
+    uint8_t* mb = v2_resolve_segment(mseg, g);
+    uint8_t* tb = v2_resolve_segment(tseg, g);
     if (!mb || !tb) return;
     uint16_t toff = (uint16_t)(tile_word & 0xFFC0);
     uint32_t moff = (uint32_t)(toff >> 3);
@@ -906,7 +906,7 @@ static struct { uint8_t drawn, mand, clip_top, clip_bot; } g_draw_clip;
 static const uint8_t* v2_sprite_strips(GameState& g, int16_t slot, uint16_t seg, uint16_t start, uint32_t n) {
     static std::vector<uint8_t> gathered;
     if (gathered.size() < n) gathered.resize(n);
-    const uint8_t* strips = v2_far_read(seg, start, n, gathered.data(), g.ds);
+    const uint8_t* strips = v2_far_read(seg, start, n, gathered.data(), g);
     v2_watch_sprite_strips(slot, seg, start, n, strips);
     return strips;
 }
@@ -942,7 +942,7 @@ static void v2_draw_type1_1ce78(GameState& g, int16_t slot) {
     uint16_t spr_off = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_OFF);
     uint16_t cs3d = v2_m2c_base
         ? ld16u(v2_m2c_base + (uint32_t)0x0E25 * 16 + 0x3D) : 0;
-    uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g.ds) : nullptr;
+    uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
     if (sp) {
         int hflip = (ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0;
         // engine mask sits at [si-1]; [84D] is the 1-based data
@@ -1033,7 +1033,7 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
         uint16_t skip_tail = ld16u(v2_m2c_base + cs3 + 0x3D
                         + (uint16_t)((clip_bot + clip_top) * 2));               // 37617-37620
         uint16_t spr_seg = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_SEG);
-        uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g.ds) : nullptr;
+        uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
         if (sp && (int16_t)rows > 0) {
             int hflip = (ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0; // 37582
             // normal engine: AND word_1C830, 0xFF (low byte);
@@ -1120,7 +1120,7 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
         uint16_t skip_tail = ld16u(v2_m2c_base + cs3 + 0x3D
                         + (uint16_t)((clip_bot + clip_top) * 2));                // 37095-37098
         uint16_t spr_seg = ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_SEG);
-        uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g.ds) : nullptr;
+        uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
         if (sp && (int16_t)units > 0) {
             int hflip = (ObjMem{g, (uint16_t)slot}.u16(OBJ_SPRITE_FLAGS) & 0x200) ? 1 : 0; // 37060
             uint8_t mand = hflip ? (uint8_t)(col_mask >> 8) : (uint8_t)(col_mask & 0xFF);

@@ -424,7 +424,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         uint16_t bx_anim = anim_idx * 0x15;
         uint16_t anim_seg = g.seg_anim();
         es_seg = anim_seg;
-        uint8_t* anim_es = v2_resolve_segment(anim_seg, g.ds);
+        uint8_t* anim_es = v2_resolve_segment(anim_seg, g);
         uint16_t new_pc = ld16u(anim_es + bx_anim + 3);
         ObjMem{g, (uint16_t)(obj_idx)}.w16(OBJ_PC, new_pc);
     }
@@ -433,7 +433,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     uint16_t init_pc = ObjMem{g, obj_idx}.u16(OBJ_PC);
 
     V2VM vm{g};                                                // the scripts run on the state this function was handed: every read and store goes through it
-    vm.es = v2_resolve_segment(es_seg, g.ds);
+    vm.es = v2_resolve_segment(es_seg, g);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr; // seg000 CS base
     vm.obj = obj_idx;
     vm.slot = slot;

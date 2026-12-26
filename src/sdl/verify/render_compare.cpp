@@ -88,7 +88,7 @@ void v2_verify_render_buf(int frame) {
             uint8_t* shd2 = v2_vm_get_shadow_ds();
             uint16_t gs = shd2 ? ld16u(shd2 + DS_SEG_TILEGFX) : 0;
             uint8_t* rb = gr ? v2_m2c_base + ((uint32_t)gr << 4) : nullptr;
-            uint8_t* sb = gs ? v2_resolve_segment(gs, shd2) : nullptr;
+            uint8_t* sb = gs ? v2_resolve_segment(gs, g_game) : nullptr;
             if (rb && sb) {
                 int sr = 0, ss = 0;
                 for (int i = 0; i < 64; i++) { sr += rb[0xC0 * 64 + i]; ss += sb[0xC0 * 64 + i]; }
@@ -240,13 +240,13 @@ void v2_verify_render_buf(int frame) {
                     uint16_t fs_r = ld16u(rds2 + DS_SEG_FS);
                     uint16_t fs_s = ld16u(shd2 + DS_SEG_FS);
                     uint8_t* fr = v2_m2c_base + ((uint32_t)fs_r << 4);
-                    uint8_t* fh = v2_resolve_segment(fs_s, shd2);
+                    uint8_t* fh = v2_resolve_segment(fs_s, g_game);
                     fprintf(stderr, "V2-A2-FS: real_seg=%04X shadow_seg=%04X\n", fs_r, fs_s);
                     // tilegfx tile #0 (64B) both sides + chunk plane row-0 heads
                     uint16_t tg_r = ld16u(rds2 + DS_SEG_TILEGFX);
                     uint16_t tg_s = ld16u(shd2 + DS_SEG_TILEGFX);
                     uint8_t* tr = v2_m2c_base + ((uint32_t)tg_r << 4);
-                    uint8_t* ts = v2_resolve_segment(tg_s, shd2);
+                    uint8_t* ts = v2_resolve_segment(tg_s, g_game);
                     fprintf(stderr, "V2-A2-TILE0: real_seg=%04X shadow_seg=%04X\n  real  :", tg_r, tg_s);
                     for (int i = 0; i < 32 && tr; i++) fprintf(stderr, "%02X", tr[i]);
                     fprintf(stderr, "\n  shadow:");
@@ -507,9 +507,9 @@ void v2_verify_render_buf(int frame) {
                 uint8_t* fs_real = v2_m2c_base + (uint32_t)fsseg * 16;
                 uint16_t mapw_real = ld16u(fs_real + map_off);
                 uint8_t* sds = v2_vm_get_shadow_ds();
-                uint8_t* fs_shad = sds ? v2_resolve_segment(fsseg, sds) : nullptr;
+                uint8_t* fs_shad = sds ? v2_resolve_segment(fsseg, g_game) : nullptr;
                 uint16_t mapw_shad = fs_shad ? ld16u(fs_shad + map_off) : 0xDEAD;
-                uint8_t* gfx_shad = sds ? v2_resolve_segment(gfxseg, sds) : nullptr;
+                uint8_t* gfx_shad = sds ? v2_resolve_segment(gfxseg, g_game) : nullptr;
                 fprintf(stderr, "V2-RENDER-DIFF-TILE: t=(%d,%d) rowsc=%04X colsc=%04X fs=%04X gfx=%04X "
                         "map_off=%04X mapw real=%04X shadow=%04X\n",
                         tcol, trow, row_sc, col_sc, fsseg, gfxseg, map_off, mapw_real, mapw_shad);

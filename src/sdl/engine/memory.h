@@ -50,7 +50,8 @@ extern uint8_t v2_vm_shadow_fs[V2_FS_SHADOW_SIZE];
 // Segment resolver: maps segment value to shadow buffer pointer.
 // For standalone v2: fake segments → shadow buffers.
 // For verify mode: real segments → real memory via v2_m2c_base.
-uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds = nullptr);
+// The segment words are read from the state g: the game's own unless another is named (a unit's case).
+uint8_t* v2_resolve_segment(uint16_t seg, const GameState& g = g_game);
 
 // Called from asm.cpp's INT 21h/48h handler after each successful DosMemAlloc: the returned segment and the 16-byte
 // MCB header DOS wrote before it (replayed into the shadow buffers, so the comparisons see no MCB diffs).
@@ -74,23 +75,23 @@ void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr);
 //                 gives one address, the word is read through it).
 //   v2_far_read   n bytes from seg:off, each at (uint16_t)(off + i): in place when they lie in one buffer and do
 //                 not wrap, else gathered into scratch (n bytes); returns where they are.
-uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write = false, uint8_t* shadow_ds = nullptr);
-uint8_t v2_far_get(uint16_t seg, uint16_t off, uint8_t* shadow_ds = nullptr);
-uint16_t v2_far_get16(uint16_t seg, uint16_t off, uint8_t* shadow_ds = nullptr);
-const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, uint8_t* shadow_ds = nullptr);
+uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write = false, const GameState& g = g_game);
+uint8_t v2_far_get(uint16_t seg, uint16_t off, const GameState& g = g_game);
+uint16_t v2_far_get16(uint16_t seg, uint16_t off, const GameState& g = g_game);
+const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, const GameState& g = g_game);
 // A byte cursor over that memory — the original's LODSB / STOSB with si / di: the byte at seg:off, then the offset
 // one further, wrapping at 64K. Reads and stores go to the buffers themselves, in the order they are made: a read
 // behind a store into the same bytes sees it, as the original's does.
 struct V2FarCursor {
     uint16_t seg, off;
     bool write;
-    uint8_t* shadow_ds;
+    const GameState& g;
     uint8_t* at = nullptr;
     uint32_t run = 0;
-    V2FarCursor(uint16_t seg_, uint16_t off_, bool write_, uint8_t* shadow_ds_ = nullptr)
-        : seg(seg_), off(off_), write(write_), shadow_ds(shadow_ds_) {}
+    V2FarCursor(uint16_t seg_, uint16_t off_, bool write_, const GameState& g_ = g_game)
+        : seg(seg_), off(off_), write(write_), g(g_) {}
     uint8_t* step() {
-        if (!run) at = v2_far_run(seg, off, &run, write, shadow_ds);
+        if (!run) at = v2_far_run(seg, off, &run, write, g);
         run--; off++;
         return at++;
     }

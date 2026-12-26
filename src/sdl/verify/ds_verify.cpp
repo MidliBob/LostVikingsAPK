@@ -103,7 +103,7 @@ static void v2_vm_verify_far_seams() {
         v2_judge_add(V2_JS_FAR_SEAMS, (uint64_t)n);
         for (int k = 0; k < n; k++) {
             const uint8_t orig = v2_m2c_base[(uint32_t)tail * 16u + (uint32_t)k];
-            const uint8_t mine = v2_far_get(tail, (uint16_t)k, v2_vm_shadow_ds);
+            const uint8_t mine = v2_far_get(tail, (uint16_t)k, g_game);
             if (orig == mine) continue;
             if (diffs < 16)
                 fprintf(stderr, "V2-FAR-SEAM: %04X:%04X — byte %d from 32 before the end of the allocation at %04X (%04X paragraphs): orig=%02X v2=%02X\n",

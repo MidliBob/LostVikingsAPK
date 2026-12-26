@@ -349,7 +349,7 @@ static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
     // v2 needs the shadow animdata snapshot before templates can be read
     // (v2_resolve_segment maps the segment word onto it).
     if (!v2_replay_verify_active && !v2_animdata_shadow_valid) return true;
-    uint8_t* aes = v2_resolve_segment(g.seg_anim(), g.ds); // 0x3e52 mov es, ds:2E67h
+    uint8_t* aes = v2_resolve_segment(g.seg_anim(), g); // 0x3e52 mov es, ds:2E67h
     ObjMem obj{g, si};   // spawned object slot view
     obj.w16(OBJ_ANIM_IDX, g.scratch_34());            // 0x3e56 [si+16ED] = ds:34
     obj.w16(OBJ_ANIM_SUB, g.scratch_36());            // 0x3e5d [si+16C5] = ds:36

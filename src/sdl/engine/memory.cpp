@@ -71,44 +71,43 @@ bool v2_replay_verify_active = false; // when true, resolve_segment uses real me
 uint16_t v2_fntest_ds_seg_override = 0;
 uint8_t* v2_fntest_ds_seg_ptr = nullptr;
 
-uint8_t* v2_resolve_segment(uint16_t seg, uint8_t* shadow_ds) {
+uint8_t* v2_resolve_segment(uint16_t seg, const GameState& g) {
     if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr)
         return v2_fntest_ds_seg_ptr;
     if (v2_replay_verify_active && v2_m2c_base) {
         return v2_m2c_base + (uint32_t)seg * 16;
     }
-    if (!shadow_ds) shadow_ds = v2_vm_shadow_ds;
     // Check each shadow segment by comparing with stored DS value.
     // ORDER MATTERS: narrow ranges first, wide ranges last.
     // Sprite segment: range [base .. base + 0x700 paragraphs]
-    uint16_t sprite_base = v2gs(shadow_ds).seg_sprite();
+    uint16_t sprite_base = g.seg_sprite();
     if (sprite_base && seg >= sprite_base && seg < (uint16_t)(sprite_base + 0x700)) {
         return v2_sprite_shadow + (uint32_t)(seg - sprite_base) * 16;
     }
     // Exact segment matches
-    if (seg == v2gs(shadow_ds).seg_tilegfx()) return v2_vm_shadow_tilegfx;
-    if (seg == v2gs(shadow_ds).seg_gs()) return v2_vm_shadow_gs;
-    if (seg == v2gs(shadow_ds).seg_tiledata()) return v2_vm_shadow_gs_tiledata;
-    if (seg == v2gs(shadow_ds).seg_tilemap()) return v2_vm_shadow_tilemap;
-    if (seg == v2gs(shadow_ds).seg_fs()) return v2_vm_shadow_fs;
-    if (seg == v2gs(shadow_ds).seg_anim()) return v2_vm_shadow_animdata;
+    if (seg == g.seg_tilegfx()) return v2_vm_shadow_tilegfx;
+    if (seg == g.seg_gs()) return v2_vm_shadow_gs;
+    if (seg == g.seg_tiledata()) return v2_vm_shadow_gs_tiledata;
+    if (seg == g.seg_tilemap()) return v2_vm_shadow_tilemap;
+    if (seg == g.seg_fs()) return v2_vm_shadow_fs;
+    if (seg == g.seg_anim()) return v2_vm_shadow_animdata;
     // Sound buffer alias: 0xE47-paragraph buffer at ds:0x992C contains chunks 1+2+3 (orig
     // sub_111f8). Any seg in [base, base+0xE47) maps to offset within shadow_sound.
     // Covers ds:0x2E6F (chunk 2 start), ds:0x2E6D (chunk 3 start), ds:0x2E6B (after).
     {
-        uint16_t snd_base = v2gs(shadow_ds).seg_sound_base();
+        uint16_t snd_base = g.seg_sound_base();
         if (snd_base && seg >= snd_base && seg < (uint16_t)(snd_base + 0xE47)) {
             return v2_vm_shadow_sound + (uint32_t)(seg - snd_base) * 16;
         }
     }
-    if (seg == v2gs(shadow_ds).seg_sound()) return v2_vm_shadow_sound;
+    if (seg == g.seg_sound()) return v2_vm_shadow_sound;
     // Animdata: range [base .. base + 0xC00 paragraphs] (for normalized pointers)
-    uint16_t anim_base = v2gs(shadow_ds).seg_anim();
+    uint16_t anim_base = g.seg_anim();
     if (anim_base && seg >= anim_base && seg < (uint16_t)(anim_base + 0xC00)) {
         return v2_vm_shadow_animdata + (uint32_t)(seg - anim_base) * 16;
     }
     // Chunk buffer: range [base .. base + 0x2ABA paragraphs] — LAST (widest range)
-    uint16_t chunk_base = v2gs(shadow_ds).seg_chunk();
+    uint16_t chunk_base = g.seg_chunk();
     if (chunk_base && seg >= chunk_base && seg < (uint16_t)(chunk_base + 0x2ABA)) {
         static int chunk_dbg = 0;
         if (chunk_dbg < 3) {
@@ -197,12 +196,12 @@ static_assert(0x8B8 * 16 <= V2_TILEGFX_SHADOW_SIZE && 0x200 * 16 <= V2_GS_SHADOW
               0xE47 * 16 <= V2_SOUND_SHADOW_SIZE && 0x2ABA * 16 <= V2_CHUNK_SHADOW_SIZE && 0xC00 * 16 <= V2_ANIMDATA_SHADOW_SIZE,
               "a shadow buffer is smaller than the original's allocation");
 // a block's segment and size in bytes as the DS has them now; 0 bytes = not allocated
-uint32_t v2_dos_block(int b, const uint8_t* ds, uint16_t* seg) {
+uint32_t v2_dos_block(int b, const GameState& g, uint16_t* seg) {
     const V2DosBlock& k = g_dos_blocks[b];
-    *seg = ld16u(ds + k.seg_at);
+    *seg = g.word(k.seg_at);
     if (*seg == 0) return 0;
     if (b != V2_DOS_CACHE) return (uint32_t)k.paragraphs * 16u;
-    const uint16_t size = ld16u(ds + DS_SOUND_FIELD_942);          // the driver's cache size (fn99)
+    const uint16_t size = g.word(DS_SOUND_FIELD_942);          // the driver's cache size (fn99)
     return size ? ((uint32_t)(size >> 4) + 1u) * 16u : 0;                       // sub_10D96: shr bx,4 / inc bx
 }
 // the control block of block b, an allocation of that many bytes: as the original's side writes it, or as a far
@@ -222,7 +221,7 @@ uint8_t* v2_dos_mcb(int b, uint32_t bytes, bool write) {
 }
 // The byte at seg:off (off = 10000h: the byte behind the segment's 64K, for the high byte of a word at FFFFh); run =
 // how many bytes from there lie in the same buffer. nullptr = not modelled.
-uint8_t* v2_far_locate(uint16_t seg, uint32_t off, uint8_t* ds, uint32_t* run, bool write) {
+uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t* run, bool write) {
     if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr) {
         if (off >= 0x10000u) return nullptr;                                    // the unit's scratch DS: 64K, nothing behind it
         *run = 0x10000u - off;
@@ -232,10 +231,9 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, uint8_t* ds, uint32_t* run, b
         *run = off < 0x10000u ? 0x10000u - off : 1;
         return v2_m2c_base + (uint32_t)seg * 16u + off;
     }
-    if (!ds) ds = v2_vm_shadow_ds;
     int b = -1; uint16_t base = 0; uint32_t bytes = 0;
     for (int i = 0; i < V2_DOS_BLOCKS; i++) {
-        uint16_t s0; const uint32_t n = v2_dos_block(i, ds, &s0);
+        uint16_t s0; const uint32_t n = v2_dos_block(i, g, &s0);
         if (n && seg >= s0 && (uint32_t)(seg - s0) * 16u < n) { b = i; base = s0; bytes = n; break; }
     }
     if (b < 0) {
@@ -263,7 +261,7 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, uint8_t* ds, uint32_t* run, b
         if (x < held) { *run = held - x; return buf + x; }
         x -= bytes;                                                             // past the block as DOS sized it
         int nb = -1; uint16_t s1; uint32_t nbytes = 0;
-        for (int i = b + 1; i < V2_DOS_BLOCKS && nb < 0; i++) { nbytes = v2_dos_block(i, ds, &s1); if (nbytes) nb = i; }
+        for (int i = b + 1; i < V2_DOS_BLOCKS && nb < 0; i++) { nbytes = v2_dos_block(i, g, &s1); if (nbytes) nb = i; }
         if (nb < 0) return nullptr;                                             // behind the last allocation
         if (x < 16) { *run = 16 - x; return v2_dos_mcb(nb, nbytes, write) + x; }
         x -= 16;
@@ -281,33 +279,33 @@ static uint8_t* v2_far_nowhere(uint16_t seg, uint32_t off) {
     return &nowhere;
 }
 
-uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write, uint8_t* shadow_ds) {
+uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write, const GameState& g) {
     uint32_t in_buffer = 0;
-    uint8_t* p = v2_far_locate(seg, off, shadow_ds, &in_buffer, write);
+    uint8_t* p = v2_far_locate(seg, off, g, &in_buffer, write);
     if (!p) { *run = 1; return v2_far_nowhere(seg, off); }
     const uint32_t to_wrap = 0x10000u - off;                                   // the offset wraps behind FFFFh
     *run = in_buffer < to_wrap ? in_buffer : to_wrap;
     return p;
 }
 
-uint8_t v2_far_get(uint16_t seg, uint16_t off, uint8_t* shadow_ds) {
+uint8_t v2_far_get(uint16_t seg, uint16_t off, const GameState& g) {
     uint32_t run = 0;
-    return *v2_far_run(seg, off, &run, false, shadow_ds);
+    return *v2_far_run(seg, off, &run, false, g);
 }
 
-uint16_t v2_far_get16(uint16_t seg, uint16_t off, uint8_t* shadow_ds) {
+uint16_t v2_far_get16(uint16_t seg, uint16_t off, const GameState& g) {
     uint32_t run = 0;
-    const uint8_t* hi = v2_far_locate(seg, (uint32_t)off + 1u, shadow_ds, &run, false);
+    const uint8_t* hi = v2_far_locate(seg, (uint32_t)off + 1u, g, &run, false);
     if (!hi) hi = v2_far_nowhere(seg, (uint32_t)off + 1u);
-    return (uint16_t)(v2_far_get(seg, off, shadow_ds) | (*hi << 8));
+    return (uint16_t)(v2_far_get(seg, off, g) | (*hi << 8));
 }
 
-const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, uint8_t* shadow_ds) {
+const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, const GameState& g) {
     uint32_t run = 0;
-    const uint8_t* p = v2_far_run(seg, off, &run, false, shadow_ds);
+    const uint8_t* p = v2_far_run(seg, off, &run, false, g);
     if (run >= n) return p;                                                    // one buffer, no wrap: in place
     for (uint32_t done = 0; done < n; ) {
-        if (done) p = v2_far_run(seg, (uint16_t)(off + done), &run, false, shadow_ds);
+        if (done) p = v2_far_run(seg, (uint16_t)(off + done), &run, false, g);
         const uint32_t take = run < n - done ? run : n - done;
         memcpy(scratch + done, p, take);
         done += take;
@@ -370,7 +368,7 @@ uint16_t v2_get_alloc_size_para(uint16_t seg_val) {
 // shadow Y iff (Y.seg * 16) <= mcb_lin < (Y.seg + Y.alloc_size_para) * 16.
 // We derive Y.alloc_size_para from the recorded MCB's m_size field (since the alloc
 // for shadow Y is one of the v2_mcb_snaps with that alloc_seg).
-void v2_apply_mcb_snapshots(uint8_t* shadow_ds) {
+void v2_apply_mcb_snapshots(const GameState& g) {
     struct ShadowSeg { uint16_t ds_off; uint8_t* buf; const char* name; };
     ShadowSeg segs[] = {
         {DS_SEG_TILEGFX, v2_vm_shadow_tilegfx,    "tilegfx"},
@@ -390,7 +388,7 @@ void v2_apply_mcb_snapshots(uint8_t* shadow_ds) {
         uint16_t mcb_seg = (uint16_t)(v2_mcb_snaps[i].alloc_seg - 1);
         uint32_t mcb_lin = (uint32_t)mcb_seg * 16;
         for (auto& s : segs) {
-            uint16_t seg_val = ld16u(shadow_ds + s.ds_off);
+            uint16_t seg_val = g.word(s.ds_off);
             if (seg_val == 0) continue;
             uint16_t size_para = find_alloc_size(seg_val);
             if (size_para == 0) continue;  // unknown size — can't bound check safely
@@ -569,7 +567,7 @@ void v2_alloc_segments_12ab8(GameState& g) {
     // (alloc_seg-1)*16 in m2c flat memory, which aliases into shadow buffers
     // via raddr_(seg, off) mapping. Without this, GS-FULL/FS-FULL verify shows
     // sparse 'M'/PSP/size byte diffs that are actually DOS plumbing, not game data.
-    v2_apply_mcb_snapshots(g.ds);
+    v2_apply_mcb_snapshots(g);
 }
 
 uint8_t* v2_vm_get_shadow_gs_tiledata() { return v2_vm_shadow_gs_tiledata; }
