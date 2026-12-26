@@ -1163,17 +1163,14 @@ struct V2StateView {
     // has its carrier, else from the image; stored into the members that own its bytes and into the image, where
     // the state has one. A word at FFFFh has its high byte behind the segment (the store does not wrap): the first
     // of the bytes the state keeps there (V2_DS_BEHIND).
-    uint8_t  byte(uint16_t addr) const        { if (const V2GsEvac* c = fields()) return *v2_gs_member(*c, addr); return ds[addr]; }
-    void     byte(uint16_t addr, uint8_t v)   { if (V2GsEvac* c = fields()) *v2_gs_member(*c, addr) = v; img8(addr, v); }
-    uint16_t word(uint16_t addr) const        {
-        if (const V2GsEvac* c = fields())
-            return (uint16_t)(*v2_gs_member(*c, addr) | ((addr == 0xFFFF ? c->behind[0] : *v2_gs_member(*c, (uint16_t)(addr + 1))) << 8));
-        return ld16u(ds + addr); }
-    void     word(uint16_t addr, uint16_t v)  {
-        if (V2GsEvac* c = fields()) {
-            *v2_gs_member(*c, addr) = (uint8_t)v;
-            *(addr == 0xFFFF ? &c->behind[0] : v2_gs_member(*c, (uint16_t)(addr + 1))) = (uint8_t)(v >> 8); }
-        img16(addr, v); }
+    // (The four are defined in v2_gamestate.cpp, not here: the script VM's executors read and store at computed
+    // addresses in a hundred thousand places, and a body inlined at each — the router's lookups, the byte behind
+    // the segment, the image's half of a store — made their code a fifth larger and their compilation a quarter
+    // heavier in memory.)
+    uint8_t  byte(uint16_t addr) const;
+    void     byte(uint16_t addr, uint8_t v);
+    uint16_t word(uint16_t addr) const;
+    void     word(uint16_t addr, uint16_t v);
     // The bytes of the DS from an address on, n of them, to read in place: a glyph's cell, a table the renderer
     // takes. A state that has its carrier gives the bytes of the member that owns them when the run lies in one
     // member; a run that leaves it — or the segment — is gathered into `held` (n bytes of the caller's), each

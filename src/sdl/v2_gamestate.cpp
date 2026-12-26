@@ -322,6 +322,24 @@ void v2_gs_route_build(void) {
 // nothing. (It was built at the first binding of an image.)
 [[maybe_unused]] static const bool v2_gs_route_ready = (v2_gs_route_build(), true);
 
+// A state's byte and word at a computed address (v2_gamestate.h): the field that owns the address, through the
+// router, when the state has its carrier, else the image's; a store puts the fields and the image where the state
+// has one. A word at FFFFh has its high byte behind the segment.
+uint8_t V2StateView::byte(uint16_t addr) const { if (const V2GsEvac* c = fields()) return *v2_gs_member(*c, addr); return ds[addr]; }
+void V2StateView::byte(uint16_t addr, uint8_t v) { if (V2GsEvac* c = fields()) *v2_gs_member(*c, addr) = v; img8(addr, v); }
+uint16_t V2StateView::word(uint16_t addr) const {
+    if (const V2GsEvac* c = fields())
+        return (uint16_t)(*v2_gs_member(*c, addr) | ((addr == 0xFFFF ? c->behind[0] : *v2_gs_member(*c, (uint16_t)(addr + 1))) << 8));
+    return ld16u(ds + addr);
+}
+void V2StateView::word(uint16_t addr, uint16_t v) {
+    if (V2GsEvac* c = fields()) {
+        *v2_gs_member(*c, addr) = (uint8_t)v;
+        *(addr == 0xFFFF ? &c->behind[0] : v2_gs_member(*c, (uint16_t)(addr + 1))) = (uint8_t)(v >> 8);
+    }
+    img16(addr, v);
+}
+
 void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val) {
     if (!v2_gs_evac_on(ds)) return;
     *v2_gs_member(g_gs_evac, addr) = val;   // land in the member that owns the byte
