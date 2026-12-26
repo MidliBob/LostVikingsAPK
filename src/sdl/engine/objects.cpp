@@ -361,7 +361,7 @@ static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
         // the level loads no such sprite bank: the object never spawns (sub_13809 frees the slot
         // on this CF) — reported for the content checks; ds:34/36 still hold the class and the
         // spawn index sub_13809 staged (v2_content_miss_report, debug/probes.cpp)
-        v2_content_miss_report("V2-SPAWN-FAIL", g.ds, g.scratch_34(), ld16u(aes + bx), g.scratch_36());
+        v2_content_miss_report("V2-SPAWN-FAIL", g, g.scratch_34(), ld16u(aes + bx), g.scratch_36());
         return true;                                                   // 0x3e7e JC -> RETN (CF=1)
     }
     obj.w16(OBJ_SPRITE_BASE, sprite_base);                             // loc_13e81 [si+1855] = ax
@@ -441,15 +441,15 @@ int32_t v2_spawn_object_13809(GameState& g, uint16_t code_seg_idx, uint16_t di_s
     g.scratch_38(si_anim);                         // 0x3810
     // sub_13d30 gate + sub_13d52 slot probe (extracted, units 121-122).
     if (v2_spawn_gate_13d30(g, di_spawn)) {
-        v2_probe_vik_spawn_denied(g.ds, code_seg_idx, di_spawn, si_anim, "GATE-DENY");
+        v2_probe_vik_spawn_denied(g, code_seg_idx, di_spawn, si_anim, "GATE-DENY");
         return -1;   // 0x3817 JC loc_13866 (denied)
     }
     int32_t slot = v2_spawn_slot_13d52(g);             // 0x3819
     if (slot < 0) {
-        v2_probe_vik_spawn_denied(g.ds, code_seg_idx, di_spawn, si_anim, "TABLE-FULL");
+        v2_probe_vik_spawn_denied(g, code_seg_idx, di_spawn, si_anim, "TABLE-FULL");
         return -1;                           // 0x381c JC loc_13866 (table full)
     }
-    v2_probe_vik_spawn_slot(g.ds, code_seg_idx, di_spawn, si_anim, (uint16_t)slot);
+    v2_probe_vik_spawn_slot(g, code_seg_idx, di_spawn, si_anim, (uint16_t)slot);
     uint16_t new_si = (uint16_t)slot;
     uint16_t bx = (uint16_t)(code_seg_idx * 0x15);     // 0x381e..0x3826 ax*15h -> bx
     if (v2_obj_template_init_13e52(g, new_si, bx)) {   // 0x3828 call sub_13E52

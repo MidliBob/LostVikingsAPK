@@ -534,9 +534,9 @@ void v2_alloc_segments_12ab8(GameState& g) {
     }
 
     // Decompress chunk 2 → ds:0x687D (password/level select table)
-    v2_read_chunk_ds(g, 2, 0x687D);                           // (class #22, as above)
+    v2_read_chunk_ds(g, 2, 0x687D);                        // (class #22, as above)
 
-    v2_probe_pwd_table(g.ds);                                 // V2_PWD_DUMP=1: the password table as loaded
+    v2_probe_pwd_table(g);                                 // V2_PWD_DUMP=1: the password table as loaded
 
     // Post-chunk init: "STRT" marker + VGA/rendering constants
     // Original: lines 6454-6478 in seg000 (eip 0x2C12..0x2CA2)

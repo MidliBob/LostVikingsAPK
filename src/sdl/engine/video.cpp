@@ -154,7 +154,7 @@ static void v2_tile_row_16dc1(GameState& g, uint16_t bx_fs, uint16_t /*unused*/)
     // di on entry = the freshly computed ds:930B (DRAW page row base + column) —
     // the caller (16DED mirror) stores it right before this call.
     uint16_t di_vga = g.page_vga_2();
-    v2_probe_tile_row_base(g.ds, bx_fs, di_vga);   // V2_VGAPARITY: one line per 25 rows, the first 12
+    v2_probe_tile_row_base(g, bx_fs, di_vga);   // V2_VGAPARITY: one line per 25 rows, the first 12
     for (int c = 0; c < 0x2B; c++) {
         uint16_t moff = (uint16_t)(bx_fs + c * 2);
         uint16_t tw = (moff < V2_FS_SHADOW_SIZE - 1)
@@ -635,7 +635,7 @@ void v2_glyph_flush_1e0c7(GameState& g) {
         dx += 4;                                                     // ADD dx, 4
         dx <<= 1;                                                    // SHL dx, 1
         di += dx;                                                    // ADD di, dx
-        v2_probe_glyph_cell(g.ds, bx, di);                           // V2_DILOG: the cell addresses of buffer rows 2-3 (first 30)
+        v2_probe_glyph_cell(g, bx, di);                              // V2_DILOG: the cell addresses of buffer rows 2-3 (first 30)
         // line 3081-3082: es = 0xA000                               ; VGA segment
         // es = 0xA000; — commented, VGA not used in v2
 
@@ -691,7 +691,7 @@ void v2_bg_latch_1de05(GameState& g) {
         if (ObjMem{g, (uint16_t)slot}.u8(OBJ_DIRTY_CNT) == 0) continue;          // 38054 test byte [di+114Eh]
         // The page lists (v2_render_funcs.h): nothing to record here — this pass only MARKS the
         // object's OLD rect (sub_1CD7D below, fs OR 3); the pixels go in pass 2, per cell.
-        v2_pl_trace_ds("1DE05-mark", g.ds, slot);
+        v2_pl_trace_ds("1DE05-mark", g, slot);
         // Redraw size class = strip_count/8 + 1; >5 means "large sprite"
         // (orig 38056-38061: bp forced to 5 on the large path).
         uint16_t size = (ObjMem{g, (uint16_t)slot}.u16(OBJ_STRIP_COUNT) >> 3) + 1;
@@ -1198,10 +1198,10 @@ void v2_late_sprites_1dd9c(GameState& g) {
                 c.mand = g_draw_clip.mand;
                 c.clip_top = g_draw_clip.clip_top;
                 c.clip_bot = g_draw_clip.clip_bot;
-                v2_pl_trace_ds(force_render ? "1DD9C-draw(force)" : (mode_pending ? "1DD9C-draw(114D)" : "1DD9C-draw(scan)"), g.ds, slot);
+                v2_pl_trace_ds(force_render ? "1DD9C-draw(force)" : (mode_pending ? "1DD9C-draw(114D)" : "1DD9C-draw(scan)"), g, slot);
                 v2_page_list_draw(g.word(0x92F9), c);
             } else
-                v2_pl_trace_ds("1DD9C-out", g.ds, slot);
+                v2_pl_trace_ds("1DD9C-out", g, slot);
             if (handler != 0 && handler != 0x0648 && handler != 0x1078 && handler != 0x0B82) {   // the dispatch chain's last leg
                 // Unknown non-zero handler — not implemented, fatal
                 fprintf(stderr, "FATAL: unknown render handler 0x%04X for type %d slot %d flags=%04X\n",
@@ -1713,7 +1713,7 @@ int v2_pageflip_count = 0;
 void v2_page_flip_16775(GameState& g) {
     v2_cc_v2_hit(1);   // M1 call-parity CC_16775
     v2_probe_frame_sum();                   // V2_FRAMESUM=1: a CRC of the frame at every page flip
-    v2_probe_flip(g.ds, __builtin_return_address(0));   // V2_FLIPTRACE: every flip with its context and the loop that flipped
+    v2_probe_flip(g, __builtin_return_address(0));   // V2_FLIPTRACE: every flip with its context and the loop that flipped
     {
         // Groove trap: always record (user decision 2026-07-22 — keep the
         // trap armed so a rare anomalous run leaves its trace on disk).
@@ -1769,7 +1769,7 @@ void v2_page_flip_16775(GameState& g) {
     // The frame of this flip = the shown page [92F9]: tiles at the camera, the page's
     // sprite list, flagged tiles, UI (v2_render_funcs.h, the page lists). Composed here, at the
     // orig's publish point, in both builds — the flips of the blocking loops included.
-    v2_probe_pagelist_flip(g.ds);              // V2_PAGELIST_TRACE=<hex slot>: the slot's words at the flip
+    v2_probe_pagelist_flip(g);              // V2_PAGELIST_TRACE=<hex slot>: the slot's words at the flip
     v2_compose_page(v2_current_ds_val, g.word(0x92F9));
     // VGA buffer swap (equivalent of page flip)
     v2_swap_render_buf();

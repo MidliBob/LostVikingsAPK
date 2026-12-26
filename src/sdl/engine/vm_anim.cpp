@@ -654,7 +654,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 // the level loads no such anim chunk: the object takes entry 0's sprites —
                 // reported for the content checks (the original has a few such dormant
                 // lookups of its own; content_check.py lists them, v2_content_miss_report)
-                v2_content_miss_report("V2-ANIM-RES-MISS", vm.g.ds,
+                v2_content_miss_report("V2-ANIM-RES-MISS", vm.g,
                                        ObjRef{vm, (uint16_t)vm.global_r(DS_CUR_OBJ)}.u16(OBJ_ANIM_IDX), res_id, 0xFFFF);
                 di_r = 0; // not found → use entry 0
             }

@@ -91,7 +91,7 @@ void v2_scroll_limits_113b0(GameState& g) {
             g.scroll_limit_x(lx->pin_x);
             g.scroll_limit_y(lx->pin_y);
         }
-        v2_probe_lvx_scroll_limits(g.ds, fl, lx, width, height);   // V2_LVX_TRACE
+        v2_probe_lvx_scroll_limits(g, fl, lx, width, height);   // V2_LVX_TRACE
     }
     // jmp loc_16595: build row lookup table at ds:0x8F68 (256 entries).
     // ax = ds:0x25DC (from above), shl 1 = row stride in tilemap words.
@@ -149,7 +149,7 @@ void v2_scroll_init_173c7(GameState& g) {
     }
     // Normal tile level: build FS from ES (tilemap) + GS (tile masks)
     uint16_t cols = g.map_bp();  // map width in tiles
-    v2_probe_173c7_dims(g.ds, cols);
+    v2_probe_173c7_dims(g, cols);
     uint16_t rows = g.map_height();  // map height in tiles
     uint16_t bp = cols * 4;  // FS row stride (4 bytes per tile in FS)
     uint8_t* es = v2_vm_shadow_tilemap;       // tilemap (ES = ds:0x2E63)

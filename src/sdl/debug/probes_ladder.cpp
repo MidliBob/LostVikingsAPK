@@ -26,14 +26,14 @@ void v2_probe_ladder_req4(int site) {
 }
 
 // The vsync mirror (v2_render_callback, sub_1797b) is about to dispatch on the palette request.
-void v2_probe_ladder_vsync(uint8_t* s, uint16_t pal_mode) {
+void v2_probe_ladder_vsync(GameState& g, uint16_t pal_mode) {
     // V2_LADDER_TRACE: which palette path serviced this vsync + the 0x75-0x78
     // window of BOTH source buffers (7F02 src / 8202 out) at that moment.
     {
         static const bool _lt2 = dbg::is_set("V2_LADDER_TRACE");
         if (_lt2 && pal_mode != 0) {
-            const uint8_t* p7 = s + DS_PAL_SRC + 0x75 * 3;
-            const uint8_t* p8 = s + DS_PAL_OUT + 0x75 * 3;
+            const uint8_t* p7 = g.bytes(DS_PAL_SRC + 0x75 * 3);
+            const uint8_t* p8 = g.bytes(DS_PAL_OUT + 0x75 * 3);
             v2_log(Log::Probe, "LADDER[f%d] req=%u 7F02:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X 8202:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X\n",
                 v2_dbg_pre_vm_iter, pal_mode,
                 p7[0],p7[1],p7[2],p7[3],p7[4],p7[5],p7[6],p7[7],p7[8],p7[9],p7[10],p7[11],
@@ -53,32 +53,32 @@ void v2_probe_ladder_publish(void) {
 }
 
 // The palette cycle (sub_101be) at its entry, past the console tick gate.
-void v2_probe_ladder_cycle_enable(uint8_t* s) {
+void v2_probe_ladder_cycle_enable(GameState& g) {
     // V2_LADDER_TRACE=1 (level2 ladder saga): log every pal_anim enable-mask
     // change + every slot rotation with frame numbers. Env-gated.
     static const bool _lt = dbg::is_set("V2_LADDER_TRACE");
     if (_lt) {
         static uint8_t prev_en = 0xFF;
-        uint8_t en = v2gs(s).pal_anim_en_b();
+        uint8_t en = g.pal_anim_en_b();
         if (en != prev_en) {
             v2_log(Log::Probe, "LADDER[f%d] enable %02X->%02X timers=%02X %02X %02X %02X %02X %02X %02X %02X\n",
                 v2_dbg_pre_vm_iter, prev_en, en,
-                s[DS_PAL_ANIM_TIMER], s[1+DS_PAL_ANIM_TIMER], s[2+DS_PAL_ANIM_TIMER], s[3+DS_PAL_ANIM_TIMER],
-                s[4+DS_PAL_ANIM_TIMER], s[5+DS_PAL_ANIM_TIMER], s[6+DS_PAL_ANIM_TIMER], s[7+DS_PAL_ANIM_TIMER]);
+                g.byte(DS_PAL_ANIM_TIMER), g.byte(1+DS_PAL_ANIM_TIMER), g.byte(2+DS_PAL_ANIM_TIMER), g.byte(3+DS_PAL_ANIM_TIMER),
+                g.byte(4+DS_PAL_ANIM_TIMER), g.byte(5+DS_PAL_ANIM_TIMER), g.byte(6+DS_PAL_ANIM_TIMER), g.byte(7+DS_PAL_ANIM_TIMER));
             prev_en = en;
         }
     }
 }
 
 // The palette cycle: slot si's timer has run out, its entries are about to rotate.
-void v2_probe_ladder_cycle_rot(uint8_t* s, int16_t si, uint8_t cur_idx, uint8_t end_idx) {
+void v2_probe_ladder_cycle_rot(GameState& g, int16_t si, uint8_t cur_idx, uint8_t end_idx) {
     static const bool _lt = dbg::is_set("V2_LADDER_TRACE");
     if (_lt) {
         static int _rc[8] = {0};
         if (_rc[si] < 8 || si == 0)
             v2_log(Log::Probe, "LADDER[f%d] slot%d ROT cur=%02X end=%02X en=%02X lut=%02X (#%d)\n",
                 v2_dbg_pre_vm_iter, si, cur_idx, end_idx,
-                v2gs(s).pal_anim_en_b(), s[(uint16_t)(si - LUT_BYTE_OR)], ++_rc[si]);
+                g.pal_anim_en_b(), g.byte((uint16_t)(si - LUT_BYTE_OR)), ++_rc[si]);
     }
 }
 
@@ -134,7 +134,7 @@ void v2_probe_ladder_frame(void) {
         static const bool _lw = dbg::is_set("V2_LADDER_TRACE");
         if (_lw) {
             static uint8_t prev[8]; static int primed = 0;
-            uint8_t* lut = v2_vm_shadow_ds + 0x93BC;
+            const uint8_t* lut = g_game.bytes(0x93BC);
             if (!primed || memcmp(prev, lut, 8) != 0) {
                 v2_log(Log::Probe, "LADDER[f%d] LUT93BC = %02X %02X %02X %02X %02X %02X %02X %02X%s\n",
                     v2_dbg_pre_vm_iter, lut[0],lut[1],lut[2],lut[3],lut[4],lut[5],lut[6],lut[7],

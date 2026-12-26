@@ -39,7 +39,10 @@ MOVED = ['engine/camera', 'engine/hud', 'engine/input', 'engine/level', 'engine/
          'engine/palette', 'engine/resources', 'engine/sound', 'engine/startup', 'engine/text', 'engine/video',
          'net/coop_engine', 'v2_coop', 'app/locale', 'app/lvx', 'app/parallax', 'app/state_image', 'app/ui_service',
          'engine/vm_core', 'engine/vm_collision', 'engine/vm_ops', 'engine/vm_ops_compare', 'engine/vm_ops_logic',
-         'engine/vm_ops_sound', 'engine/vm_anim', 'debug/watch']
+         'engine/vm_ops_sound', 'engine/vm_anim', 'debug/watch', 'debug/probes', 'debug/probes_frame',
+         'debug/probes_video', 'debug/probes_vik', 'debug/probes_hud', 'debug/probes_camera', 'debug/probes_text',
+         'debug/probes_ladder', 'debug/probes_load', 'debug/probes_input', 'debug/probes_level', 'debug/probes_vm',
+         'debug/invariants']
 
 # (file, a piece of the line as it stands in the source): why this line may address the image
 EXCEPTIONS = [
@@ -51,6 +54,10 @@ EXCEPTIONS = [
      "test mode's window thread sets a key's bit in the keyboard word atomically (see the comment there)"),
     (ENGINE + 'input.cpp', '__atomic_and_fetch(reinterpret_cast<uint16_t*>(v2_vm_shadow_ds + DS_INPUT_ACCUM),',
      "the same for a key's release"),
+    (SDL + 'debug/probes.cpp', 'v2_hw_wp_arm(v2_vm_shadow_ds + off, lbl);',
+     "a hardware watchpoint watches memory: the image's byte at the offset V2_WP_SHADOW_EARLY names"),
+    (SDL + 'debug/probes.cpp', 'v2_hw_wp_arm(v2_vm_shadow_ds + offset, label);',
+     "the same at an offset a writer hunt names (v2_hw_wp_arm_ds)"),
 ]
 
 # (file, function): why this function of a moved file takes the image's pointer

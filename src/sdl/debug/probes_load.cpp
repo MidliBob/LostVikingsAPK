@@ -16,9 +16,9 @@
 #include "v2_render_funcs.h"   // v2_m2c_base
 
 // sub_10cd8: a raw picture chunk is read and is about to be shown.
-void v2_probe_chunk_blit(uint8_t* shadow, uint16_t ax, uint16_t di, uint16_t plane_size, uint16_t chunk_seg) {
+void v2_probe_chunk_blit(GameState& g, uint16_t ax, uint16_t di, uint16_t plane_size, uint16_t chunk_seg) {
     { static const bool tr = dbg::is_set("V2_FLIP_DUMP");   // debug: every raw picture chunk the game shows
-      if (tr) v2_log(Log::Probe, "V2-CHUNKBLIT: chunk %04X di %04X plane_size %u level %d seg %04X\n", ax, di, plane_size, (int)v2gs(shadow).level(), chunk_seg); }
+      if (tr) v2_log(Log::Probe, "V2-CHUNKBLIT: chunk %04X di %04X plane_size %u level %d seg %04X\n", ax, di, plane_size, (int)g.level(), chunk_seg); }
 }
 
 // sub_1167a at its entry: the sprite segment of this load.
@@ -53,9 +53,9 @@ void v2_probe_sprite_init(uint16_t chunk_id, uint16_t bx, uint32_t dest_sz) {
 }
 
 // sub_12ce4 at its entry.
-void v2_probe_health_init(uint8_t* s) {
+void v2_probe_health_init(GameState& g) {
     { static int _n = 0; if (++_n <= 8)   // capped: selftest calls this thousands of times
-        v2_log(Log::Probe, "V2-12CE4: called, 0x423 before=%02X\n", s[(DS_PORTRAIT_PREV)]); }
+        v2_log(Log::Probe, "V2-12CE4: called, 0x423 before=%02X\n", g.byte((DS_PORTRAIT_PREV))); }
 }
 
 // The LZSS decompressor (sub_10982's loop) under trace: armed around the decompression of chunk 1AAh; the first 30

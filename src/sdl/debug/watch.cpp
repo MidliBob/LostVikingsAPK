@@ -18,9 +18,9 @@
 namespace {
 // The mirror's own invariants: object bounds, the page roles, object references.
 void v2_watch_invariants(GameState& g) {
-    v2_vm_verify_object_consistency(g.ds);
-    v2_vm_verify_page_state(g.ds);
-    v2_vm_verify_object_refs(g.ds);
+    v2_vm_verify_object_consistency(g);
+    v2_vm_verify_page_state(g);
+    v2_vm_verify_object_refs(g);
 }
 }  // namespace
 
@@ -53,7 +53,7 @@ void v2_watch_frame_begin(V2FrameBeginPoint at) {
 // The VM stores a word into the shadow DS — reported while armed, and armed while a listener wants the stores.
 bool v2_watch_ds_write_armed = v2_probe_nextlvl_armed();
 void v2_watch_ds_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const GameState& g) {
-    v2_probe_nextlvl_write(obj, pc, addr, val, g.ds);
+    v2_probe_nextlvl_write(obj, pc, addr, val, g);
 }
 
 // The end of the init path's full frame (v2_run_animation_vm).

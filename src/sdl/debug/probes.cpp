@@ -21,6 +21,7 @@
 #include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
+#include "v2_obj_view.h"
 #include "v2_render_funcs.h"
 
 V2ObjTrace v2_objtrace_ring[256];
@@ -370,15 +371,15 @@ void v2_chunk_trace_note(char kind, uint16_t chunk_id,
 //
 // Exact replica of the orig DS/fs side effects; VGA OUTs commented in place.
 // debug (v2_render_funcs.h V2_PAGELIST_TRACE): the traced slot's DS fields as a pass mirror sees them
-void v2_pl_trace_ds(const char* where, const uint8_t* s, int slot) {
+void v2_pl_trace_ds(const char* where, const GameState& g, int slot) {
     if (!v2_pl_trace_on(slot)) return;
     v2_log(Log::Probe, "V2-PL f%d %s slot=%02X 114D=%02X 114E=%02X fl=%04X cur=(%d,%d) old=(%d,%d) off=%04X force=%02X pages=%02X/%02X/%02X\n",
-            v2_dbg_pre_vm_iter, where, slot, s[slot + OBJ_DIRTY_MODE], s[slot + OBJ_DIRTY_CNT],
-            ld16u(s + slot + OBJ_SPRITE_FLAGS),
-            ld16s(s + slot + OBJ_SPRITE_CUR_X), ld16s(s + slot + OBJ_SPRITE_CUR_Y),
-            ld16s(s + slot + OBJ_SPRITE_OLD_X), ld16s(s + slot + OBJ_SPRITE_OLD_Y),
-            ld16u(s + slot + OBJ_SPRITE_OFF), s[0x9568],
-            ld16u(s + 0x92F7), ld16u(s + 0x92F9), ld16u(s + 0x92FB));
+            v2_dbg_pre_vm_iter, where, slot, g.byte((uint16_t)(slot + OBJ_DIRTY_MODE)), g.byte((uint16_t)(slot + OBJ_DIRTY_CNT)),
+            g.word((uint16_t)(slot + OBJ_SPRITE_FLAGS)),
+            (int16_t)g.word((uint16_t)(slot + OBJ_SPRITE_CUR_X)), (int16_t)g.word((uint16_t)(slot + OBJ_SPRITE_CUR_Y)),
+            (int16_t)g.word((uint16_t)(slot + OBJ_SPRITE_OLD_X)), (int16_t)g.word((uint16_t)(slot + OBJ_SPRITE_OLD_Y)),
+            g.word((uint16_t)(slot + OBJ_SPRITE_OFF)), g.byte(0x9568),
+            g.word(0x92F7), g.word(0x92F9), g.word(0x92FB));
 }
 
 // Content diagnostics (the static judge is tools/assets/content_check.py, the dynamic one
@@ -388,11 +389,11 @@ void v2_pl_trace_ds(const char* where, const uint8_t* s, int slot) {
 // sprites). Each (kind, level, class, chunk) is reported once per run, on stderr, in every
 // build; the original's own levels raise no V2-SPAWN-FAIL and only the few dormant
 // V2-ANIM-RES-MISS the judge lists, so any other line is a defect of the content.
-void v2_content_miss_report(const char* kind, uint8_t* s, uint16_t cls, uint16_t chunk, uint16_t spawn_idx) {
+void v2_content_miss_report(const char* kind, GameState& g, uint16_t cls, uint16_t chunk, uint16_t spawn_idx) {
     struct Seen { const char* kind; uint16_t level, cls, chunk; };
     static Seen seen[256];
     static int n_seen = 0;
-    uint16_t level = v2gs(s).level();
+    uint16_t level = g.level();
     for (int i = 0; i < n_seen; i++)
         if (strcmp(seen[i].kind, kind) == 0 && seen[i].level == level && seen[i].cls == cls && seen[i].chunk == chunk)
             return;
@@ -455,7 +456,7 @@ void v2_flipring_dump(void) {
 // kill-bit gate (sub_13d30) counts it as denied; nothing moves while ds:32F (the transition)
 // is set. The sweep ends with a V2-SWEEP done line; an entry that spawned nothing gets its
 // own line.
-void v2_content_sweep_tick(uint8_t* s) {
+void v2_content_sweep_tick(GameState& g) {
     static const int sweep = dbg::num_if_value("V2_SPAWN_SWEEP", 0);
     if (sweep <= 0) return;
     enum { SWEEP_SETTLE = 60, SWEEP_RETRY = 300 };
@@ -467,59 +468,58 @@ void v2_content_sweep_tick(uint8_t* s) {
         n_spawned = n_denied = n_failed = 0; mine_slot = mine_idx = -1;
     }
     if (settle > 0) { settle--; return; }
-    if (idx < 0 || v2gs(s).transition() != 0) return;
+    if (idx < 0 || g.transition() != 0) return;
     // the previous frame's object of this sweep, when its first tick left it alive
     if (mine_slot >= 0) {
-        if (ld16u(s + (uint16_t)mine_slot + OBJ_CODE_SEG) != 0 &&
-            ld16u(s + (uint16_t)mine_slot + OBJ_ANIM_SUB) == (uint16_t)mine_idx) {
-            uint16_t save_32 = v2gs(s).mode_word(), save_34 = v2gs(s).scratch_34(), save_36 = v2gs(s).scratch_36(),
-                     save_38 = v2gs(s).scratch_38(), save_3a = v2gs(s).scratch_3a(), save_42 = v2gs(s).cur_obj();
-            GameState w{s};
-            V2VM vm{w};
+        if (ObjMem{g, (uint16_t)mine_slot}.u16(OBJ_CODE_SEG) != 0 &&
+            ObjMem{g, (uint16_t)mine_slot}.u16(OBJ_ANIM_SUB) == (uint16_t)mine_idx) {
+            uint16_t save_32 = g.mode_word(), save_34 = g.scratch_34(), save_36 = g.scratch_36(),
+                     save_38 = g.scratch_38(), save_3a = g.scratch_3a(), save_42 = g.cur_obj();
+            V2VM vm{g};
             vm.obj = (uint16_t)mine_slot;
             v2_despawn_13c93(vm, (uint16_t)mine_slot);
-            v2gs(s).cur_obj(save_42); v2gs(s).scratch_3a(save_3a); v2gs(s).scratch_38(save_38);
-            v2gs(s).scratch_36(save_36); v2gs(s).scratch_34(save_34); v2gs(s).mode_word(save_32);
+            g.cur_obj(save_42); g.scratch_3a(save_3a); g.scratch_38(save_38);
+            g.scratch_36(save_36); g.scratch_34(save_34); g.mode_word(save_32);
         }
         mine_slot = mine_idx = -1;
     }
     uint16_t off = (uint16_t)(idx * 0x0E);
-    uint16_t sx = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off));
+    uint16_t sx = g.word((uint16_t)(DS_SPAWN_TABLE + off));
     if (sx == 0xFFFF) {
         v2_log(Log::Probe, "V2-SWEEP: level=%u done entries=%d spawned=%d denied=%d failed=%d (f%d)\n",
-                (unsigned)v2gs(s).level(), idx, n_spawned, n_denied, n_failed, v2_dbg_pre_vm_iter);
+                (unsigned)g.level(), idx, n_spawned, n_denied, n_failed, v2_dbg_pre_vm_iter);
         idx = -1;
         return;
     }
-    uint16_t sy = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off + 2));
-    uint16_t hw = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off + 4));
-    uint16_t hh = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off + 6));
-    uint16_t cls = ld16u(s + (uint16_t)(DS_SPAWN_TABLE + off + 8));
+    uint16_t sy = g.word((uint16_t)(DS_SPAWN_TABLE + off + 2));
+    uint16_t hw = g.word((uint16_t)(DS_SPAWN_TABLE + off + 4));
+    uint16_t hh = g.word((uint16_t)(DS_SPAWN_TABLE + off + 6));
+    uint16_t cls = g.word((uint16_t)(DS_SPAWN_TABLE + off + 8));
     bool pre_live = false;   // the level spawned this entry itself (sub_13ae0's own dedup would refuse it)
-    for (uint16_t si = 0; (int16_t)si < (int16_t)v2gs(s).obj_count(); si += 2)
-        if (ld16u(s + si + OBJ_CODE_SEG) != 0 && ld16u(s + si + OBJ_ANIM_SUB) == (uint16_t)idx) { pre_live = true; break; }
-    bool denied = !pre_live && v2_spawn_gate_13d30(s, (uint16_t)idx);
-    bool full = !pre_live && !denied && v2_spawn_slot_13d52(s) < 0;
+    for (uint16_t si = 0; (int16_t)si < (int16_t)g.obj_count(); si += 2)
+        if (ObjMem{g, si}.u16(OBJ_CODE_SEG) != 0 && ObjMem{g, si}.u16(OBJ_ANIM_SUB) == (uint16_t)idx) { pre_live = true; break; }
+    bool denied = !pre_live && v2_spawn_gate_13d30(g, (uint16_t)idx);
+    bool full = !pre_live && !denied && v2_spawn_slot_13d52(g) < 0;
     if (full && retry < SWEEP_RETRY) { retry++; return; }
     int slot = -1;
     if (!pre_live && !denied && !full) {
-        uint16_t save_32 = v2gs(s).mode_word(), save_34 = v2gs(s).scratch_34(), save_36 = v2gs(s).scratch_36(),
-                 save_38 = v2gs(s).scratch_38(), save_3a = v2gs(s).scratch_3a(), save_42 = v2gs(s).cur_obj();
-        v2gs(s).scratch_34((uint16_t)(sx + hw)); v2gs(s).scratch_36((uint16_t)(sx - hw + 1));   // sub_13ae0's four compares pass exactly this box
-        v2gs(s).scratch_38((uint16_t)(sy + hh)); v2gs(s).scratch_3a((uint16_t)(sy - hh + 1));
-        v2gs(s).cur_obj(0xFFFF);
-        v2_spawn_visible_entry_13ae0(s, (uint16_t)idx, off);
-        v2gs(s).cur_obj(save_42); v2gs(s).scratch_3a(save_3a); v2gs(s).scratch_38(save_38);
-        v2gs(s).scratch_36(save_36); v2gs(s).scratch_34(save_34); v2gs(s).mode_word(save_32);
-        for (uint16_t si = 0; (int16_t)si < (int16_t)v2gs(s).obj_count(); si += 2)
-            if (ld16u(s + si + OBJ_CODE_SEG) != 0 && ld16u(s + si + OBJ_ANIM_SUB) == (uint16_t)idx) { slot = si; break; }
+        uint16_t save_32 = g.mode_word(), save_34 = g.scratch_34(), save_36 = g.scratch_36(),
+                 save_38 = g.scratch_38(), save_3a = g.scratch_3a(), save_42 = g.cur_obj();
+        g.scratch_34((uint16_t)(sx + hw)); g.scratch_36((uint16_t)(sx - hw + 1));   // sub_13ae0's four compares pass exactly this box
+        g.scratch_38((uint16_t)(sy + hh)); g.scratch_3a((uint16_t)(sy - hh + 1));
+        g.cur_obj(0xFFFF);
+        v2_spawn_visible_entry_13ae0(g, (uint16_t)idx, off);
+        g.cur_obj(save_42); g.scratch_3a(save_3a); g.scratch_38(save_38);
+        g.scratch_36(save_36); g.scratch_34(save_34); g.mode_word(save_32);
+        for (uint16_t si = 0; (int16_t)si < (int16_t)g.obj_count(); si += 2)
+            if (ObjMem{g, si}.u16(OBJ_CODE_SEG) != 0 && ObjMem{g, si}.u16(OBJ_ANIM_SUB) == (uint16_t)idx) { slot = si; break; }
     }
     if (pre_live || slot >= 0) n_spawned++;
     else if (denied) n_denied++;
     else {
         n_failed++;
         v2_log(Log::Probe, "V2-SWEEP: level=%u entry=%d class=%02X at (%d,%d) not spawned (%s) (f%d)\n",
-                (unsigned)v2gs(s).level(), idx, cls, (int16_t)sx, (int16_t)sy,
+                (unsigned)g.level(), idx, cls, (int16_t)sx, (int16_t)sy,
                 full ? "table full" : "template init failed", v2_dbg_pre_vm_iter);
     }
     if (slot >= 0) { mine_slot = slot; mine_idx = idx; }
@@ -599,8 +599,8 @@ void v2_pcdump_note(const GameState& g, uint16_t pc_before, uint8_t opcode) {
 }
 
 namespace {
-[[maybe_unused]] void v2_check_117d(const char* where, uint8_t* s, uint8_t* r) {
-    uint8_t sv = v2gs(s).render_117d_lob(), rv = r ? r[0x117D] : sv;
+[[maybe_unused]] void v2_check_117d(const char* where, GameState& g, uint8_t* r) {
+    uint8_t sv = g.render_117d_lob(), rv = r ? r[0x117D] : sv;
     if (sv != rv) fprintf(stderr, "V2-117D[%s]: shadow=%02X real=%02X\n", where, sv, rv);
 }
 }  // namespace
@@ -610,7 +610,7 @@ void v2_watch_302(const char* tag) {
     // v2_dbg_pre_vm_iter: engine/loop.h
     static uint16_t prev_r = 0xDEAD, prev_s = 0xDEAD;
     static bool hw_armed = false;
-    uint16_t r302 = 0xDEAD, s302 = v2gs(v2_vm_shadow_ds).music_mute();
+    uint16_t r302 = 0xDEAD, s302 = g_game.music_mute();
     if (v2_vm_real_ds_ptr) {
         r302 = ld16u(v2_vm_real_ds_ptr + DS_MUSIC_MUTE);
         // Arm HW watchpoint on real_ds[0x302] LOW BYTE IMMEDIATELY at first call.

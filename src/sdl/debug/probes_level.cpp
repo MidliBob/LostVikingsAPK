@@ -23,11 +23,11 @@ void v2_probe_pw_frame(void) {
         static const bool pw_trace = dbg::is_one("V2_PW_TRACE");
         if (pw_trace) {
             static uint16_t prev[5] = {0xFFFF,0xFFFF,0xFFFF,0xFFFF,0xFFFF};
-            uint8_t* s_ = v2_vm_shadow_ds;
+            const GameState& g = g_game;
             uint16_t cur[5] = {
-                v2gs(s_).pw_chars(0), v2gs(s_).pw_chars(1),
-                v2gs(s_).pw_chars(2), v2gs(s_).pw_chars(3),
-                v2gs(s_).quit_active(),
+                g.pw_chars(0), g.pw_chars(1),
+                g.pw_chars(2), g.pw_chars(3),
+                g.quit_active(),
             };
             for (int i = 0; i < 5; i++) if (cur[i] != prev[i]) {
                 v2_log(Log::Probe, "V2-PW: f%d %s[%d] %04X->%04X ('%c')\n",
@@ -54,17 +54,17 @@ void v2_probe_pw_verify(uint16_t pw0, uint16_t pw1, uint16_t pw2, uint16_t pw3) 
 bool v2_probe_nextlvl_armed(void) {
     return dbg::is_one("V2_NEXTLVL_TRACE");
 }
-void v2_probe_nextlvl_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const uint8_t* shadow) {
+void v2_probe_nextlvl_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const GameState& g) {
     if (addr == DS_LEVEL_LOAD) {
         // v2_dbg_pre_vm_iter: engine/loop.h
         v2_log(Log::Probe, "V2-NEXTLVL: f%d obj=%02X pc=%04X val=%04X (level=%04X)\n",
                 v2_dbg_pre_vm_iter, obj, pc,
-                val, ld16u(shadow + DS_LEVEL));
+                val, g.word(DS_LEVEL));
     }
 }
 
 // sub_12ab8 (the segments' allocation and the first chunks): chunk 2 — the password table — is decompressed.
-void v2_probe_pwd_table(uint8_t* s) {
+void v2_probe_pwd_table(GameState& g) {
     // V2_PWD_DUMP=1: dump the password table (37 levels × 4 bytes at
     // ds:0x85A5..0x8639; orig sub_12829 reads them with mask 0x7F → ASCII).
     // Handy when planning record.sh scenarios that need level passwords.
@@ -73,10 +73,10 @@ void v2_probe_pwd_table(uint8_t* s) {
         for (int lvl = 0; lvl < 37; lvl++) {
             uint16_t off = 0x85A5 + lvl * 4;
             char pw[5] = {0};
-            for (int i = 0; i < 4; i++) pw[i] = s[off + i] & 0x7F;
+            for (int i = 0; i < 4; i++) pw[i] = g.byte((uint16_t)(off + i)) & 0x7F;
             v2_log(Log::Probe, "  level %2d (0x%02X): '%c%c%c%c'  raw=%02X %02X %02X %02X\n",
                 lvl, lvl, pw[0], pw[1], pw[2], pw[3],
-                s[off], s[off+1], s[off+2], s[off+3]);
+                g.byte(off), g.byte((uint16_t)(off+1)), g.byte((uint16_t)(off+2)), g.byte((uint16_t)(off+3)));
         }
     }
 }

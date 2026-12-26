@@ -25,7 +25,7 @@ void v2_probe_op_0f(V2VM& vm) {
     { static int _vc = 0; if (++_vc <= 10)
         v2_log(Log::Probe, "V2-op_0F[%d]: pre=%d post=%d rec=%d obj=%d pc=%04X 334before=%04X\n",
             _vc, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_verify_orig_frame(),
-            vm.obj, vm.pc, v2gs(vm.shadow).frame_flags()); }
+            vm.obj, vm.pc, vm.g.frame_flags()); }
 }
 
 // sub_142cf (the simple jump) before the target is read.
@@ -72,7 +72,7 @@ void v2_probe_op_57(V2VM& vm, uint16_t addr) {
               "V2-OP57-3E4[%d]: obj=%02X pc=%04X addr=%04X(slot=%d) val=%04X lvl=%04X\n",
               _op57, vm.obj, (uint16_t)(vm.pc - 2), addr, (addr - (DS_HUD_ITEMS)) / 2,
               (uint16_t)vm.acc,   // the proxy read as its word: an object through the varargs prints garbage
-              v2gs(vm.shadow).level());
+              vm.g.level());
     }
     // V2-OP57-302: trap writes to music mute flag (sound dispatch sees 0=play, 1=mute).
     // Anim script in cutscene levels writes 0 here to force-unmute music.
@@ -81,7 +81,7 @@ void v2_probe_op_57(V2VM& vm, uint16_t addr) {
         v2_log(Log::Probe,
           "V2-OP57-302[f%d]: obj=%02X pc=%04X addr=%04X val=%04X lvl=%04X — writing music mute\n",
           v2_dbg_pre_vm_iter, vm.obj, (uint16_t)(vm.pc - 2), addr,
-          (uint16_t)vm.acc, v2gs(vm.shadow).level());
+          (uint16_t)vm.acc, vm.g.level());
     }
 }
 
@@ -95,7 +95,7 @@ void v2_probe_tile_search_match(V2VM& vm, uint16_t si, uint16_t y_start, uint8_t
         loc15a70_dbg = true;
         uint16_t real_tile_seg = ld16u(v2_vm_real_ds_ptr + DS_SEG_TILEMAP);
         uint16_t di2 = di_div16 << 1, si2 = si_div16 << 1;
-        uint16_t row_off_s = ld16u(vm.shadow + (uint16_t)(di2 - LUT_ROW_BASE));
+        uint16_t row_off_s = vm.g.word((uint16_t)(di2 - LUT_ROW_BASE));
         uint16_t shadow_tile = ld16u(v2_vm_shadow_tilemap + si2 + row_off_s);
         uint16_t row_off_r = ld16u(v2_vm_real_ds_ptr + (uint16_t)(di2 - LUT_ROW_BASE));
         uint8_t* real_tm = v2_m2c_base + (uint32_t)real_tile_seg * 16;
@@ -126,14 +126,14 @@ void v2_probe_y_snap_obj(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t
 
 // The collision VM (sub_15569): an instruction of object 0 — its world Y before, and the line when it moved
 // (the first 30).
-uint16_t v2_probe_coll_step_begin(uint8_t* shadow, uint16_t obj_si) {
-    uint16_t y_pre = (obj_si == 0) ? ObjMem{shadow, 0}.u16(OBJ_WORLD_Y) : 0;
+uint16_t v2_probe_coll_step_begin(GameState& g, uint16_t obj_si) {
+    uint16_t y_pre = (obj_si == 0) ? ObjMem{g, 0}.u16(OBJ_WORLD_Y) : 0;
     return y_pre;
 }
-void v2_probe_coll_step_end(uint16_t y_pre, uint8_t* shadow, uint16_t obj_si, uint8_t opcode, uint16_t pc_before) {
+void v2_probe_coll_step_end(uint16_t y_pre, GameState& g, uint16_t obj_si, uint8_t opcode, uint16_t pc_before) {
     static int _coll0_trace = 0;
     if (obj_si == 0) {
-        uint16_t y_post = ObjMem{shadow, 0}.u16(OBJ_WORLD_Y);
+        uint16_t y_post = ObjMem{g, 0}.u16(OBJ_WORLD_Y);
         if (y_post != y_pre && _coll0_trace < 30) {
             _coll0_trace++;
             v2_log(Log::Probe, "V2-COLL-VM-Y[%d]: obj0 op=%02X pc=%04X Y %04X->%04X\n",
@@ -147,7 +147,7 @@ void v2_probe_coll_step_end(uint16_t y_pre, uint8_t* shadow, uint16_t obj_si, ui
 void v2_probe_obj_trace(V2VM& vm, uint8_t opcode, uint16_t pc_before, uint16_t acc_before) {
     v2_log(Log::Probe, "V2-OBJ-TRACE: obj=%02X op=%02X pc=%04X→%04X acc=%04X→%04X es=%04X\n",
         vm.obj, opcode, pc_before, vm.pc, acc_before, (uint16_t)vm.acc,
-        ld16u(vm.shadow + vm.obj + OBJ_CODE_SEG));
+        ObjMem{vm.g, vm.obj}.u16(OBJ_CODE_SEG));
 }
 
 // The anim frame runner at its entry (the object's anim pc is read): object 0 entering a frame whose first byte is

@@ -63,7 +63,7 @@ void v2_load_chunk_10cd8(GameState& g, uint16_t ax, uint16_t di) {
     uint16_t plane_size = v2_read_raw_chunk(g, ax, v2_vm_shadow_chunk, V2_CHUNK_SHADOW_SIZE);   // the entry into ds:2BB4h with it
     if (plane_size == 0) return;    // orig error paths → sub_10dba DOS-abort (class E)
     g.decomp_size(plane_size); // ds:0x2BBC = plane_size (mirror orig)
-    v2_probe_chunk_blit(g.ds, ax, di, plane_size, chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
+    v2_probe_chunk_blit(g, ax, di, plane_size, chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
     if (di == 0) {
         v2_draw_hud_background(v2_current_ds_val, chunk_seg, plane_size);
     } else {
@@ -247,7 +247,7 @@ static void v2_collision_lut_init_11397(GameState& g) {
 static void v2_game_mode_init_11446(GameState& g) {
     g.obj_scan_start(0);                 // 2713 word_2881C = 0
     uint16_t mode = g.active_vk_sel_b() & 0xFF;              // 2714-2715 byte_2AA9A
-    v2_probe_vik_mode_init(g.ds, mode);                      // V2_VIK_DBG=1
+    v2_probe_vik_mode_init(g, mode);                         // V2_VIK_DBG=1
     if (mode == 0) {
         // loc_1146A (2729-2741): normal gameplay — single spawn, early RETN.
         g.spawn_pool_sel(g.spawn_pool0());
@@ -344,7 +344,7 @@ static uint16_t v2_load_viking_cfg_112ae(GameState& g, uint16_t di_start) {
 // sub_12ce4: viking health init. Exact replica.
 void v2_viking_health_init_12ce4(GameState& g) {
     v2_cc_v2_hit(CC_12CE4);   // M1 wave-2
-    v2_probe_health_init(g.ds);                      // the first eight calls
+    v2_probe_health_init(g);                      // the first eight calls
     g.hud_sel(0, 0);
     g.hud_sel(1, 0);
     g.hud_sel(2, 0);

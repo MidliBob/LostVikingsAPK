@@ -15,15 +15,15 @@
 #include "v2_obj_view.h"
 
 // sub_11446: the game mode byte is read.
-void v2_probe_vik_mode_init(uint8_t* s, uint16_t mode) {
+void v2_probe_vik_mode_init(GameState& g, uint16_t mode) {
     { // V2_VIK_DBG forensics (scene trio)
         static const bool vd = dbg::is_one("V2_VIK_DBG");
         if (vd) {
             // v2_dbg_pre_vm_iter: engine/loop.h
             v2_log(Log::Probe, "VIKDBG f%d MODE-INIT level=%d mode=%02X spawn=(%d,%d) code=%04X anim=%04X pool0=%04X\n",
-                    v2_dbg_pre_vm_iter, v2gs(s).level(), mode,
-                    (int16_t)v2gs(s).spawn_x(), (int16_t)v2gs(s).spawn_y(),
-                    v2gs(s).spawn_code(), v2gs(s).spawn_anim(), v2gs(s).spawn_pool0());
+                    v2_dbg_pre_vm_iter, g.level(), mode,
+                    (int16_t)g.spawn_x(), (int16_t)g.spawn_y(),
+                    g.spawn_code(), g.spawn_anim(), g.spawn_pool0());
         }
     }
 }
@@ -37,16 +37,16 @@ bool vik_spawn_dbg(void) {
 }
 }  // namespace
 // the gate of sub_13d30 denied the spawn, or the object table is full
-void v2_probe_vik_spawn_denied(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, const char* outcome) {
+void v2_probe_vik_spawn_denied(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, const char* outcome) {
     if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> %s\n",
                              v2_dbg_pre_vm_iter, code_seg_idx, di_spawn, si_anim,
-                             (int16_t)v2gs(s).text_col(), (int16_t)v2gs(s).text_row(), outcome);
+                             (int16_t)g.text_col(), (int16_t)g.text_row(), outcome);
 }
 // a slot is found
-void v2_probe_vik_spawn_slot(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, uint16_t slot) {
+void v2_probe_vik_spawn_slot(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, uint16_t slot) {
     if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> slot=%04X\n",
                          v2_dbg_pre_vm_iter, code_seg_idx, di_spawn, si_anim,
-                         (int16_t)v2gs(s).text_col(), (int16_t)v2gs(s).text_row(), (uint16_t)slot);
+                         (int16_t)g.text_col(), (int16_t)g.text_row(), (uint16_t)slot);
 }
 // the template init or the sub-sprite allocation failed: the slot is freed
 void v2_probe_vik_spawn_failed(uint16_t code_seg_idx, const char* outcome) {
@@ -55,7 +55,7 @@ void v2_probe_vik_spawn_failed(uint16_t code_seg_idx, const char* outcome) {
 }
 
 // The frame's head (v2_game_loop_pre_vm), after the demo input tick.
-void v2_probe_vik_slots(uint8_t* shadow) {
+void v2_probe_vik_slots(GameState& g) {
     // V2_VIK_DBG=1: viking-slot forensics for the scene trio bug — every 16
     // frames dump slots 0/2/4/6/8: flags/code_seg/pc/sprite_flags + mode.
     // V2_VIK_DBG=2: the same line EVERY frame (UX stage 1: the walk-in
@@ -65,12 +65,12 @@ void v2_probe_vik_slots(uint8_t* shadow) {
         // v2_dbg_pre_vm_iter: engine/loop.h
         if (vd && (vd >= 2 || (v2_dbg_pre_vm_iter % 16) == 0)) {
             v2_log(Log::Probe, "VIKDBG f%d SLOTS lvl=%d 25BA=%02X 3C2=%04X vp=(%d,%d) |",
-                    v2_dbg_pre_vm_iter, v2gs(shadow).level(), shadow[0x25BA],
-                    v2gs(shadow).active_viking(),
-                    (int16_t)ld16u(shadow + DS_VIEWPORT_X),
-                    (int16_t)ld16u(shadow + DS_VIEWPORT_X + 2));
+                    v2_dbg_pre_vm_iter, g.level(), g.byte(0x25BA),
+                    g.active_viking(),
+                    (int16_t)g.word(DS_VIEWPORT_X),
+                    (int16_t)g.word(DS_VIEWPORT_X + 2));
             for (uint16_t sl = 0; sl <= (vd >= 3 ? 0xFE : 10); sl += 2) {   // V2_VIK_DBG=3: every slot
-                ObjMem o{shadow, sl};
+                ObjMem o{g, sl};
                 if (vd >= 3 && o.u16(OBJ_CODE_SEG) == 0 && o.u16(OBJ_FLAGS) == 0) continue;
                 v2_log(Log::Probe, " [%d]cs=%04X fl=%04X pc=%04X anim=%04X as=%04X apc=%04X x=%d y=%d",
                         sl, o.u16(OBJ_CODE_SEG), o.u16(OBJ_FLAGS),
@@ -79,7 +79,7 @@ void v2_probe_vik_slots(uint8_t* shadow) {
                         (int16_t)o.u16(OBJ_X_PREV), (int16_t)o.u16(OBJ_Y_PREV));
                 uint16_t ss = o.u16(OBJ_SUB_SLOT);
                 if (ss && ss != 0xFFFF) {
-                    ObjMem sub{shadow, ss};
+                    ObjMem sub{g, ss};
                     v2_log(Log::Probe, "{sub=%04X sf=%04X off=%04X strips=%d sx=%d sy=%d}",
                             ss, sub.u16(OBJ_SPRITE_FLAGS), sub.u16(OBJ_SPRITE_OFF),
                             sub.u16(OBJ_STRIP_COUNT),

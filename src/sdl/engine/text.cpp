@@ -225,7 +225,7 @@ void v2_text_render_124c5(GameState& g, uint16_t si, uint16_t di, uint16_t bx) {
 
 // sub_12816: clear UI glyph list — byte_31A4B=0, clear 0x1B8 words at ds:0x956C
 void v2_glyph_list_clear_12816(GameState& g) {
-    v2_probe_glyph_list_clear(g.ds);
+    v2_probe_glyph_list_clear(g);
     g.glyph_dirty_b(0); // byte_31A4B
     g.fill(DS_GLYPH_BUF, 0x1B8 * 2, 0); // REP STOSW
     v2_text_items_clear();                   // UX6 phase 2: the CJK text items die with the cells
@@ -256,7 +256,7 @@ void v2_cmd_loop_1086f(GameState& g) {
     sprite.w8(OBJ_DIRTY_MODE, 2);                                                     // mov byte ptr [di+114Dh], 2
 
     uint16_t cmd_type = g.word((uint16_t)(bx_read + DS_CMD_BUF));
-    v2_probe_cmd_loop(g.ds, bx_read, bx_write, cmd_type);   // the queue pointers of both sides at every command
+    v2_probe_cmd_loop(g, bx_read, bx_write, cmd_type);   // the queue pointers of both sides at every command
 
     // Dispatch one cmd (handlers verified line-by-line vs orig off_2b086 table)
     if (cmd_type == 0) {
@@ -310,9 +310,9 @@ void v2_cmd_loop_1086f(GameState& g) {
         g.ui_throttle(0);                          // 01A2:275F mov word_31DBC, 0
         if (g.level_flags_b() & 0xE0) {                                // 01A2:2765 test byte_2AAAF, 0E0h
             v2_page_flip_16775(g); v2_swap_render_buf();             // 01A2:276C sub_16775
-            v2_vsync_wait_10130(g);                                   // 01A2:276F sub_10130
+            v2_vsync_wait_10130(g);                // 01A2:276F sub_10130
             v2_draw_ui(v2_current_ds_val);                     // m2c port: v2_draw_ui (was inline before sub_1E0C7)
-            v2_glyph_flush_1e0c7(g);                           // 01A2:2772 sub_1E0C7
+            v2_glyph_flush_1e0c7(g);               // 01A2:2772 sub_1E0C7
         }
         // loc_12777 (gameplay path)
         v2_page_flip_16775(g); v2_swap_render_buf();                  // 01A2:2777 sub_16775

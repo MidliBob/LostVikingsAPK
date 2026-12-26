@@ -57,12 +57,12 @@ void v2_probe_phase_log(void) {
     {
         static const bool phase_log = dbg::is_one("V2_PHASE_LOG");
         if (phase_log && (v2_dbg_pre_vm_iter % 50) == 0) {
-            uint8_t* s_ = v2_vm_shadow_ds;
+            const GameState& g = g_game;
             v2_log(Log::Probe,
                 "V2-PHASE: frame=%d 25CF=%02X 25BA=%02X 3CC=%04X 25C9=%04X 3B8=%04X 447=%04X\n",
-                v2_dbg_pre_vm_iter, s_[0x25CF], s_[0x25BA],
-                v2gs(s_).game_mode_ac(), v2gs(s_).level_load(),
-                v2gs(s_).input_edges(), v2gs(s_).quit_mode());
+                v2_dbg_pre_vm_iter, g.byte(0x25CF), g.byte(0x25BA),
+                g.game_mode_ac(), g.level_load(),
+                g.input_edges(), g.quit_mode());
         }
     }
 }
@@ -114,16 +114,16 @@ void v2_probe_gs_invariants(void) {
     //   (b) the command-buffer cursors keep read <= write (108a5 resets
     //       both to 0; write grows, read chases).
     {
-        uint8_t* s_ = v2_vm_shadow_ds;
-        uint16_t p1 = v2gs(s_).page_draw();
-        uint16_t p2 = v2gs(s_).page_shown();
-        uint16_t p3 = v2gs(s_).page_bg();
+        const GameState& g = g_game;
+        uint16_t p1 = g.page_draw();
+        uint16_t p2 = g.page_shown();
+        uint16_t p3 = g.page_bg();
         uint16_t lo = p1 < p2 ? (p1 < p3 ? p1 : p3) : (p2 < p3 ? p2 : p3);
         uint16_t hi = p1 > p2 ? (p1 > p3 ? p1 : p3) : (p2 > p3 ? p2 : p3);
         uint16_t mid = (uint16_t)(p1 ^ p2 ^ p3 ^ lo ^ hi);
         bool pages_ok = (lo == 0 && mid == 0x34 && hi == 0x68);
-        uint16_t crd = v2gs(s_).cmd_read();
-        uint16_t cwr = v2gs(s_).cmd_write();
+        uint16_t crd = g.cmd_read();
+        uint16_t cwr = g.cmd_write();
         bool cmd_ok = (crd <= cwr);
         if (!pages_ok || !cmd_ok) {
             fprintf(stderr, "V2-GSINV-DIVERGE[f%d]: pages=%04X/%04X/%04X%s cmd=%04X..%04X%s\n",
@@ -138,7 +138,7 @@ void v2_probe_gs_invariants(void) {
 }
 
 // sub_10130 (the vsync wait) at its entry.
-void v2_probe_flip_wait(uint8_t* s) {
+void v2_probe_flip_wait(GameState& g) {
     // Localization probe: entry counter value = deterministic iteration
     // count of this wait (v2_render_callback DECs once per loop pass).
     static const bool on = dbg::is_set("V2_FLIPTRACE");
@@ -146,17 +146,17 @@ void v2_probe_flip_wait(uint8_t* s) {
         static long _wn = 0;
         // v2_dbg_pre_vm_iter: engine/loop.h
         v2_log(Log::Probe, "V2-WAIT[%ld] f=%d a39c=%04X\n",
-                ++_wn, v2_dbg_pre_vm_iter, v2gs(s).vsync_count());
+                ++_wn, v2_dbg_pre_vm_iter, g.vsync_count());
     }
 }
 
 // sub_10138's bit-1 path of the frame's head: a level transition begins.
-void v2_probe_transition_entry(uint8_t* shadow, uint16_t buttons) {
+void v2_probe_transition_entry(GameState& g, uint16_t buttons) {
     { static int _vt = 0;
       if (++_vt <= 10)
         v2_log(Log::Probe, "V2-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d buttons=%04X cur_lv=%04X next_lv=%04X\n",
             _vt, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_verify_orig_frame(), buttons,
-            v2gs(shadow).level(), v2gs(shadow).level_load());
+            g.level(), g.level_load());
     }
 }
 
@@ -170,7 +170,7 @@ void v2_probe_cmdq_post_vm(void) {
             v2_log(Log::Probe, "CMDQ-POSTVM[f%d]: orig wr=%04X rd=%04X | v2 wr=%04X rd=%04X\n",
                     v2_dbg_pre_vm_iter,
                     v2gs(rds).cmd_write(), v2gs(rds).cmd_read(),
-                    v2gs(v2_vm_shadow_ds).cmd_write(), v2gs(v2_vm_shadow_ds).cmd_read());
+                    g_game.cmd_write(), g_game.cmd_read());
         }
     }
 }
@@ -182,14 +182,14 @@ void v2_probe_loop_tick(const char* site) {
 }
 
 // The viking switch loop, before its call of sub_101be.
-void v2_probe_101be_viking_switch(uint8_t* shadow) {
+void v2_probe_101be_viking_switch(GameState& g) {
     // ROOT-CAUSE diag: tag this callsite (viking switch loop, mirror of eip 0x0174).
     { static int _vc = 0; _vc++;
-      if (v2gs(shadow).pal_anim_en_b() != 0 && _vc <= 300) {
+      if (g.pal_anim_en_b() != 0 && _vc <= 300) {
         v2_log(Log::Probe, "V2-101BE-VSW[#%d] 2583=%02X cnt[0..7]=%02X %02X %02X %02X %02X %02X %02X %02X\n",
-            _vc, v2gs(shadow).pal_anim_en_b(),
-            v2gs(shadow).pal_anim_timer_bytes()[0], v2gs(shadow).pal_anim_timer_bytes()[1], v2gs(shadow).pal_anim_timer_bytes()[2], v2gs(shadow).pal_anim_timer_bytes()[3],
-            v2gs(shadow).pal_anim_timer_bytes()[4], v2gs(shadow).pal_anim_timer_bytes()[5], v2gs(shadow).pal_anim_timer_bytes()[6], v2gs(shadow).pal_anim_timer_bytes()[7]);
+            _vc, g.pal_anim_en_b(),
+            g.pal_anim_timer_bytes()[0], g.pal_anim_timer_bytes()[1], g.pal_anim_timer_bytes()[2], g.pal_anim_timer_bytes()[3],
+            g.pal_anim_timer_bytes()[4], g.pal_anim_timer_bytes()[5], g.pal_anim_timer_bytes()[6], g.pal_anim_timer_bytes()[7]);
       }
     }
 }

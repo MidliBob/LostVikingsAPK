@@ -21,7 +21,7 @@
 #include "v2_render_funcs.h"
 
 // sub_16dc1 (a row of tiles to the DRAW page): the row base is read.
-void v2_probe_tile_row_base(uint8_t* s, uint16_t bx_fs, uint16_t di_vga) {
+void v2_probe_tile_row_base(GameState& g, uint16_t bx_fs, uint16_t di_vga) {
     static const bool on = dbg::is_set("V2_VGAPARITY");
     if (on) {
         static int _t1 = 0;
@@ -31,7 +31,7 @@ void v2_probe_tile_row_base(uint8_t* s, uint16_t bx_fs, uint16_t di_vga) {
                 bx_fs, di_vga,
                 bx_fs < V2_FS_SHADOW_SIZE-1 ? ld16u(v2_vm_shadow_fs + bx_fs) : 0xEEEE,
                 bx_fs < V2_FS_SHADOW_SIZE-3 ? ld16u(v2_vm_shadow_fs + bx_fs + 2) : 0xEEEE,
-                v2gs(s).seg_fs(), (unsigned)v2gs(s).scroll_row());
+                g.seg_fs(), (unsigned)g.scroll_row());
         }
     }
 }
@@ -44,7 +44,7 @@ void v2_probe_dirty_rect(int16_t cx_x, int16_t dx_y, int16_t si_off, int16_t bp_
 }
 
 // sub_1E0C7 (the glyph flush): a cell's VGA offset is computed.
-void v2_probe_glyph_cell(uint8_t* s, uint16_t bx, uint16_t di) {
+void v2_probe_glyph_cell(GameState& g, uint16_t bx, uint16_t di) {
     // GROUND TRUTH: for the box top-left cell (buffer row 2, i.e. pos 82..),
     // log the EXACT orig di and back-convert to screen y via myOffset.
     static const bool on = dbg::is_set("V2_DILOG");
@@ -55,8 +55,8 @@ void v2_probe_glyph_cell(uint8_t* s, uint16_t bx, uint16_t di) {
             static int _dn = 0;
             if (_dn < 30) { _dn++;
                 v2_log(Log::Probe, "DILOG pos=%d(row%d,col%d) di=%04X page(92F9)=%04X myOffset=%04X screen_y=%d scroll_x=%d\n",
-                        bpos, bpos/40, bpos%40, di, v2gs(s).page_shown(), moff,
-                        ((int)di - (int)moff)/86, v2gs(s).scroll_row());
+                        bpos, bpos/40, bpos%40, di, g.page_shown(), moff,
+                        ((int)di - (int)moff)/86, g.scroll_row());
             }
         }
     }
@@ -70,15 +70,15 @@ void v2_probe_render_count(void) {
     if (dbg_cnt <= 5 || (dbg_cnt % 120 == 0 && dbg_cnt <= 3600)) {
         int active = 0;
         for (int di = 0xFE; di >= 0; di -= 2) {
-            uint16_t f = ld16u(v2_vm_shadow_ds + di + OBJ_SPRITE_FLAGS);
+            uint16_t f = ObjMem{g_game, (uint16_t)di}.u16(OBJ_SPRITE_FLAGS);
             if (f & 0x8000) active++;
         }
         v2_log_out(Log::Probe, "V2-RENDER[%d]: lvl=%d spr=%d vp=(%d,%d) scr=(%d,%d)\n",
                dbg_cnt, v2_current_level, active,
-               ld16s(v2_vm_shadow_ds + DS_VIEWPORT_X),
-               ld16s(v2_vm_shadow_ds + DS_VIEWPORT_Y),
-               v2gs(v2_vm_shadow_ds).scroll_row(),
-               v2gs(v2_vm_shadow_ds).scroll_col());
+               (int16_t)g_game.word(DS_VIEWPORT_X),
+               (int16_t)g_game.word(DS_VIEWPORT_Y),
+               g_game.scroll_row(),
+               g_game.scroll_col());
     }
 }
 
@@ -98,9 +98,9 @@ void v2_probe_frame_sum(void) {
 }
 
 // sub_16775: the page is about to be composed.
-void v2_probe_pagelist_flip(uint8_t* s) {
+void v2_probe_pagelist_flip(GameState& g) {
     { static int tr = -2; if (tr == -2) { const char* e = dbg::var("V2_PAGELIST_TRACE"); tr = e ? (int)strtol(e, nullptr, 16) : -1; }
-      if (tr >= 0) v2_pl_trace_ds("16775-flip", s, tr); }
+      if (tr >= 0) v2_pl_trace_ds("16775-flip", g, tr); }
 }
 
 // Anim command 14h (sub_134dc, a sprite load): the sprite is the one already loaded.
@@ -125,7 +125,7 @@ void v2_probe_134dc_dest(V2VM& vm, uint16_t si_s, uint8_t spr_idx, uint16_t dst_
 }
 
 // sub_16775 at its entry, after the frame checksum: ra = the return address of the flip, i.e. the loop that flipped.
-void v2_probe_flip(uint8_t* s, void* ra) {
+void v2_probe_flip(GameState& g, void* ra) {
     // Localization probe: per-flip context — frame counter, the vsync
     // counter value about to gate sub_10130, and the current level. A diff
     // of two builds' traces shows the exact flip where the counts diverge.
@@ -138,6 +138,6 @@ void v2_probe_flip(uint8_t* s, void* ra) {
         // v2_dbg_pre_vm_iter: engine/loop.h
         v2_log(Log::Probe, "V2-FLIP[%ld] f=%d a39c=%04X lv=%04X ra=%p\n",   // ra = the loop that flipped (addr2line -e vikings)
                 ++_ftn, v2_dbg_pre_vm_iter,
-                v2gs(s).vsync_count(), v2gs(s).level(), ra);
+                g.vsync_count(), g.level(), ra);
     }
 }

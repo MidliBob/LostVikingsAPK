@@ -97,7 +97,7 @@ bool v2_in_115d2_transition_render = false;  // transition-path flag (see note a
 // ============================================================================
 void v2_vsync_wait_10130(GameState& g) {
     v2_cc_v2_hit(0);   // M1 call-parity CC_10130
-    v2_probe_flip_wait(g.ds);                  // V2_FLIPTRACE: the entry counter of this wait
+    v2_probe_flip_wait(g);                  // V2_FLIPTRACE: the entry counter of this wait
     {
         // Groove trap: always record (see the flip-site note).
         // v2_dbg_pre_vm_iter: engine/loop.h
@@ -210,7 +210,7 @@ void v2_render_callback() {
     // off_17974[word_303DE]: 0=nullsub_1, 2=sub_10ffc, 4=sub_10fe6.
     // sub_10fe6/sub_10ffc clear shadow[0x7EFE] = 0.
     uint16_t pal_mode = g.pal_req();
-    v2_probe_ladder_vsync(g.ds, pal_mode);     // V2_LADDER_TRACE: which palette path serviced this vsync
+    v2_probe_ladder_vsync(g, pal_mode);     // V2_LADDER_TRACE: which palette path serviced this vsync
     if (pal_mode == 4) v2_pal_dac_write_10fe6(g);
     else if (pal_mode == 2) v2_pal_anim_10ffc(g);
     // Publish the DAC to the presenter on every dispatch tick — the DOS
@@ -270,7 +270,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
     v2_demo_input_12d72(g);
     v2_parallax_tick();                     // UX stage 2: autoscroll axes, once per tick
 
-    v2_probe_vik_slots(g.ds);               // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
+    v2_probe_vik_slots(g);                  // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
     // V2_START_LEVEL=<n> — jump straight to level n (playtest/
     // dev hook). One-shot, a few frames in: does exactly what the game's
     // own transition sites do (op_D3 password verify writes DS_LEVEL_LOAD;
@@ -300,7 +300,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
             want = -1;
         }
     }
-    v2_content_sweep_tick(g.ds);   // V2_SPAWN_SWEEP=1: the content smoke's spawn sweep (debug/probes.cpp)
+    v2_content_sweep_tick(g);   // V2_SPAWN_SWEEP=1: the content smoke's spawn sweep (debug/probes.cpp)
     {
         // debug: V2_TEST_GAMEOVER=<frame> raises the all-dead flag ([334] bit 1,
         // sub_12e16's game-over signal) at that pre-VM frame — drives the real
@@ -377,7 +377,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
         }
         // Check bit 1 (also reached by bit 2 fall-through):
         if ((buttons & 3) && !(buttons & 4)) {
-            v2_probe_transition_entry(g.ds, buttons);   // the first ten transitions
+            v2_probe_transition_entry(g, buttons);   // the first ten transitions
             // Original: clear buttons, sub_1774f, INC word_2880F, sub_14207, JMP sub_11080.
             g.frame_flags(0);
             // sub_1774f: level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF].
@@ -1529,7 +1529,7 @@ bool v2_run_viking_switch_loop(GameState& g) {
     }
 
     // sub_101be: palette animation DEC pass (writes ds:[7EFE] = 2 if loop ran)
-    v2_probe_101be_viking_switch(g.ds);   // the first 300 passes of the viking switch loop with the palette animation on
+    v2_probe_101be_viking_switch(g);   // the first 300 passes of the viking switch loop with the palette animation on
     v2_pal_ui_cycle_101be(g);
 
     // 3× sub-frame. orig (eips 0x0177..0x018C) is asymmetric:

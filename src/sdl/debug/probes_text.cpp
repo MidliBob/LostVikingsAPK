@@ -29,14 +29,14 @@ void v2_probe_text_lookup(uint16_t ax, uint16_t si, uint16_t text_off) {
 }
 
 // sub_12816 at its entry, before the dirty flag is cleared.
-void v2_probe_glyph_list_clear(uint8_t* s) {
+void v2_probe_glyph_list_clear(GameState& g) {
     // v2_dbg_pre_vm_iter: engine/loop.h
     v2_log(Log::Probe, "V2-DLG-CLR[f%d]: sub_12816 lvl=%04X 956B_before=%02X\n",
-        v2_dbg_pre_vm_iter, v2gs(s).level(), v2gs(s).glyph_dirty_b());
+        v2_dbg_pre_vm_iter, g.level(), g.glyph_dirty_b());
 }
 
 // sub_1086f: a command is about to be dispatched.
-void v2_probe_cmd_loop(uint8_t* s, uint16_t bx_read, uint16_t bx_write, uint16_t cmd_type) {
+void v2_probe_cmd_loop(GameState& g, uint16_t bx_read, uint16_t bx_write, uint16_t cmd_type) {
     // Also show the REAL-world queue pointers at this exact moment —
     // detects real-side clobber/consumption while orig waits on the barrier.
     {
@@ -47,6 +47,6 @@ void v2_probe_cmd_loop(uint8_t* s, uint16_t bx_read, uint16_t bx_write, uint16_t
             rrd = v2gs(rds).cmd_read();
         }
         v2_log(Log::Probe, "V2-1086f[lv=%04X]: rd=%04X wr=%04X cmd=%d | real rd=%04X wr=%04X\n",
-                v2gs(s).level(), bx_read, bx_write, cmd_type, rrd, rwr);
+                g.level(), bx_read, bx_write, cmd_type, rrd, rwr);
     }
 }

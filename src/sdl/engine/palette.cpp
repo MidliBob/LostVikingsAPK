@@ -189,7 +189,7 @@ void v2_pal_ui_cycle_101be(GameState& g) {
         if (v2_pal_tick_acc < 7) return;
         v2_pal_tick_acc = (uint8_t)(v2_pal_tick_acc - 7);
     }
-    v2_probe_ladder_cycle_enable(g.ds);                             // V2_LADDER_TRACE: every change of the pal_anim enable mask
+    v2_probe_ladder_cycle_enable(g);                                // V2_LADDER_TRACE: every change of the pal_anim enable mask
     if (g.pal_anim_en_b() == 0)                                     // TEST byte_2AA63, 0FFh; JZ loc_1020b
         return;                                                     // early exit — NO word_303DE write
     for (int16_t si = 7; si >= 0; si--) {                           // si=7; DEC si; JNS
@@ -201,7 +201,7 @@ void v2_pal_ui_cycle_101be(GameState& g) {
         // Counter reached 0: rotate palette entries
         uint8_t cur_idx = g.pal_anim_end_bat(si);                             // [si+259Ch] = current
         uint8_t end_idx = g.pal_anim_start_bat(si);                           // [si+2594h] = end
-        v2_probe_ladder_cycle_rot(g.ds, si, cur_idx, end_idx);                // V2_LADDER_TRACE: every slot rotation
+        v2_probe_ladder_cycle_rot(g, si, cur_idx, end_idx);                   // V2_LADDER_TRACE: every slot rotation
         // word_309e4 is at linear 0x309E4 = ds:0x8504 (NOT 0x7944).
         if (cur_idx < end_idx) {
             // orig: mov dx,8202h; call sub_10255; mov dx,7F02h; call sub_10255

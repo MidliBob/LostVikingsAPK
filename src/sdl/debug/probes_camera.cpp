@@ -17,16 +17,16 @@
 #include "v2_render_funcs.h"
 
 // sub_113b0: the scroll limits are set (and pinned on a camera-locked LVX slot).
-void v2_probe_lvx_scroll_limits(uint8_t* s, uint16_t fl, const V2LvxEntry* lx, uint16_t width, uint16_t height) {
+void v2_probe_lvx_scroll_limits(GameState& g, uint16_t fl, const V2LvxEntry* lx, uint16_t width, uint16_t height) {
     if (dbg::is_set("V2_LVX_TRACE"))
         v2_log(Log::Probe, "LVX-TRACE scroll_limits: level=%u (level_load=%u) flags=%04X pin %u,%u map %ux%u view %d -> limits %u,%u\n",
-                v2gs(s).level(), v2gs(s).level_load(), fl, lx ? lx->pin_x : 0, lx ? lx->pin_y : 0,
-                width, height, v2_view_w, v2gs(s).scroll_limit_x(), v2gs(s).scroll_limit_y());
+                g.level(), g.level_load(), fl, lx ? lx->pin_x : 0, lx ? lx->pin_y : 0,
+                width, height, v2_view_w, g.scroll_limit_x(), g.scroll_limit_y());
 }
 
 // sub_173c7 on a tile level: the map width is read.
-void v2_probe_173c7_dims(uint8_t* s, uint16_t cols) {
-    v2_log_out(Log::Probe, "V2-173C7: cols=%d rows=%d bp=%d flag=%02X\n", cols, v2gs(s).map_height(), cols*4, v2gs(s).level_flags_b());
+void v2_probe_173c7_dims(GameState& g, uint16_t cols) {
+    v2_log_out(Log::Probe, "V2-173C7: cols=%d rows=%d bp=%d flag=%02X\n", cols, g.map_height(), cols*4, g.level_flags_b());
 }
 
 // sub_173c7: the GS words are about to be copied behind the tile map.

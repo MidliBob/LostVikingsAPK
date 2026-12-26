@@ -365,10 +365,10 @@ void v2_viking_blink_10813(GameState& g) {
     uint16_t prev = g.prev_viking();   // word_288A4
 
     uint8_t flag_9a = g.active_vk_sel_b(); // byte_2AA9A
-    v2_probe_blink_entry(g.ds, flag_9a, active);       // V2_10813_LOG=1: the gate's entry state
+    v2_probe_blink_entry(g, flag_9a, active);       // V2_10813_LOG=1: the gate's entry state
     if (flag_9a == 0) return;          // TEST ...,0xFF; JZ locret_1081C
 
-    v2_probe_blink_pre(g.ds, flag_9a, active, prev);   // the first ten passes on level 2Bh
+    v2_probe_blink_pre(g, flag_9a, active, prev);   // the first ten passes on level 2Bh
 
     // loc_1081D: on-screen bounds. SIGNED CMP di,6; JGE loc_10862.
     bool on_screen = false;
@@ -409,7 +409,7 @@ void v2_viking_blink_10813(GameState& g) {
         return;
     }
 
-    v2_probe_blink_on_screen(g.ds, flag_9a, active, prev);   // the first five passes with the viking on screen
+    v2_probe_blink_on_screen(g, flag_9a, active, prev);   // the first five passes with the viking on screen
 
     // loc_107A2: if active changed, clear previous viking's blink + reset counter
     if (active != prev) {
@@ -439,14 +439,14 @@ void v2_viking_blink_10813(GameState& g) {
             g.blink_counter(blink);
             uint16_t sub_di = ObjMem{g, di}.sub_slot();
             ObjMem sub{g, sub_di};                          // hidden sub-sprite slot
-            v2_probe_blink_hide(g.ds, sub_di);
+            v2_probe_blink_hide(g, sub_di);
             sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) | 0x2000);
             sub.w16(OBJ_DIRTY_MODE, 0x200);
         } else {
             // Bit 1 clear: show sprite
             uint16_t sub_di = ObjMem{g, di}.sub_slot();
             ObjMem sub{g, sub_di};                          // shown sub-sprite slot
-            v2_probe_blink_show(g.ds, sub_di);
+            v2_probe_blink_show(g, sub_di);
             sub.w16(OBJ_SPRITE_FLAGS, sub.u16(OBJ_SPRITE_FLAGS) & 0xDFFF);
             sub.w16(OBJ_DIRTY_MODE, 2);
         }

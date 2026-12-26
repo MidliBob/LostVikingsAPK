@@ -46,19 +46,19 @@ void v2_pixwatch_stage(const char* stage);
 void v2_trace_object_env_init();
 void v2_dump_write_ring(const char* reason);
 void v2_chunk_trace_note(char kind, uint16_t chunk_id, const uint8_t* dest, uint32_t size, void* ra);
-void v2_pl_trace_ds(const char* where, const uint8_t* s, int slot);
-void v2_content_miss_report(const char* kind, uint8_t* s, uint16_t cls, uint16_t chunk, uint16_t spawn_idx);
+void v2_pl_trace_ds(const char* where, const GameState& g, int slot);
+void v2_content_miss_report(const char* kind, GameState& g, uint16_t cls, uint16_t chunk, uint16_t spawn_idx);
 void v2_flipring_push(uint8_t tag, uint16_t frame, uint16_t a39c, uint16_t lv, void* caller);
-void v2_content_sweep_tick(uint8_t* s);
+void v2_content_sweep_tick(GameState& g);
 bool v2_dbg_dump_frame_ppm(const char* fn);
 void v2_hw_wp_arm_ds(uint16_t offset);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // invariants.cpp — the mirror's own invariants (every build; the listeners of the frame's end: debug/watch.cpp)
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_vm_verify_object_consistency(uint8_t* shadow);   // #5: bounds not inverted, sub-sprite ranges valid
-void v2_vm_verify_page_state(uint8_t* shadow);           // #6: the page words hold a page base
-void v2_vm_verify_object_refs(uint8_t* shadow);          // #9: partner and parent point at living objects
+void v2_vm_verify_object_consistency(GameState& g);   // #5: bounds not inverted, sub-sprite ranges valid
+void v2_vm_verify_page_state(GameState& g);           // #6: the page words hold a page base
+void v2_vm_verify_object_refs(GameState& g);          // #9: partner and parent point at living objects
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_frame.cpp — the listeners of the frame's begin (debug/watch.cpp, v2_watch_frame_begin), then the probes
@@ -68,11 +68,11 @@ void v2_probe_hw_wp_channel(void);     // V2_WP_DS / V2_WP_SHADOW=<hex offset>: 
 void v2_probe_phase_log(void);         // V2_PHASE_LOG=1: the frame counter and the phase-defining DS words every 50 frames
 void v2_probe_gs_roundtrip(void);      // V2_GS_ROUNDTRIP=1: DS -> typed struct -> DS' identity (+ V2_GS_DUMP_DS / _TEXT / _FRAME)
 void v2_probe_gs_invariants(void);     // every frame: the page roles are a permutation, the command cursors are ordered
-void v2_probe_flip_wait(uint8_t* s);   // V2_FLIPTRACE: every vsync wait with the counter it enters with
-void v2_probe_transition_entry(uint8_t* shadow, uint16_t buttons);   // the first ten level transitions of the frame's head
+void v2_probe_flip_wait(GameState& g);   // V2_FLIPTRACE: every vsync wait with the counter it enters with
+void v2_probe_transition_entry(GameState& g, uint16_t buttons);   // the first ten level transitions of the frame's head
 void v2_probe_cmdq_post_vm(void);   // V2_CMDQ_LOG=1: the command queue pointers of both worlds at the post-VM phase
 void v2_probe_loop_tick(const char* site);   // V2_DRAIN_LOG: a blocking loop's tick and its site
-void v2_probe_101be_viking_switch(uint8_t* shadow);   // the viking switch loop's call of sub_101be: the enable mask and the timers (first 300 passes)
+void v2_probe_101be_viking_switch(GameState& g);   // the viking switch loop's call of sub_101be: the enable mask and the timers (first 300 passes)
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_level.cpp — V2_PW_TRACE, V2_NEXTLVL_TRACE
@@ -80,28 +80,28 @@ void v2_probe_101be_viking_switch(uint8_t* shadow);   // the viking switch loop'
 void v2_probe_pw_frame(void);          // the frame's begin: every change of the password characters and of the selector
 void v2_probe_pw_verify(uint16_t pw0, uint16_t pw1, uint16_t pw2, uint16_t pw3);   // op D3: the characters it verifies
 bool v2_probe_nextlvl_armed(void);     // V2_NEXTLVL_TRACE=1
-void v2_probe_nextlvl_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const uint8_t* shadow);   // a VM store
-void v2_probe_pwd_table(uint8_t* s);   // V2_PWD_DUMP=1: the password table as chunk 2 gave it (out of engine/memory.cpp)
+void v2_probe_nextlvl_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const GameState& g);   // a VM store
+void v2_probe_pwd_table(GameState& g);   // V2_PWD_DUMP=1: the password table as chunk 2 gave it (out of engine/memory.cpp)
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_ladder.cpp — V2_LADDER_TRACE, V2_LADDER_SNAP
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_probe_ladder_req4(int site);                               // a palette-write request raised at site 1..7
-void v2_probe_ladder_vsync(uint8_t* s, uint16_t pal_mode);         // the vsync mirror dispatches on the request
+void v2_probe_ladder_vsync(GameState& g, uint16_t pal_mode);         // the vsync mirror dispatches on the request
 void v2_probe_ladder_publish(void);                                // the DAC is published to the presenter
-void v2_probe_ladder_cycle_enable(uint8_t* s);                     // sub_101be: the enable mask changed
-void v2_probe_ladder_cycle_rot(uint8_t* s, int16_t si, uint8_t cur_idx, uint8_t end_idx);   // sub_101be: slot si rotates
+void v2_probe_ladder_cycle_enable(GameState& g);                     // sub_101be: the enable mask changed
+void v2_probe_ladder_cycle_rot(GameState& g, int16_t si, uint8_t cur_idx, uint8_t end_idx);   // sub_101be: slot si rotates
 void v2_probe_ladder_snap(void);                                   // the frame's begin: V2_LADDER_SNAP's frames
 void v2_probe_ladder_frame(void);                                  // the frame's begin: the LUT, the pixel count, the DAC window
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_hud.cpp — out of engine/hud.cpp: the blink gate of sub_10813
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_probe_blink_entry(uint8_t* shadow, uint8_t flag_9a, uint16_t active);   // V2_10813_LOG=1: the entry state of the blink gate
-void v2_probe_blink_pre(uint8_t* shadow, uint8_t flag_9a, uint16_t active, uint16_t prev);   // the first ten passes of the gate on level 2Bh
-void v2_probe_blink_on_screen(uint8_t* shadow, uint8_t flag_9a, uint16_t active, uint16_t prev);   // the first five passes with the active viking on screen
-void v2_probe_blink_hide(uint8_t* shadow, uint16_t sub_di);   // the hide half of the blink writing into 117Dh..1181h (first five)
-void v2_probe_blink_show(uint8_t* shadow, uint16_t sub_di);   // the show half (first five)
+void v2_probe_blink_entry(GameState& g, uint8_t flag_9a, uint16_t active);   // V2_10813_LOG=1: the entry state of the blink gate
+void v2_probe_blink_pre(GameState& g, uint8_t flag_9a, uint16_t active, uint16_t prev);   // the first ten passes of the gate on level 2Bh
+void v2_probe_blink_on_screen(GameState& g, uint8_t flag_9a, uint16_t active, uint16_t prev);   // the first five passes with the active viking on screen
+void v2_probe_blink_hide(GameState& g, uint16_t sub_di);   // the hide half of the blink writing into 117Dh..1181h (first five)
+void v2_probe_blink_show(GameState& g, uint16_t sub_di);   // the show half (first five)
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_vm.cpp — out of engine/vm_ops*.cpp: the opcode handlers' one-off traces
@@ -118,8 +118,8 @@ void v2_probe_tile_search_match(V2VM& vm, uint16_t si, uint16_t y_start, uint8_t
                                 uint16_t si_div16, uint16_t di_div16);   // the tile search's first match: the tile of both sides (test mode)
 void v2_probe_y_snap_tile(V2VM& vm, int16_t ax, uint16_t di);   // sub_15972 on object 0 (first 30)
 void v2_probe_y_snap_obj(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t di);   // sub_15DA8 on object 0 (first 30)
-uint16_t v2_probe_coll_step_begin(uint8_t* shadow, uint16_t obj_si);   // the collision VM: object 0's Y before an instruction
-void v2_probe_coll_step_end(uint16_t y_pre, uint8_t* shadow, uint16_t obj_si, uint8_t opcode, uint16_t pc_before);   // ... and the line when it moved (first 30)
+uint16_t v2_probe_coll_step_begin(GameState& g, uint16_t obj_si);   // the collision VM: object 0's Y before an instruction
+void v2_probe_coll_step_end(uint16_t y_pre, GameState& g, uint16_t obj_si, uint8_t opcode, uint16_t pc_before);   // ... and the line when it moved (first 30)
 // (out of engine/vm_core.cpp and engine/vm_anim.cpp)
 void v2_probe_obj_trace(V2VM& vm, uint8_t opcode, uint16_t pc_before, uint16_t acc_before);   // V2_TRACE_OBJECT=<hex>: an instruction of the traced object
 void v2_probe_anim_frame_entry(V2VM& vm, uint16_t anim_bx, uint16_t di);   // object 0 enters an anim frame whose first byte is no command (once)
@@ -129,19 +129,19 @@ void v2_probe_anim_frame_entry(V2VM& vm, uint16_t anim_bx, uint16_t di);   // ob
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_probe_glyph_put(uint16_t addr, uint8_t ch, uint16_t si_col, uint16_t di_row, uint16_t row_off);   // sub_1241e: a glyph stored at 8200h..82FFh
 void v2_probe_text_lookup(uint16_t ax, uint16_t si, uint16_t text_off);   // sub_12515: every text pointer lookup
-void v2_probe_glyph_list_clear(uint8_t* s);   // sub_12816: every clear of the glyph list
-void v2_probe_cmd_loop(uint8_t* s, uint16_t bx_read, uint16_t bx_write, uint16_t cmd_type);   // sub_1086f: the queue pointers of the mirror and of the original at every command
+void v2_probe_glyph_list_clear(GameState& g);   // sub_12816: every clear of the glyph list
+void v2_probe_cmd_loop(GameState& g, uint16_t bx_read, uint16_t bx_write, uint16_t cmd_type);   // sub_1086f: the queue pointers of the mirror and of the original at every command
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_input.cpp — out of engine/input.cpp: V2_INPUT_LOG
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_probe_input_read(uint8_t* shadow, uint16_t ax, uint16_t prev, uint16_t new_kd);   // V2_INPUT_LOG=1: the words a read produced and what fed them
+void v2_probe_input_read(GameState& g, uint16_t ax, uint16_t prev, uint16_t new_kd);   // V2_INPUT_LOG=1: the words a read produced and what fed them
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_camera.cpp — out of engine/camera.cpp: V2_LVX_TRACE, sub_173c7's build, the scroll movers' marks
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_probe_lvx_scroll_limits(uint8_t* s, uint16_t fl, const V2LvxEntry* lx, uint16_t width, uint16_t height);   // V2_LVX_TRACE: the scroll limits of a level
-void v2_probe_173c7_dims(uint8_t* s, uint16_t cols);   // sub_173c7: the map dimensions of every tile level
+void v2_probe_lvx_scroll_limits(GameState& g, uint16_t fl, const V2LvxEntry* lx, uint16_t width, uint16_t height);   // V2_LVX_TRACE: the scroll limits of a level
+void v2_probe_173c7_dims(GameState& g, uint16_t cols);   // sub_173c7: the map dimensions of every tile level
 void v2_probe_173c7_gscopy(uint16_t di_dest);   // sub_173c7: where the GS copy lands
 void v2_probe_scroll_mark_left(void);   // V2_VGAPARITY: a mark before the scroll mover (first 200)
 void v2_probe_scroll_mark_right(void);   // V2_VGAPARITY: a mark before the scroll mover (first 200)
@@ -151,11 +151,11 @@ void v2_probe_scroll_mark_bottom(void);   // V2_VGAPARITY: a mark before the scr
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_load.cpp — out of engine/level.cpp: the picture chunks, the sprite banks, sub_12ce4
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_probe_chunk_blit(uint8_t* shadow, uint16_t ax, uint16_t di, uint16_t plane_size, uint16_t chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
+void v2_probe_chunk_blit(GameState& g, uint16_t ax, uint16_t di, uint16_t plane_size, uint16_t chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
 void v2_probe_sprite_seg(uint16_t spr_seg);   // sub_1167a: the sprite segment changed
 void v2_probe_sprite_bank(uint16_t chunk_id, uint16_t bx, uint32_t dest_sz);   // V2_SPRITE_TRACE=<file>: a sprite bank's record for the sprite-usage trace
 void v2_probe_sprite_init(uint16_t chunk_id, uint16_t bx, uint32_t dest_sz);   // sub_1167a: every sprite bank loaded
-void v2_probe_health_init(uint8_t* s);   // sub_12ce4: the first eight calls
+void v2_probe_health_init(GameState& g);   // sub_12ce4: the first eight calls
 // (out of engine/resources.cpp: the trace of a decompression, armed around chunk 1AAh's)
 extern bool v2_probe_lzss_on;
 void v2_probe_lzss_start(uint16_t decompressed_size, const uint8_t* src);
@@ -167,21 +167,21 @@ void v2_probe_lzss_chunk_end(uint16_t chunk_id, const uint8_t* dest);
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_vik.cpp — V2_VIK_DBG: the viking slots, the spawns, the game mode init
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_probe_vik_mode_init(uint8_t* s, uint16_t mode);   // V2_VIK_DBG=1: the game mode init of a level
-void v2_probe_vik_spawn_denied(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, const char* outcome);   // V2_VIK_DBG=1: sub_13809 denied (GATE-DENY, TABLE-FULL)
-void v2_probe_vik_spawn_slot(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, uint16_t slot);   // V2_VIK_DBG=1: sub_13809 found a slot
+void v2_probe_vik_mode_init(GameState& g, uint16_t mode);   // V2_VIK_DBG=1: the game mode init of a level
+void v2_probe_vik_spawn_denied(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, const char* outcome);   // V2_VIK_DBG=1: sub_13809 denied (GATE-DENY, TABLE-FULL)
+void v2_probe_vik_spawn_slot(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, uint16_t slot);   // V2_VIK_DBG=1: sub_13809 found a slot
 void v2_probe_vik_spawn_failed(uint16_t code_seg_idx, const char* outcome);   // V2_VIK_DBG=1: sub_13809 failed after the slot (TEMPLATE-FAIL, SUBALLOC-FAIL)
-void v2_probe_vik_slots(uint8_t* shadow);   // V2_VIK_DBG=1 (every 16 frames) / 2 (every frame) / 3 (every slot): the viking slots
+void v2_probe_vik_slots(GameState& g);   // V2_VIK_DBG=1 (every 16 frames) / 2 (every frame) / 3 (every slot): the viking slots
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_video.cpp — out of engine/video.cpp and engine/vm_anim.cpp: the parity marks, the flip and frame traces, the sprite loads
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_probe_tile_row_base(uint8_t* s, uint16_t bx_fs, uint16_t di_vga);   // V2_VGAPARITY: sub_16dc1's row base and FS words (one line per 25 rows, first 12)
+void v2_probe_tile_row_base(GameState& g, uint16_t bx_fs, uint16_t di_vga);   // V2_VGAPARITY: sub_16dc1's row base and FS words (one line per 25 rows, first 12)
 void v2_probe_dirty_rect(int16_t cx_x, int16_t dx_y, int16_t si_off, int16_t bp_w, int16_t ax_h, int16_t dx_skip);   // sub_1CD7D: a rectangle whose FS offset is 5580h..5590h (first five)
-void v2_probe_glyph_cell(uint8_t* s, uint16_t bx, uint16_t di);   // V2_DILOG: the glyph flush's cell offsets of buffer rows 2-3 (first 30)
+void v2_probe_glyph_cell(GameState& g, uint16_t bx, uint16_t di);   // V2_DILOG: the glyph flush's cell offsets of buffer rows 2-3 (first 30)
 void v2_probe_render_count(void);   // the render pass: the active sprites, the viewport and the scroll words (first five passes, then every 120th)
 void v2_probe_frame_sum(void);   // V2_FRAMESUM=1: a checksum of the frame at every page flip
-void v2_probe_pagelist_flip(uint8_t* s);   // V2_PAGELIST_TRACE=<hex slot>: the slot's words at a page flip
+void v2_probe_pagelist_flip(GameState& g);   // V2_PAGELIST_TRACE=<hex slot>: the slot's words at a page flip
 void v2_probe_134dc_skip(uint16_t si_s, uint8_t spr_idx);   // anim command 14h: the sprite is already loaded (first five)
 void v2_probe_134dc_dest(V2VM& vm, uint16_t si_s, uint8_t spr_idx, uint16_t dst_seg, uint16_t dst_off, const uint8_t* dst_base);   // anim command 14h: a load landing at 1F00h..2100h of the GS tile data (first 30)
-void v2_probe_flip(uint8_t* s, void* ra);   // V2_FLIPTRACE: every page flip with its context and its caller
+void v2_probe_flip(GameState& g, void* ra);   // V2_FLIPTRACE: every page flip with its context and its caller

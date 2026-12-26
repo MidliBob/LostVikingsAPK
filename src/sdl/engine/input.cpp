@@ -243,7 +243,7 @@ void v2_read_input_12352_iter(GameState& g) {
     g.input_prev(ax);
 #ifdef V2_ONLY
     v2_coop_read_inputs(g);                        // UX stage 8: the words of players 2..3 for this read
-    v2_probe_input_read(g.ds, ax, prev, new_kd);   // V2_INPUT_LOG=1: every read of this mirror
+    v2_probe_input_read(g, ax, prev, new_kd);      // V2_INPUT_LOG=1: every read of this mirror
 #endif
 }
 
