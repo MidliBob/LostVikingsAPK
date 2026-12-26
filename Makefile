@@ -626,7 +626,8 @@ opcode-names-check:
 	python3 tests/opcode_names_check.py
 
 # The engine's functions reach the game's state through GameState: no file moved to it takes the DS as a pointer,
-# builds a view of it by hand or addresses its image, and no pointer overload outlives its callers (a text scan).
+# builds a view of it by hand or addresses its image, no pointer overload outlives its callers, and the generated
+# executors name no image (a text scan).
 state-access-check:
 	python3 tests/state_access_check.py
 

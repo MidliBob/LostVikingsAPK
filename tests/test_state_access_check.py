@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import state_access_check as sc
 
 E = sc.ENGINE
+R = sc.SDL + 'draw.cpp'      # a file that is not moved: it holds the DS as a pointer
 
 
 class Small(unittest.TestCase):
@@ -27,7 +28,7 @@ class Small(unittest.TestCase):
                             '    v2_probe_cam(g.ds, 3);          // a probe takes the image\n'
                             '}\n'
                             'void v2_cam_init(GameState& g, uint16_t di) { ObjMem{g, di}.w16(OBJ_X, 0); }\n'),
-            E + 'vm_ops.cpp': 'void v2_vm_op_10(V2VM& vm) { v2_cam_follow(vm.shadow); }\n',
+            R: 'void v2_draw_cam(uint8_t* ds) { v2_cam_follow(ds); }\n',
         }
 
     def run_check(self, exceptions=(), pointer_takers=()):
@@ -126,35 +127,76 @@ class Small(unittest.TestCase):
         self.assertTrue(any('pointer arithmetic on the image' in e for e in errors), errors)
 
     def test_a_file_that_is_not_moved_is_not_read(self):
-        self.src[E + 'vm_ops.cpp'] += 'void v2_vm_x(uint8_t* s) { st16(s + 2, ld16u(v2_vm_shadow_ds + 4)); v2gs(s).level(1); }\n'
+        self.src[R] += 'void v2_draw_x(uint8_t* s) { st16(s + 2, ld16u(v2_vm_shadow_ds + 4)); v2gs(s).level(1); }\n'
         errors, _, _ = self.run_check()
         self.assertEqual(errors, [])
 
     def test_an_overload_nobody_needs(self):
-        self.src[E + 'vm_ops.cpp'] = 'void v2_vm_op_10(V2VM& vm) { GameState g{vm.shadow}; v2_cam_follow(g); }\n'
+        self.src[R] = 'void v2_draw_cam(uint8_t* ds) { GameState g{ds}; v2_cam_follow(g); }\n'
         errors, _, _ = self.run_check()
         self.assertTrue(any('cam.h:4: the pointer overload of v2_cam_follow has no caller that passes a pointer' in e
                             for e in errors), errors)
 
     def test_a_function_pointer_needs_the_overload(self):
-        self.src[E + 'vm_ops.cpp'] = 'void v2_vm_scan(V2VM& vm) { v2_coop_scan_as(vm.shadow, v2_cam_follow); }\n'
+        self.src[R] = 'void v2_draw_scan(uint8_t* ds) { v2_scan_as(ds, v2_cam_follow); }\n'
         errors, _, _ = self.run_check()
         self.assertEqual(errors, [])
 
     def test_a_mention_in_a_comment_or_a_string_is_no_caller(self):
-        self.src[E + 'vm_ops.cpp'] = ('// v2_cam_follow(vm.shadow) used to be called here\n'
-                                      'void v2_vm_op_10(V2VM& vm) { v2_log("v2_cam_follow(s)"); (void)vm; }\n')
+        self.src[R] = ('// v2_cam_follow(ds) used to be called here\n'
+                       'void v2_draw_cam(uint8_t* ds) { v2_log("v2_cam_follow(s)"); (void)ds; }\n')
         errors, _, _ = self.run_check()
         self.assertTrue(any('the pointer overload of v2_cam_follow has no caller' in e for e in errors), errors)
 
     def test_a_wrapper_that_builds_the_state_is_no_pointer_caller(self):
-        self.src[E + 'vm_ops.cpp'] = ''
+        self.src[R] = ''
         self.src[E + 'fntest/cam.inc'] = 'void v2_fntest_call_cam(uint8_t* test_shadow) { GameState w{test_shadow}; v2_cam_follow(w); }\n'
         errors, _, _ = self.run_check()
         self.assertTrue(any('the pointer overload of v2_cam_follow has no caller' in e for e in errors), errors)
         self.src[E + 'fntest/cam.inc'] = 'void v2_fntest_call_cam(uint8_t* test_shadow) { v2_cam_follow(test_shadow); }\n'
         errors, _, _ = self.run_check()
         self.assertEqual(errors, [])
+
+    def test_a_vms_state_is_a_state(self):
+        self.src[R] = 'void v2_vm_op_10(V2VM& vm) { v2_cam_follow(vm.g); }\n'
+        errors, _, _ = self.run_check()
+        self.assertTrue(any('the pointer overload of v2_cam_follow has no caller' in e for e in errors), errors)
+
+    def test_a_local_pointer_to_the_image(self):
+        for stmt in ('uint8_t* p = g.ds;', 'const uint8_t* img = g_game.ds;', 'uint8_t* s_ = v2_vm_shadow_ds;',
+                     'uint8_t* const q = vm.g.ds;'):
+            self.setUp()
+            self.src[E + 'cam.cpp'] += 'void v2_cam_x(GameState& g, V2VM& vm) { %s (void)g; (void)vm; }\n' % stmt
+            errors, _, _ = self.run_check()
+            self.assertTrue(any('a local pointer to the image' in e for e in errors), (stmt, errors))
+
+    def test_a_view_of_a_vms_image(self):
+        self.src[E + 'cam.cpp'] += 'void v2_cam_x(V2VM& vm) { vm.pc = v2gs(vm.g.ds).level(); }\n'
+        errors, _, _ = self.run_check()
+        self.assertTrue(any("a view of the game's DS built by hand" in e for e in errors), errors)
+
+    def test_a_vms_image_is_not_addressed(self):
+        cases = {
+            'vm.pc = ld16u(vm.g.ds + 4);': 'a word helper on the image',
+            'vm.pc = vm.g.ds[3];': 'an index into the image',
+            'memset(vm.g.ds, 0, 2);': 'a bulk store into the image',
+        }
+        for stmt, what in cases.items():
+            self.setUp()
+            self.src[E + 'cam.cpp'] += 'void v2_cam_x(V2VM& vm) { %s }\n' % stmt
+            errors, _, _ = self.run_check()
+            self.assertTrue(any(what in e for e in errors), (stmt, errors))
+
+    def test_the_executors_name_no_image(self):
+        gen = sc.SDL + 'gen/chunk_01c1.gen.inc'
+        self.src[gen] = '        vm.acc = vm.g.active_viking();\n'
+        errors, _, _ = self.run_check()
+        self.assertEqual(errors, [])
+        for stmt in ('v2gs(vm.shadow).level()', 'vm.shadow[3]', 'ld16u(vm.ds + 4)'):
+            self.src[gen] = '        vm.acc = vm.g.level();\n        vm.acc = %s;\n' % stmt
+            errors, _, _ = self.run_check()
+            self.assertTrue(any('chunk_01c1.gen.inc:2: a generated executor names the image' in e for e in errors),
+                            (stmt, errors))
 
 
 class Tree(unittest.TestCase):

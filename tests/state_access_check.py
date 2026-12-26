@@ -4,9 +4,10 @@
 A function of the engine takes the state as `GameState& g` (src/sdl/v2_gamestate.h) and names what it reads and
 stores — g.level(), g.obj_world_x(i), g.word(addr), ObjMem{g, slot}.u16(col) — so that the typed carrier follows
 every store. This check keeps the files that have been moved to it so. They are MOVED below, by their place under
-src/sdl: the engine's files outside the script VM. (The VM's files, vm_*.cpp, and engine/memory.cpp with the VM's
-segment resolver are not in the list yet; the function tests' wrappers, engine/fntest/*.inc, take a case's image
-by design and build the state from it.)
+src/sdl: the engine's files with the script VM's, the debug probes and the watch points' listeners, the co-op, the
+application's services and the sound bridge. (The function tests' wrappers, engine/fntest/*.inc, take a case's
+image by design and build the state from it; test mode's verification layer compares images and is not in the
+list.)
 
   1. No function of a moved file or of its header takes the DS as its first parameter by a pointer: `uint8_t* s`,
      `shadow` or `ds` (const or not, named or commented out). The one-line pointer overloads of rule 4 are the
@@ -15,13 +16,17 @@ by design and build the state from it.)
      parameter of rule 1's kind. (A view of another image — the original's DS in test mode — is no view of the
      game's.)
   3. The image is not read or stored by its address: no word helper (ld16u, st16, ...), no index, no memset /
-     memcpy / memmove / fread and no pointer arithmetic on `g.ds`, `g_game.ds` or `v2_vm_shadow_ds`. Handing the
-     image itself to code that still takes a pointer — the script VM, the renderer, a probe — is what `g.ds` is
-     for. The places that do address the image are listed in EXCEPTIONS with their reasons.
+     memcpy / memmove / fread and no pointer arithmetic on `g.ds`, `g_game.ds`, a VM's `vm.g.ds` or
+     `v2_vm_shadow_ds`, and no local pointer is set to the image (`uint8_t* p = g.ds;`: what is read through it
+     is read past this check). Handing the image itself to code that still takes a pointer — the renderer, the
+     sound driver, the carrier's own functions — is what `g.ds` is for. The places that do address the image
+     are listed in EXCEPTIONS with their reasons.
   4. A pointer overload of a moved function — `inline ... name(uint8_t* s, ...) { GameState g{s}; ... }` in a
      header of the port — has a caller that needs it: somewhere in the port's sources the function is called with a
-     first argument that is not a state (g, w, g_game, scratch), or is named without being called (a function
-     pointer). An overload nobody needs any more is to be removed with its last caller.
+     first argument that is not a state (g, w, g_game, scratch, replay, a VM's vm.g), or is named without being
+     called (a function pointer). An overload nobody needs any more is to be removed with its last caller.
+  5. The generated executors (src/sdl/gen/*.gen.inc) name no image: no `vm.shadow`, no `vm.ds`, no v2gs(). Their
+     generator (tools/data/gen_transpile.py) emits the accessors of the VM's state, `vm.g.field()`.
 
     python3 tests/state_access_check.py        # prints the violations, exit status 1 if there are any
 
@@ -42,7 +47,7 @@ MOVED = ['engine/camera', 'engine/hud', 'engine/input', 'engine/level', 'engine/
          'engine/vm_ops_sound', 'engine/vm_anim', 'debug/watch', 'debug/probes', 'debug/probes_frame',
          'debug/probes_video', 'debug/probes_vik', 'debug/probes_hud', 'debug/probes_camera', 'debug/probes_text',
          'debug/probes_ladder', 'debug/probes_load', 'debug/probes_input', 'debug/probes_level', 'debug/probes_vm',
-         'debug/invariants', 'v2_ail']
+         'debug/invariants', 'v2_ail', 'engine/vm_ops_text', 'engine/memory', 'engine/vm_gen', 'engine/watch']
 
 # (file, a piece of the line as it stands in the source): why this line may address the image
 EXCEPTIONS = [
@@ -58,6 +63,8 @@ EXCEPTIONS = [
      "a hardware watchpoint watches memory: the image's byte at the offset V2_WP_SHADOW_EARLY names"),
     (SDL + 'debug/probes.cpp', 'v2_hw_wp_arm(v2_vm_shadow_ds + offset, label);',
      "the same at an offset a writer hunt names (v2_hw_wp_arm_ds)"),
+    (ENGINE + 'memory.cpp', 'uint8_t v2_vm_shadow_ds[V2_VM_SHADOW_SIZE];', "the image's own definition"),
+    (ENGINE + 'memory.h', 'extern uint8_t v2_vm_shadow_ds[V2_VM_SHADOW_SIZE];', "and its declaration"),
 ]
 
 # (file, function): why this function of a moved file takes the image's pointer
@@ -69,17 +76,20 @@ POINTER_TAKERS = [
 ]
 
 PTR_NAME = r'(?:s|shadow|ds)'
-IMAGE = r'(?:\b(?:g|g_game|w|scratch)\.ds\b|\bv2_vm_shadow_ds\b)'
+STATE_NAME = r'(?:g|g_game|w|scratch|replay)'                 # a state by the names the sources give one; a VM's is vm.g
+IMAGE = r'(?:\b(?:\w+\.)?' + STATE_NAME + r'\.ds\b|\bv2_vm_shadow_ds\b)'   # a state's image, a VM's (vm.g.ds), the game's own by its global
 PARAM = re.compile(r'\b(\w+)\s*\(\s*(?:const\s+)?uint8_t\s*\*\s*(?:/\*\s*)?' + PTR_NAME + r'\b(?:\s*\*/)?\s*[,)]')
 BRIDGE = re.compile(r'^\s*inline\b[^\n(]*?\b(\w+)\s*\(\s*(?:const\s+)?uint8_t\s*\*\s*s\b[^\n]*\{\s*(?:const\s+)?GameState\s+g\{')
-VIEW = re.compile(r'\bv2gs\s*\(\s*(?:' + PTR_NAME + r'|(?:g|g_game|w|scratch)\.ds|v2_vm_shadow_ds)\s*\)')
+VIEW = re.compile(r'\bv2gs\s*\(\s*(?:' + PTR_NAME + r'|(?:\w+\.)?' + STATE_NAME + r'\.ds|v2_vm_shadow_ds)\s*\)')
 ADDRESSED = [
     (re.compile(r'\b(ld16u|ld16s|ld32u|ld32s|st16|st32|ld16u_wrap|st16_wrap)\s*\(\s*' + IMAGE), 'a word helper on the image'),
     (re.compile(IMAGE + r'\s*\['), 'an index into the image'),
     (re.compile(r'\b(memset|memcpy|memmove|fread)\s*\(\s*' + IMAGE), 'a bulk store into the image'),
     (re.compile(IMAGE + r'\s*[+-](?![+\-=>])'), 'pointer arithmetic on the image'),
+    (re.compile(r'\buint8_t\s*\*\s*(?:const\s+)?\w+\s*=\s*' + IMAGE + r'\s*;'), 'a local pointer to the image'),
 ]
-STATE_ARG = re.compile(r'(?:g|w|g_game|scratch)$')
+STATE_ARG = re.compile(r'(?:' + STATE_NAME + r'|\w+\.g)$')
+GENERATED = re.compile(r'\bvm\.(?:shadow|ds)\b|\bv2gs\s*\(')
 
 
 def code_of(text):
@@ -150,6 +160,12 @@ def check(sources, moved=None, exceptions=None, pointer_takers=None):
                     break
             if not needed:
                 errors.append('%s:%d: the pointer overload of %s has no caller that passes a pointer' % (path, i + 1, name))
+    # 5: the generated executors
+    for path in sorted(p for p in sources if p.startswith(SDL + 'gen/') and p.endswith('.gen.inc')):
+        m = GENERATED.search(sources[path])
+        if m:
+            errors.append('%s:%d: a generated executor names the image: %s'
+                          % (path, sources[path].count('\n', 0, m.start()) + 1, m.group(0)))
     return errors, len(files), overloads
 
 

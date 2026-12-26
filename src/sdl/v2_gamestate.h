@@ -1228,8 +1228,9 @@ static inline V2StateViewC v2gs(const uint8_t* ds)  { return V2StateViewC(ds); }
 // g.level(), g.level_load(0x27), g.obj_world_x(i), g.transition_buf_at(bx, v), g.byte(di). (Stage 7, step N1.)
 // For now it is the view of the image the typed carrier is bound to: the members are the carrier's, a store goes
 // into the member and into the image; the members move into this type when the image leaves the game build
-// (step N4). `g.ds` is that image — the way into the code that still takes a pointer (the script VM, the renderer,
-// the probes); a function of the engine that indexes it has not been moved yet.
+// (step N4). `g.ds` is that image — the way into the code that still takes a pointer (the renderer, the sound
+// driver's memory, the carrier's own functions); no function of the engine, of the script VM or of the probes
+// indexes it (tests/state_access_check.py keeps it so).
 struct GameState : V2StateView {
     constexpr explicit GameState(uint8_t* image) : V2StateView(image) {}
     GameState(const GameState&) = delete;

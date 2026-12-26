@@ -65,10 +65,6 @@ extern int v2_anim_trace_idx;
 struct V2VM {
     GameState& g;         // The state the scripts run on: every operand read and store of the VM goes through it
     V2Acc acc;            // The accumulator: that state's word at ds:[8Ah]
-    // The state's image under its two old names, for the code that still takes a pointer (they were one pointer
-    // at every site that built a VM); they go when nothing names them.
-    uint8_t* ds;
-    uint8_t* shadow;
     uint8_t* es = nullptr;      // Current code segment pointer
     uint8_t* cs_base = nullptr; // CS segment base (seg000 = m2c_base + 0x1A20)
     uint16_t obj = 0;     // Current object index
@@ -76,7 +72,7 @@ struct V2VM {
     bool running = false; // False when opcode 0x00 yields
     bool carry = false;   // Carry flag (set by animation load functions)
     int slot = 0;         // Object slot index (obj / 2)
-    explicit V2VM(GameState& state) : g(state), acc{state}, ds(state.ds), shadow(state.ds) {}
+    explicit V2VM(GameState& state) : g(state), acc{state} {}
     // Shadow SI register: NOT carried across opcodes — the orig
     // dispatcher rewrites si = opcode*2 at every fetch (loc_142a6). Handlers'
     // local si writers (channel getters, 12515 tail) update it; the op
