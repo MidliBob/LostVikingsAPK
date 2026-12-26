@@ -17,7 +17,7 @@ int v2_ail_booted();
 
 // music / sequence start — the exact sub_176bd tail. si selects the slot family: 0 = music, 2/4/6/8 = the SFX
 // slots. Returns the driver handle (0xFFFF on failure).
-uint16_t v2_ail_seq_start(GameState& g, uint8_t* snd, uint32_t snd_size, uint16_t ds_val, uint16_t bx_seg, uint16_t ax_seq, uint16_t si);
+uint16_t v2_ail_seq_start(GameState& g, uint16_t ds_val, uint16_t bx_seg, uint16_t ax_seq, uint16_t si);
 // per-slot stop — the sub_17912 body for one slot: fnAB stop, fn98 release, the slot words cleared
 void v2_ail_seq_stop_slot(GameState& g, uint16_t si);
 // music fade — sub_178f1: fnB1 on the music handle, down to 0 over 1000 ms
@@ -25,7 +25,7 @@ void v2_ail_music_fade(GameState& g);
 // music mute-stop — sub_108c8 loc_10959: fnAB stop + fn98 release on the music handle, the DS slot words kept
 void v2_ail_music_mute_stop(GameState& g);
 // SFX start — the exact sub_177bb tail (the slot scan si = 8..2); the handle, 0xFFFF when muted or no slot is free
-uint16_t v2_ail_sfx_play(GameState& g, uint8_t* snd, uint32_t snd_size, uint16_t ds_val, uint16_t ax_seq);
+uint16_t v2_ail_sfx_play(GameState& g, uint16_t ds_val, uint16_t ax_seq);
 // SFX stop by sequence — the shared slot-scan body of sub_1782a / sub_1787f
 void v2_ail_sfx_stop_seq(GameState& g, uint16_t ax_seq);
 // MUSIC VOL / SFX VOL (2026-09-11, the game build only): fnB1(handle, pct, 0), the sequence volume set at once

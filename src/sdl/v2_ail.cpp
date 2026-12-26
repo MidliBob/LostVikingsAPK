@@ -48,6 +48,8 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include "engine/memory.h"   // the far model: sub_17512's scan reads the bank as the original addresses it
+#include "engine/startup.h"  // v2_fatal_10dba: the scan's miss
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_mt32.h"        // UX stage 11: the MT-32 world (a second driver instance fed with the same calls)
@@ -451,26 +453,30 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
 }
 
 // ---------------------------------------------------------------------------
-// sub_17512 replica: scan the timbre bank for {patch=[9940], bank=[993E]}.
-// Records [992E]=entry off word, [9930]=bank segment. Returns 0 on miss
-// (orig aborts through sub_10dba 0x2CE7 — a data-corruption fatal; log loud).
+// sub_17512 replica (seg000 7512h-7549h): scan the timbre bank for {patch=[9940], bank=[993E]} — six-byte entries
+// from es:0000, es = [2E6F]: the patch byte, the bank byte, the timbre's offset word. Records [9930] = the bank
+// segment, [992E] = the offset word. The scan has no end mark of its own: it walks while di <= 3F82h (JG, signed),
+// over whatever the memory at es holds — read here as the original addresses it (engine/memory.h, the far model).
+// A miss is the original's fatal exit, loc_17543: bx = 0, ax = 2CE7h, JMP sub_10DBA — "Unable to read data file."
+// with no code line. Returns 1 on a hit; 0 only where the fatal returns (the function tests' soft exit).
 // ---------------------------------------------------------------------------
-static int v2_ail_scan_bank_17512(GameState& g, const uint8_t* snd, uint32_t snd_size) {
-    uint16_t bank_seg = rdw(g, DS_2E6F_BANK);
-    uint16_t snd_base = rdw(g, DS_992C_SND);
-    uint32_t base = (uint32_t)(uint16_t)(bank_seg - snd_base) << 4;
-    uint8_t  al = g.ail_req_bank_lob();   // bank   (orig: mov al,[993E])
-    uint8_t  ah = g.ail_req_patch_lob();  // patch  (orig: mov ah,[9940])
-    for (int32_t di = 0; di <= 0x3F82; di += 6) {   // JG loop bound (signed)
-        if (base + di + 4 > snd_size) break;
-        if (snd[base + di + 1] == al && snd[base + di] == ah) {
-            uint16_t off = (uint16_t)(snd[base + di + 2] | (snd[base + di + 3] << 8));
-            wrw(g, DS_9930_TSEG, bank_seg);
-            wrw(g, DS_992E_TOFF, off);
-            return 1;
-        }
+static int v2_ail_scan_bank_17512(GameState& g) {
+    const uint16_t es = rdw(g, DS_2E6F_BANK);                            // 7513 mov es, [2E6Fh]
+    uint16_t di = 0xFFFA;                                                // 7517 mov di, 0FFFAh
+    const uint8_t al = g.ail_req_bank_lob();                             // 751A mov al, [993Eh]
+    const uint8_t ah = g.ail_req_patch_lob();                            // 751D mov ah, [9940h]
+    for (;;) {
+        di = (uint16_t)(di + 6);                                         // 7521 add di, 6
+        if ((int16_t)di > 0x3F82) break;                                 // 7524 cmp di, 3F82h / 7528 jg loc_17543
+        if (v2_far_get(es, (uint16_t)(di + 1), g) != al) continue;       // 752A cmp es:[di+1], al / jnz loc_17521
+        if (v2_far_get(es, di, g) != ah) continue;                       // 7530 cmp es:[di], ah / jnz loc_17521
+        const uint16_t dx = v2_far_get16(es, (uint16_t)(di + 2), g);     // 7535 mov dx, es:[di+2]
+        wrw(g, DS_9930_TSEG, es);                                        // 7539 mov [9930h], es
+        wrw(g, DS_992E_TOFF, dx);                                        // 753D mov [992Eh], dx
+        return 1;
     }
-    v2_log(Log::Ail, "V2-AIL: timbre bank=%02X patch=%02X NOT FOUND (orig fatal 0x2CE7)\n", al, ah);
+    v2_log(Log::Ail, "V2-AIL: timbre bank=%02X patch=%02X is not in the bank at %04X — the original's fatal exit (2CE7h)\n", al, ah, es);
+    v2_fatal_10dba(g, 0x2CE7, 0);                                        // 7543 mov bx, 0 / mov ax, 2CE7h / jmp sub_10DBA
     return 0;
 }
 
@@ -479,8 +485,7 @@ static int v2_ail_scan_bank_17512(GameState& g, const uint8_t* snd, uint32_t snd
 // si selects the slot family: 0 = music ([990C] handle, [9920]=0x9950 state),
 // 2/4/6/8 = SFX slots. Returns the driver handle (0xFFFF on failure).
 // ---------------------------------------------------------------------------
-uint16_t v2_ail_seq_start(GameState& g, uint8_t* snd, uint32_t snd_size,
-                                     uint16_t ds_val, uint16_t bx_seg,
+uint16_t v2_ail_seq_start(GameState& g, uint16_t ds_val, uint16_t bx_seg,
                                      uint16_t ax_seq, uint16_t si) {
     if (!g_booted) return 0xFFFF;
     uint16_t drv = rdw(g, DS_98E6_DRV);
@@ -512,7 +517,7 @@ uint16_t v2_ail_seq_start(GameState& g, uint8_t* snd, uint32_t snd_size,
         if (rdw(g, DS_A378_BUSY) != 0) continue;    // eip 0x76F8 (async wait)
         wrw(g, DS_993E_BANK,  (uint16_t)(req >> 8));   // eip 0x7700-0x7703
         wrw(g, DS_9940_PATCH, (uint16_t)(req & 0xFF)); // eip 0x7708-0x770E
-        if (!v2_ail_scan_bank_17512(g, snd, snd_size)) return 0xFFFF;
+        if (!v2_ail_scan_bank_17512(g)) return 0xFFFF;
         uint16_t c[5] = { drv, rdw(g, DS_993E_BANK), rdw(g, DS_9940_PATCH),
                           rdw(g, DS_992E_TOFF), rdw(g, DS_9930_TSEG) };
         sh_call(0x9C, c, 5);
@@ -599,8 +604,7 @@ static uint16_t v2_ail_sfx_started(GameState& g, uint16_t h) {
 #endif
     return h;
 }
-uint16_t v2_ail_sfx_play(GameState& g, uint8_t* snd, uint32_t snd_size,
-                                    uint16_t ds_val, uint16_t ax_seq) {
+uint16_t v2_ail_sfx_play(GameState& g, uint16_t ds_val, uint16_t ax_seq) {
     if (!g_booted) return 0xFFFF;
     if (rdw(g, 0x304) != 0) return 0xFFFF;          // eip 0x77BD SFX muted
     uint16_t sfx_seg = rdw(g, 0x2E6D);              // SFX XMID catalog segment
@@ -609,14 +613,14 @@ uint16_t v2_ail_sfx_play(GameState& g, uint8_t* snd, uint32_t snd_size,
         uint16_t handle = rdw(g, (uint16_t)(si - 0x66F4));
         if (handle == 0xFFFF) {
             wrw(g, (uint16_t)(si - 0x66EA), ax_seq);            // eip 0x77D2
-            return v2_ail_sfx_started(g, v2_ail_seq_start(g, snd, snd_size, ds_val, sfx_seg, ax_seq, (uint16_t)si));
+            return v2_ail_sfx_started(g, v2_ail_seq_start(g, ds_val, sfx_seg, ax_seq, (uint16_t)si));
         }
         uint16_t a[2] = { drv, handle };
         uint16_t status = sh_call(0xAE, a, 2);      // eip 0x77EC status
         if (status == 1) continue;                              // eip 0x77F6 playing
         sh_call(0x98, a, 2);                        // eip 0x7806 release
         wrw(g, (uint16_t)(si - 0x66EA), ax_seq);    // eip 0x7811
-        return v2_ail_sfx_started(g, v2_ail_seq_start(g, snd, snd_size, ds_val, sfx_seg, ax_seq, (uint16_t)si));
+        return v2_ail_sfx_started(g, v2_ail_seq_start(g, ds_val, sfx_seg, ax_seq, (uint16_t)si));
     }
     return 0xFFFF;
 }

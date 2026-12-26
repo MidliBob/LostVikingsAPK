@@ -111,8 +111,7 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
             // voice state: the allocator laid voices out differently and the
             // 4-op Connection-Select (0x104) pattern changed — audibly wrong
             // instruments versus the DOSBox reference.
-            uint16_t h = v2_ail_seq_start(g, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
-                                          ail_ds, bx_seg, /*seq*/0, /*si*/0);
+            uint16_t h = v2_ail_seq_start(g, ail_ds, bx_seg, /*seq*/0, /*si*/0);
             v2_id_music = (h != 0xFFFF) ? (int)h : 0;
 #ifdef V2_ONLY
             // MUSIC VOL (2026-09-11): the sequence volume of the track just started;
@@ -240,8 +239,7 @@ static int v2_sfx_play_177bb_v2(GameState& g, uint16_t ax_seq) {
     // driver chain's own; skip the SDL pool entirely.
     if (v2_ail_native_on() && v2_ail_booted()) {
         uint16_t ail_ds = v2_current_ds_val ? v2_current_ds_val : 0x19F0;
-        uint16_t h = v2_ail_sfx_play(g, v2_vm_shadow_sound, V2_SOUND_SHADOW_SIZE,
-                                     ail_ds, ax_seq);
+        uint16_t h = v2_ail_sfx_play(g, ail_ds, ax_seq);
         return (h != 0xFFFF) ? (int)h : -1;
     }
     // The SDL pool playback + deterministic-handle slot store are gone —
@@ -363,12 +361,6 @@ void v2_audio_tick_108c8(GameState& g) {
         uint16_t bx_seg = g.seg_sound();  // word_2B34B at ds:0x2E6B
         fx::play_music(g, bx_seg);
     }
-}
-
-// sub_17512 (seg000): Sound driver XMI buffer setup. No DS writes to game state.
-// Verified with seg000 lines 15271+. PUSH si; es=ds:2E6F; di=FFFA; MOVSW to es segment.
-[[maybe_unused]] static void v2_snd_xmi_setup_17512(GameState& /*g*/) {
-    // Sound buffer copy to AIL driver segment — no game DS writes
 }
 
 // UX stage 10: the SNES sound module reads its chunks through a scratch
