@@ -1226,9 +1226,8 @@ struct V2StateView {
     __attribute__((no_sanitize("thread")))
 #endif
     uint8_t  peek(uint16_t addr) const { return ds ? ds[addr] : *v2_gs_member(*own, addr); }
-    // Where the byte of a DS offset is kept, for what has to name memory: a hardware watchpoint, an atomic store of
-    // a word's bits from another thread (the two bytes of a word field lie together). The image's byte where the
-    // state has an image, else the field's. Nothing else reads or stores through it.
+    // Where the byte of a DS offset is kept, for what has to name memory: a hardware watchpoint. The image's byte
+    // where the state has an image, else the field's. Nothing reads or stores through it.
     uint8_t* home(uint16_t addr) const { if (ds) return ds + addr; v2_gs_route_build(); return v2_gs_member(*own, addr); }
 
 #undef V2_GS_AB1

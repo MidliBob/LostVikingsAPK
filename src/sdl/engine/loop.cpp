@@ -1877,6 +1877,7 @@ static void v2_run_phase(int phase, uint16_t ds) {
         };
         // Track for hang detector
         v2_current_phase.store(phase, std::memory_order_relaxed);
+        v2_shadow_input_apply(g_game);   // the live keys test mode's window reported since the last phase (engine/input.cpp)
         if (phase == V2_PHASE_RENDER1) v2_last_render_sub.store(1, std::memory_order_relaxed);   // the sub-frame the flips report (v2_flip_subframe)
         else if (phase == V2_PHASE_RENDER2) v2_last_render_sub.store(2, std::memory_order_relaxed);
         else if (phase == V2_PHASE_RENDER3) v2_last_render_sub.store(3, std::memory_order_relaxed);

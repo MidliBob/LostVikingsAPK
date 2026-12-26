@@ -3,6 +3,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <atomic>
+#include <mutex>
+#include <vector>
 #include "engine/input.h"
 #include "debug/probes.h"
 #include "engine/fntest.h"
@@ -23,9 +25,9 @@ uint16_t v2_input_snapshot = 0; // snapshot of input_keys taken by seg000 after 
 // Phase 1: render thread directly writes word_30bbe (ds:0x86DE) — mirrors orig
 // DOS INT 9 ISR semantics. Atomic update to:
 //   - real DS (via m2c::m.word_30bbe in render.cpp)
-//   - shadow DS at 0x86DE
 //   - ALL stored phase snapshots at 0x86DE (test mode's listener of v2_watch_input_bit:
 //     v2_patch_all_snaps_input, verify/psnap.cpp — see the "Variant D" comment near v2_psnap_ds)
+// and the shadow DS at 0x86DE follows at the game thread's next phase (v2_shadow_input_apply below).
 //
 // Implementation note: render thread writes are ISR-instant
 // for game thread (sub_12352's `OR ax, word_30bbe` sees update immediately),
@@ -38,20 +40,48 @@ uint16_t v2_shadow_word_288ac() {
     return g_game.game_mode_ac();
 }
 
-// (The two writers below store into the word where it is kept — the image's word, atomically, from the window's
-// thread: the state carrier's member beside the image is not told; a state without an image has the word in its
-// field. Test mode's own window calls them at a live key; the replays and the game build do not come here.)
+// The two writers below are called from the window's thread — test mode's own window, at a live key; the replays
+// and the game build do not come here. The game's state is the game thread's: the window's thread only says what
+// the key did to the word, and the game thread stores it at its next phase (v2_shadow_input_apply, from
+// v2_run_phase) — through the state's accessor, the carrier's member and the image alike. (They stored into the
+// image's word themselves, atomically: the member beside it was not told, and the frame's check of the carrier
+// against the image ended the run at the first live key outside the demo, where nothing rewrites the word in the
+// same frame.) The mirror's own input read does not wait for it: in test mode it takes the original's latched
+// word (v2_input_snapshot).
+namespace {
+struct ShadowInputOp { uint16_t bit; bool set; };
+std::mutex g_shadow_input_mutex;
+std::vector<ShadowInputOp> g_shadow_input_ops;      // in the order the window's thread made them
+std::atomic<int> g_shadow_input_pending{0};         // how many wait: the game thread looks here first
+void shadow_input_post(uint16_t bit, bool set) {
+    std::lock_guard<std::mutex> lk(g_shadow_input_mutex);
+    g_shadow_input_ops.push_back({bit, set});
+    g_shadow_input_pending.store((int)g_shadow_input_ops.size(), std::memory_order_release);
+}
+}  // namespace
 void v2_shadow_input_or(uint16_t bit) {
     if (!bit) return;
-    __atomic_or_fetch(reinterpret_cast<uint16_t*>(g_game.home(DS_INPUT_ACCUM)),
-                      bit, __ATOMIC_RELAXED);
+    shadow_input_post(bit, true);
     v2_watch_input_bit(bit, true);
 }
 void v2_shadow_input_and_not(uint16_t bit) {
     if (!bit) return;
-    __atomic_and_fetch(reinterpret_cast<uint16_t*>(g_game.home(DS_INPUT_ACCUM)),
-                      (uint16_t)~bit, __ATOMIC_RELAXED);
+    shadow_input_post(bit, false);
     v2_watch_input_bit(bit, false);
+}
+// The game thread: what the window's thread reported since the last call goes into the keyboard word, in its
+// order — an OR for a key down, an AND-NOT for a key up, as the original's INT 9 handler does to word_30BBE
+// (seg000 647Bh / 648Eh).
+void v2_shadow_input_apply(GameState& g) {
+    if (g_shadow_input_pending.load(std::memory_order_acquire) == 0) return;
+    std::vector<ShadowInputOp> ops;
+    {
+        std::lock_guard<std::mutex> lk(g_shadow_input_mutex);
+        ops.swap(g_shadow_input_ops);
+        g_shadow_input_pending.store(0, std::memory_order_release);
+    }
+    for (const ShadowInputOp& op : ops)
+        g.input_accum(op.set ? (uint16_t)(g.input_accum() | op.bit) : (uint16_t)(g.input_accum() & (uint16_t)~op.bit));
 }
 
 // Mirror orig sub_10350's spec_state OR-ins (seg000.cpp lines 2560-2563) to

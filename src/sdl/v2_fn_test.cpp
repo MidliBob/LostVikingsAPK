@@ -15311,6 +15311,41 @@ int v2_fntest_selftest_env(void) {
                 2 - fails, fails, fails ? "  <<< DIVERGENCE" : "");
         rc |= fails ? 1 : 0;
     }
+    if (all || strstr(env, "input_window_key")) {
+        // A live key of test mode's window. The window's thread reports what the key did to the keyboard word
+        // (ds:86DEh — v2_shadow_input_or / _and_not), the game thread stores it at its next phase
+        // (v2_shadow_input_apply): into the carrier's member and the image alike. After it the two are one word —
+        // the frame's check of the carrier compares them and ends the run on a difference — and the word holds
+        // what the keys did, in their order.
+        matched = true;
+        long fails = 0;
+        ft_world_bind(g_game.ds);                                        // the game's own world, through the carrier
+        const uint16_t before = g_game.input_accum();
+        uint16_t bit = 0x0040;
+        while (bit && (before & bit)) bit = (uint16_t)(bit << 1);        // a bit the word does not hold
+        auto same = [&](const char* at, uint16_t want) {
+            const uint16_t got = g_game.input_accum();
+            const int d = v2_gs_evac_diff(g_game.ds, 4);
+            if (got != want || d != 0) {
+                fails++;
+                fprintf(stderr, "INPUT-WINDOW-KEY: %s — the word is %04X (expected %04X), %d word(s) or byte(s) of the carrier differ from the image\n", at, got, want, d);
+            }
+        };
+        std::thread([bit] { v2_shadow_input_or(bit); }).join();          // the window's thread: the key down
+        v2_shadow_input_apply(g_game);                                   // the game thread, at its next phase
+        same("key down", (uint16_t)(before | bit));
+        std::thread([bit] { v2_shadow_input_and_not(bit); }).join();     // the key up
+        v2_shadow_input_apply(g_game);
+        same("key up", before);
+        std::thread([bit] { v2_shadow_input_or(bit); v2_shadow_input_and_not(bit); v2_shadow_input_or(bit); }).join();   // down, up, down between two phases
+        v2_shadow_input_apply(g_game);
+        same("down, up, down", (uint16_t)(before | bit));
+        std::thread([bit] { v2_shadow_input_and_not(bit); }).join();     // and the word as it was
+        v2_shadow_input_apply(g_game);
+        fprintf(stderr, "FNSELFTEST-SUMMARY[input_window_key]: grid %ld/3 — total cases=3 fail=%ld%s\n",
+                3 - fails, fails, fails ? "  <<< DIVERGENCE" : "");
+        rc |= fails ? 1 : 0;
+    }
     if (all || strstr(env, "sub_14207x")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_14207, ft_seed(0xD0500022u)); }
     if (all || strstr(env, "sub_15d3c")) { matched = true; rc |= ft_selftest_bbox2(FT_SUB_15D3C, ft_seed(0x15D3C001u)); }
     if (all || strstr(env, "sub_15d42")) { matched = true; rc |= ft_selftest_bbox2(FT_SUB_15D42, ft_seed(0x15D42001u)); }

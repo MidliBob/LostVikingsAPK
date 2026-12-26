@@ -5,10 +5,12 @@
 #include "v2_gamestate.h"   // GameState
 
 extern uint16_t v2_input_snapshot;   // input_keys as the original's sub_12352 took it (test mode: seg000 stores it for the mirror's read)
-// The render thread writes word_30bbe (ds:0x86DE) directly — the DOS INT 9 ISR's semantics: an atomic OR / AND-NOT of
-// the shadow word, with every stored phase snapshot patched in lockstep.
+// The render thread writes the original's word_30bbe (ds:0x86DE) directly — the DOS INT 9 ISR's semantics: an atomic
+// OR / AND-NOT — and reports the same to the mirror: every stored phase snapshot is patched in lockstep, and the
+// shadow word takes the bit when the game thread applies what was reported (at each phase's start).
 void v2_shadow_input_or(uint16_t bit);
 void v2_shadow_input_and_not(uint16_t bit);
+void v2_shadow_input_apply(GameState& g);   // the game thread: the reported key bits into the state's keyboard word, in their order
 // The shadow word_288AC (the intro mode flag), read by the render thread's KEYDOWN handler for the mirror of the
 // INT 9 ISR's intro dispatch (eip 0x6458).
 uint16_t v2_shadow_word_288ac();
