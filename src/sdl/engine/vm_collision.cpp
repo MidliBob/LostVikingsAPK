@@ -94,7 +94,7 @@ static bool v2_yvel_obj_search_15c93(V2VM& vm, uint16_t filter_si, uint16_t di, 
         uint8_t obj_type = (uint8_t)ObjRef{vm, si}.u16(OBJ_TYPE_ID);
         uint16_t f = filter_si; bool match = false;
         while (true) {
-            uint8_t fv = vm.shadow[(uint16_t)(f - LUT_SCAN_FILTER)];
+            uint8_t fv = vm.g.byte((uint16_t)(f - LUT_SCAN_FILTER));
             if (obj_type < fv) break;
             if (obj_type == fv) { match = true; break; }
             f++;
@@ -280,18 +280,17 @@ static bool v2_vm_obj_probe_1603e(V2VM& vm, uint16_t filter_si, uint16_t obj_di)
     vm.ds_write(DS_SCRATCH_36, x);                                 // loc_16058
     uint16_t y = (uint16_t)(self.u16(OBJ_BBOX_Y1) + 1);            // 0x605C..0x6060
     vm.ds_write(DS_SCRATCH_38, y);                                 // 0x6061
-    uint8_t* rds = vm.shadow;
-    uint16_t table_end = v2gs(rds).obj_count();
+    uint16_t table_end = vm.g.obj_count();
     for (uint16_t si2 = 0; si2 == 0 || (int16_t)si2 < (int16_t)table_end; si2 += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
-        ObjMem cand{rds, si2};
+        ObjMem cand{vm.g, si2};
         if (cand.code_seg() == 0) continue;
-        if (si2 == v2gs(rds).cur_obj()) continue;
+        if (si2 == vm.g.cur_obj()) continue;
         vm.ds_write(DS_SCRATCH_3A, si2);
         uint8_t ot = (uint8_t)cand.type_id();
         uint16_t f2 = filter_si;
         bool m2 = false;
         while (true) {
-            uint8_t fv2 = *(uint8_t*)(rds + (uint16_t)(f2 - LUT_SCAN_FILTER));
+            uint8_t fv2 = vm.g.byte((uint16_t)(f2 - LUT_SCAN_FILTER));
             if (ot < fv2) break;
             if (ot == fv2) { m2 = true; break; }
             f2++;
@@ -331,7 +330,7 @@ static bool v2_vm_tile_probe_15ac4(V2VM& vm, uint16_t filter_si, uint16_t obj_di
     uint8_t tt = (uint8_t)((tile_val & 0xFC00) >> 10);
     uint16_t flt = filter_si;
     while (true) {                                                  // loc_15a9c chain
-        uint8_t fv = *(uint8_t*)(vm.shadow +(uint16_t)(flt - LUT_SCAN_FILTER));
+        uint8_t fv = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
         if (tt < fv) return false;   // JB → single point (si==cx) → CLC
         if (tt == fv) {
             vm.ds_write(DS_SEARCH_RES_TYPE, tt);                    // loc_15ab6: AND ax,0xFF
@@ -373,7 +372,7 @@ void v2_vm_op_24_j_probe_lr_fix(V2VM& vm) {
     }
     // orig sub_144ad: PUSH 2 → JMP off_30C8E[si] — honest table dispatch.
     // Stock table word[1] = 0x44F3: JC → carry = skip 2, no carry = jump.
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(1);
     if (cs_addr == 0x44F3) {
         if (vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44E9) {
@@ -396,9 +395,8 @@ void v2_vm_op_24_j_probe_lr_fix(V2VM& vm) {
 // loc_15a7d: y = ds:[di+0x150D]      (Y_end)
 static bool v2_vm_tile_search(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uint16_t y_start) {
     vm.ds_write(DS_SCRATCH_34, filter_si);
-    uint8_t* rds = vm.shadow;
-    uint16_t x_right = ld16u(rds + obj_di + OBJ_BBOX_X1);
-    uint16_t x_left = ld16u(rds + obj_di + OBJ_BBOX_X0);
+    uint16_t x_right = ObjMem{vm.g, obj_di}.u16(OBJ_BBOX_X1);
+    uint16_t x_left = ObjMem{vm.g, obj_di}.u16(OBJ_BBOX_X0);
     [[maybe_unused]] uint16_t table_end = vm.global_r(DS_OBJ_COUNT);
 
     for (uint16_t si = x_left; ; ) {
@@ -416,7 +414,7 @@ static bool v2_vm_tile_search(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uin
         // Compare al with filter table at ds:[filter_si - 0x6B34]
         uint16_t flt = filter_si;
         while (true) {
-            uint8_t fval = *(uint8_t*)(vm.shadow +(uint16_t)(flt - LUT_SCAN_FILTER));
+            uint8_t fval = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (al < fval) break;
             if (al == fval) {
                 v2_probe_tile_search_match(vm, si, y_start, al, fval, filter_si, si_div16, di_div16);   // the first match: the tile of both sides
@@ -463,34 +461,33 @@ static bool v2_vm_tile_search_bottom_15a7d(V2VM& vm, uint16_t filter_si, uint16_
 // sub_15fbe: y = ds:[di+0x150D] + 1 (Y_end + 1)
 // The core begins at the store of the probe (5FC9 mov ds:36h, si) — ds:34h has the filter from the entry.
 static bool v2_vm_obj_search(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uint16_t y_check) {
-    uint8_t* rds = vm.shadow;
     vm.ds_write(DS_SCRATCH_36, y_check);
-    uint16_t table_end = v2gs(rds).obj_count();
+    uint16_t table_end = vm.g.obj_count();
 
     for (uint16_t si = 0; si == 0 || (int16_t)si < (int16_t)table_end; si += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
-        if (ld16u(rds + si + OBJ_CODE_SEG) == 0) continue;
-        if (si == v2gs(rds).cur_obj()) continue;
+        if (ObjMem{vm.g, si}.u16(OBJ_CODE_SEG) == 0) continue;
+        if (si == vm.g.cur_obj()) continue;
         vm.ds_write(DS_SCRATCH_3A, si);
-        uint8_t obj_type = (uint8_t)ld16u(rds + si + OBJ_TYPE_ID);
+        uint8_t obj_type = (uint8_t)ObjMem{vm.g, si}.u16(OBJ_TYPE_ID);
         uint16_t flt = filter_si; // use original param, not shadow (which may be modified)
         // Type match search
         bool match = false;
         while (true) {
-            uint8_t fval = *(uint8_t*)(vm.shadow +(uint16_t)(flt - LUT_SCAN_FILTER));
+            uint8_t fval = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (obj_type < fval) break;
             if (obj_type == fval) { match = true; break; }
             flt++;
         }
         if (!match) continue;
         // Position bounds check — read from real DS
-        if ((int16_t)y_check < (int16_t)ld16u(rds + si + OBJ_BBOX_Y0)) continue;
-        if ((int16_t)(y_check - 1) >= (int16_t)ld16u(rds + si + OBJ_BBOX_Y1)) continue;
+        if ((int16_t)y_check < (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_Y0)) continue;
+        if ((int16_t)(y_check - 1) >= (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_Y1)) continue;
         // X bounds (eips 0x6008..0x601A): original uses JS (sign flag only), not JL (SF≠OF).
         // JS after SUB: jump if (uint16_t)(a - b) >= 0x8000 (bit 15 set).
-        if ((uint16_t)(ld16u(rds + obj_di + OBJ_BBOX_X1) - ld16u(rds + si + OBJ_BBOX_X0)) & 0x8000) continue;
-        if ((uint16_t)(ld16u(rds + si + OBJ_BBOX_X1) - ld16u(rds + obj_di + OBJ_BBOX_X0)) & 0x8000) continue;
+        if ((uint16_t)(ObjMem{vm.g, obj_di}.u16(OBJ_BBOX_X1) - ObjMem{vm.g, si}.u16(OBJ_BBOX_X0)) & 0x8000) continue;
+        if ((uint16_t)(ObjMem{vm.g, si}.u16(OBJ_BBOX_X1) - ObjMem{vm.g, obj_di}.u16(OBJ_BBOX_X0)) & 0x8000) continue;
         // Found! orig 0x601C: MOV ax,[si+17DDh]; MOV ds:3B2h, ax — FULL word.
-        vm.ds_write(DS_SEARCH_RES_TYPE, ld16u(rds + si + OBJ_TYPE_ID));
+        vm.ds_write(DS_SEARCH_RES_TYPE, ObjMem{vm.g, si}.u16(OBJ_TYPE_ID));
         vm.ds_write(DS_SEARCH_RES_SLOT, si);
         return true; // carry set
     }
@@ -524,7 +521,7 @@ static bool v2_vm_tile_at_pos_15ae9(V2VM& vm, uint16_t filter_si) {
     // Filter comparison
     uint16_t flt = filter_si;
     while (true) {
-        uint8_t fval = *(uint8_t*)(vm.shadow +(uint16_t)(flt - LUT_SCAN_FILTER));
+        uint8_t fval = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
         if (al < fval) break;
         if (al == fval) {
             vm.ds_write(DS_SEARCH_RES_TYPE, al);
@@ -543,20 +540,19 @@ static bool v2_vm_obj_at_pos_160cf(V2VM& vm, uint16_t filter_si) {
     uint16_t ref_y = vm.ds_read(DS_TEXT_ROW);
     vm.ds_write(DS_SCRATCH_36, ref_x);
     vm.ds_write(DS_SCRATCH_38, ref_y);
-    uint8_t* rds = vm.shadow;
-    uint16_t table_end = v2gs(rds).obj_count();
+    uint16_t table_end = vm.g.obj_count();
 
     for (uint16_t si = 0; si == 0 || (int16_t)si < (int16_t)table_end; si += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
-        if (ld16u(rds + si + OBJ_CODE_SEG) == 0) continue;
-        if (si == v2gs(rds).cur_obj()) continue;
+        if (ObjMem{vm.g, si}.u16(OBJ_CODE_SEG) == 0) continue;
+        if (si == vm.g.cur_obj()) continue;
         vm.ds_write(DS_SCRATCH_3A, si);
 
         // Type match via filter table
-        uint8_t obj_type = (uint8_t)ld16u(rds + si + OBJ_TYPE_ID);
+        uint8_t obj_type = (uint8_t)ObjMem{vm.g, si}.u16(OBJ_TYPE_ID);
         uint16_t flt = filter_si;
         bool match = false;
         while (true) {
-            uint8_t fval = *(uint8_t*)(vm.shadow +(uint16_t)(flt - LUT_SCAN_FILTER));
+            uint8_t fval = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (obj_type < fval) break;
             if (obj_type == fval) { match = true; break; }
             flt++;
@@ -564,15 +560,15 @@ static bool v2_vm_obj_at_pos_160cf(V2VM& vm, uint16_t filter_si) {
         if (!match) continue;
 
         // X bounds: ref_x >= obj.X_start AND ref_x-1 < obj.X_end
-        if ((int16_t)ref_x < (int16_t)ld16u(rds + si + OBJ_BBOX_X0)) continue;
-        if ((int16_t)(ref_x - 1) >= (int16_t)ld16u(rds + si + OBJ_BBOX_X1)) continue;
+        if ((int16_t)ref_x < (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_X0)) continue;
+        if ((int16_t)(ref_x - 1) >= (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_X1)) continue;
 
         // Y bounds: ref_y >= obj.Y_start AND ref_y-1 < obj.Y_end
-        if ((int16_t)ref_y < (int16_t)ld16u(rds + si + OBJ_BBOX_Y0)) continue;
-        if ((int16_t)(ref_y - 1) >= (int16_t)ld16u(rds + si + OBJ_BBOX_Y1)) continue;
+        if ((int16_t)ref_y < (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_Y0)) continue;
+        if ((int16_t)(ref_y - 1) >= (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_Y1)) continue;
 
         // Found!
-        vm.ds_write(DS_SEARCH_RES_TYPE, ld16u(rds + si + OBJ_TYPE_ID));
+        vm.ds_write(DS_SEARCH_RES_TYPE, ObjMem{vm.g, si}.u16(OBJ_TYPE_ID));
         vm.ds_write(DS_SEARCH_RES_SLOT, si);
         return true;
     }
@@ -628,7 +624,7 @@ static bool v2_vm_tile_scan_x_159f6(V2VM& vm, uint16_t filter_si, uint16_t obj_d
         // Filter comparison
         uint16_t flt = filter_si;
         while (true) {
-            uint8_t fval = *(uint8_t*)(vm.shadow +(uint16_t)(flt - LUT_SCAN_FILTER));
+            uint8_t fval = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (al < fval) break;
             if (al == fval) {
                 vm.ds_write(DS_SEARCH_RES_TYPE, al);
@@ -702,35 +698,34 @@ static bool v2_vm_tile_search_right_159df(V2VM& vm, uint16_t filter_si, uint16_t
 // (5DFD mov ds:36h, si) — ds:34h has the filter from the entry.
 static bool v2_vm_obj_scan_x_15dfd(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uint16_t x_search) {
     vm.ds_write(DS_SCRATCH_36, x_search);
-    uint8_t* rds = vm.shadow;
-    uint16_t table_end = v2gs(rds).obj_count();
+    uint16_t table_end = vm.g.obj_count();
     for (uint16_t si = 0; si == 0 || (int16_t)si < (int16_t)table_end; si += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
-        if (ld16u(rds + si + OBJ_CODE_SEG) == 0) continue;
-        if (si == v2gs(rds).cur_obj()) continue;
+        if (ObjMem{vm.g, si}.u16(OBJ_CODE_SEG) == 0) continue;
+        if (si == vm.g.cur_obj()) continue;
         vm.ds_write(DS_SCRATCH_3A, si);
-        uint8_t obj_type = (uint8_t)ld16u(rds + si + OBJ_TYPE_ID);
+        uint8_t obj_type = (uint8_t)ObjMem{vm.g, si}.u16(OBJ_TYPE_ID);
         uint16_t flt = filter_si;
         bool match = false;
         while (true) {
-            uint8_t fval = *(uint8_t*)(rds + (uint16_t)(flt - LUT_SCAN_FILTER));
+            uint8_t fval = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (obj_type < fval) break;
             if (obj_type == fval) { match = true; break; }
             flt++;
         }
         if (!match) continue;
         // X bounds: x_search >= target.X_start AND x_search - 1 < target.X_end
-        if ((int16_t)x_search < (int16_t)ld16u(rds + si + OBJ_BBOX_X0)) continue;
-        if ((int16_t)(x_search - 1) >= (int16_t)ld16u(rds + si + OBJ_BBOX_X1)) continue;
+        if ((int16_t)x_search < (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_X0)) continue;
+        if ((int16_t)(x_search - 1) >= (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_X1)) continue;
         // Y bounds: self adjusted Y range overlaps target Y range
         // self.Y_end - self.vel_Y >= target.Y_start
         int16_t self_y_end_adj = (int16_t)ObjRef{vm, obj_di}.u16(OBJ_BBOX_Y1) - (int16_t)ObjRef{vm, obj_di}.u16(OBJ_VEL_Y);
-        if (self_y_end_adj < (int16_t)ld16u(rds + si + OBJ_BBOX_Y0)) continue;
+        if (self_y_end_adj < (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_Y0)) continue;
         // self.Y_start - self.vel_Y <= target.Y_end (equal counts as match)
         int16_t self_y_start_adj = (int16_t)ObjRef{vm, obj_di}.u16(OBJ_BBOX_Y0) - (int16_t)ObjRef{vm, obj_di}.u16(OBJ_VEL_Y);
-        int16_t target_y_end = (int16_t)ld16u(rds + si + OBJ_BBOX_Y1);
+        int16_t target_y_end = (int16_t)ObjMem{vm.g, si}.u16(OBJ_BBOX_Y1);
         if (self_y_start_adj > target_y_end) continue; // jz passes, jge skips
         // Found!
-        vm.ds_write(DS_SEARCH_RES_TYPE, ld16u(rds + si + OBJ_TYPE_ID));
+        vm.ds_write(DS_SEARCH_RES_TYPE, ObjMem{vm.g, si}.u16(OBJ_TYPE_ID));
         vm.ds_write(DS_SEARCH_RES_SLOT, si);
         return true;
     }
@@ -797,7 +792,7 @@ void v2_vm_op_1F_j_probe_down(V2VM& vm) {
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_down_158d7(vm, anim_idx, di);
     // off_30C8E[0] = loc_144e9: no carry → skip 2, carry → jump
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0); // runtime read
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(0); // runtime read
     if (cs_addr == 0x44E9) {
         if (!vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44F3) {
@@ -831,7 +826,7 @@ void v2_vm_op_C2_j_scan_side_vik(V2VM& vm) {
     vm.carry = found;
     vm.ds_write(DS_OBJ_COUNT, saved_372); // restore
     // off_30C8E[0]
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(0);
     if (cs_addr == 0x44E9) {
         if (!vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44F3) {
@@ -851,7 +846,7 @@ void v2_vm_op_1E_j_probe_up0(V2VM& vm) {
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_up_158c8(vm, anim_idx, di);
     // off_30C8E[0]
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(0);
     if (cs_addr == 0x44E9) {
         if (!vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44F3) {
@@ -878,7 +873,7 @@ void v2_vm_op_20_j_probe_lr(V2VM& vm) {
         v2_vm_probe_right_158b9(vm, anim_idx, di);
     }
     // off_30C8E[0]
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(0);
     if (cs_addr == 0x44E9) {
         if (!vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44F3) {
@@ -903,7 +898,7 @@ void v2_vm_op_21_j_probe_rl(V2VM& vm) {
         v2_vm_probe_left_158aa(vm, anim_idx, di);
     }
     // off_30C8E[0]
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(0);
     if (cs_addr == 0x44E9) {
         if (!vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44F3) {
@@ -923,7 +918,7 @@ void v2_vm_op_22_j_probe_up(V2VM& vm) {
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_up_158c8(vm, anim_idx, di);
     // off_30C8E[si=2]: carry → skip 2, no carry → jump
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(1);
     if (cs_addr == 0x44F3) {
         if (vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44E9) {
@@ -946,7 +941,7 @@ void v2_vm_op_31_j_probe_front2(V2VM& vm) {
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_front_158e6(vm, anim_idx, di);
     // off_30C8E[si=2] = loc_144f3: carry → skip 2, no carry → jump
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(1);
     if (cs_addr == 0x44F3) {
         if (vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44E9) {
@@ -964,7 +959,7 @@ void v2_vm_op_23_j_probe_down2(V2VM& vm) {
     vm.di_track = di;   // orig: MOV di,ds:42h; 159xx/15dxx scans PUSH/POP-clean
     v2_vm_probe_down_158d7(vm, anim_idx, di);
     // off_30C8E[si=2] = loc_144f3: carry → skip 2, no carry → jump
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1); // si=2 → byte offset 2
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(1); // si=2 → byte offset 2
     if (cs_addr == 0x44F3) {
         if (vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44E9) {
@@ -1075,19 +1070,18 @@ static bool v2_vm_bbox_check_161a1(V2VM& vm, uint16_t di, uint16_t si) {
 static bool v2_vm_obj_coll_scan_1614e(V2VM& vm, uint16_t filter_si, uint16_t obj_di) {
     vm.ds_write(DS_SCRATCH_3A, filter_si);
     ObjRef self{vm, obj_di};
-    uint8_t* rds = vm.shadow;
-    uint16_t table_end = v2gs(rds).obj_count();
+    uint16_t table_end = vm.g.obj_count();
     for (uint16_t si = 0; si == 0 || (int16_t)si < (int16_t)table_end; si += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
-        ObjMem cand{rds, si};
+        ObjMem cand{vm.g, si};
         if (cand.code_seg() == 0) continue;
-        if (si == v2gs(rds).cur_obj()) continue;
+        if (si == vm.g.cur_obj()) continue;
         vm.ds_write(DS_SCRATCH_38, si);
         uint8_t obj_type = (uint8_t)cand.type_id();
         // Filter match
         uint16_t flt = filter_si;
         bool match = false;
         while (true) {
-            uint8_t fv = *(uint8_t*)(rds + (uint16_t)(flt - LUT_SCAN_FILTER));
+            uint8_t fv = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (obj_type < fv) break;
             if (obj_type == fv) { match = true; break; }
             flt++;
@@ -1173,7 +1167,7 @@ static bool v2_vm_tile_coll_down_15afd(V2VM& vm, uint16_t filter_si, uint16_t di
         uint16_t flt = filter_si;
         uint8_t filt_val;
         while (true) {
-            filt_val = vm.shadow[(uint16_t)(flt - LUT_SCAN_FILTER)];
+            filt_val = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (filt_val == 0xFF || filt_val >= 0x30) break;
             flt++;
         }
@@ -1193,7 +1187,7 @@ static bool v2_vm_tile_coll_down_15afd(V2VM& vm, uint16_t filter_si, uint16_t di
                     uint16_t temp = (tt2 & 0xFFF0) - 1;
                     selfA.w16(OBJ_BBOX_Y1, temp);
                     uint16_t slope_tt = vm.ds_read(DS_SCRATCH_3A);
-                    int16_t sr = v2_slope_diff_16390(vm.shadow, slope_tt, obj_x, (uint16_t)vm.obj);
+                    int16_t sr = v2_slope_diff_16390(vm.g, slope_tt, obj_x, (uint16_t)vm.obj);
                     if (sr >= 0) {
                         // Orig eip 0x5B72: MOV ds:32h, ax (=sr from sub_16390) — used at eip 0x5B7D ADD ax, ds:32h.
                         vm.ds_write(DS_MODE_WORD, (uint16_t)sr);
@@ -1225,7 +1219,7 @@ static bool v2_vm_tile_coll_down_15afd(V2VM& vm, uint16_t filter_si, uint16_t di
             uint16_t cur_y = selfB.u16(OBJ_BBOX_Y1);
             uint16_t tt3 = (v2_vm_tile_read_141ba(vm, obj_x >> 4, cur_y >> 4) & 0xFC00) >> 10;
             if (tt3 >= 0x30) {
-                int16_t sr = v2_slope_diff_16390(vm.shadow, tt3, obj_x, di);
+                int16_t sr = v2_slope_diff_16390(vm.g, tt3, obj_x, di);
                 if (sr >= 0) { tile_ax = (int16_t)((uint16_t)sr | 0x8000); tile_found = true;
                 } else {
                     // orig eip 0x5BA8: jmp loc_15c2d → CLC RET, skipping horizontal scan
@@ -1256,7 +1250,7 @@ static bool v2_vm_tile_coll_down_15afd(V2VM& vm, uint16_t filter_si, uint16_t di
                         // Filter scan (loc_15c00): cmp al with each filter byte until match or above.
                         uint16_t f = filter_si; bool m = false; bool below = false;
                         while (true) {
-                            uint8_t fv = vm.shadow[(uint16_t)(f - LUT_SCAN_FILTER)];
+                            uint8_t fv = vm.g.byte((uint16_t)(f - LUT_SCAN_FILTER));
                             // JB (al < fv) → loc_15c0b (advance)
                             if (al < fv) { below = true; break; }
                             // JZ (al == fv) → loc_15c20 (match)
@@ -1304,7 +1298,7 @@ bool v2_vm_collision_1584e_f(V2VM& vm, uint8_t filter) {
         uint16_t di = vm.global_r(DS_CUR_OBJ);
         vm.di_track = di;   // orig: MOV di,ds:42h
         uint16_t si = vm.global_r(DS_COLL_BIT_IDX);
-        uint16_t mask = ld16u(vm.shadow +(uint16_t)(si - LUT_BIT_MASK));
+        uint16_t mask = vm.g.word((uint16_t)(si - LUT_BIT_MASK));
         uint16_t flags = ObjRef{vm, di}.u16(OBJ_COLL_BITS);
         if (flags & mask) {
             return true;   // STC — collision
@@ -1348,7 +1342,7 @@ bool v2_vm_collision_1584e_f(V2VM& vm, uint8_t filter) {
         if (collision_found) {
             // loc_15875: set collision bit
             uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
-            uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
+            uint16_t mask = vm.g.word((uint16_t)(si_38e - LUT_BIT_MASK));
             ObjRef{vm, di}.w16(OBJ_COLL_BITS, ObjRef{vm, di}.u16(OBJ_COLL_BITS) | mask);
         }
         return false; // ALWAYS CLC
@@ -1371,7 +1365,7 @@ bool v2_vm_collision_157eb_f(V2VM& vm, uint8_t filter) {
         uint16_t di = vm.global_r(DS_CUR_OBJ);
         vm.di_track = di;   // orig: MOV di,ds:42h
         uint16_t si = vm.global_r(DS_COLL_BIT_IDX);
-        uint16_t mask = ld16u(vm.shadow +(uint16_t)(si - LUT_BIT_MASK));
+        uint16_t mask = vm.g.word((uint16_t)(si - LUT_BIT_MASK));
         if (ObjRef{vm, di}.u16(OBJ_COLL_BITS) & mask) return true;
         return false;
     }
@@ -1409,7 +1403,7 @@ bool v2_vm_collision_157eb_f(V2VM& vm, uint8_t filter) {
     if (collision_found) {
         di = vm.global_r(DS_CUR_OBJ);
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
-        uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
+        uint16_t mask = vm.g.word((uint16_t)(si_38e - LUT_BIT_MASK));
         ObjRef{vm, di}.w16(OBJ_COLL_BITS, ObjRef{vm, di}.u16(OBJ_COLL_BITS) | mask);
     }
     return false; // ALWAYS CLC
@@ -1453,7 +1447,7 @@ void v2_vm_search_2c_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target) {
         uint16_t di = filter_idx;
         bool matched = false;
         for (;;) {
-            uint8_t filt = vm.shadow[(uint16_t)(di - LUT_SCAN_FILTER)];
+            uint8_t filt = vm.g.byte((uint16_t)(di - LUT_SCAN_FILTER));
             if (obj_type < filt) break;     // below range → no match
             if (obj_type == filt) { matched = true; break; }
             di++;  // scan next entry
@@ -1509,7 +1503,7 @@ void v2_vm_search_35_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target) {
         uint16_t di = filter_idx;
         bool matched = false;
         for (;;) {
-            uint8_t filt = vm.shadow[(uint16_t)(di - LUT_SCAN_FILTER)];
+            uint8_t filt = vm.g.byte((uint16_t)(di - LUT_SCAN_FILTER));
             if (obj_type < filt) break;       // JB: unsigned below
             if (obj_type == filt) { matched = true; break; }
             di++;
@@ -1556,7 +1550,7 @@ void v2_vm_op_2D_search_next_vik(V2VM& vm) {
         uint16_t di = filter_idx;
         bool matched = false;
         for (;;) {
-            uint8_t filt = vm.shadow[(uint16_t)(di - LUT_SCAN_FILTER)];
+            uint8_t filt = vm.g.byte((uint16_t)(di - LUT_SCAN_FILTER));
             if (obj_type < filt) break;
             if (obj_type == filt) { matched = true; break; }
             di++;
@@ -1597,7 +1591,7 @@ static void v2_vm_collision_search_loop(V2VM& vm, uint16_t si_start) {
         uint16_t flt = vm.ds_read(DS_SEARCH_FILTER);
         bool match = false;
         while (true) {
-            uint8_t fval = *(uint8_t*)(vm.shadow +(uint16_t)(flt - LUT_SCAN_FILTER));
+            uint8_t fval = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (obj_type < fval) break;
             if (obj_type == fval) { match = true; break; }
             flt++;
@@ -1657,7 +1651,7 @@ void v2_vm_search_d1_core(V2VM& vm, uint16_t filter, uint16_t target) {
         uint16_t flt = vm.ds_read(DS_SEARCH_FILTER);
         bool match = false;
         while (true) {
-            uint8_t fval = *(uint8_t*)(vm.shadow +(uint16_t)(flt - LUT_SCAN_FILTER));
+            uint8_t fval = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (obj_type < fval) break;  // JB (unsigned)
             if (obj_type == fval) { match = true; break; }
             flt++;
@@ -1735,7 +1729,7 @@ bool v2_vm_platform_check_163ac(V2VM& vm) {
 void v2_vm_op_4E_j_not_platform0(V2VM& vm) {
     vm.carry = v2_vm_platform_check_163ac(vm);
     // off_30C8E[0] = loc_144e9: no carry → skip 2, carry → jump
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(0);
     if (cs_addr == 0x44E9) {
         if (!vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44F3) {
@@ -1788,7 +1782,7 @@ void v2_vm_op_36_search_next_all(V2VM& vm) {
         // Search filter table
         bool type_match = false;
         while (true) {
-            uint8_t fval = *(uint8_t*)(vm.shadow +(uint16_t)(filter_idx - LUT_SCAN_FILTER));
+            uint8_t fval = vm.g.byte((uint16_t)(filter_idx - LUT_SCAN_FILTER));
             if ((uint8_t)obj_type < fval) break;           // below range
             if ((uint8_t)obj_type == fval) { type_match = true; break; }
             filter_idx++;
@@ -1857,7 +1851,7 @@ void v2_vm_op_25_j_probe_rl2(V2VM& vm) {
         v2_vm_probe_left_158aa(vm, anim_idx, di);
     }
     // off_30C8E[si=2]: carry → skip 2, no carry → jump
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(1);
     if (cs_addr == 0x44F3) {
         if (vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44E9) {
@@ -1906,7 +1900,7 @@ bool v2_vm_collision_155d6_f(V2VM& vm, uint8_t filter) {
         vm.di_track = di;   // orig 0x566B: MOV di,ds:42h
         // loc_1566a: check if collision bit was previously set
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
-        uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
+        uint16_t mask = vm.g.word((uint16_t)(si_38e - LUT_BIT_MASK));
         if (self.u16(OBJ_COLL_BITS) & mask) {
             // sub_16243: read collided object from table
             // di_idx = di * 16 + ds:0x38E; ax = ds:[di_idx + 0x1B25]
@@ -1947,7 +1941,7 @@ bool v2_vm_collision_155d6_f(V2VM& vm, uint8_t filter) {
 
         // Collision found! Set bit in [di+0x13F5]
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
-        uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
+        uint16_t mask = vm.g.word((uint16_t)(si_38e - LUT_BIT_MASK));
         self.w16(OBJ_COLL_BITS, self.u16(OBJ_COLL_BITS) | mask);
         // sub_16235: store collided object in table
         // di_idx = di * 16 + ds:0x38E; ds:[di_idx + 0x1B25] = si
@@ -1976,7 +1970,7 @@ bool v2_vm_collision_156c0_f(V2VM& vm, uint16_t dx_filter) {
         // loc_15754: ADD bx,2 (consumed by the wrapper); check bit in [di+0x13F5]
         vm.di_track = di;   // orig 0x5757: MOV di,ds:42h
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
-        uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
+        uint16_t mask = vm.g.word((uint16_t)(si_38e - LUT_BIT_MASK));
         if (self.u16(OBJ_COLL_BITS) & mask) {
             // sub_16243: read stored partner from ds:[(di<<4) + ds:38E + 0x1B25],
             // write to ds:[di+0x1995]. Orig eips 0x5769..0x576C.
@@ -2016,7 +2010,7 @@ bool v2_vm_collision_156c0_f(V2VM& vm, uint16_t dx_filter) {
 
         // Collision: set bit + CLC
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
-        uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
+        uint16_t mask = vm.g.word((uint16_t)(si_38e - LUT_BIT_MASK));
         self.w16(OBJ_COLL_BITS, self.u16(OBJ_COLL_BITS) | mask);
         // sub_16235: stash collided partner at ds:[(di<<4) + ds:38E + 0x1B25].
         // (orig eips 0x573F → 0x6235..0x6242). Missed in original v2 port.
@@ -2033,7 +2027,7 @@ bool v2_vm_collision_156c0_f(V2VM& vm, uint16_t dx_filter) {
 // gates pass (orig eips 0x5D0E / 0x5D27). Returns CF (STC = overlap).
 static bool v2_x_bbox_vel_15cef(V2VM& vm, uint16_t si, uint16_t di, bool use_x1) {
     ObjRef self{vm, di};
-    ObjMem cand{vm.shadow, si};
+    ObjMem cand{vm.g, si};
     // 0x5CEF: MOV ax,[di+1535] / 0x5CF5: MOV ax,[di+155D]
     uint16_t ax_x = use_x1 ? self.u16(OBJ_BBOX_X1) : self.u16(OBJ_BBOX_X0);
     // loc_15cf9: CMP ax,[si+1535]; JL → CLC (signed compare of operands)
@@ -2065,20 +2059,19 @@ static bool v2_x_bbox_vel_15cef(V2VM& vm, uint16_t si, uint16_t di, bool use_x1)
 // DS writes: 0x3A (filter), 0x38 (slot cursor), 0x32 (Y-adj scratch on deep paths).
 static bool v2_vm_xvel_obj_search_15c37(V2VM& vm, uint16_t filter_si, uint16_t di,
                             int16_t& out_dir, uint16_t& out_partner) {
-    uint8_t* rds = vm.shadow;
     ObjRef self{vm, di};
-    uint16_t table_end = v2gs(rds).obj_count();
+    uint16_t table_end = vm.g.obj_count();
     vm.ds_write(DS_SCRATCH_3A, filter_si);
     for (uint16_t si2 = 0; si2 == 0 || (int16_t)si2 < (int16_t)table_end; si2 += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
-        ObjMem cand{rds, si2};
+        ObjMem cand{vm.g, si2};
         if (cand.code_seg() == 0) continue;
-        if (si2 == v2gs(rds).cur_obj()) continue;
+        if (si2 == vm.g.cur_obj()) continue;
         vm.ds_write(DS_SCRATCH_38, si2);
         uint8_t obj_type = (uint8_t)cand.type_id();
         uint16_t f = filter_si;
         bool match = false;
         while (true) {
-            uint8_t fv = *(uint8_t*)(rds + (uint16_t)(f - LUT_SCAN_FILTER));
+            uint8_t fv = vm.g.byte((uint16_t)(f - LUT_SCAN_FILTER));
             if (obj_type < fv) break;
             if (obj_type == fv) { match = true; break; }
             f++;
@@ -2123,7 +2116,7 @@ bool v2_vm_collision_15788_f(V2VM& vm, uint8_t filter) {
         // loc_157c0: INC bx (consumed by the wrapper) + check bit
         vm.di_track = di;   // orig 0x57C1: MOV di,ds:42h
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
-        uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
+        uint16_t mask = vm.g.word((uint16_t)(si_38e - LUT_BIT_MASK));
         if (self.u16(OBJ_COLL_BITS) & mask) {
             return true;  // STC
         }
@@ -2166,7 +2159,7 @@ bool v2_vm_collision_15788_f(V2VM& vm, uint8_t filter) {
     if (found) {
         // loc_157af: set collision bit
         uint16_t si_38e = vm.global_r(DS_COLL_BIT_IDX);
-        uint16_t mask = ld16u(vm.shadow +(uint16_t)(si_38e - LUT_BIT_MASK));
+        uint16_t mask = vm.g.word((uint16_t)(si_38e - LUT_BIT_MASK));
         self.w16(OBJ_COLL_BITS, self.u16(OBJ_COLL_BITS) | mask);
     }
     return false; // ALWAYS CLC — collision recorded via bits only
@@ -2256,7 +2249,7 @@ void v2_vm_op_49_j_probe_at(V2VM& vm) {
 
     // orig sub_14fc4: PUSH 0 → JMP off_30C8E[si] — honest table dispatch.
     // Stock table word[0] = 0x44E9: no carry → skip 2, carry → jump.
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(0);
     if (cs_addr == 0x44E9) {
         if (!vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44F3) {
@@ -2283,7 +2276,7 @@ void v2_vm_op_4A_j_probe_at2(V2VM& vm) {
     uint8_t anim_idx = vm.read_u8();
     // sub_1589B: tile search at (6C,6E) + object search at (6C,6E)
     v2_vm_probe_at_pos_1589b(vm, anim_idx);
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1); // si=2 → byte offset 2
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(1); // si=2 → byte offset 2
     if (cs_addr == 0x44F3) {
         if (vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44E9) {
@@ -2301,7 +2294,7 @@ void v2_vm_op_30_j_probe_front(V2VM& vm) {
     v2_vm_probe_front_158e6(vm, filter, obj_di);
     // orig sub_144cf: PUSH 0 → JMP off_30C8E[si] — honest table dispatch.
     // Stock table word[0] = 0x44E9: no carry → skip 2, carry → jump.
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(0);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(0);
     if (cs_addr == 0x44E9) {
         if (!vm.carry) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
     } else if (cs_addr == 0x44F3) {
@@ -2320,7 +2313,7 @@ void v2_vm_op_4F_j_not_platform(V2VM& vm) {
     // orig sub_14501: PUSH 2 → JMP off_30C8E[si] — honest table dispatch.
     // Stock table word[1] = 0x44F3: JC → carry = skip 2, no carry = jump
     // (opposite of off_30C8E[0] which is JNC → no carry = skip, carry = jump)
-    uint16_t cs_addr = v2gs(vm.shadow).vm_subdispatch_tbl(1);
+    uint16_t cs_addr = vm.g.vm_subdispatch_tbl(1);
     if (cs_addr == 0x44F3) {
         if (!vm.carry) { v2_vm_do_jump(vm); } else { vm.pc += 2; }
     } else if (cs_addr == 0x44E9) {

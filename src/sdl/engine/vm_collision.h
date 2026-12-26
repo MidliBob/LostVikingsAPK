@@ -16,6 +16,3 @@ void v2_vm_op_31_j_probe_front2(V2VM& vm);
 // sub_16390 (seg000 eips 0x6390..0x63AB): slope height diff.
 int16_t v2_slope_diff_16390(GameState& g, uint16_t tile_ax, uint16_t x_si, uint16_t di);
 void v2_vm_op_D0_j_search_vik_d0(V2VM& vm);
-
-// The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline int16_t v2_slope_diff_16390(uint8_t* s, uint16_t tile_ax, uint16_t x_si, uint16_t di) { GameState g{s}; return v2_slope_diff_16390(g, tile_ax, x_si, di); }
