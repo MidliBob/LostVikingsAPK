@@ -923,8 +923,10 @@ static void v2_load_level_data(GameState& g) {
 // This contains static data only: lookup tables, VGA constants, slope tables, etc.
 // NO runtime data (no segments, no PRNG, no DATA.DAT header).
 // After this, v2_startup() fills runtime data via sub_12948..sub_108b8.
+// The file ships with the game: it is looked for in the working directory, then beside the executable
+// (engine/resources.h v2_open_shipped).
 bool v2_load_exe_ds() {
-    FILE* f = fopen("ds_static.bin", "rb");
+    FILE* f = v2_open_shipped("ds_static.bin");
     if (!f) {
         printf("V2: ERROR: cannot open ds_static.bin\n");
         return false;

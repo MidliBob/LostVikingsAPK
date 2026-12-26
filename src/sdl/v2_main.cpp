@@ -35,6 +35,7 @@
 #include "app/state_image.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
+#include "engine/resources.h"   // v2_open_shipped
 #include "engine/startup.h"
 #include "v2_render_funcs.h"
 #include "debug/vars.h"
@@ -110,20 +111,25 @@ void v2_find_content() {
 void v2_load_static_data() {
     // V2_EXE_STATIC: alternate image path (the dialog texts
     // live in seg001 of this image; the editor plays patched copies);
-    // else the content pack's image, else exe_static.bin of the working directory.
+    // else the content pack's image, else exe_static.bin of the working directory or, when it is not there,
+    // of the executable's (engine/resources.h v2_open_shipped).
     const char* p = dbg::var("V2_EXE_STATIC");
-    const std::string path = (p && *p) ? std::string(p)
-                           : !g_content_dir.empty() ? g_content_dir + "/exe_static.bin"
-                           : std::string("exe_static.bin");
-    FILE* f = fopen(path.c_str(), "rb");
+    std::string path = (p && *p) ? std::string(p)
+                     : !g_content_dir.empty() ? g_content_dir + "/exe_static.bin"
+                     : std::string("exe_static.bin");
+    FILE* f = ((p && *p) || !g_content_dir.empty()) ? fopen(path.c_str(), "rb") : v2_open_shipped("exe_static.bin", &path);
     if (!f) {
-        fprintf(stderr,
-            "V2_ONLY: exe_static.bin not found (looked for %s) — text/menu rendering will hang.\n"
-            "  The file ships with the game — the repository root, a release bundle, the content pack — and is\n"
-            "  read from the working directory (V2_EXE_STATIC=<file> names another). A test-mode build writes\n"
-            "  it anew: `TEST=1 make`, then one run of ./vikings in this directory.\n",
-            path.c_str());
-        return;
+        // Without the image the text segment is zero and the text renderer does not end (see above): the game
+        // used to say so and go on.
+        char text[1024];
+        snprintf(text, sizeof text,
+            "exe_static.bin not found (looked for %s%s).\n"
+            "The file ships with the game — the repository root, a release bundle, the content pack — and is "
+            "read from the directory the game is started from or from beside the vikings binary "
+            "(V2_EXE_STATIC=<file> names another). A test-mode build writes it anew: `TEST=1 make`, then one "
+            "run of ./vikings in this directory.",
+            path.c_str(), ((p && *p) || !g_content_dir.empty()) ? "" : ", there and beside the binary");
+        v2_port_fatal(text);
     }
     size_t n = fread(v2_m2c_buf, 1, V2_EXE_STATIC_SIZE, f);
     // LVX1 trailer (extra level slots + their passwords) — it sits

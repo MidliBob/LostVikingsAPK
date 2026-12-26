@@ -2,6 +2,7 @@
 #pragma once
 #include <cstdint>
 #include <cstdio>
+#include <string>
 #include "v2_gamestate.h"   // GameState
 
 // A DATA.DAT chunk read without the loader's DS / FS effects on the game: the MT-32 world (v2_mt32.cpp) reads its
@@ -27,6 +28,10 @@ uint32_t v2_read_chunk(GameState& g, uint16_t chunk_id, uint16_t es, uint16_t di
 // into the state at its 16-bit offset.
 uint32_t v2_read_chunk_ds(GameState& g, uint16_t chunk_id, uint16_t dest_off);
 FILE* v2_open_data_dat(void);
+// A file the game ships with — the images of the original's static data, ds_static.bin and exe_static.bin: the
+// current directory first, then the directory of the executable, where the archive is looked for too. nullptr
+// when neither has it; `where`, if given, takes the path that was opened.
+FILE* v2_open_shipped(const char* name, std::string* where = nullptr);
 // sub_10cd8's file half: a raw chunk (no LZSS) into the chunk segment (ds:2E77h) from offset 0; its table entry
 // and its plane size go into the state's DS (ds:2BB4h, ds:2BBCh), where the original reads them. false = nothing
 // was read (chunk FFFAh).

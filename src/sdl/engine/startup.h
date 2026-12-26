@@ -2,6 +2,7 @@
 // fatal and the quit paths.
 #pragma once
 #include <cstdint>
+#include <string>
 #include <SDL2/SDL.h>
 #include "v2_gamestate.h"   // GameState
 
@@ -14,6 +15,9 @@ void v2_vm_run_init(uint16_t ds_val);
 // calls this after the presenter loop, on the thread a message box belongs to (v2_main.cpp sets the id at its start).
 void v2_fatal_box_at_exit(void);
 extern SDL_threadID v2_main_thread_id;
+// The port's own fatal exit — a file the game cannot run without is not there: the text on the console and, in the
+// windowed game, in a message box (the startup's thread is the window's); the process ends with status 1.
+[[noreturn]] void v2_port_fatal(const std::string& text);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files

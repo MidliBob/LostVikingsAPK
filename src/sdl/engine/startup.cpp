@@ -150,6 +150,21 @@ void v2_fatal_box_at_exit(void) {                          // v2_main.cpp, after
     v2_midi_shutdown();
     _exit(0);                                              // INT 21h/4C00
 }
+// The port's own fatal exit (engine/startup.h): no exit of the original's — a file of the port is missing. It
+// is raised by the startup, on the thread the window belongs to.
+void v2_port_fatal(const std::string& text) {
+    fprintf(stderr, "%s\n", text.c_str());
+    fflush(stdout); fflush(stderr);
+#if defined(V2_ONLY) && !defined(HEADLESS)
+    if (myWindow_v2) {
+        const char* vd = SDL_GetCurrentVideoDriver();
+        if (!(vd && strcmp(vd, "dummy") == 0))             // no display behind the dummy driver (the stands)
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "PC Vikings", text.c_str(), myWindow_v2);
+    }
+#endif
+    v2_midi_shutdown();
+    _exit(1);
+}
 // loc_10e35 (seg000 0E35–0E83): the quit to DOS — the way out of the F10 / Alt-X / Alt-Q quit (sub_10350:
 // 037C with the game mode 8000h, 0386 with the level flag 8), of the quit prompt's "End game" (sub_103ca
 // 0418: word_28814 & 2), of the menu's Quit (sub_1434c loc_143eb) and of a failed DOS free (loc_10db7 —
@@ -415,10 +430,13 @@ void v2_startup(GameState& g) {
     if (v2_startup_done) return;
     v2_startup_done = true;
 
-    // Step 1: Load static EXE data into shadow DS
+    // Step 1: Load static EXE data into shadow DS. Without it there is no game to run: the startup used to print
+    // a line and go on with an empty data segment — a black window with the frame counter running.
     if (!v2_load_exe_ds()) {
         printf("V2-STARTUP: FAILED — ds_static.bin not found\n");
-        return;
+        v2_port_fatal("ds_static.bin is missing or is not the 65536 bytes it ships with.\n"
+                      "The file belongs to the game: it is looked for in the directory the game is started from "
+                      "and beside the vikings binary.");
     }
     // (The load stores the file's bytes into the game's state, which `g` is.)
 

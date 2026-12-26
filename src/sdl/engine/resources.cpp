@@ -362,6 +362,21 @@ FILE* v2_open_data_dat(void) {
     return f;
 }
 
+// A file the game ships with (engine/resources.h): the current directory, then the directory of the executable —
+// a release bundle keeps the binary, the archive and the two images of the original's static data in one
+// directory, and a game started from another one (a launcher, a shell standing elsewhere) has them there.
+FILE* v2_open_shipped(const char* name, std::string* where) {
+    FILE* f = fopen(name, "rb");
+    if (f) { if (where) *where = name; return f; }
+    char* base = SDL_GetBasePath();                     // ends with the path separator, or NULL
+    if (!base) return nullptr;
+    const std::string path = std::string(base) + name;
+    SDL_free(base);
+    f = fopen(path.c_str(), "rb");
+    if (f && where) *where = path;
+    return f;
+}
+
 // UX stage 11: the MT-32 world (v2_mt32.cpp) reads its chunks — the MT-32 driver, bank, SFX set,
 // the tracks' MT-32 variants — through the same private path: no DS / FS effects on the game. The SNES sound world
 // (v2_snes_sound.cpp) reads its driver, directory, data and tables so too.
