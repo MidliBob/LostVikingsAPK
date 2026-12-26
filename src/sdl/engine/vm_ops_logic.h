@@ -2,6 +2,7 @@
 // field arithmetic, flips, velocity and position, spawn and despawn, tiles, palette, the password pair.
 #pragma once
 #include <cstdint>
+#include "v2_gamestate.h"   // GameState
 struct V2VM;
 
 void v2_vm_op_11_res_deduct(V2VM& vm);
@@ -9,7 +10,7 @@ void v2_vm_op_3A_res_deduct(V2VM& vm);
 void v2_vm_op_09_vflip_if_clear(V2VM& vm);
 void v2_vm_op_1B_vel_obj0(V2VM& vm);
 void v2_vm_op_15_delta_active_vik(V2VM& vm);
-void v2_flip_pair_for_resolve(uint8_t* shadow, uint16_t si, uint16_t flags_xor);
+void v2_flip_pair_for_resolve(GameState& g, uint16_t si, uint16_t flags_xor);
 void v2_vm_op_0C_vflip(V2VM& vm);
 void v2_vm_op_0D_unmark_anim_sub(V2VM& vm);
 void v2_despawn_13c93(V2VM& vm, uint16_t di);   // 0x10 (sub_14327): Destroy object via sub_13c93 + exit VM.

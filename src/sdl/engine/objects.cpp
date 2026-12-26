@@ -802,7 +802,7 @@ void v2_collision_resolve_13916(GameState& g) {
                 // Divergence #32: the old inlines duplicated the flip bodies
                 // with PRE-TEST sub-sprite loops — orig calls the do-while
                 // bodies (units 114-115): empty/inverted ranges write 1 slot.
-                v2_flip_pair_for_resolve(g.ds, si, flags_xor);
+                v2_flip_pair_for_resolve(g, si, flags_xor);
 
                 // Position delta: bx = partner.X - self.X, cx = partner.Y - self.Y
                 int16_t bx_delta = (int16_t)ObjMem{g, di_coll}.u16(OBJ_WORLD_X) -

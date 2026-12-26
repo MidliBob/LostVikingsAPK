@@ -245,9 +245,9 @@ void v2_vm_vflip_body_13757(V2VM& vm, uint16_t si) {
 
 // Bridge for the shadow-side sub_13916 mirror (defined before V2VM exists):
 // flag-XOR-directed calls of the do-while flip bodies (divergence #32).
-void v2_flip_pair_for_resolve(uint8_t* shadow, uint16_t si, uint16_t flags_xor) {
+void v2_flip_pair_for_resolve(GameState& g, uint16_t si, uint16_t flags_xor) {
     V2VM fvm{};
-    fvm.ds = shadow; fvm.shadow = shadow; fvm.obj = si;
+    fvm.ds = g.ds; fvm.shadow = g.ds; fvm.obj = si;
     if (flags_xor & 0x40) v2_vm_hflip_body_136a0(fvm, si);
     if (flags_xor & 0x80) v2_vm_vflip_body_13757(fvm, si);
 }
