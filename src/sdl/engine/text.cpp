@@ -245,7 +245,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         g.cmd_write(0);
         g.cmd_read(0);
         v2_page_flip_16775(g); v2_swap_render_buf();
-        v2_vsync_wait_10130(g.ds);
+        v2_vsync_wait_10130(g);
         return;
     }
 
@@ -310,13 +310,13 @@ void v2_cmd_loop_1086f(GameState& g) {
         g.ui_throttle(0);                          // 01A2:275F mov word_31DBC, 0
         if (g.level_flags_b() & 0xE0) {                                // 01A2:2765 test byte_2AAAF, 0E0h
             v2_page_flip_16775(g); v2_swap_render_buf();             // 01A2:276C sub_16775
-            v2_vsync_wait_10130(g.ds);                                   // 01A2:276F sub_10130
+            v2_vsync_wait_10130(g);                                   // 01A2:276F sub_10130
             v2_draw_ui(v2_current_ds_val);                     // m2c port: v2_draw_ui (was inline before sub_1E0C7)
             v2_glyph_flush_1e0c7(g);                           // 01A2:2772 sub_1E0C7
         }
         // loc_12777 (gameplay path)
-        v2_page_flip_16775(g); v2_swap_render_buf();                     // 01A2:2777 sub_16775
-        v2_vsync_wait_10130(g.ds);                                       // 01A2:277A sub_10130
+        v2_page_flip_16775(g); v2_swap_render_buf();                  // 01A2:2777 sub_16775
+        v2_vsync_wait_10130(g);                                       // 01A2:277A sub_10130
         // m2c port: v2_draw_tiles + v2_draw_sprites + v2_draw_ui BEFORE sub_1DE05
         // (eip 01A2:277D in orig — inline insertion). Without these, v2_render_buf
         // never gets full clear → dialog text pixels accumulate across cmd dispatches.
@@ -334,7 +334,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         v2_glyph_flush_1e0c7(g);                               // 01A2:2792 sub_1E0C7
         // ---- second sub-frame ----
         v2_page_flip_16775(g); v2_swap_render_buf();                 // 01A2:2797 sub_16775
-        v2_vsync_wait_10130(g.ds);                                       // 01A2:279A sub_10130
+        v2_vsync_wait_10130(g);                                       // 01A2:279A sub_10130
         v2_draw_tiles(v2_current_ds_val);                      // m2c port: full redraw #2 before sub_1DE05
         v2_draw_sprites(v2_current_ds_val);
         v2_draw_ui(v2_current_ds_val);
@@ -345,7 +345,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         v2_draw_flagged_tiles(v2_current_ds_val);              // m2c port: before sub_1c8f1
         v2_dirty_tile_scan_1c8f1(g, 0xFFFE);                   // 01A2:27AD sub_1C8F1(ax=FFFE)
         v2_page_flip_16775(g); v2_swap_render_buf();           // 01A2:27B2 sub_16775
-        v2_vsync_wait_10130(g.ds);                             // 01A2:27B5 sub_10130
+        v2_vsync_wait_10130(g);                                // 01A2:27B5 sub_10130
         g.text_fullscreen(0);                                  // 01A2:27B8 mov word_31A49, 0
         g.glyph_dirty_b(0);                                    // 01A2:27BE mov byte_31A4B, 0
         g.ui_throttle(0);                                      // 01A2:27C3 mov word_31DBC, 0
@@ -449,14 +449,14 @@ void v2_cmd_loop_1086f(GameState& g) {
             // (word_28898 & 0xC0C0) detected. Use return value — function resets
             // ds:0x3B8 to 0 on exit via second sub_12352, so external check fails.
             while (!need_quit) {
-                if (v2_run_viking_switch_loop(g.ds)) break;  // input received → exit
+                if (v2_run_viking_switch_loop(g)) break;  // input received → exit
             }
 #endif
         } else if (btns & 1) {
-            v2_run_transition_chain(g.ds);
+            v2_run_transition_chain(g);
         } else if (btns & 2) {
             g.level_load(0x25);
-            v2_run_transition_chain(g.ds);
+            v2_run_transition_chain(g);
         }
     }
 }

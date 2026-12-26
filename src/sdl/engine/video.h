@@ -26,11 +26,3 @@ void v2_mark_dirty_bottom_166bc(GameState& g);
 void v2_do_render();
 extern int v2_pageflip_count;
 void v2_page_flip_16775(GameState& g);
-
-// The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline void v2_dirty_tile_scan_1c8f1(uint8_t* s, uint16_t ax_mask) { GameState g{s}; v2_dirty_tile_scan_1c8f1(g, ax_mask); }
-inline void v2_glyph_flush_1e0c7(uint8_t* s) { GameState g{s}; v2_glyph_flush_1e0c7(g); }
-inline void v2_bg_latch_1de05(uint8_t* s) { GameState g{s}; v2_bg_latch_1de05(g); }
-inline void v2_late_sprites_1dd9c(uint8_t* s) { GameState g{s}; v2_late_sprites_1dd9c(g); }
-inline void v2_page_rotate_165aa(uint8_t* s) { GameState g{s}; v2_page_rotate_165aa(g); }
-inline void v2_page_flip_16775(uint8_t* s) { GameState g{s}; v2_page_flip_16775(g); }

@@ -62,13 +62,13 @@ bool v2_input_main_read = false;    // UX stage 8 tails: set around the frame's 
 // Forward declarations: what this file uses above its definition. (Nothing outside this file uses these; what other
 // files use is in loop.h.)
 void v2_render_callback();
-void v2_run_pause_entry(uint8_t* shadow);
-bool v2_run_pause_loop_iter_exit(uint8_t* shadow);
+void v2_run_pause_entry(GameState& g);
+bool v2_run_pause_loop_iter_exit(GameState& g);
 extern bool v2_pw_did_save_1450b;
 extern std::atomic<int64_t> v2_dbg_signal_phase_calls;
 extern std::atomic<int64_t> v2_dbg_phase_complete;
 int v2_render_frame = 0;   // deterministic render-frame index (see below)
-static bool v2_pw_gate_1041c(const uint8_t* s); // fwd (V2_ONLY phase + fn-test)
+static bool v2_pw_gate_1041c(const GameState& g); // fwd (V2_ONLY phase + fn-test)
 bool v2_frame_active = false; // true between frame_begin and frame_end, false when JMP sub_11080 skips rest
 bool v2_in_115d2_transition_render = false;  // transition-path flag (see note at v2_game_loop_post_vm)
 
@@ -95,17 +95,17 @@ bool v2_in_115d2_transition_render = false;  // transition-path flag (see note a
 // byte-for-byte. Game pacing stays ~60 FPS because game code calls
 // sub_10130 at every page-flip site.
 // ============================================================================
-void v2_vsync_wait_10130(uint8_t* s) {
+void v2_vsync_wait_10130(GameState& g) {
     v2_cc_v2_hit(0);   // M1 call-parity CC_10130
-    v2_probe_flip_wait(s);                  // V2_FLIPTRACE: the entry counter of this wait
+    v2_probe_flip_wait(g.ds);                  // V2_FLIPTRACE: the entry counter of this wait
     {
         // Groove trap: always record (see the flip-site note).
         // v2_dbg_pre_vm_iter: engine/loop.h
         v2_flipring_push(2, (uint16_t)v2_dbg_pre_vm_iter,
-                         v2gs(s).vsync_count(), 0,
+                         g.vsync_count(), 0,
                          __builtin_return_address(0));
     }
-    while ((int16_t)v2gs(s).vsync_count() >= 1) {
+    while ((int16_t)g.vsync_count() >= 1) {
         if (need_quit) return;
         // Native AIL: the DOS INT8 kept firing during vsync waits - every
         // blocking loop in the game funnels through here (fades, transitions,
@@ -130,8 +130,8 @@ void v2_vsync_wait_10130(uint8_t* s) {
         v2_render_callback();         // mirrors orig sub_10130 → sub_1797b call
     }
 }
-static bool v2_pw_iter_body(uint8_t* shadow);
-static void v2_pw_post_loop(uint8_t* shadow);
+static bool v2_pw_iter_body(GameState& g);
+static void v2_pw_post_loop(GameState& g);
 
 // Atomic flag set when shadow DS is initialized — gates v2_render_callback
 // (which runs on render thread) from touching uninitialized shadow.
@@ -184,7 +184,7 @@ uint16_t v2_current_level = 0xFFFF;
 // instead of diverging due to orig clearing async while v2 stays static.
 void v2_render_callback() {
     if (!v2_render_cb_enabled.load(std::memory_order_acquire)) return;
-    uint8_t* s = v2_vm_shadow_ds;
+    GameState& g = g_game;
     // Mirror orig sub_1797b (eip 0x7980..0x79A6):
     //   TEST byte_317df, 0xFF; JZ ret  ← gate (palette flip enable)
     //   TEST cs:byte_128A8, 0xFF; JNZ ret  ← skip flag
@@ -194,25 +194,25 @@ void v2_render_callback() {
     //   m2c-added: myDrawInfo->myPixelOffset = al / 2
     //   DEC word_3287C
     //   palette dispatch via off_17974[word_303DE]
-    if (v2gs(s).pan_gate_b() != 0) {                    // byte_317df at ds:0x92F2 (gate)
+    if (g.pan_gate_b() != 0) {                    // byte_317df at ds:0x92F2 (gate)
         // CRTC pixel pan mirror — update v2 render buffer offset.
         // orig writes to VGA hardware via OUT(0x3C0); m2c port mirrors via
         // myDrawInfo->myPixelOffset. v2 mirrors via myDrawInfo_v2->myPixelOffset
         // so v2 render output also reflects pan adjustment.
         if (myDrawInfo_v2) {
-            uint8_t al = v2gs(s).pixel_pan_b();          // byte_317CE at ds:0x92EE
+            uint8_t al = g.pixel_pan_b();          // byte_317CE at ds:0x92EE
             myDrawInfo_v2->myPixelOffset = al / 2;
         }
     }
     // Match orig sub_1797b: unconditional DEC (wraps at 0 to 0xFFFF). Shadow
     // had a `> 0` guard that caused divergence — orig real wraps freely.
-    v2gs(s).vsync_count(v2gs(s).vsync_count() - 1);
+    g.vsync_count(g.vsync_count() - 1);
     // off_17974[word_303DE]: 0=nullsub_1, 2=sub_10ffc, 4=sub_10fe6.
     // sub_10fe6/sub_10ffc clear shadow[0x7EFE] = 0.
-    uint16_t pal_mode = v2gs(s).pal_req();
-    v2_probe_ladder_vsync(s, pal_mode);     // V2_LADDER_TRACE: which palette path serviced this vsync
-    if (pal_mode == 4) v2_pal_dac_write_10fe6(s);
-    else if (pal_mode == 2) v2_pal_anim_10ffc(s);
+    uint16_t pal_mode = g.pal_req();
+    v2_probe_ladder_vsync(g.ds, pal_mode);     // V2_LADDER_TRACE: which palette path serviced this vsync
+    if (pal_mode == 4) v2_pal_dac_write_10fe6(g);
+    else if (pal_mode == 2) v2_pal_anim_10ffc(g);
     // Publish the DAC to the presenter on every dispatch tick — the DOS
     // DAC legitimately changes mid-frame (red full-upload phase vs slot-0
     // burst phase on the level-2 lift); one-snap-per-frame publishing turned
@@ -235,24 +235,24 @@ void v2_render_callback() {
 // Called from:
 //   - v2_game_loop_pre_vm buttons&3 path (when transition flag set at frame start)
 //   - v2 sub_10138 mirror inside v2_cmd_loop_1086f (when transition flag set during cmd loop)
-void v2_run_transition_chain(uint8_t* shadow) {
+void v2_run_transition_chain(GameState& g) {
     // 1. word_28814 = 0  (orig line 2206)
-    v2gs(shadow).frame_flags(0);
+    g.frame_flags(0);
     // 2. sub_1774f: level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF]
-    v2_music_dispatch(shadow, 0x25B9);
-            if (v2_snes_sound_enabled()) v2_snes_snd_level_exit(v2gs(shadow).level());   // UX stage 10: $87F9 by head+6
+    v2_music_dispatch(g, 0x25B9);
+            if (v2_snes_sound_enabled()) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
     // 3. INC word_2880F (ds:0x032F)
-    v2gs(shadow).transition((uint16_t)(v2gs(shadow).transition() + 1));
+    g.transition((uint16_t)(g.transition() + 1));
     // 4. sub_14207: full VM pass (with priority object loop)
-    v2_vm_pass_14207(shadow);   // extracted exact sweep (live [372]/[376] re-reads)
+    v2_vm_pass_14207(g.ds);   // extracted exact sweep (live [372]/[376] re-reads)
     // 5. JMP sub_11080: level loader. Loads new level, clears state, runs sub_12345.
-    v2_load_level_11080(shadow);
+    v2_load_level_11080(g);
     // Update v2_current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
-    v2_current_level = v2gs(shadow).level();
+    v2_current_level = g.level();
 }
 
-static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
-    v2_ui_service(shadow);                  // UX stage 3: menu pause / options / debug tools
+static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
+    v2_ui_service(g.ds);                  // UX stage 3: menu pause / options / debug tools
     // sub_12352: input processing. Exact replica.
     // ax = 0
     // sub_12352 mirror:
@@ -262,15 +262,15 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     // - V2_ONLY: orig isn't running → no INPUT_UPDATE signal → drive ourselves.
 #ifdef V2_ONLY
     v2_input_main_read = true;      // UX stage 8 tails: the lockstep's image points (snapshot / apply) sit on this read only
-    v2_read_input_12352_iter(shadow);
+    v2_read_input_12352_iter(g);
     v2_input_main_read = false;
 #endif
 
     // sub_12d72: demo input record/replay tick (extracted, see the helper zone).
-    v2_demo_input_12d72(shadow);
+    v2_demo_input_12d72(g);
     v2_parallax_tick();                     // UX stage 2: autoscroll axes, once per tick
 
-    v2_probe_vik_slots(shadow);             // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
+    v2_probe_vik_slots(g.ds);               // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
     // V2_START_LEVEL=<n> — jump straight to level n (playtest/
     // dev hook). One-shot, a few frames in: does exactly what the game's
     // own transition sites do (op_D3 password verify writes DS_LEVEL_LOAD;
@@ -284,36 +284,36 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
         }
         // v2_dbg_pre_vm_iter: engine/loop.h
         if (want >= 0 && v2_dbg_pre_vm_iter >= 2) {
-            v2gs(shadow).level_load((uint16_t)want);
+            g.level_load((uint16_t)want);
             // V2_START_PREV=<n>: also fake the CURRENT level so the loader
             // records it as word_2AA8B (prev) — the scene scripts dispatch
             // on prev (the S_8C00 world ladder), this hook lets a jump test
             // any transition edge.
             { const char* pe = dbg::var("V2_START_PREV");
               if (pe && *pe) {
-                  v2gs(shadow).level((uint16_t)atoi(pe));
+                  g.level((uint16_t)atoi(pe));
                   v2_log(Log::Main, "V2: START_PREV hook -> level=%s\n", pe);
               } }
-            v2gs(shadow).frame_flags(v2gs(shadow).frame_flags() | 1);
+            g.frame_flags(g.frame_flags() | 1);
             v2_log(Log::Main, "V2: START_LEVEL hook -> level_load=%d (f%d)\n",
                     want, v2_dbg_pre_vm_iter);
             want = -1;
         }
     }
-    v2_content_sweep_tick(shadow);   // V2_SPAWN_SWEEP=1: the content smoke's spawn sweep (debug/probes.cpp)
+    v2_content_sweep_tick(g.ds);   // V2_SPAWN_SWEEP=1: the content smoke's spawn sweep (debug/probes.cpp)
     {
         // debug: V2_TEST_GAMEOVER=<frame> raises the all-dead flag ([334] bit 1,
         // sub_12e16's game-over signal) at that pre-VM frame — drives the real
         // game-over path (password shore 0x25 under the world template) headless
         static const int go = dbg::num_if_value("V2_TEST_GAMEOVER", -1);
         if (go > 0 && v2_dbg_pre_vm_iter == go) {
-            v2gs(shadow).frame_flags(v2gs(shadow).frame_flags() | 2);
+            g.frame_flags(g.frame_flags() | 2);
             v2_log(Log::Main, "V2: TEST_GAMEOVER hook -> [334] |= 2 (f%d)\n", v2_dbg_pre_vm_iter);
         }
     }
 
     // sub_102ad: level transition trigger (extracted, see the helper zone).
-    v2_transition_kick_102ad(shadow);
+    v2_transition_kick_102ad(g);
 
 
     // sub_1041c: password / quit-prompt screen (Start button trigger).
@@ -328,31 +328,31 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     // helpers, no logic duplication — just structural difference (signal
     // dispatch vs inline spin).
 #ifdef V2_ONLY
-    if (v2_pw_gate_1041c(shadow))                     // sub_1041c gates (extracted)
+    if (v2_pw_gate_1041c(g))                     // sub_1041c gates (extracted)
     {
-        bool need_save = !(v2gs(shadow).pal_shade_r_b() | v2gs(shadow).pal_shade_g_b() | v2gs(shadow).pal_shade_b_b());
-        v2_pw_pre_loop(shadow);
+        bool need_save = !(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b());
+        v2_pw_pre_loop(g);
         // loc_104c3 .. 04EE jmp loc_104c3: the prompt turns until sub_105cb answers with the carry — a choice made.
         // The original has no other way out and no count; neither has this loop. (It counted 10000 turns and then
         // went on as if a choice had been made: a prompt left alone for 143 s answered itself.) A frame budget
         // ends the run inside v2_pw_iter_body's tick; need_quit leaves the loop.
         for (;;) {
             if (need_quit) break;                 // Ctrl-C / SIGTERM exits dialog
-            if (v2_pw_iter_body(shadow)) break;
+            if (v2_pw_iter_body(g)) break;
             v2_do_render();
             v2_tick_sleep();  // stage 6.3: single pacing source
         }
-        v2_pw_post_loop(shadow);
+        v2_pw_post_loop(g);
         if (need_save) {
             // sub_14590 (only from loc_10469 path)
             v2_cc_v2_hit(CC_14590);   // M1 wave-2 — pw-path copy
-            v2gs(shadow).pal_shade_r_b(0); v2gs(shadow).pal_shade_g_b(0); v2gs(shadow).pal_shade_b_b(0);
-            v2gs(shadow).pal_flags_b(v2gs(shadow).pal_flags_b() & (0xFE));
-            if (v2gs(shadow).pal_flags_b() == 0)
-                v2gs(shadow).pal_src_ptr(DS_PAL_SRC);
+            g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
+            g.pal_flags_b(g.pal_flags_b() & (0xFE));
+            if (g.pal_flags_b() == 0)
+                g.pal_src_ptr(DS_PAL_SRC);
             v2_probe_ladder_req4(4);
-            v2gs(shadow).pal_req(4);
-            v2_pal_correct_10e99(shadow);
+            g.pal_req(4);
+            v2_pal_correct_10e99(g);
         }
     }
 #endif
@@ -369,38 +369,38 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     // bit 2 (mask 0x2): set word_2AAA9=0x25, then bit 1 path.
     // No bits set → RETN.
     {
-        uint16_t buttons = v2gs(shadow).frame_flags();
+        uint16_t buttons = g.frame_flags();
         if (buttons & 2) {
             // bit 2: set word_2AAA9=0x25, then fall through to bit 1 processing.
-            v2gs(shadow).level_load(0x25); // word_2AAA9
+            g.level_load(0x25); // word_2AAA9
             // fall through
         }
         // Check bit 1 (also reached by bit 2 fall-through):
         if ((buttons & 3) && !(buttons & 4)) {
-            v2_probe_transition_entry(shadow, buttons);   // the first ten transitions
+            v2_probe_transition_entry(g.ds, buttons);   // the first ten transitions
             // Original: clear buttons, sub_1774f, INC word_2880F, sub_14207, JMP sub_11080.
-            v2gs(shadow).frame_flags(0);
+            g.frame_flags(0);
             // sub_1774f: level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF].
             // Same dispatch as sub_17749 but reads ds:0x25B9 (current level's exit_sound)
             // instead of ds:0x25B7. Typically case 2 (fade) here; sub_11080 will reload
             // the new level's track via sub_17749 with new ds:0x25B7.
-            v2_music_dispatch(shadow, 0x25B9);
-            if (v2_snes_sound_enabled()) v2_snes_snd_level_exit(v2gs(shadow).level());   // UX stage 10: $87F9 by head+6
-            v2gs(shadow).transition((uint16_t)(v2gs(shadow).transition() + 1)); // INC word_2880F
+            v2_music_dispatch(g, 0x25B9);
+            if (v2_snes_sound_enabled()) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
+            g.transition((uint16_t)(g.transition() + 1)); // INC word_2880F
             // sub_14207: full VM pass (with priority object loop)
-            v2_watch_transition(shadow, V2_TRANSITION_BEFORE_VM);
-            v2_vm_pass_14207(shadow);   // extracted exact sweep (live [372]/[376] re-reads)
+            v2_watch_transition(g.ds, V2_TRANSITION_BEFORE_VM);
+            v2_vm_pass_14207(g.ds);   // extracted exact sweep (live [372]/[376] re-reads)
             // Exact original flow: sub_10138 → VM(old level) → JMP sub_11080 → JMP sub_12345
             // → RETN(0x002D) → sub_11ba5..sub_1673c → sub_14207(VM on new level).
             // v2 replicates: v2_load_level_11080 loads new level, sub_12345 clears input.
             // V2_PHASE_VM will run VM on new level (frame_active stays true).
             // sub_11ba5..sub_1673c: mostly NOPs for v2 (pause, resource loading, sound).
-            v2_watch_transition(shadow, V2_TRANSITION_AFTER_VM);
-            v2_load_level_11080(shadow);
-            v2_watch_transition(shadow, V2_TRANSITION_AFTER_11080);
+            v2_watch_transition(g.ds, V2_TRANSITION_AFTER_VM);
+            v2_load_level_11080(g);
+            v2_watch_transition(g.ds, V2_TRANSITION_AFTER_11080);
             // sub_12345 equivalent already done inside v2_load_level_11080 (clears 0x03B6, 0x03B8).
             // Update v2_current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
-            v2_current_level = v2gs(shadow).level();
+            v2_current_level = g.level();
             // Original: JMP sub_11080 = tail call. Remaining pre_vm funcs (sub_11ba5,
             // sub_12e79, sub_10813, sub_1673c) do NOT run on transition frame.
             // BUT v2 needs sub_1673c for scroll tracking on new level.
@@ -418,8 +418,8 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
             // on the new level. v2's next frame FRAME_BEGIN will do the same.
             // Critical: sub_1673c must run on new level for scroll tracking.
             // Do sub_1673c here, then return to skip remaining pre_vm (sub_10813 etc).
-            v2_scroll_spawn_tracker_1673c(shadow);   // CALL sub_1673C (extracted, unit 150)
-            v2_coop_spawn_trackers(shadow);          // UX stage 8 step 2: the extra cameras' scans (inert with one player)
+            v2_scroll_spawn_tracker_1673c(g);        // CALL sub_1673C (extracted, unit 150)
+            v2_coop_spawn_trackers(g.ds);            // UX stage 8 step 2: the extra cameras' scans (inert with one player)
         }
     }
 
@@ -430,10 +430,10 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     //   V2_ONLY: orig not running → no signal. v2 drives full pause loop itself
     //            via v2_run_pause_entry + spin v2_run_pause_loop until exit.
 #ifdef V2_ONLY
-    if ((v2gs(shadow).level_flags_b() & 1) && (v2gs(shadow).input_edges() & 0x2000)) {
+    if ((g.level_flags_b() & 1) && (g.input_edges() & 0x2000)) {
         // Mirror orig sub_11ba5 entry: clear bit, plays pause SFX, init state, render block.
-        v2gs(shadow).frame_flags(v2gs(shadow).frame_flags() & (0xFFFB));       // clear word_28814 bit 4 (analog viking switch)
-        v2_run_pause_entry(shadow);
+        g.frame_flags(g.frame_flags() & (0xFFFB));       // clear word_28814 bit 4 (analog viking switch)
+        v2_run_pause_entry(g);
         // Mirror orig sub_11ba5 loc_11c1f loop: continue while CF clear (no cbb_exit
         // and no transition+ESC). v2_run_pause_loop_iter_exit returns true on exit
         // matching orig's CF semantics.
@@ -442,7 +442,7 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
         // on.) A frame budget ends the run inside the iteration's tick; need_quit leaves the loop.
         for (;;) {
             if (need_quit) break;                       // Ctrl-C / SIGTERM exits pause
-            if (v2_run_pause_loop_iter_exit(shadow)) break;
+            if (v2_run_pause_loop_iter_exit(g)) break;
             v2_do_render();
             v2_tick_sleep();  // stage 6.3: single pacing source
         }
@@ -450,15 +450,15 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
 #endif
 
     // sub_12e79 → sub_12e84: viking cycling (extracted, wave B3c-II).
-    if (g_v2_coop_players > 1) v2_coop_cycle(shadow);      // UX stage 8: cycling per player, held vikings skipped
-    else v2_viking_cycle_12e79(shadow);
+    if (g_v2_coop_players > 1) v2_coop_cycle(g.ds);      // UX stage 8: cycling per player, held vikings skipped
+    else v2_viking_cycle_12e79(g);
 #ifdef V2_ONLY
-    if (v2_viking_keys_on()) v2_viking_select(shadow);     // 2026-10-06: KEYS 1/2/3 — direct selection (an option, off by default)
+    if (v2_viking_keys_on()) v2_viking_select(g.ds);     // 2026-10-06: KEYS 1/2/3 — direct selection (an option, off by default)
 #endif
 
     // sub_10813 -> loc_107A2: viking blink (extracted: v2_viking_blink_10813, K4).
-    v2_viking_blink_10813(shadow);
-    v2_coop_blink(shadow);                   // UX stage 8 tails: the switch blink of players 2..3 (inert with one player)
+    v2_viking_blink_10813(g);
+    v2_coop_blink(g.ds);                   // UX stage 8 tails: the switch blink of players 2..3 (inert with one player)
 
     // NOTE: sub_1086f (command buffer dispatch) runs ONLY at orig eip 0x00E7
     // (POST_FLIP3 phase) — its mirror lives in v2_phase_post_flip3. A pre_vm
@@ -466,8 +466,8 @@ static void v2_game_loop_pre_vm(uint8_t* shadow, uint16_t ds_val) {
     // real, premature 0x96AE text writes) and was removed.
 
     // sub_1673c: tile scroll management + object spawn/despawn (extracted).
-    v2_scroll_spawn_tracker_1673c(shadow);   // CALL sub_1673C (extracted, unit 150)
-    v2_coop_spawn_trackers(shadow);          // UX stage 8 step 2: the extra cameras' scans (inert with one player)
+    v2_scroll_spawn_tracker_1673c(g);        // CALL sub_1673C (extracted, unit 150)
+    v2_coop_spawn_trackers(g.ds);            // UX stage 8 step 2: the extra cameras' scans (inert with one player)
 }
 // Counters incremented at v2 phase entries to disambiguate iter timing.
 int v2_dbg_pre_vm_iter = 0;
@@ -490,30 +490,30 @@ bool v2_in_phase_post_vm = false;
 // (v2_level_init_render_115d2, mirroring orig sub_115d2) — v2_in_115d2_transition_render,
 // defined near the top of this file, is set there. What that means for the compares of its
 // steps is told at their listener (verify/watch.cpp, v2_watch_main_step).
-void v2_game_loop_post_vm(uint8_t* shadow) {
+void v2_game_loop_post_vm(GameState& g) {
     // sub_1386b: backup X/Y + apply velocity to positions
-    v2_apply_velocity_1386b(shadow);
-    v2_watch_main_step(shadow, V2_MAIN_AFTER_1386B);
+    v2_apply_velocity_1386b(g);
+    v2_watch_main_step(g.ds, V2_MAIN_AFTER_1386B);
 
     // sub_1625d: ground detection + position snapping for objects with flag 0x2000
     // NOTE: original order is sub_1386b → sub_1625d → sub_15546 (verified seg000 lines 3958-3960)
     // Matches original flow exactly: loc_16260 → loc_162c4/loc_162d3/loc_162e0 → loc_1636d
-    v2_ground_snap_1625d(shadow);
-    v2_watch_main_step(shadow, V2_MAIN_AFTER_1625D);
+    v2_ground_snap_1625d(g);
+    v2_watch_main_step(g.ds, V2_MAIN_AFTER_1625D);
 
     // sub_15546: clear collision result fields + run collision detection VM (sub_15569)
     // NOTE: runs AFTER sub_1625d (verified seg000 line 3960, eip 0x15DE)
-    v2_clear_coll_run_vm_15546(shadow);
-    v2_watch_main_step(shadow, V2_MAIN_AFTER_15546);
+    v2_clear_coll_run_vm_15546(g.ds);
+    v2_watch_main_step(g.ds, V2_MAIN_AFTER_15546);
 
     // sub_13916: collision resolution — process objects with active collision state
-    v2_collision_resolve_13916(shadow);
-    v2_watch_main_step(shadow, V2_MAIN_AFTER_13916);
+    v2_collision_resolve_13916(g);
+    v2_watch_main_step(g.ds, V2_MAIN_AFTER_13916);
 
     // sub_1064b: camera follow
-    v2_camera_follow_1064b(shadow);
-    v2_coop_cameras(shadow);                 // UX stage 8 step 2: the cameras of players 2..3 (inert with one player)
-    v2_watch_main_step(shadow, V2_MAIN_AFTER_1064B);
+    v2_camera_follow_1064b(g);
+    v2_coop_cameras(g.ds);                 // UX stage 8 step 2: the cameras of players 2..3 (inert with one player)
+    v2_watch_main_step(g.ds, V2_MAIN_AFTER_1064B);
 
     // NOTE: original eip order after sub_1064b (0x0048):
     //   [POST_VM signal at line 1959]
@@ -524,17 +524,17 @@ void v2_game_loop_post_vm(uint8_t* shadow) {
 
 // Post-RENDER game loop — runs AFTER render (eip 0x0056..0x005C).
 // sub_165aa, sub_16661, sub_1406d.
-void v2_game_loop_post_render(uint8_t* shadow, bool include_anim_queue) {
+void v2_game_loop_post_render(GameState& g, bool include_anim_queue) {
     // include_anim_queue: orig blocks 4 and 6 call sub_165aa+sub_16661+sub_1406d;
     // orig block 8 (render3, eips 0xBB-0xD8) calls only sub_165aa+sub_16661 (no
     // sub_1406d). Pass false from v2_phase_render3 to match orig block 8 exactly.
-    v2_page_rotate_165aa(shadow);
-    v2_scroll_tracker_16661(shadow);                   // CALL sub_16661 (extracted, unit 149)
+    v2_page_rotate_165aa(g);
+    v2_scroll_tracker_16661(g);                   // CALL sub_16661 (extracted, unit 149)
 
     // sub_1406d: animation queue processing (extracted, unit 151).
     // SKIP if include_anim_queue=false (orig block 8 doesn't call sub_1406d).
     if (!include_anim_queue) return;
-    v2_anim_queue_1406d(shadow);                       // CALL sub_1406D
+    v2_anim_queue_1406d(g);                       // CALL sub_1406D
 }
 
 // ============================================================================
@@ -570,7 +570,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
     // Level change detection: if level changed, run full v2 init.
     // Original: sub_10138 → sub_11080 when level transition happens.
     {
-        uint16_t cur_level = ld16u(v2_vm_shadow_ds + 0x25C9);
+        uint16_t cur_level = g_game.word(0x25C9);
         if (cur_level != v2_current_level) {
             v2_log_out(Log::Game, "V2: level change %d → %d, running v2_load_level_11080\n",
                    v2_current_level, cur_level);
@@ -579,7 +579,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
             //   MOV word_3287C, 1   ; arms vsync counter for first main-loop iteration
             // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while
             // real[0xA39C]=1 → 1-byte verify diff at frame 1.
-            v2gs(v2_vm_shadow_ds).vsync_count(1);
+            g_game.vsync_count(1);
             v2_current_level = cur_level;
 #ifdef V2_RENDER_FROM_SHADOW
             v2_vm_in_frame = false;
@@ -589,20 +589,20 @@ void v2_run_animation_vm(uint16_t ds_val) {
     }
 
     // ====== PRE-VM (eip 0x001E..0x0036) ======
-    v2_game_loop_pre_vm(v2_vm_shadow_ds, ds_val);
+    v2_game_loop_pre_vm(g_game, ds_val);
     // sub_10813 + sub_1086f are inside v2_game_loop_pre_vm
     // sub_1086f calls v2_do_render_and_swap for inter-command render
 
     // ====== VM (eip 0x0039) ======
     // Re-read ds:0x372 each iteration — VM opcode 0x14 creates objects
-    for (uint16_t si = 0; si < v2gs(v2_vm_shadow_ds).obj_count(); si += 2) {
+    for (uint16_t si = 0; si < g_game.obj_count(); si += 2) {
         v2_vm_execute_object(v2_vm_shadow_ds, si);
     }
 
     // ====== POST-VM (eip 0x003C..0x004E) ======
-    v2_game_loop_post_vm(v2_vm_shadow_ds);
+    v2_game_loop_post_vm(g_game);
     // sub_12fc6 (resource tick) — NOP for v2
-    v2_vsync_wait_10130(v2_vm_shadow_ds); // sub_10130: VGA vsync wait
+    v2_vsync_wait_10130(g_game); // sub_10130: VGA vsync wait
 
     v2_watch_init_frame_post_vm();
 
@@ -618,7 +618,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
     v2_do_render();
 
     // ====== POST-RENDER (eip 0x0056..0x006C) ======
-    v2_game_loop_post_render(v2_vm_shadow_ds);
+    v2_game_loop_post_render(g_game);
     // CALLF sub_1DD9C (seg003 sprite rendering to VGA)
     // sub_1dd9c_main_render_loop_with_state(_state); // seg003 — commented for v2
     // CALLF sub_1C8F1 (seg003 flagged/door tile rendering) — v2 equivalent:
@@ -634,12 +634,12 @@ void v2_run_animation_vm(uint16_t ds_val) {
     // ====== POST-FLIP 1 (eip 0x0074..0x00B8) — game logic between render passes ======
     // sub_12e16: viking death check (extracted, wave B3c-II).
     {
-        uint8_t* s = v2_vm_shadow_ds;
-        v2_viking_death_next_12e16(s);
-        v2_coop_death(s);                   // UX stage 8: the other players' dead vikings (inert with one player)
+        GameState& g = g_game;
+        v2_viking_death_next_12e16(g);
+        v2_coop_death(g.ds);                   // UX stage 8: the other players' dead vikings (inert with one player)
 
         // sub_15530: collision detection pass 2 (ds:0x390 = 0xFFFF)
-        v2_coll_sweep_15530(s);
+        v2_coll_sweep_15530(g.ds);
 
         // sub_10704: apply pending scroll, step 1 — reads scroll amounts from ds:0x3D8-0x3DE,
         // looks up pixel amount from ds:[si*2+0x2B82], calls scroll functions.
@@ -650,104 +650,104 @@ void v2_run_animation_vm(uint16_t ds_val) {
             // sub_10704 (eip 0x007A): consolidated into v2_scroll_step1_10704
             // (v2_scroll_apply + v2_scroll_left_17496 mover family; lambdas removed).
             // No VGA OUT in the movers — CRTC programming is in sub_16775.
-            v2_scroll_step1_10704(s);
+            v2_scroll_step1_10704(g);
         }
 
         // sub_12fcb (eip 0x007D): per-object sub-sprite position update, delta
         // type 1 (bx=2 → sub_122c0). Consolidated into v2_subsprite_walk_12fcb (exact
         // delta fns + object DO-WHILE + slot DO-WHILE).
         // sub_12fc6(bx=0) is already called in POST-VM (v2_game_loop_post_vm).
-        v2_subsprite_walk_12fcb(s);
+        v2_subsprite_walk_12fcb(g);
         // sub_12d2c: invincibility/flash timer (called from eip 0x0080)
-        v2_flash_timers_12d2c(s);   // extracted (unit 69) — was an inline copy
+        v2_flash_timers_12d2c(g);   // extracted (unit 69) — was an inline copy
 
         // ====== PASS 2: RENDER 2 + POST-RENDER 2 (eip 0x0086..0x00A6) ======
         // CALLF sub_1DE05 (eip 0x0086)
-        v2_bg_latch_1de05(s);
+        v2_bg_latch_1de05(g);
         // sub_165aa + sub_16661 + sub_1406d (eip 0x008B..0x0091)
-        v2_game_loop_post_render(s);
+        v2_game_loop_post_render(g);
         // CALLF sub_1DD9C (eip 0x0094)
-        v2_late_sprites_1dd9c(s);
+        v2_late_sprites_1dd9c(g);
         // sub_1C8F1 (eip 0x0099) — flagged tiles
         v2_dirty_tile_scan_1c8f1(g_game, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
         // sub_1E0C7 (eip 0x00A1) — UI
         v2_glyph_flush_1e0c7(g_game);
         v2_draw_ui(v2_current_ds_val);
         // sub_16775 (eip 0x00A6) — page flip 2
-        v2_page_flip_16775(s);
+        v2_page_flip_16775(g);
 
         // ====== POST-FLIP 2 (eip 0x00A9..0x00B8) ======
         // sub_10753 (eip 0x00A9): scroll clamp 2 — consolidated into
         // v2_scroll_step2_10753 (v2_scroll_apply, table 0x2B80; lambdas removed).
-        v2_scroll_step2_10753(s);
+        v2_scroll_step2_10753(g);
 
         // sub_13c0c (eip 0x00AC): viewport bounds update + object visibility
         // marking. Consolidated: was the second correct inline copy while
         // v2_despawn_bounds_13c0c itself was dead code with a Y-clamp bug. Single
         // implementation now, covered by FNSELFTEST.
-        v2_despawn_bounds_13c0c(s);
+        v2_despawn_bounds_13c0c(g);
 
         // sub_12fd0(bx=4): sub-sprite update, delta type 2 (eip 0x00AF) —
         // consolidated into v2_subsprite_walk_12fd0.
-        v2_subsprite_walk_12fd0(s);
+        v2_subsprite_walk_12fd0(g);
 
         // sub_11792: per-frame HUD update — 120ff → 12199 → loc_1205B →
         // 11b0b behind the [25CF]&1 && level!=0x2C gate. №56: the former
         // inline copy here (4th one) skipped the CALL sub_120d1 inside the
         // 12199 loop — orig calls it after every item sync (3 prev-selector
         // writes + 6 renders + the DI clobber the loop inherits).
-        v2_hud_update_11792(s);
+        v2_hud_update_11792(g);
 
         // sub_101be (eip 0x00D8): palette cycling — per-slot timer decrement +
         // rotation of the 3-byte entries in BOTH ds:0x8202 and ds:0x7F02.
         // №57: the former inline lambda kept the displaced entry on the C++
         // stack — orig sub_10255/sub_1020f save it in DS (word_309E4 +
         // byte_309E6 = ds:0x8504-0x8506). The extracted mirror does.
-        v2_pal_ui_cycle_101be(s);
+        v2_pal_ui_cycle_101be(g);
 
         // word_30C14 = 0 (eip 0x00DB — end of frame marker)
-        v2gs(s).counter_8734(0);
+        g.counter_8734(0);
 
         // sub_108c8: sound crossfade management (eip 0x00E1). Exact replica.
         // ds:0x302 (word_287E2) & ds:0x304 (word_287E4) bit 15 → skip.
         {
-            if (!((v2gs(s).music_mute() & v2gs(s).sfx_mute()) & 0x8000)) {
+            if (!((g.music_mute() & g.sfx_mute()) & 0x8000)) {
                 // Part 1: crossfade check (byte_31684 ds:0x91A4 = ALT, byte_3166B ds:0x918B = S)
                 // Orig (eip 0x8DF): CMP byte_3166B, 1; JNZ loc_10935 (skip XOR if !=1).
                 // i.e. XOR fires ONLY when byte_3166B == 1. Previous inline had inverted
                 // branch — toggled DS[0x304] every frame when no key pressed → diverged.
-                V2_WRITE_91A4_SHAD(v2gs(v2_vm_shadow_ds), sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_108c8");
-                v2gs(s).spec_key_s_b(sdl_spec_get(0x918B));  // SDL S — exact orig INT9
-                if (v2gs(s).key_alt_b() == 1 && v2gs(s).spec_key_s_b() == 1) {
-                    v2gs(s).spec_key_s_b(0);   // byte_3166B = 0
-                    v2gs(s).sfx_mute_lob((uint8_t)(v2gs(s).sfx_mute_lob() ^ 1));   // word_287E4 ^= 1 (the member with the image)
-                    if (v2_snes_sound_enabled()) v2_snes_snd_set_sfx_on(v2gs(s).sfx_mute() == 0);   // UX stage 10: $0304 mirror
-                    if (v2gs(s).sfx_mute_lob() & 1) {
+                V2_WRITE_91A4_SHAD(g_game, sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_108c8");
+                g.spec_key_s_b(sdl_spec_get(0x918B));  // SDL S — exact orig INT9
+                if (g.key_alt_b() == 1 && g.spec_key_s_b() == 1) {
+                    g.spec_key_s_b(0);   // byte_3166B = 0
+                    g.sfx_mute_lob((uint8_t)(g.sfx_mute_lob() ^ 1));   // word_287E4 ^= 1 (the member with the image)
+                    if (v2_snes_sound_enabled()) v2_snes_snd_set_sfx_on(g.sfx_mute() == 0);   // UX stage 10: $0304 mirror
+                    if (g.sfx_mute_lob() & 1) {
                         // Toggle set → stop sounds on channel si=2..8
                         for (uint16_t si_s = 2; (int16_t)si_s < 0x0A; si_s += 2) {
                             uint16_t h = (uint16_t)(si_s - 0x66F4);
-                            if (ld16u(s + h) != 0xFFFF) {
+                            if (g.word(h) != 0xFFFF) {
                                 // sub_1C79F + sub_1C769 — AIL stop/release, skipped
-                                v2gs(s).seq_handle_slots_at(si_s, 0xFFFF);   // [si-66F4h]: the member with the image
-                                v2gs(s).seq_seq_slots_at(si_s, 0xFFFF);      // [si-66EAh]
+                                g.seq_handle_slots_at(si_s, 0xFFFF);   // [si-66F4h]: the member with the image
+                                g.seq_seq_slots_at(si_s, 0xFFFF);      // [si-66EAh]
                             }
                         }
                     }
                 }
                 // Part 2: music channel toggle (byte_3167E ds:0x919E)
-                v2gs(s).spec_key_m_b(sdl_spec_get(0x919E));  // SDL M — exact orig INT9
-                if (v2gs(s).spec_key_m_b() == 1) {
-                    v2gs(s).spec_key_m_b(0);   // byte_3167E = 0
-                    v2gs(s).music_mute_lob((uint8_t)(v2gs(s).music_mute_lob() ^ 1));   // word_287E2 ^= 1 (the member with the image)
-                    if (v2_snes_sound_enabled()) v2_snes_snd_set_music_on(v2gs(s).music_mute() == 0);   // UX stage 10: $0302 mirror
-                    if (!(v2gs(s).music_mute_lob() & 1)) {
+                g.spec_key_m_b(sdl_spec_get(0x919E));  // SDL M — exact orig INT9
+                if (g.spec_key_m_b() == 1) {
+                    g.spec_key_m_b(0);   // byte_3167E = 0
+                    g.music_mute_lob((uint8_t)(g.music_mute_lob() ^ 1));   // word_287E2 ^= 1 (the member with the image)
+                    if (v2_snes_sound_enabled()) v2_snes_snd_set_music_on(g.music_mute() == 0);   // UX stage 10: $0302 mirror
+                    if (!(g.music_mute_lob() & 1)) {
                         // sub_176bd(si=0, ax=0, bx=ds:0x2E6B) — AIL play, skipped
-                    } else if (!(v2gs(s).music_mute() & 0x8000)) {
+                    } else if (!(g.music_mute() & 0x8000)) {
                         // Stop channel 0 sounds (si=0 only)
                         uint16_t h = (uint16_t)(0 - 0x66F4);
-                        if (ld16u(s + h) != 0xFFFF) {
-                            v2gs(s).seq_handle_slots_at(0, 0xFFFF);   // [990Ch]: the member with the image
-                            v2gs(s).seq_seq_slots_at(0, 0xFFFF);      // [9916h]
+                        if (g.word(h) != 0xFFFF) {
+                            g.seq_handle_slots_at(0, 0xFFFF);   // [990Ch]: the member with the image
+                            g.seq_seq_slots_at(0, 0xFFFF);      // [9916h]
                         }
                     }
                 }
@@ -755,22 +755,22 @@ void v2_run_animation_vm(uint16_t ds_val) {
         }
 
         // sub_10350: level transition check (eip 0x00E4). Exact replica.
-        if (v2gs(s).cmd_write() == 0) {
+        if (g.cmd_write() == 0) {
             bool trigger = false;
             // Frame-frozen snap mirror (see seg000.cpp sub_10350 notes).
-            v2gs(s).key_f10_b(sdl_spec_get(DS_KEY_F10));  // F10
-            V2_WRITE_91A4_SHAD(v2gs(v2_vm_shadow_ds), sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_10350");
-            v2gs(s).key_x_b(sdl_spec_get(DS_KEY_X));  // X
-            v2gs(s).key_q_b(sdl_spec_get(DS_KEY_Q));  // Q
-            if (v2gs(s).key_f10_b() == 1) trigger = true;
-            else if (v2gs(s).key_alt_b() == 1) {
-                if (v2gs(s).key_x_b() == 1 || v2gs(s).key_q_b() == 1) trigger = true;
+            g.key_f10_b(sdl_spec_get(DS_KEY_F10));  // F10
+            V2_WRITE_91A4_SHAD(g_game, sdl_spec_get(DS_KEY_ALT), "v2:run_anim_vm:sub_10350");
+            g.key_x_b(sdl_spec_get(DS_KEY_X));  // X
+            g.key_q_b(sdl_spec_get(DS_KEY_Q));  // Q
+            if (g.key_f10_b() == 1) trigger = true;
+            else if (g.key_alt_b() == 1) {
+                if (g.key_x_b() == 1 || g.key_q_b() == 1) trigger = true;
             }
             if (trigger) {
-                if (v2gs(s).game_mode_ac() == GAME_MODE_DEMO || (v2gs(s).level_flags_b() & 8)) {
+                if (g.game_mode_ac() == GAME_MODE_DEMO || (g.level_flags_b() & 8)) {
                     // 037C / 0386 JMP loc_10e35: the quit to DOS, NOT a level reload — the chain (the
                     // archive close, sub_1686f, sub_1292f, the exit) is listed at v2_quit_to_dos_10e35.
-                    v2_quit_to_dos_10e35(s);
+                    v2_quit_to_dos_10e35(g);
                 } else {
                     // Normal quit prompt (orig loc_10389 tail, seg000 3411-3438):
                     // DAC color 3 = black, [303EB]/[303ED] = 0, then the shade
@@ -782,32 +782,32 @@ void v2_run_animation_vm(uint16_t ds_val) {
                     // (this branch was an old inline copy with a cap=1
                     // blocking loop, an invented sub_1450b(5,0x10,0xF) call, a
                     // wrong sub_14590 mirror and a direct sub_11080 call).
-                    bool need_save = !(v2gs(s).pal_shade_r_b() | v2gs(s).pal_shade_g_b() | v2gs(s).pal_shade_b_b());
-                    v2_pw_pre_loop(s);
+                    bool need_save = !(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b());
+                    v2_pw_pre_loop(g);
                     for (;;) {                       // (loc_104c3: no count — the pre_vm prompt's note)
                         if (need_quit) break;
-                        if (v2_pw_iter_body(s)) break;
+                        if (v2_pw_iter_body(g)) break;
                         v2_do_render();
 #ifdef V2_ONLY
                         v2_tick_sleep();  // stage 6.3: single pacing source
 #endif
                     }
-                    v2_pw_post_loop(s);
+                    v2_pw_post_loop(g);
                     if (need_save) {
                         // tail JMP sub_14590 (orig loc_103b7 eip 0x3C6)
                         v2_cc_v2_hit(CC_14590);
-                        v2gs(s).pal_shade_r_b(0); v2gs(s).pal_shade_g_b(0); v2gs(s).pal_shade_b_b(0);
-                        v2gs(s).pal_flags_b(v2gs(s).pal_flags_b() & (0xFE));
-                        if (v2gs(s).pal_flags_b() == 0)
-                            v2gs(s).pal_src_ptr(DS_PAL_SRC);
+                        g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
+                        g.pal_flags_b(g.pal_flags_b() & (0xFE));
+                        if (g.pal_flags_b() == 0)
+                            g.pal_src_ptr(DS_PAL_SRC);
                         v2_probe_ladder_req4(5);
-                        v2gs(s).pal_req(4);
-                        v2_pal_correct_10e99(s);            // JMP sub_10E99 tail
+                        g.pal_req(4);
+                        v2_pal_correct_10e99(g);            // JMP sub_10E99 tail
                     }
                     // orig sub_103ca quit-path epilogue: TEST word_28814, 2 →
                     // JMP loc_10e35 (DOS quit) when the prompt ended with "End
                     // game" (or no input → the [334]|=2 default).
-                    if (v2gs(s).frame_flags() & 2) v2_quit_to_dos_10e35(s);   // 0418 JMP loc_10e35: the quit to DOS
+                    if (g.frame_flags() & 2) v2_quit_to_dos_10e35(g);   // 0418 JMP loc_10e35: the quit to DOS
                 }
             }
         }
@@ -891,7 +891,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
     // (sets bit 0 of shadow[0x0334]) → PRE_VM sub_10138 → v2_load_level_11080.
     // This matches the original game architecture.
     if (v2_current_level == 0xFFFF) {
-        uint16_t target_level = v2gs(v2_vm_shadow_ds).level_load();
+        uint16_t target_level = g_game.level_load();
         v2_log_out(Log::Game, "V2: initial level load → %d, running v2_load_level_11080\n", target_level);
         v2_load_level_11080(g_game);
         v2_current_level = target_level;
@@ -918,8 +918,8 @@ void v2_phase_pre_vm(uint16_t ds_val) {
     //   }
     // }
     // Snapshot ds:0x32F BEFORE pre-VM modifies it (sub_10138 INC)
-    v2_pre_vm_32F_snapshot = v2gs(v2_vm_shadow_ds).transition();
-    v2_game_loop_pre_vm(v2_vm_shadow_ds, ds_val);
+    v2_pre_vm_32F_snapshot = g_game.transition();
+    v2_game_loop_pre_vm(g_game, ds_val);
     // sub_11b0b: portrait/sound state sync. orig calls this per-frame from sub_115d2
     // (eip 0x163B). v2 missed this — caused ds:0x423 to stay at init value 6 while
     // orig updated it to ds:0x15AD.
@@ -937,16 +937,16 @@ void v2_phase_vm(uint16_t ds_val) {
     v2_vm_pass_14207_init(v2_vm_shadow_ds);
 
     // Re-read ds:0x372 each iteration — VM opcode 0x14 creates objects and increases table_end
-    for (uint16_t si = 0; si < v2gs(v2_vm_shadow_ds).obj_count(); si += 2) {
+    for (uint16_t si = 0; si < g_game.obj_count(); si += 2) {
         v2_vm_execute_object(v2_vm_shadow_ds, si);
         // Priority object loop: exact replica of sub_14207 loc_14219..loc_14241
-        uint16_t prio_count = v2gs(v2_vm_shadow_ds).prio_count();
+        uint16_t prio_count = g_game.prio_count();
         if (prio_count != 0) {
             for (uint16_t di = 0; (int16_t)di < (int16_t)prio_count; di++) {
-                uint16_t prio_obj = ld16u(v2_vm_shadow_ds + di + DS_PRIO_QUEUE) & 0xFF;
+                uint16_t prio_obj = g_game.word((uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;
                 v2_vm_execute_object(v2_vm_shadow_ds, prio_obj);
             }
-            v2gs(v2_vm_shadow_ds).prio_count(0);
+            g_game.prio_count(0);
         }
     }
     v2_watch_vm_end();
@@ -968,7 +968,7 @@ void v2_phase_post_vm(uint16_t ds_val) {
     v2_watch_phase_entry(V2_AT_POST_VM);
     v2_probe_cmdq_post_vm();                // V2_CMDQ_LOG=1: the command queue pointers of both worlds
     v2_watch_post_vm(V2_POST_VM_BEFORE_CHAIN, ds_val);
-    v2_game_loop_post_vm(v2_vm_shadow_ds);
+    v2_game_loop_post_vm(g_game);
     v2_watch_post_vm(V2_POST_VM_AFTER_CHAIN, ds_val);
     v2_in_phase_post_vm = false;
 }
@@ -976,7 +976,7 @@ void v2_phase_post_vm(uint16_t ds_val) {
 void v2_phase_render1(uint16_t ds_val) {
     if (!v2_frame_active) return;
     v2_watch_phase_entry(V2_AT_RENDER1);
-    uint8_t* s = v2_vm_shadow_ds;
+    GameState& g = g_game;
     // Debug: trace sub-sprite Y inputs for transition frame
     // sub_111a1 clears 0x44D..0x204D. Sub-sprite Y at 0x77F is in this range.
     // After sub_11080, 0x77F should be 0. Any non-zero value is a residual from sub_115d2.
@@ -986,13 +986,13 @@ void v2_phase_render1(uint16_t ds_val) {
 
     // sub_12fc6(bx=0): sub-sprite position update type 0 (eip 0x004B) —
     // consolidated into v2_subsprite_walk_12fc6 (exact sub_1227e + object/slot do-while).
-    v2_subsprite_walk_12fc6(s);
+    v2_subsprite_walk_12fc6(g);
 
     // sub_10130: VGA vsync wait (eip 0x004E)
-    v2_vsync_wait_10130(s);
+    v2_vsync_wait_10130(g);
 
     // sub_1DE05 (render 1, eip 0x0051)
-    v2_bg_latch_1de05(s);
+    v2_bg_latch_1de05(g);
     // v2 single-buffer rendering: redraw tile background + sprites here. The full
     // v2_do_render() helper used to be called but it ALSO invokes v2_glyph_flush_1e0c7,
     // which gets called again 6 lines below — caused 0x98DC throttle to advance
@@ -1005,7 +1005,7 @@ void v2_phase_render1(uint16_t ds_val) {
     v2_draw_sprites(v2_current_ds_val);
     v2_pixwatch_stage("p2a-sprites");
     // sub_165aa + sub_16661 + sub_1406d
-    v2_game_loop_post_render(v2_vm_shadow_ds);
+    v2_game_loop_post_render(g_game);
     // Late sprite layer — orig sub_1dd9c point (AFTER the anim updates):
     // v2_late_sprites_1dd9c is the full orig loop (gate → VGA pixels via the
     // shadow-VGA type engines → DEC → sub_1cd7d OR3 per object, orig call order).
@@ -1027,65 +1027,65 @@ void v2_phase_render1(uint16_t ds_val) {
 void v2_phase_post_flip1(uint16_t ds_val) {
     if (!v2_frame_active) return;
     v2_watch_phase_entry(V2_AT_POST_FLIP1);
-    uint8_t* s = v2_vm_shadow_ds;
+    GameState& g = g_game;
     // sub_12E16 (seg000 6049-6057): active-viking death check — advance
     // [3C2] to the next living viking; none left → FRAME_FLAGS bit1.
     {
-        uint16_t si = v2_viking_pick_next_12e2d(s, v2gs(s).active_viking());
-        v2gs(s).active_viking(si);                     // 6051
-        if (si == 0xFFFF) v2gs(s).frame_flags(v2gs(s).frame_flags() | (2));     // 6052-6054
+        uint16_t si = v2_viking_pick_next_12e2d(g, g.active_viking());
+        g.active_viking(si);                     // 6051
+        if (si == 0xFFFF) g.frame_flags(g.frame_flags() | (2));     // 6052-6054
     }
     // sub_15530: collision pass 2
-    v2_coll_sweep_15530(s);
+    v2_coll_sweep_15530(g.ds);
     // sub_10704: scroll clamp 1
     {
         auto scroll_lr = [&](int dir, uint16_t amount) {
-            if (v2gs(s).scroll_lock_x() != 0) return;
+            if (g.scroll_lock_x() != 0) return;
             int16_t ax;
             if (dir < 0) {
-                ax = (int16_t)v2gs(s).viewport_x() - (int16_t)amount;
+                ax = (int16_t)g.viewport_x() - (int16_t)amount;
                 if (ax < 0) ax = 0;
             } else {
-                ax = v2gs(s).viewport_x() + amount;
-                uint16_t limit = v2gs(s).scroll_limit_x();
+                ax = g.viewport_x() + amount;
+                uint16_t limit = g.scroll_limit_x();
                 if ((uint16_t)ax >= limit) ax = limit;
             }
-            uint16_t dx = (dir < 0) ? (v2gs(s).viewport_x() - (uint16_t)ax) : ((uint16_t)ax - v2gs(s).viewport_x());
-            v2gs(s).viewport_x((uint16_t)ax);
-            v2gs(s).scroll_col((uint16_t)ax >> 3);
-            v2gs(s).scroll_delta_x(dx);
+            uint16_t dx = (dir < 0) ? (g.viewport_x() - (uint16_t)ax) : ((uint16_t)ax - g.viewport_x());
+            g.viewport_x((uint16_t)ax);
+            g.scroll_col((uint16_t)ax >> 3);
+            g.scroll_delta_x(dx);
         };
         auto scroll_ud = [&](int dir, uint16_t amount) {
-            if (v2gs(s).scroll_lock_y() != 0) return;
+            if (g.scroll_lock_y() != 0) return;
             int16_t ax;
             if (dir < 0) {
-                ax = (int16_t)v2gs(s).viewport_y() - (int16_t)amount;
+                ax = (int16_t)g.viewport_y() - (int16_t)amount;
                 if (ax < 0) ax = 0;
             } else {
-                ax = v2gs(s).viewport_y() + amount;
-                uint16_t limit = v2gs(s).scroll_limit_y();
+                ax = g.viewport_y() + amount;
+                uint16_t limit = g.scroll_limit_y();
                 if ((uint16_t)ax >= limit) ax = limit;
             }
-            uint16_t dx = (dir < 0) ? (v2gs(s).viewport_y() - (uint16_t)ax) : ((uint16_t)ax - v2gs(s).viewport_y());
-            v2gs(s).viewport_y((uint16_t)ax);
-            v2gs(s).scroll_row((uint16_t)ax >> 3);
-            v2gs(s).scroll_delta_y(dx);
+            uint16_t dx = (dir < 0) ? (g.viewport_y() - (uint16_t)ax) : ((uint16_t)ax - g.viewport_y());
+            g.viewport_y((uint16_t)ax);
+            g.scroll_row((uint16_t)ax >> 3);
+            g.scroll_delta_y(dx);
         };
         uint16_t v;
-        v = v2gs(s).scroll_amt_left();
-        if (v != 0) scroll_lr(-1, ld16u(s + v * 2 + DS_SCROLL_STEP1_TBL));
-        else { v = v2gs(s).scroll_amt_right(); if (v != 0) scroll_lr(1, ld16u(s + v * 2 + DS_SCROLL_STEP1_TBL)); }
-        v = v2gs(s).scroll_amt_up();
-        if (v != 0) scroll_ud(-1, ld16u(s + v * 2 + DS_SCROLL_STEP1_TBL));
-        else { v = v2gs(s).scroll_amt_down(); if (v != 0) scroll_ud(1, ld16u(s + v * 2 + DS_SCROLL_STEP1_TBL)); }
+        v = g.scroll_amt_left();
+        if (v != 0) scroll_lr(-1, g.word((uint16_t)(v * 2 + DS_SCROLL_STEP1_TBL)));
+        else { v = g.scroll_amt_right(); if (v != 0) scroll_lr(1, g.word((uint16_t)(v * 2 + DS_SCROLL_STEP1_TBL))); }
+        v = g.scroll_amt_up();
+        if (v != 0) scroll_ud(-1, g.word((uint16_t)(v * 2 + DS_SCROLL_STEP1_TBL)));
+        else { v = g.scroll_amt_down(); if (v != 0) scroll_ud(1, g.word((uint16_t)(v * 2 + DS_SCROLL_STEP1_TBL))); }
     }
     // sub_12fcb: sub-sprite position update, delta type 1 — consolidated.
-    v2_subsprite_walk_12fcb(s);
+    v2_subsprite_walk_12fcb(g);
     // sub_12d2c: invincibility timer
-    v2_flash_timers_12d2c(s);   // extracted (unit 69) — was an inline copy
+    v2_flash_timers_12d2c(g);   // extracted (unit 69) — was an inline copy
 
     // sub_10130: VGA vsync wait (eip 0x0083) — last in POST_FLIP1 block
-    v2_vsync_wait_10130(s);
+    v2_vsync_wait_10130(g);
 
     v2_watch_post_flip1_end();
 }
@@ -1107,7 +1107,7 @@ void v2_phase_render2(uint16_t ds_val) {
     v2_draw_sprites(v2_current_ds_val);
     v2_pixwatch_stage("p2b-sprites");
     // sub_165aa + sub_16661 + sub_1406d
-    v2_game_loop_post_render(v2_vm_shadow_ds);
+    v2_game_loop_post_render(g_game);
     // Late sprite layer (orig sub_1dd9c point, gate before DEC) — render1 note.
     v2_late_sprites_1dd9c(g_game);
     v2_draw_sprites_late(v2_current_ds_val);
@@ -1124,30 +1124,30 @@ void v2_phase_render2(uint16_t ds_val) {
 void v2_phase_post_flip2(uint16_t ds_val) {
     if (!v2_frame_active) return;
     v2_watch_phase_entry(V2_AT_POST_FLIP2);
-    uint8_t* s = v2_vm_shadow_ds;
+    GameState& g = g_game;
     // orig block 7 (eips 0xA9-0xB8): sub_10753 → sub_13c0c → sub_12fd0 →
     // sub_11792 → sub_101be → sub_10130. v2 mirrors in same order.
     // (previously v2_vsync_wait_10130 was at START — moved to END to match orig).
     // sub_10753: scroll clamp 2 — consolidated into v2_scroll_step2_10753
     // (v2_scroll_apply, table 0x2B80; lambdas removed).
-    v2_scroll_step2_10753(s);
+    v2_scroll_step2_10753(g);
     // sub_13c0c: viewport bounds — consolidated (this was a FOURTH copy, and
     // like the others it carried the sign-of-difference JL/JGE model; the
     // single v2_despawn_bounds_13c0c has the corrected operand-compare semantics).
-    v2_despawn_bounds_13c0c(s);
+    v2_despawn_bounds_13c0c(g);
     // sub_12fd0: sub-sprite update, delta type 2 — consolidated.
-    v2_subsprite_walk_12fd0(s);
+    v2_subsprite_walk_12fd0(g);
     // sub_11792: per-frame HUD update — extracted chain incl. its gate
     // (healthbars 120ff → item sync 12199 with the orig DI-clobber bug →
     // selector sync 1205B → portraits 11b0b). See v2_hud_update_11792.
-    v2_hud_update_11792(s);
+    v2_hud_update_11792(g);
     // sub_101be: palette cycling (eip 0xB5). DECs ds:[si+0x258C] for 8 channels;
     // when timer→0, rotates palette buffer at 0x8202+ and 0x7F02+, signals
     // word_303DE=2 (handled by v2_render_callback dispatch to sub_10ffc).
     // Without this call ds:0x258C..0x2591 diverges from orig.
-    v2_pal_ui_cycle_101be(s);
+    v2_pal_ui_cycle_101be(g);
     // sub_10130: VGA vsync wait (eip 0xB8) — last in POST_FLIP2 block (matches orig).
-    v2_vsync_wait_10130(s);
+    v2_vsync_wait_10130(g);
 }
 
 void v2_phase_render3(uint16_t ds_val) {
@@ -1165,7 +1165,7 @@ void v2_phase_render3(uint16_t ds_val) {
     v2_pixwatch_stage("r3-sprites");
     // sub_165aa + sub_16661 (NO sub_1406d — orig block 8 eips 0xC0/0xC3 only,
     // unlike blocks 4/6 which also call sub_1406d at eip 0x5C/0x91).
-    v2_game_loop_post_render(v2_vm_shadow_ds, /*include_anim_queue=*/false);
+    v2_game_loop_post_render(g_game, /*include_anim_queue=*/false);
     v2_pixwatch_stage("r3-post_render");
     // Late sprite layer (orig sub_1dd9c point, gate before DEC) — render1 note.
     v2_late_sprites_1dd9c(g_game);
@@ -1192,11 +1192,11 @@ void v2_phase_render3(uint16_t ds_val) {
 void v2_phase_audio_tick(uint16_t ds_val) {
     (void)ds_val;
     if (!v2_frame_active) return;
-    uint8_t* s = v2_vm_shadow_ds;
-    v2gs(s).counter_8734(0);   // word_30C14 = 0 (eip 0x00DB)
+    GameState& g = g_game;
+    g.counter_8734(0);   // word_30C14 = 0 (eip 0x00DB)
     // sub_108c8 (eip 0x00E1): sound crossfade — ALT+S/M toggles + SDL
     // stop/play_xmidi_external.
-    v2_audio_tick_108c8(s);
+    v2_audio_tick_108c8(g);
 }
 
 void v2_phase_post_flip3(uint16_t ds_val) {
@@ -1216,7 +1216,7 @@ void v2_phase_post_flip3(uint16_t ds_val) {
     // snap and orig POST_FLIP3 signal, leaving v2 shadow ahead of snap by cmd dispatch
     // effects (ds:0x117D sub-sprite mode bytes, ds:0x34/0x956A/B dialog cmd state,
     // ds:0x98DC etc). Two found divergences were this one architectural issue.
-    uint8_t* s = v2_vm_shadow_ds;
+    GameState& g = g_game;
     // orig block 9 tail (eips 0xE4-0xE7): sub_10350, sub_1086f. №59: the
     // 0xDB/0xE1 pair (word_30C14=0 + sub_108c8) moved to the dedicated
     // V2_PHASE_AUDIO_TICK — signaled at eip 0xDB, BEFORE sub_1086f, so the
@@ -1238,7 +1238,7 @@ void v2_phase_post_flip3(uint16_t ds_val) {
     //   loop sub_10350 → sub_103ca → sub_104a1 → PW_ENTRY signal mirrored
     //   by v2_pw_pre_loop. Inline duplicate in default would write shadow
     //   states that orig didn't (or differently) → DS-DIFF cascade.
-    if (v2gs(s).cmd_write() == 0) {
+    if (g.cmd_write() == 0) {
 #ifdef V2_ONLY
         // PART A (V2_ONLY only): direct snap mirror. In test mode the inline
         // v2_spec_ors_mirror_10350 (called from orig sub_10350) is the sole
@@ -1246,10 +1246,10 @@ void v2_phase_post_flip3(uint16_t ds_val) {
         // shadow stays in lockstep with real (both update or both stay sticky
         // from sub_108c8 OR-in). Running PART A unconditionally would update
         // shadow even when orig skipped → divergence at 0x91A4 etc.
-        v2gs(s).key_f10_b(sdl_spec_get(DS_KEY_F10));
-        V2_WRITE_91A4_SHAD(v2gs(v2_vm_shadow_ds), sdl_spec_get(DS_KEY_ALT), "v2:V2_ONLY:PART_A");
-        v2gs(s).key_x_b(sdl_spec_get(DS_KEY_X));
-        v2gs(s).key_q_b(sdl_spec_get(DS_KEY_Q));
+        g.key_f10_b(sdl_spec_get(DS_KEY_F10));
+        V2_WRITE_91A4_SHAD(g_game, sdl_spec_get(DS_KEY_ALT), "v2:V2_ONLY:PART_A");
+        g.key_x_b(sdl_spec_get(DS_KEY_X));
+        g.key_q_b(sdl_spec_get(DS_KEY_Q));
 #endif
 #ifdef V2_ONLY
         // PART B (V2_ONLY only): detect F10/ALT+X/ALT+Q and drive quit-prompt.
@@ -1266,48 +1266,48 @@ void v2_phase_post_flip3(uint16_t ds_val) {
         // inline impl had broken loop body (no render calls) → menu invisible,
         // music_play looped (field-reported bug).
         bool trigger = false;
-        if (v2gs(s).key_f10_b() == 1) trigger = true;
-        else if (v2gs(s).key_alt_b() == 1) {
-            if (v2gs(s).key_x_b() == 1 || v2gs(s).key_q_b() == 1) trigger = true;
+        if (g.key_f10_b() == 1) trigger = true;
+        else if (g.key_alt_b() == 1) {
+            if (g.key_x_b() == 1 || g.key_q_b() == 1) trigger = true;
         }
         if (trigger) {
-            if (v2gs(s).game_mode_ac() == GAME_MODE_DEMO || (v2gs(s).level_flags_b() & 8)) {
+            if (g.game_mode_ac() == GAME_MODE_DEMO || (g.level_flags_b() & 8)) {
                 // 037C / 0386 JMP loc_10E35: the direct quit to DOS — the attract/title F10 (synth_title_f10
                 // ends here; 2026-09-06: the wide canon had no golden for it). The chain is listed at
                 // v2_quit_to_dos_10e35.
-                v2_quit_to_dos_10e35(s);
+                v2_quit_to_dos_10e35(g);
             } else {
                 // loc_10389 path: password screen via canonical helpers.
                 // v2_pw_pre_loop detects F10 path internally via shadow
                 // [0x91B0/A4/99/7C], runs sub_103ca setup
                 // (palette clear, text/glyphs draw, password chars, prelude).
-                bool need_save = !(v2gs(s).pal_shade_r_b() | v2gs(s).pal_shade_g_b() | v2gs(s).pal_shade_b_b());
-                v2_pw_pre_loop(s);
+                bool need_save = !(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b());
+                v2_pw_pre_loop(g);
                 for (;;) {                           // (loc_104c3: no count — the pre_vm prompt's note)
                     if (need_quit) break;
-                    if (v2_pw_iter_body(s)) break;
+                    if (v2_pw_iter_body(g)) break;
                     v2_do_render();
                     SDL_Delay(16);
                 }
-                v2_pw_post_loop(s);
+                v2_pw_post_loop(g);
                 if (need_save) {
                     // sub_14590: orig JMP from loc_103b7 eip 0x3C6 (F10 path
                     // where sub_1450b ran). Clear palette transform + restore
                     // default via sub_10e99. Same as the ESC path.
-                    v2gs(s).pal_shade_r_b(0); v2gs(s).pal_shade_g_b(0); v2gs(s).pal_shade_b_b(0);
-                    v2gs(s).pal_flags_b(v2gs(s).pal_flags_b() & (0xFE));
-                    if (v2gs(s).pal_flags_b() == 0)
-                        v2gs(s).pal_src_ptr(DS_PAL_SRC);
+                    g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
+                    g.pal_flags_b(g.pal_flags_b() & (0xFE));
+                    if (g.pal_flags_b() == 0)
+                        g.pal_src_ptr(DS_PAL_SRC);
                     v2_probe_ladder_req4(6);
-                    v2gs(s).pal_req(4);
-                    v2_pal_correct_10e99(s);
+                    g.pal_req(4);
+                    v2_pal_correct_10e99(g);
                 }
                 // Post-loop: check word_28814 & 2 → loc_10E35 (Y in quit prompt
                 // sets this bit → "Quit to DOS").
                 // The chain is listed at v2_quit_to_dos_10e35 (level5/level6 end here; 2026-09-06: the only
                 // quit site that had no golden dump — the HEADLESS+V2_ONLY wide canon lost the goldens of
                 // level5/level6/synth_title_f10, the dual-run judge reaches its dump through the orig side).
-                if (v2gs(s).frame_flags() & 2) v2_quit_to_dos_10e35(s);   // 0418 JMP loc_10E35: the quit to DOS
+                if (g.frame_flags() & 2) v2_quit_to_dos_10e35(g);   // 0418 JMP loc_10E35: the quit to DOS
                 // else: continue gameplay (user pressed N — return to game).
             }
         }
@@ -1324,10 +1324,10 @@ void v2_phase_post_flip3(uint16_t ds_val) {
 #ifdef V2_ONLY
     {
         while (!need_quit) {
-            uint16_t bx_read  = v2gs(s).cmd_read();
-            uint16_t bx_write = v2gs(s).cmd_write();
+            uint16_t bx_read  = g.cmd_read();
+            uint16_t bx_write = g.cmd_write();
             bool was_empty = (bx_read == bx_write);
-            v2_cmd_loop_1086f(s);  // one cmd dispatch OR cleanup
+            v2_cmd_loop_1086f(g);  // one cmd dispatch OR cleanup
             if (was_empty) break;        // cleanup case → exit drain loop
         }
     }
@@ -1373,36 +1373,36 @@ void v2_phase_frame_end(uint16_t ds_val) {
     //   If byte_3168C: OR word_28814, 1 (next_level set by VM)
     //   Then JMP loc_1001E to restart outer loop (sub_10138 sees bit 0 and handles transition).
     {
-        uint8_t* s = v2_vm_shadow_ds;
-        int16_t level = (int16_t)v2gs(s).level(); // word_2AA8D
+        GameState& g = g_game;
+        int16_t level = (int16_t)g.level(); // word_2AA8D
         // Ensure shadow word_286E2 stays set in --debug mode after level reloads
         // (sub_11080 wipes it). Mirrors what orig startup did once at boot.
-        if (g_debug_mode) v2gs(s).flag_202(1);
+        if (g_debug_mode) g.flag_202(1);
         // Dev: the F5/F6 cheats also work on LVX extra slots (48+) —
         // they are regular gameplay levels past the 0x25 scene boundary.
         // Debug-build behavior only (the whole block is word_286E2-gated).
         if (level < LEVEL_SCENES_FIRST || v2_lvx_find((uint16_t)level)) {
-            uint16_t w286e2 = v2gs(s).flag_202(); // word_286E2 (debug build flag)
+            uint16_t w286e2 = g.flag_202(); // word_286E2 (debug build flag)
             if (w286e2 != 0) {
                 // Match orig structure (seg000:2159-2183): F5 OR'd first, ONLY if
                 // F5 didn't fire is F6 OR'd inside loc_10121. Previous v2 ORed both
                 // unconditionally → when F5 pressed AND F6 SDL state=1, v2 set
                 // shadow[0x91AC]=1 but orig never touched real[0x91AC] (skipped F6
                 // OR via JNZ from F5 path) → divergence at FIRST MISMATCH.
-                v2gs(s).spec_key_f5_b(sdl_spec_get(0x91AB));  // SDL F5 — exact orig INT9
-                if (v2gs(s).spec_key_f5_b() == 1) { // byte_3168B == 1 (F5: prev level)
-                    v2gs(s).spec_key_f5_b(0); // SDL port: clear byte (no INT 9 KEYUP path)
-                    v2gs(s).frame_flags(v2gs(s).frame_flags() | (1)); // OR word_28814, 1
+                g.spec_key_f5_b(sdl_spec_get(0x91AB));  // SDL F5 — exact orig INT9
+                if (g.spec_key_f5_b() == 1) { // byte_3168B == 1 (F5: prev level)
+                    g.spec_key_f5_b(0); // SDL port: clear byte (no INT 9 KEYUP path)
+                    g.frame_flags(g.frame_flags() | (1)); // OR word_28814, 1
                     int16_t ax = level;
                     ax -= 1; // DEC ax
                     if (ax < 0) ax = 0;
-                    v2gs(s).level_load((uint16_t)ax); // MOV word_2AAA9, ax
+                    g.level_load((uint16_t)ax); // MOV word_2AAA9, ax
                 } else {
                     // loc_10121: F5 didn't fire → check F6 (orig line 2177)
-                    v2gs(s).spec_key_f6_b(sdl_spec_get(0x91AC));  // SDL F6 — exact orig INT9
-                    if (v2gs(s).spec_key_f6_b() == 1) { // byte_3168C == 1 (F6: next level)
-                        v2gs(s).spec_key_f6_b(0); // SDL port: clear byte (no INT 9 KEYUP path)
-                        v2gs(s).frame_flags(v2gs(s).frame_flags() | (1)); // OR word_28814, 1
+                    g.spec_key_f6_b(sdl_spec_get(0x91AC));  // SDL F6 — exact orig INT9
+                    if (g.spec_key_f6_b() == 1) { // byte_3168C == 1 (F6: next level)
+                        g.spec_key_f6_b(0); // SDL port: clear byte (no INT 9 KEYUP path)
+                        g.frame_flags(g.frame_flags() | (1)); // OR word_28814, 1
                         // word_2AAA9 already set by VM (next level destination)
                     }
                 }
@@ -1497,7 +1497,7 @@ static inline void v2_blocking_loop_tick(const char* site) {   // site: the loop
 #endif
 }
 
-bool v2_run_viking_switch_loop(uint8_t* shadow) {
+bool v2_run_viking_switch_loop(GameState& g) {
     // sub_12352 (input): test mode → INPUT_UPDATE signal already updated.
     // V2_ONLY → drive ourselves — BEFORE the tick: the orig reads (loc_10169 sub_12352)
     // and only then signals V2_PHASE_VIKING_SWITCH_LOOP, whose mirror body ticks the
@@ -1505,46 +1505,46 @@ bool v2_run_viking_switch_loop(uint8_t* shadow) {
     // a replay press to this iteration's read, one iteration earlier than the orig's
     // world (the replay-drain DS divergence between the builds, 2026-09-11).
 #ifdef V2_ONLY
-    v2_read_input_12352_iter(shadow);
+    v2_read_input_12352_iter(g);
 #endif
     v2_blocking_loop_tick("switch");
     // Clear word_28814 bit 4 (idempotent — orig does AND ~4 once at loc_10164)
-    v2gs(shadow).frame_flags(v2gs(shadow).frame_flags() & (0xFFFB));
+    g.frame_flags(g.frame_flags() & (0xFFFB));
 
     // test word_28898 (DS:0x03B8 = ds_seg + 0x28898 - 0x284E0 = 0x3B8) & 0xC0C0
-    uint16_t edges_c0c0 = v2gs(shadow).input_edges();
+    uint16_t edges_c0c0 = g.input_edges();
     if (g_v2_coop_players > 1) {
         // UX stage 8 step 2: the loop runs inside the talker's execution (its
         // getter would hand back the talker's player only) — the DS word OR
         // the edges of players 2..3: any player turns the page
-        edges_c0c0 = ld16u(shadow + DS_INPUT_EDGES);
+        edges_c0c0 = g.word(DS_INPUT_EDGES);
         for (int k = 1; k < g_v2_coop_players; k++) edges_c0c0 |= g_coop.p[k].edges;
     }
     if (edges_c0c0 & 0xC0C0) {
         // loc_10191: exit loop. orig does JMP sub_12352 (one more input read).
 #ifdef V2_ONLY
-        v2_read_input_12352_iter(shadow);
+        v2_read_input_12352_iter(g);
 #endif
         return true;   // signal exit
     }
 
     // sub_101be: palette animation DEC pass (writes ds:[7EFE] = 2 if loop ran)
-    v2_probe_101be_viking_switch(shadow);   // the first 300 passes of the viking switch loop with the palette animation on
-    v2_pal_ui_cycle_101be(shadow);
+    v2_probe_101be_viking_switch(g.ds);   // the first 300 passes of the viking switch loop with the palette animation on
+    v2_pal_ui_cycle_101be(g);
 
     // 3× sub-frame. orig (eips 0x0177..0x018C) is asymmetric:
     //   eip 0x0177 sub_16775+swap, 0x017A sub_10130, 0x017D sub_108c8
     //   eip 0x0180 sub_16775+swap, 0x0183 sub_10130, 0x0186 sub_108c8
     //   eip 0x0189 sub_16775+swap, 0x018C sub_10130   (no sub_108c8 in third!)
     // orig m2c port inserts v2_swap_render_buf at each sub_16775 site — mirror.
-    v2_page_flip_16775(shadow); v2_swap_render_buf();  // sub-frame 1
-    v2_vsync_wait_10130(shadow);
-    v2_audio_tick_108c8(shadow);
-    v2_page_flip_16775(shadow); v2_swap_render_buf();  // sub-frame 2
-    v2_vsync_wait_10130(shadow);
-    v2_audio_tick_108c8(shadow);
-    v2_page_flip_16775(shadow); v2_swap_render_buf();  // sub-frame 3 (audio omitted to match orig)
-    v2_vsync_wait_10130(shadow);
+    v2_page_flip_16775(g); v2_swap_render_buf();  // sub-frame 1
+    v2_vsync_wait_10130(g);
+    v2_audio_tick_108c8(g);
+    v2_page_flip_16775(g); v2_swap_render_buf();  // sub-frame 2
+    v2_vsync_wait_10130(g);
+    v2_audio_tick_108c8(g);
+    v2_page_flip_16775(g); v2_swap_render_buf();  // sub-frame 3 (audio omitted to match orig)
+    v2_vsync_wait_10130(g);
     return false;  // continue looping
 }
 
@@ -1559,62 +1559,62 @@ bool v2_run_viking_switch_loop(uint8_t* shadow) {
 // The open-gate tail (DAC 3 blank + shading check + sub_1450b/1047c/14590
 // chain into the blocking pw loop) is class L — verified live via the
 // V2_PHASE_PW_* machinery; this predicate is the diffable prefix.
-static bool v2_pw_gate_1041c(const uint8_t* s) {
-    return v2gs(s).active_vk_sel_b() != 0 &&                       // byte_2AA9A
-           (v2gs(s).frame_flags() & 3) == 0 &&    // word_28814 & 3
-           (v2gs(s).input_edges() & 0x1000) != 0 && // word_28898 ESC
-           v2gs(s).cmd_write() == 0;        // word_2A66F
+static bool v2_pw_gate_1041c(const GameState& g) {
+    return g.active_vk_sel_b() != 0 &&                       // byte_2AA9A
+           (g.frame_flags() & 3) == 0 &&    // word_28814 & 3
+           (g.input_edges() & 0x1000) != 0 && // word_28898 ESC
+           g.cmd_write() == 0;                // word_2A66F
 }
 
-void v2_transition_kick_102ad(uint8_t* s) {
-    int16_t ac = (int16_t)v2gs(s).game_mode_ac();
+void v2_transition_kick_102ad(GameState& g) {
+    int16_t ac = (int16_t)g.game_mode_ac();
     if (ac >= 0) return;
-    if (!(v2gs(s).input_keys() & 0x1000)) return;
+    if (!(g.input_keys() & 0x1000)) return;
     uint16_t ac_u = (uint16_t)ac;
     if (ac_u == GAME_MODE_DEMO) {
-        uint16_t level = v2gs(s).level();
+        uint16_t level = g.level();
         // Demo interludes: ESC during the scene demo = skip the scene.
         // DS_LEVEL_LOAD already carries the scene head's next level (the
         // stripe decompression wrote it), so stopping the demo and falling
         // into the shared frame_flags|=1 tail transitions straight there.
         if (v2_lvx_demo_cid(level)) {
-            v2gs(s).game_mode_ac(0);
+            g.game_mode_ac(0);
         } else if (level == 0x2B) {
-            if (v2gs(s).input_keys() != 0xFFFF) {
-                v2gs(s).game_mode_ac(1);
+            if (g.input_keys() != 0xFFFF) {
+                g.game_mode_ac(1);
             } else {
-                v2gs(s).level_load(0);
-                v2gs(s).active_viking(0);
-                v2gs(s).game_mode_ac(0);
+                g.level_load(0);
+                g.active_viking(0);
+                g.game_mode_ac(0);
             }
         } else if (level == 0x2C) {
-            v2gs(s).active_viking(0);
-            v2gs(s).game_mode_ac(0);
+            g.active_viking(0);
+            g.game_mode_ac(0);
         } else if (level == 0x2D) {
-            v2gs(s).game_mode_ac(1);
+            g.game_mode_ac(1);
         } else if (level == 0x2E) {
-            v2gs(s).level_load(0x27);
-            v2gs(s).game_mode_ac(0);
+            g.level_load(0x27);
+            g.game_mode_ac(0);
         } else {
-            uint16_t si = v2gs(s).hud_sel_si();
+            uint16_t si = g.hud_sel_si();
             si += 2;
-            uint16_t ax = ld16u(s + si + DS_TRANSITION_LEVEL_TBL);
+            uint16_t ax = g.word((uint16_t)(si + DS_TRANSITION_LEVEL_TBL));
             if (ax == 0xFFFF) si = 0;
-            v2gs(s).hud_sel_si(si);
-            v2gs(s).level_load(0x27);
-            v2gs(s).game_mode_ac(0);
+            g.hud_sel_si(si);
+            g.level_load(0x27);
+            g.game_mode_ac(0);
         }
     } else if (ac_u == GAME_MODE_REPLAY) {
-        v2gs(s).level_load(v2gs(s).level());
+        g.level_load(g.level());
     } else {
-        uint16_t bx = v2gs(s).obj_queue_head();
-        v2gs(s).transition_buf_at(bx, 0x1000);                    // [bx+2193h]: the member with the image
-        v2gs(s).transition_buf_at((uint16_t)(bx + 2), 0xFFFF);    // [bx+2195h]
-        v2gs(s).obj_queue_head((uint16_t)(v2gs(s).obj_queue_head() + 2));   // add word_2A671, 2
-        v2gs(s).game_mode_ac(GAME_MODE_REPLAY);
-        v2gs(s).level_load(v2gs(s).level());
+        uint16_t bx = g.obj_queue_head();
+        g.transition_buf_at(bx, 0x1000);                    // [bx+2193h]: the member with the image
+        g.transition_buf_at((uint16_t)(bx + 2), 0xFFFF);    // [bx+2195h]
+        g.obj_queue_head((uint16_t)(g.obj_queue_head() + 2));   // add word_2A671, 2
+        g.game_mode_ac(GAME_MODE_REPLAY);
+        g.level_load(g.level());
     }
-    v2gs(s).frame_flags(v2gs(s).frame_flags() | (1));
+    g.frame_flags(g.frame_flags() | (1));
 }
 
 // V2_PHASE_PAUSE_ENTRY handler — orig sub_11ba5 BEFORE loc_11c1f
@@ -1629,50 +1629,50 @@ void v2_transition_kick_102ad(uint8_t* s) {
 // Without this, v2 starts pause loop in mode 0 → sub_11cbb takes mode 0
 // (browsing) handlers while orig is in mode 1 (carrying) → ds:0x441-44B and
 // 0x414 diverge over loop iterations.
-void v2_run_pause_entry(uint8_t* shadow) {
+void v2_run_pause_entry(GameState& g) {
     // Mirror orig sub_11ba5 eip 0x1bb7-0x1bba: MOV ax, 0; CALL sub_177bb.
     // Plays SFX 0 (pause sound). Allocates handle in shadow's slot 0 (ds:0x990E).
-    if (v2gs(shadow).sfx_mute_lob() == 0) fx::play_sfx_no_audit(shadow, 0);
+    if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 0);
     // Mirror orig sub_11ba5 eips 0x1bbd..0x1c1c (DS-only writes; render skipped).
-    v2gs(shadow).quit_blink(0x11);     // word_28925 = 0x11
-    v2gs(shadow).quit_mode(1);         // word_28927 = 1 (mode = carrying)
+    g.quit_blink(0x11);     // word_28925 = 0x11
+    g.quit_mode(1);         // word_28927 = 1 (mode = carrying)
     // Viking sprite flags update: di = word_288A2, sprite_di = ds:[di+0x1A85].
     {
-        uint16_t di = v2gs(shadow).active_viking();                  // word_288A2
-        uint16_t sprite_di = ld16u(shadow + di + OBJ_SUB_SLOT);
-        ObjMem{shadow, (uint16_t)(sprite_di)}.w16(OBJ_SPRITE_FLAGS, (uint16_t)(ObjMem{shadow, (uint16_t)(sprite_di)}.u16(OBJ_SPRITE_FLAGS) & (0xDFFF)));          // clear bit 13
-        ObjMem{shadow, (uint16_t)(sprite_di)}.w16(OBJ_DIRTY_MODE, 2);                // sprite mode = 2
+        uint16_t di = g.active_viking();                  // word_288A2
+        uint16_t sprite_di = ObjMem{g, di}.u16(OBJ_SUB_SLOT);
+        ObjMem{g, (uint16_t)(sprite_di)}.w16(OBJ_SPRITE_FLAGS, (uint16_t)(ObjMem{g, (uint16_t)(sprite_di)}.u16(OBJ_SPRITE_FLAGS) & (0xDFFF)));          // clear bit 13
+        ObjMem{g, (uint16_t)(sprite_di)}.w16(OBJ_DIRTY_MODE, 2);                // sprite mode = 2
     }
     // Mirror orig pause-entry render block (eip 0x1bdd..0x1c00) — full set:
     //   sub_10130, [v2_draw_tiles + v2_draw_sprites + v2_draw_ui +] sub_1de05,
     //   sub_165aa, sub_16661, sub_1406d, sub_1dd9c, [v2_draw_flagged_tiles +]
     //   sub_1c8f1(0xFFFE), [v2_draw_ui +] sub_1e0c7, sub_16775.
     // Inline v2_draw_* calls mirror m2c-added inline render at orig lines 4897/4905/4908.
-    v2_vsync_wait_10130(shadow);                         // vsync wait (DECs 0xA39C from prev sub_16775)
+    v2_vsync_wait_10130(g);                       // vsync wait (DECs 0xA39C from prev sub_16775)
     v2_draw_tiles(v2_current_ds_val);             // m2c-inline at line 4897
     v2_draw_sprites(v2_current_ds_val);           // m2c-inline at line 4897
     v2_draw_ui(v2_current_ds_val);                // m2c-inline at line 4897
-    v2_bg_latch_1de05(shadow);                         // sub_1DE05: dirty rect update
-    v2_game_loop_post_render(shadow);             // sub_165aa + sub_16661 + sub_1406d
-    v2_late_sprites_1dd9c(shadow);                         // sub_1DD9C: sprite scan-out tracking
+    v2_bg_latch_1de05(g);                         // sub_1DE05: dirty rect update
+    v2_game_loop_post_render(g);                  // sub_165aa + sub_16661 + sub_1406d
+    v2_late_sprites_1dd9c(g);                     // sub_1DD9C: sprite scan-out tracking
     v2_draw_flagged_tiles(v2_current_ds_val);     // m2c-inline at line 4905
-    v2_dirty_tile_scan_1c8f1(shadow, 0xFFFE);                 // sub_1C8F1(ax=0xFFFE): door rendering
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFE);          // sub_1C8F1(ax=0xFFFE): door rendering
     v2_draw_ui(v2_current_ds_val);                // m2c-inline at line 4908
-    v2_glyph_flush_1e0c7(shadow);                         // sub_1E0C7: UI render
-    v2_page_flip_16775(shadow);                         // sub_16775: VGA page flip + scroll save (sets 0xA39C=1)
+    v2_glyph_flush_1e0c7(g);                      // sub_1E0C7: UI render
+    v2_page_flip_16775(g);                        // sub_16775: VGA page flip + scroll save (sets 0xA39C=1)
     // Cursor pos: di = word_288A2, si = [di+0x414]; di<<=1; si += di;
     //   word_28923 = si; si <<= 1; word_28921 = [si+0x3E4]
     {
-        uint16_t di = v2gs(shadow).active_viking();
-        uint16_t si = ld16u(shadow + di + (DS_HUD_SEL));
+        uint16_t di = g.active_viking();
+        uint16_t si = g.word((uint16_t)(di + (DS_HUD_SEL)));
         di <<= 1;
         si += di;
-        v2gs(shadow).quit_active(si);                            // word_28923
+        g.quit_active(si);                                          // word_28923
         si <<= 1;
-        v2gs(shadow).hud_blink_field(ld16u(shadow + si + (DS_HUD_ITEMS))); // word_28921
+        g.hud_blink_field(g.word((uint16_t)(si + (DS_HUD_ITEMS)))); // word_28921
     }
     // sub_11f47: viking proximity check (extracted).
-    v2_viking_proximity_11f47(shadow);
+    v2_viking_proximity_11f47(g);
 }
 
 // V2_PHASE_PAUSE_LOOP handler — Phase 3. One iteration of orig sub_11ba5
@@ -1687,53 +1687,53 @@ void v2_run_pause_entry(uint8_t* shadow) {
 // Returns true if pause loop should EXIT (cbb_exit from sub_11cbb OR transition+ESC).
 // orig sub_11ba5 loc_11c1f exit: CF set by sub_11cbb STC OR (word_288AC&0x8000 AND
 // word_28898&0x1000). JNC loops while CF clear.
-bool v2_run_pause_loop_iter_exit(uint8_t* shadow);
-void v2_run_pause_loop(uint8_t* shadow) {
-    (void)v2_run_pause_loop_iter_exit(shadow);
+bool v2_run_pause_loop_iter_exit(GameState& g);
+void v2_run_pause_loop(GameState& g) {
+    (void)v2_run_pause_loop_iter_exit(g);
 }
-bool v2_run_pause_loop_iter_exit(uint8_t* shadow) {
+bool v2_run_pause_loop_iter_exit(GameState& g) {
     // Input read: test mode → INPUT_UPDATE signal already updated.
     // V2_ONLY → drive ourselves — before the tick (the orig reads at loc_11c1f and signals
     // V2_PHASE_PAUSE_LOOP after sub_12352; see v2_run_viking_switch_loop).
 #ifdef V2_ONLY
-    v2_read_input_12352_iter(shadow);
+    v2_read_input_12352_iter(g);
 #endif
     v2_blocking_loop_tick("pause");  // counter + HEADLESS max-frames (see v2_run_viking_switch_loop)
     // Per orig loc_11c1f iter (eip 0x1c1f..0x1c4c):
     //   sub_12352 → sub_11cbb → sub_11c52 → sub_11792 → sub_16775 → sub_10130
     //   → sub_108c8 → sub_12d72 (if word_288AC bit15 set).
     // ALL must be mirrored — orig calls these per-iter, shadow must too or DS diverges.
-    bool cbb_exit = v2_pause_items_11cbb(shadow);            // item interaction (ds:0x441-44B)
+    bool cbb_exit = v2_pause_items_11cbb(g);               // item interaction (ds:0x441-44B)
     bool esc_quit = false;
-    v2_selector_blink_11c52(shadow);                            // selector blink DEC
-    v2_hud_update_11792(shadow);                            // HUD update: healthbar/item/selector/portrait
-    v2_page_flip_16775(shadow);                            // page flip (sets 0xA39C=1, 0x92EE pan)
-    v2_vsync_wait_10130(shadow);                            // vsync wait (DECs 0xA39C to 0)
-    v2_audio_tick_108c8(shadow);                            // audio handler (mute toggles + ALT)
+    v2_selector_blink_11c52(g);                            // selector blink DEC
+    v2_hud_update_11792(g);                            // HUD update: healthbar/item/selector/portrait
+    v2_page_flip_16775(g);                             // page flip (sets 0xA39C=1, 0x92EE pan)
+    v2_vsync_wait_10130(g);                            // vsync wait (DECs 0xA39C to 0)
+    v2_audio_tick_108c8(g);                            // audio handler (mute toggles + ALT)
     // sub_12d72: transition tick (only if word_288AC bit 15 set — JNZ from TEST 0x8000)
-    if (v2gs(shadow).game_mode_ac() & 0x8000) {
+    if (g.game_mode_ac() & 0x8000) {
         // sub_12d72 (mirror from the v2_game_loop_pre_vm body)
-        int16_t ax = (int16_t)v2gs(shadow).game_mode_ac();
+        int16_t ax = (int16_t)g.game_mode_ac();
         if (ax == (int16_t)GAME_MODE_DEMO || ax == (int16_t)GAME_MODE_REPLAY) {
-            if (v2gs(shadow).input_keys() & 0x1000) {
-                v2gs(shadow).scratch_3ce(0xFFFF);
-                v2gs(shadow).scratch_3d0(0xFFFF);
+            if (g.input_keys() & 0x1000) {
+                g.scratch_3ce(0xFFFF);
+                g.scratch_3d0(0xFFFF);
             }
-            if (v2gs(shadow).scratch_3ce() != 0) {
-                v2gs(shadow).scratch_3ce((uint16_t)(v2gs(shadow).scratch_3ce() - 1));
-                v2gs(shadow).input_accum(v2gs(shadow).input_accum() | v2gs(shadow).scratch_3d0());
+            if (g.scratch_3ce() != 0) {
+                g.scratch_3ce((uint16_t)(g.scratch_3ce() - 1));
+                g.input_accum(g.input_accum() | g.scratch_3d0());
             } else {
-                uint16_t bx = v2gs(shadow).obj_queue_head();
-                v2gs(shadow).input_accum(ld16u(shadow + bx + DS_OBJ_QUEUE_HEAD));
-                v2gs(shadow).scratch_3d0(ld16u(shadow + bx + DS_OBJ_QUEUE_HEAD));
-                uint16_t cnt = ld16u(shadow + bx + DS_TRANSITION_CHUNK_BUF);
-                v2gs(shadow).scratch_3ce(cnt - 1);
-                v2gs(shadow).obj_queue_head(bx + 4);
+                uint16_t bx = g.obj_queue_head();
+                g.input_accum(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
+                g.scratch_3d0(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
+                uint16_t cnt = g.word((uint16_t)(bx + DS_TRANSITION_CHUNK_BUF));
+                g.scratch_3ce(cnt - 1);
+                g.obj_queue_head(bx + 4);
             }
         }
         // orig eip 0x1c40-0x1c4a: TEST word_28898, 0x1000; JZ loc_11c4b; STC.
         // ESC during transition = exit.
-        if (v2gs(shadow).input_edges() & 0x1000) { cbb_exit = true; esc_quit = true; }
+        if (g.input_edges() & 0x1000) { cbb_exit = true; esc_quit = true; }
     }
     // UX stage 10: the console restarts the looping effects when its menu closes on
     // the continue path ($84AC / $EF75) and not on the quit exit ($84A2: $0338 |= 2).
@@ -1789,35 +1789,35 @@ bool v2_pw_did_save_1450b = false;   // non-static: the wave-5 bare-entry wrappe
 // [445]&0x10, option from [443]): texts 6/5/4 at si 0x10/0x15/0x16, di 0x0F;
 // then 165AA + 1DD9C + 1C8F1(ax=0xFFFF — the ONLY 0xFFFF site) + 1E0C7 +
 // the 16775 flip tail (no vsync wait inside).
-void v2_pw_blink_10555(uint8_t* shadow) {
-    v2gs(shadow).quit_blink((uint16_t)(v2gs(shadow).quit_blink() - 1));            // DEC word_28925
-    if ((v2gs(shadow).quit_blink() & 0xF) != 0) return;
+void v2_pw_blink_10555(GameState& g) {
+    g.quit_blink((uint16_t)(g.quit_blink() - 1));            // DEC word_28925
+    if ((g.quit_blink() & 0xF) != 0) return;
     uint16_t si_b, ax_b;
-    if (v2gs(shadow).quit_blink() & 0x10) {
-        si_b = (v2gs(shadow).quit_active() != 0) ? 0x15 : 0x10;
+    if (g.quit_blink() & 0x10) {
+        si_b = (g.quit_active() != 0) ? 0x15 : 0x10;
         ax_b = 6;
     } else {
-        if (v2gs(shadow).quit_active() == 0) { si_b = 0x10; ax_b = 5; }
+        if (g.quit_active() == 0) { si_b = 0x10; ax_b = 5; }
         else { si_b = 0x16; ax_b = 4; }
     }
-    v2_text_print_1265b(shadow, ax_b, si_b, 0x0F);        // CALL sub_1265B (dedup — was an inline copy)
+    v2_text_print_1265b(g, ax_b, si_b, 0x0F);        // CALL sub_1265B (dedup — was an inline copy)
     // №53: orig 01A2:0580/0x5B2 call ONLY sub_165aa (no sub_16661/sub_1406d)
-    v2_page_rotate_165aa(shadow);              // sub_165AA
-    v2_late_sprites_1dd9c(shadow);
-    v2_dirty_tile_scan_1c8f1(shadow, 0xFFFF);
-    v2_glyph_flush_1e0c7(shadow);
-    v2_page_flip_16775(shadow);
+    v2_page_rotate_165aa(g);                         // sub_165AA
+    v2_late_sprites_1dd9c(g);
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFF);
+    v2_glyph_flush_1e0c7(g);
+    v2_page_flip_16775(g);
 }
 
-void v2_pw_pre_loop(uint8_t* shadow) {
+void v2_pw_pre_loop(GameState& g) {
     // Detect F10/ALT+X/ALT+Q (quit-prompt path) vs ESC (pause path) via shadow
     // spec-state bytes. Match orig sub_10350 logic (seg000.cpp lines 2564-2570):
     //   F10 alone:    byte_31690 == 1
     //   ALT+X:        byte_31684 == 1 && byte_31679 == 1
     //   ALT+Q:        byte_31684 == 1 && byte_3165c == 1
-    bool is_quit_path = (v2gs(shadow).key_f10_b() == 1) ||
-                        (v2gs(shadow).key_alt_b() == 1 && v2gs(shadow).key_x_b() == 1) ||
-                        (v2gs(shadow).key_alt_b() == 1 && v2gs(shadow).key_q_b() == 1);
+    bool is_quit_path = (g.key_f10_b() == 1) ||
+                        (g.key_alt_b() == 1 && g.key_x_b() == 1) ||
+                        (g.key_alt_b() == 1 && g.key_q_b() == 1);
     uint16_t ax_first = is_quit_path ? 3 : 2;
     uint16_t si_first = is_quit_path ? 0x0D : 0x0F;
 
@@ -1825,7 +1825,7 @@ void v2_pw_pre_loop(uint8_t* shadow) {
     // 0x396-0x03A3 — both F10 path's sub_10389 AND ESC path's sub_1041c eip
     // 0x448-0x455 do this; ESC path uses word_303eb at ds:0x340B aliasing).
     // Both orig paths also OUT color 3 = (0,0,0) (eip 0x38B / 0x43D).
-    v2gs(shadow).pal_src_bset(DS_DAC_R - DS_PAL_SRC, 0); v2gs(shadow).pal_src_bset(DS_DAC_G - DS_PAL_SRC, 0); v2gs(shadow).pal_src_bset(DS_DAC_B - DS_PAL_SRC, 0);
+    g.pal_src_bset(DS_DAC_R - DS_PAL_SRC, 0); g.pal_src_bset(DS_DAC_G - DS_PAL_SRC, 0); g.pal_src_bset(DS_DAC_B - DS_PAL_SRC, 0);
     v2_dac_shadow[9] = 0; v2_dac_shadow[10] = 0; v2_dac_shadow[11] = 0; // shadow DAC
    
     // Conditional sub_1450b: orig loc_10389 eip 0x3A8-0x3B3 (F10 path) and
@@ -1835,51 +1835,51 @@ void v2_pw_pre_loop(uint8_t* shadow) {
     // Track the call so post_loop can mirror the matching sub_14590 cleanup
     // (orig's JMP sub_14590 at loc_103b7 eip 0x3C6 / loc_10469 eip 0x478).
     v2_pw_did_save_1450b = false;
-    if (!(v2gs(shadow).pal_shade_r_b() | v2gs(shadow).pal_shade_g_b() | v2gs(shadow).pal_shade_b_b())) {
-        v2_save_game_1450b(shadow, 4, 4, 4);
+    if (!(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b())) {
+        v2_save_game_1450b(g, 4, 4, 4);
         v2_pw_did_save_1450b = true;
     }
     // sub_177bb(0) — pause SFX (both paths)
-    if (v2gs(shadow).sfx_mute_lob() == 0) fx::play_sfx_no_audit(shadow, 0);
+    if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 0);
 
     // First text call: sub_1047c eip 0x489-0x492 (ax=2) OR sub_103ca eip
     // 0x03D7-0x03E0 (ax=3). Both go through loc_124a9 which calls sub_12515,
     // sub_12529, sub_12549, sub_12388, loc_124c5.
-    v2_text_lookup_12515(shadow, ax_first);
-    { uint16_t bx_t = v2gs(shadow).text_idx();
-      v2_text_dims_12529(shadow, bx_t);
-      uint16_t ax_h = v2gs(shadow).scratch_36();
-      v2_text_align_12549(shadow, ax_h);
+    v2_text_lookup_12515(g, ax_first);
+    { uint16_t bx_t = g.text_idx();
+      v2_text_dims_12529(g, bx_t);
+      uint16_t ax_h = g.scratch_36();
+      v2_text_align_12549(g, ax_h);
       uint16_t si_t = si_first, di_t = 0x0C;
-      v2_text_frame_12388(shadow, si_t, di_t, (uint8_t)ax_h);
-      v2_text_render_124c5(shadow, si_t + 1, di_t + 1, bx_t); }
+      v2_text_frame_12388(g, si_t, di_t, (uint8_t)ax_h);
+      v2_text_render_124c5(g, si_t + 1, di_t + 1, bx_t); }
 
     // Second text call: sub_1047c eip 0x495-0x49E / sub_103ca eip 0x03E3-0x03EC.
     // Both use ax=5, si=0x10, di=0xF via sub_1265b.
-    v2_text_print_1265b(shadow, 5, 0x10, 0x0F);
+    v2_text_print_1265b(g, 5, 0x10, 0x0F);
 
     // F10/quit path only: 4× sub_1241e for saved password chars (sub_103ca
     // eip 0x03EF-0x040A). ESC path doesn't render password chars.
     if (is_quit_path) {
         uint16_t si_pw = 0x12, di_pw = 0x11;
-        v2_glyph_put_1241e(shadow, (uint8_t)v2gs(shadow).pw_chars(0), si_pw, di_pw); // word_287F0
-        v2_glyph_put_1241e(shadow, (uint8_t)v2gs(shadow).pw_chars(1), si_pw, di_pw); // word_287F2
-        v2_glyph_put_1241e(shadow, (uint8_t)v2gs(shadow).pw_chars(2), si_pw, di_pw); // word_287F4
-        v2_glyph_put_1241e(shadow, (uint8_t)v2gs(shadow).pw_chars(3), si_pw, di_pw); // word_287F6
+        v2_glyph_put_1241e(g, (uint8_t)g.pw_chars(0), si_pw, di_pw); // word_287F0
+        v2_glyph_put_1241e(g, (uint8_t)g.pw_chars(1), si_pw, di_pw); // word_287F2
+        v2_glyph_put_1241e(g, (uint8_t)g.pw_chars(2), si_pw, di_pw); // word_287F4
+        v2_glyph_put_1241e(g, (uint8_t)g.pw_chars(3), si_pw, di_pw); // word_287F6
     }
 
     // sub_104a1 prelude: DS writes + first render pair (eip 0x04A1-0x04C0)
-    v2gs(shadow).quit_blink(0x11);          // word_28925
-    v2gs(shadow).quit_active(1);             // word_28923 = cursor pos
-    v2gs(shadow).glyph_dirty_b(1);                            // byte_31A4B
+    g.quit_blink(0x11);           // word_28925
+    g.quit_active(1);             // word_28923 = cursor pos
+    g.glyph_dirty_b(1);                            // byte_31A4B
     // №58: orig eip 0x4B4-0x4B9 (PUSHF/CLI; MOV ax,3Fh; OUT 3C9,al ×3; POPF)
     // writes DAC color 3 = white — the index was armed by the OUT 3C8,3 in
     // sub_103ca (0x3D5) / sub_1047c (0x487). Mirror into the shadow DAC.
     v2_dac_shadow[9] = 0x3F; v2_dac_shadow[10] = 0x3F; v2_dac_shadow[11] = 0x3F;
     // m2c-inline at orig 2739: v2_draw_ui before sub_1e0c7
     v2_draw_ui(v2_current_ds_val);
-    v2_glyph_flush_1e0c7(shadow);
-    v2_page_flip_16775(shadow);
+    v2_glyph_flush_1e0c7(g);
+    v2_page_flip_16775(g);
     v2_pw_last_exit_valid = false;
 }
 
@@ -1896,32 +1896,32 @@ void v2_pw_pre_loop(uint8_t* shadow) {
 // CF=0. The port also consumes the taken Enter/ESC edge from
 // (the press_snap consume that was inline in orig sub_105cb is gone
 // with the snap itself).
-static bool v2_pw_exit_check_105cb(uint8_t* shadow, uint16_t* out_ax) {
-    uint16_t ni = v2gs(shadow).input_edges();
+static bool v2_pw_exit_check_105cb(GameState& g, uint16_t* out_ax) {
+    uint16_t ni = g.input_edges();
     if (ni & 0x200) {
-        if (v2gs(shadow).quit_active() != 0) {
-            v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() - 1));    // DEC word_28923
-            v2gs(shadow).quit_blink(0x11);
-            v2_text_print_1265b(shadow, 4, 0x16, 0x0F);    // sub_1265b
+        if (g.quit_active() != 0) {
+            g.quit_active((uint16_t)(g.quit_active() - 1));    // DEC word_28923
+            g.quit_blink(0x11);
+            v2_text_print_1265b(g, 4, 0x16, 0x0F);             // sub_1265b
         }
     }
     if (ni & 0x100) {
-        if (v2gs(shadow).quit_active() == 0) {
-            v2gs(shadow).quit_active((uint16_t)(v2gs(shadow).quit_active() + 1));    // INC word_28923
-            v2gs(shadow).quit_blink(0x11);
-            v2_text_print_1265b(shadow, 5, 0x10, 0x0F);    // sub_1265b
+        if (g.quit_active() == 0) {
+            g.quit_active((uint16_t)(g.quit_active() + 1));    // INC word_28923
+            g.quit_blink(0x11);
+            v2_text_print_1265b(g, 5, 0x10, 0x0F);             // sub_1265b
         }
     }
     uint16_t exit_ax; bool exit;
-    if (ni & 0x8000) { exit_ax = v2gs(shadow).quit_active(); exit = true; }
+    if (ni & 0x8000) { exit_ax = g.quit_active(); exit = true; }
     else if (ni & 0x1000) { exit_ax = 1; exit = true; }
     else {
         // Y/N: live state read (no snap) — see seg000 sub_105cb note about why.
-        v2gs(shadow).spec_key_y_b(sdl_spec_state_get(0x9181));  // SDL Y — live atomic
-        if (v2gs(shadow).spec_key_y_b() != 0) { exit_ax = 0; exit = true; }
+        g.spec_key_y_b(sdl_spec_state_get(0x9181));  // SDL Y — live atomic
+        if (g.spec_key_y_b() != 0) { exit_ax = 0; exit = true; }
         else {
-            v2gs(shadow).spec_key_n_b(sdl_spec_state_get(0x919D));  // SDL N — live atomic
-            if (v2gs(shadow).spec_key_n_b() != 0) { exit_ax = 1; exit = true; }
+            g.spec_key_n_b(sdl_spec_state_get(0x919D));  // SDL N — live atomic
+            if (g.spec_key_n_b() != 0) { exit_ax = 1; exit = true; }
             else { exit_ax = 0; exit = false; }
         }
     }
@@ -1932,11 +1932,11 @@ static bool v2_pw_exit_check_105cb(uint8_t* shadow, uint16_t* out_ax) {
     return exit;
 }
 
-static bool v2_pw_iter_body(uint8_t* shadow) {
+static bool v2_pw_iter_body(GameState& g) {
     // (the frame-counter tick sits after this iteration's input read below: the orig
     // signals V2_PHASE_TRANSITION_TEXT after its sub_12352 — see v2_run_viking_switch_loop)
-    v2gs(shadow).vsync_count(1);            // word_3287C
-    v2_vsync_wait_10130(shadow);
+    g.vsync_count(1);            // word_3287C
+    v2_vsync_wait_10130(g);
     // The orig loc_104c3 iteration draws nothing and flips nothing: sub_16775 ran once before
     // the loop (the box is on the shown page — the sub_1E0C7 mirror recorded its glyph cells,
     // the flip composed them, v2_render_funcs.h page lists) and runs again only inside the blink
@@ -1945,15 +1945,15 @@ static bool v2_pw_iter_body(uint8_t* shadow) {
     // objects the passes had not drawn appeared, the priority tiles were missing, and the
     // erased sprites of this pass's sub_1DE05 lingered (the TLPT bomb / Olaf-behind-the-column
     // divergence, 2026-09-11). Gone: the display keeps the page of the last flip, as on DOS.
-    v2_bg_latch_1de05(shadow);
-    v2gs(shadow).vsync_count(1);
-    v2_vsync_wait_10130(shadow);
-    v2gs(shadow).vsync_count(1);
-    v2_vsync_wait_10130(shadow);
+    v2_bg_latch_1de05(g);
+    g.vsync_count(1);
+    v2_vsync_wait_10130(g);
+    g.vsync_count(1);
+    v2_vsync_wait_10130(g);
     // sub_12352 (input): test mode → INPUT_UPDATE signal already updated
     // shadow_28896/8/A. V2_ONLY → drive ourselves.
 #ifdef V2_ONLY
-    v2_read_input_12352_iter(shadow);
+    v2_read_input_12352_iter(g);
 #endif
     // The frame-counter tick (counter, frame-tagged replay drain, headless max-frames) after
     // this iteration's read — the orig signals V2_PHASE_TRANSITION_TEXT after its sub_12352,
@@ -1961,10 +1961,10 @@ static bool v2_pw_iter_body(uint8_t* shadow) {
     // reads first too (see v2_run_viking_switch_loop).
     v2_blocking_loop_tick("pw_body");  // counter + HEADLESS max-frames (see v2_run_viking_switch_loop)
     // sub_10555: password blink (extracted).
-    v2_pw_blink_10555(shadow);
+    v2_pw_blink_10555(g);
     // sub_105CB: password exit check (extracted).
     uint16_t exit_ax;
-    bool exit = v2_pw_exit_check_105cb(shadow, &exit_ax);
+    bool exit = v2_pw_exit_check_105cb(g, &exit_ax);
     if (exit) {
         v2_pw_last_exit_ax = exit_ax;
         v2_pw_last_exit_valid = true;
@@ -1975,74 +1975,74 @@ static bool v2_pw_iter_body(uint8_t* shadow) {
 // Step 4: POST-LOOP cleanup. Mirrors loc_104f0 (post-loop sub_12352 + word_28814
 // toggle if Y) and loc_104ff (double render pass + sub_12816 glyph clear).
 // Reads exit_ax stored by v2_pw_iter_body.
-static void v2_pw_post_loop(uint8_t* shadow) {
+static void v2_pw_post_loop(GameState& g) {
     uint16_t exit_ax = v2_pw_last_exit_valid ? v2_pw_last_exit_ax : 1;
     // After loop: sub_12352 (one more input read).
     // Test mode → INPUT_UPDATE signal already updated shadow input.
     // V2_ONLY → drive ourselves.
 #ifdef V2_ONLY
-    v2_read_input_12352_iter(shadow);
+    v2_read_input_12352_iter(g);
 #endif
-    if (exit_ax == 0) v2gs(shadow).frame_flags(v2gs(shadow).frame_flags() | (2));   // OR word_28814, 2
+    if (exit_ax == 0) g.frame_flags(g.frame_flags() | (2));   // OR word_28814, 2
     // UX stage 10: the prompt opened with the console's menu sound (SFX 0 -> $890A + 0xE7);
     // its continue exit restarts the looping effects ($8943), the quit exit (Y) does not.
     if (exit_ax != 0 && v2_snes_sound_enabled()) v2_snes_snd_menu_close();
     // loc_104FF: cleanup renders (orig lines 2779-2807, two iterations of full render block)
-    v2gs(shadow).text_fullscreen(1);            // word_31A49 = 1
-    v2gs(shadow).ui_throttle(0);            // word_31DBC = 0
+    g.text_fullscreen(1);        // word_31A49 = 1
+    g.ui_throttle(0);            // word_31DBC = 0
     for (int i = 0; i < 2; i++) {
-        v2_vsync_wait_10130(shadow);
+        v2_vsync_wait_10130(g);
         // m2c-inline at orig 2784/2797: v2_draw_tiles/sprites/ui before sub_1de05
         v2_draw_tiles(v2_current_ds_val);
         v2_draw_sprites(v2_current_ds_val);
         v2_draw_ui(v2_current_ds_val);
-        v2_bg_latch_1de05(shadow);
+        v2_bg_latch_1de05(g);
         // №53: orig 01A2:0513/0533 call ONLY sub_165aa (no sub_16661/sub_1406d)
-        v2_page_rotate_165aa(shadow);
-        v2_late_sprites_1dd9c(shadow);
+        v2_page_rotate_165aa(g);
+        v2_late_sprites_1dd9c(g);
         // m2c-inline at orig 2788/2801: v2_draw_flagged_tiles before sub_1c8f1
         v2_draw_flagged_tiles(v2_current_ds_val);
-        v2_dirty_tile_scan_1c8f1(shadow, 0xFFFE);
+        v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
         // m2c-inline at orig 2792/2804: v2_draw_ui before sub_1e0c7
         v2_draw_ui(v2_current_ds_val);
-        v2_glyph_flush_1e0c7(shadow);
-        v2_page_flip_16775(shadow);
+        v2_glyph_flush_1e0c7(g);
+        v2_page_flip_16775(g);
     }
-    v2gs(shadow).text_fullscreen(0);            // word_31A49 = 0
-    v2_glyph_list_clear_12816(shadow);                          // sub_12816: clear glyph buffer
+    g.text_fullscreen(0);            // word_31A49 = 0
+    v2_glyph_list_clear_12816(g);                          // sub_12816: clear glyph buffer
     // Orig JMP sub_14590 (loc_103b7 eip 0x3C6 / loc_10469 eip 0x478) after the
     // dialog loop exits. Body at seg000 line 10262+: clears ds:0x342/343/344=0,
     // ds:0x7EFD &= 0xFE, conditional ds:0x7F00 = 0x7F02, ds:0x7EFE=4, then JMP
     // sub_10e99 (palette retransform with shade=0). Only mirror if pre_loop
     // entered the path that called sub_1450b.
     if (v2_pw_did_save_1450b) {
-        v2gs(shadow).pal_shade_r_b(0); v2gs(shadow).pal_shade_g_b(0); v2gs(shadow).pal_shade_b_b(0);
-        v2gs(shadow).pal_flags_b(v2gs(shadow).pal_flags_b() & (0xFE));
-        if (v2gs(shadow).pal_flags_b() == 0)
-            v2gs(shadow).pal_src_ptr(DS_PAL_SRC);
+        g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
+        g.pal_flags_b(g.pal_flags_b() & (0xFE));
+        if (g.pal_flags_b() == 0)
+            g.pal_src_ptr(DS_PAL_SRC);
         v2_probe_ladder_req4(7);
-        v2gs(shadow).pal_req(4);
-        v2_pal_correct_10e99(shadow);
+        g.pal_req(4);
+        v2_pal_correct_10e99(g);
         v2_pw_did_save_1450b = false;
     }
 }
 
 // V2_PHASE_PW_ENTRY signal handler — orig calls just before sub_104a1 prelude.
-void v2_run_pw_entry(uint8_t* shadow) { v2_pw_pre_loop(shadow); }
+void v2_run_pw_entry(GameState& g) { v2_pw_pre_loop(g); }
 
 // V2_PHASE_PW_EXIT signal handler — orig calls at loc_104ff after loop exit.
-void v2_run_pw_exit(uint8_t* shadow) { v2_pw_post_loop(shadow); }
+void v2_run_pw_exit(GameState& g) { v2_pw_post_loop(g); }
 
 // V2_PHASE_INPUT_UPDATE signal handler — fires from inside orig sub_12352.
 // One call per orig sub_12352 → one v2_read_input_12352_iter on shadow → shadow input
 // (word_28896/28898/2889A) tracks orig 1:1 across all call sites.
-void v2_run_input_update(uint8_t* shadow) { v2_read_input_12352_iter(shadow); }
+void v2_run_input_update(GameState& g) { v2_read_input_12352_iter(g); }
 
 // V2_PHASE_TRANSITION_TEXT handler — Phase 4. ONE iter of orig sub_104a1
 // loc_104c3 quit-prompt loop. Discards iter exit return (orig's sub_105cb
 // CF result) — orig's main thread observes it via its own jump; v2's exit
 // signal is V2_PHASE_PW_EXIT below.
-void v2_run_transition_text_loop(uint8_t* shadow) {
+void v2_run_transition_text_loop(GameState& g) {
     // One tick per iteration, and it is v2_pw_iter_body's (after this iteration's
     // read, before the blink — the same place the V2_ONLY inline loops tick, so both
     // builds run the same replay clock here). An earlier fix had added a second tick in this
@@ -2053,12 +2053,12 @@ void v2_run_transition_text_loop(uint8_t* shadow) {
     // counter steps instead of 16, and a max-frames budget was spent twice as fast).
     // The canon recordings that pass through the box were moved onto the single tick
     // (tests/replays, scratch retag.py: outside the box T - red(T), inside T0' + ceil((T-T0)/2)).
-    (void)v2_pw_iter_body(shadow);
+    (void)v2_pw_iter_body(g);
 }
 
 // V2_PHASE_PASSWORD_PROMPT handler — sub_1041c trigger only (no DS writes
 // of its own). Loop body handled by V2_PHASE_TRANSITION_TEXT.
-void v2_run_password_prompt(uint8_t* shadow) { (void)shadow; }
+void v2_run_password_prompt(GameState& g) { (void)g; }
 
 // ============================================================================
 // V2 game thread — barrier-synchronized with original game loop.
@@ -2131,15 +2131,15 @@ static void v2_run_phase(int phase, uint16_t ds) {
             // Each runs FULL blocking loop in v2 thread, parallel to orig's own
             // blocking loop. Both spin reading input from shared SDL state, both
             // exit on same input. Verify clean (input_keys/input_keys_v2 atomic).
-            case V2_PHASE_VIKING_SWITCH_LOOP: v2_run_viking_switch_loop(v2_vm_shadow_ds); break;
-            case V2_PHASE_PAUSE_ENTRY: { v2_run_pause_entry(v2_vm_shadow_ds); break; }
-            case V2_PHASE_PAUSE_LOOP:         v2_run_pause_loop(v2_vm_shadow_ds); break;
-            case V2_PHASE_TRANSITION_TEXT:    v2_run_transition_text_loop(v2_vm_shadow_ds); break;
-            case V2_PHASE_PASSWORD_PROMPT:    v2_run_password_prompt(v2_vm_shadow_ds); break;
+            case V2_PHASE_VIKING_SWITCH_LOOP: v2_run_viking_switch_loop(g_game); break;
+            case V2_PHASE_PAUSE_ENTRY: { v2_run_pause_entry(g_game); break; }
+            case V2_PHASE_PAUSE_LOOP:         v2_run_pause_loop(g_game); break;
+            case V2_PHASE_TRANSITION_TEXT:    v2_run_transition_text_loop(g_game); break;
+            case V2_PHASE_PASSWORD_PROMPT:    v2_run_password_prompt(g_game); break;
             case V2_PHASE_PRE_SUB_1086F:      v2_cmd_loop_1086f(g_game); break;
-            case V2_PHASE_PW_ENTRY:           v2_run_pw_entry(v2_vm_shadow_ds); break;
-            case V2_PHASE_PW_EXIT:            v2_run_pw_exit(v2_vm_shadow_ds); break;
-            case V2_PHASE_INPUT_UPDATE:       v2_run_input_update(v2_vm_shadow_ds); break;
+            case V2_PHASE_PW_ENTRY:           v2_run_pw_entry(g_game); break;
+            case V2_PHASE_PW_EXIT:            v2_run_pw_exit(g_game); break;
+            case V2_PHASE_INPUT_UPDATE:       v2_run_input_update(g_game); break;
         }
         // Universal per-phase DS verify after each phase completes (skip blocking phases): the listener's
         if (phase >= 0 && phase <= V2_PHASE_FRAME_END)

@@ -25,9 +25,6 @@ void stop_all_sfx(GameState& g);
 }
 // they go when those callers take a GameState.
 inline void v2_music_start_178d6_v2(uint8_t* s) { GameState g{s}; v2_music_start_178d6_v2(g); }
-inline void v2_audio_tick_108c8(uint8_t* s)     { GameState g{s}; v2_audio_tick_108c8(g); }
-inline void v2_music_dispatch(uint8_t* s, uint16_t type_byte_offset) { GameState g{s}; v2_music_dispatch(g, type_byte_offset); }
 namespace fx {
 inline int  play_sfx(uint8_t* s, uint16_t seq, uint16_t obj) { GameState g{s}; return play_sfx(g, seq, obj); }
-inline void play_sfx_no_audit(uint8_t* s, uint16_t seq)      { GameState g{s}; play_sfx_no_audit(g, seq); }
 }

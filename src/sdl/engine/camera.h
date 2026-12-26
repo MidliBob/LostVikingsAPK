@@ -42,13 +42,8 @@ void v2_camera_follow_1064b(GameState& g);
 void v2_scroll_tracker_16661(GameState& g);
 
 // The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline void v2_scroll_spawn_tracker_1673c(uint8_t* s) { GameState g{s}; v2_scroll_spawn_tracker_1673c(g); }
 inline void v2_viewport_bounds_139ef(uint8_t* s) { GameState g{s}; v2_viewport_bounds_139ef(g); }
 inline void v2_scroll_spawn_up_13a14(uint8_t* s) { GameState g{s}; v2_scroll_spawn_up_13a14(g); }
 inline void v2_scroll_spawn_down_13a34(uint8_t* s) { GameState g{s}; v2_scroll_spawn_down_13a34(g); }
 inline void v2_scroll_spawn_right_13a54(uint8_t* s) { GameState g{s}; v2_scroll_spawn_right_13a54(g); }
 inline void v2_scroll_spawn_left_13a74(uint8_t* s) { GameState g{s}; v2_scroll_spawn_left_13a74(g); }
-inline void v2_scroll_step1_10704(uint8_t* s) { GameState g{s}; v2_scroll_step1_10704(g); }
-inline void v2_scroll_step2_10753(uint8_t* s) { GameState g{s}; v2_scroll_step2_10753(g); }
-inline void v2_camera_follow_1064b(uint8_t* s) { GameState g{s}; v2_camera_follow_1064b(g); }
-inline void v2_scroll_tracker_16661(uint8_t* s) { GameState g{s}; v2_scroll_tracker_16661(g); }

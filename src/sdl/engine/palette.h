@@ -12,7 +12,3 @@ void v2_pal_ui_cycle_101be(GameState& g);
 void v2_pal_correct_10e99(GameState& g);
 void v2_pal_fade_in_10f5d(GameState& g);
 // those files take a GameState.
-inline void v2_pal_dac_write_10fe6(uint8_t* s) { GameState g{s}; v2_pal_dac_write_10fe6(g); }
-inline void v2_pal_anim_10ffc(uint8_t* s)      { GameState g{s}; v2_pal_anim_10ffc(g); }
-inline void v2_pal_ui_cycle_101be(uint8_t* s)  { GameState g{s}; v2_pal_ui_cycle_101be(g); }
-inline void v2_pal_correct_10e99(uint8_t* s)   { GameState g{s}; v2_pal_correct_10e99(g); }

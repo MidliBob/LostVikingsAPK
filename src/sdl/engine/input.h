@@ -30,7 +30,3 @@ uint16_t v2_input_or(GameState& g, uint16_t ax_prev);
 void v2_input_clear_12345(GameState& g);   // sub_12345 (eips 0x2345..0x2351): input state clear.
 void v2_read_input_12352_iter(GameState& g);   // Helper: replicate orig sub_12352 input read into shadow DS.
 void v2_demo_input_12d72(GameState& g);   // sub_12d72: demo input record/replay tick.
-
-// The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline void v2_read_input_12352_iter(uint8_t* s) { GameState g{s}; v2_read_input_12352_iter(g); }
-inline void v2_demo_input_12d72(uint8_t* s)      { GameState g{s}; v2_demo_input_12d72(g); }

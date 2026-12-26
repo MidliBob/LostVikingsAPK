@@ -21,21 +21,23 @@ int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
     int it = 0;
     while (it++ < max_iters) {
         v2_read_input_12352_iter(w);
-        if (v2_pw_iter_body(shadow)) break;
+        if (v2_pw_iter_body(w)) break;
     }
     // orig exit path (eip 0x4F1): one more sub_12352 — the edge killer.
     // Post-exit the key is gone, so the latch feed for this call is 0.
     v2_input_snapshot = 0;
     g_last_sub12352_new_keydowns = 0;
     v2_read_input_12352_iter(w);
-    v2_pw_post_loop(shadow);
+    v2_pw_post_loop(w);
     return it;
 }
 
 int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax) {
-    return v2_pw_exit_check_105cb(shadow, out_ax) ? 1 : 0;
+    GameState w{shadow};
+    return v2_pw_exit_check_105cb(w, out_ax) ? 1 : 0;
 }
 
 int v2_fntest_call_pw_gate(const uint8_t* shadow) {
-    return v2_pw_gate_1041c(shadow) ? 1 : 0;
+    const GameState w{const_cast<uint8_t*>(shadow)};
+    return v2_pw_gate_1041c(w) ? 1 : 0;
 }

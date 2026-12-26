@@ -5,6 +5,7 @@
 #include <mutex>
 #include <condition_variable>
 #include <atomic>
+#include "v2_gamestate.h"   // GameState
 
 // V2 game loop — runs in separate thread, synchronized with original via barriers.
 // Each phase runs in parallel with the original's corresponding phase.
@@ -116,14 +117,14 @@ extern std::atomic<int64_t> v2_dbg_sub10130_exits;
 // ---------------------------------------------------------------------------------------------------------------------
 extern bool v2_frame_active;
 extern bool v2_in_115d2_transition_render;
-void v2_vsync_wait_10130(uint8_t* s);   // sub_10130: VGA vsync wait.
+void v2_vsync_wait_10130(GameState& g);   // sub_10130: VGA vsync wait.
 extern std::atomic<bool> v2_render_cb_enabled;
 extern uint16_t v2_current_level;
-void v2_run_transition_chain(uint8_t* shadow);
+void v2_run_transition_chain(GameState& g);
 extern bool v2_in_phase_post_vm;
-void v2_game_loop_post_vm(uint8_t* shadow);
-void v2_game_loop_post_render(uint8_t* shadow, bool include_anim_queue = true);
-bool v2_run_viking_switch_loop(uint8_t* shadow);
-void v2_transition_kick_102ad(uint8_t* s);
-void v2_pw_blink_10555(uint8_t* shadow);
-void v2_pw_pre_loop(uint8_t* shadow);
+void v2_game_loop_post_vm(GameState& g);
+void v2_game_loop_post_render(GameState& g, bool include_anim_queue = true);
+bool v2_run_viking_switch_loop(GameState& g);
+void v2_transition_kick_102ad(GameState& g);
+void v2_pw_blink_10555(GameState& g);
+void v2_pw_pre_loop(GameState& g);

@@ -40,8 +40,8 @@ void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in,
     case 8: r = v2_item_place_11f93(w) ? 1 : 0; break;   // CF via out_si
     case 9: v2_item_take_next_121f6(w, si_in); break;
     case 10: v2_item_pop_121b9(w); break;
-    case 11: v2_pw_blink_10555(test_shadow); break;
-    case 12: v2_transition_kick_102ad(test_shadow); break;
+    case 11: v2_pw_blink_10555(w); break;
+    case 12: v2_transition_kick_102ad(w); break;
     case 13: v2_text_print_1265b(w, si_in & 0xFF, (uint16_t)(si_in >> 8), 0x0F); break;
     case 14: v2_cmd_text_12709(w, si_in); break;
     case 15: v2_demo_input_12d72(w); break;
@@ -83,12 +83,12 @@ void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax,
     case 9: v2_viking_proximity_11f47(w); break;
     case 10:   // sub_103ca: quit-prompt path — force the F10 spec key
         w.key_f10_b(1); w.key_alt_b(0);
-        v2_pw_pre_loop(shadow);
+        v2_pw_pre_loop(w);
         break;
     case 11:   // sub_1047c: pause-prompt path — no quit keys
         w.key_f10_b(0); w.key_alt_b(0);
         w.key_x_b(0); w.key_q_b(0);
-        v2_pw_pre_loop(shadow);
+        v2_pw_pre_loop(w);
         break;
     }
     v2_vm_acc_base = saved_acc;

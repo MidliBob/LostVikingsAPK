@@ -481,7 +481,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // are skipped (they would pair against frame-head snaps of a different
     // execution point); the T_SF* series around this call keeps the coverage.
     v2_in_115d2_transition_render = true;
-    v2_game_loop_post_vm(g.ds);
+    v2_game_loop_post_vm(g);
     v2_in_115d2_transition_render = false;
     // sub_12fc6: sub-sprite position delta type 0
     // MUST be called — updates sub-sprite X/Y from world position deltas.
@@ -491,7 +491,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // sub_16775: PAGE FLIP 1 (eip 0x15EA — one call only)
     v2_page_flip_16775(g);
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF1);
-    v2_vsync_wait_10130(g.ds); // sub_10130: VGA vsync wait
+    v2_vsync_wait_10130(g); // sub_10130: VGA vsync wait
     // CALLF sub_1DE05
     v2_bg_latch_1de05(g);
     // sub_1de05_dirty_update_position(NULL); // seg003 recreated
@@ -499,7 +499,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // sub_165aa + sub_16661: despawn + scroll tracking. №55: orig sub_115d2
     // never calls sub_1406d (its only sites are eip 0x5C/0x91/0x1BEB) —
     // skip the anim queue on all four SF blocks.
-    v2_game_loop_post_render(g.ds, /*include_anim_queue=*/false);
+    v2_game_loop_post_render(g, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C (1st DD9C in sub_115d2)
     v2_late_sprites_1dd9c(g);
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
@@ -524,12 +524,12 @@ static void v2_level_init_render_115d2(GameState& g) {
     v2_subsprite_walk_12fcb(g);
     // sub_10130 (orig 2907, ONE call — a duplicated second call was
     // removed in phase C: with [A39C] already 0 it was a no-op).
-    v2_vsync_wait_10130(g.ds);
+    v2_vsync_wait_10130(g);
     v2_bg_latch_1de05(g);
     // sub_165aa + sub_16661: despawn + scroll tracking. №55: orig sub_115d2
     // never calls sub_1406d (its only sites are eip 0x5C/0x91/0x1BEB) —
     // skip the anim queue on all four SF blocks.
-    v2_game_loop_post_render(g.ds, /*include_anim_queue=*/false);
+    v2_game_loop_post_render(g, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C (line 2911 in original)
     v2_late_sprites_1dd9c(g);
     // m2c-inline at the orig CALLF site: v2_draw_flagged_tiles BEFORE the
@@ -565,13 +565,13 @@ static void v2_level_init_render_115d2(GameState& g) {
     // sub_10130 (orig 2919): vsync wait — was MISSING in v2 SF3
     // (the SF2 duplicate call masked the count; phase C restored the
     // orig per-sub-frame placement).
-    v2_vsync_wait_10130(g.ds);
+    v2_vsync_wait_10130(g);
     // CALLF sub_1DE05 (PASS 3)
     v2_bg_latch_1de05(g);
     // sub_165aa + sub_16661: despawn + scroll tracking. №55: orig sub_115d2
     // never calls sub_1406d (its only sites are eip 0x5C/0x91/0x1BEB) —
     // skip the anim queue on all four SF blocks.
-    v2_game_loop_post_render(g.ds, /*include_anim_queue=*/false);
+    v2_game_loop_post_render(g, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C
     v2_late_sprites_1dd9c(g);
     // CALLF sub_1dd9c; // seg003: sprite render — v2 full-frame
@@ -588,13 +588,13 @@ static void v2_level_init_render_115d2(GameState& g) {
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF4);          // eip 0x1659 = end of SF3
     // After sub_115d2: 4th post-render block (eip 0x165C..0x1677)
     // sub_10130 (orig 2927): vsync wait — was MISSING in v2 SF4 (see SF3).
-    v2_vsync_wait_10130(g.ds);
+    v2_vsync_wait_10130(g);
     // CALLF sub_1DE05 (4th)
     v2_bg_latch_1de05(g);
     // sub_1de05_dirty_update_position(NULL); // seg003 recreated
     // sub_1c8f1_door_rendering_with_state(_state); // seg003 recreated
     // sub_165aa + sub_16661 (№55: no sub_1406d — see SF1 note):
-    v2_game_loop_post_render(g.ds, /*include_anim_queue=*/false);
+    v2_game_loop_post_render(g, /*include_anim_queue=*/false);
     // CALLF sub_1DD9C
     v2_late_sprites_1dd9c(g);
     // CALLF sub_1dd9c; // seg003: sprite render — v2 full-frame
