@@ -1,6 +1,7 @@
 // lvx.h — what lvx.cpp gives the other files: the LVX trailer: the extra level slots, the scenes and their flags.
 #pragma once
 #include <cstdint>
+#include "v2_gamestate.h"   // GameState
 
 // The LVX trailer (extra level slots, scenes and their flags; v2_lvx.h): the parser of a loaded exe_static image,
 // the flags of a slot (0 = a canonical slot / no trailer), and whether the slot in the game state (ds:0x25AD) is an
@@ -35,7 +36,7 @@ struct V2LvxEntry { uint16_t level, hdr_cid, tmpl_cid; uint8_t pw[4];
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_lvx_pin_camera(uint8_t* s);
+void v2_lvx_pin_camera(GameState& g);
 void v2_gen_tmpl_check(uint16_t chunk, const uint8_t* p, uint32_t n);
 extern V2LvxEntry v2_lvx[32];
 extern int v2_lvx_count;

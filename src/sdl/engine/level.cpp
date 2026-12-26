@@ -716,7 +716,7 @@ void v2_load_level_11080(GameState& g) {
     v2_viewport_init_113d8(g);
     // UX stage 1 (LVX_CAMLOCK): park + lock the camera of a full-screen
     // scene slot (no-op for every other level)
-    v2_lvx_pin_camera(g.ds);
+    v2_lvx_pin_camera(g);
     // sub_17749: music/sound init at level enter. Dispatches via off_3285A[ds:0x25B7 & 0xFF].
     v2_music_dispatch(g, 0x25B7);
     if (v2_snes_sound_enabled()) {                       // UX stage 10: the console's level-entry glue ($00:9BCC)

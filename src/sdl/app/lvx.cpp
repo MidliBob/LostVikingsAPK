@@ -33,26 +33,26 @@
 // the early return of the four movers (17496/1746c/174e9/174bf) and of the
 // VM scroll op — which sub_11080 clears at the top of every level load,
 // i.e. before this runs. Canonical levels: no LVX record, nothing happens.
-void v2_lvx_pin_camera(uint8_t* s) {
-    const V2LvxEntry* lx = v2_lvx_find(v2gs(s).level());
+void v2_lvx_pin_camera(GameState& g) {
+    const V2LvxEntry* lx = v2_lvx_find(g.level());
     const uint16_t fl = lx ? lx->flags : 0;
     if (!(fl & LVX_CAMLOCK)) return;
     const uint16_t px = lx->pin_x, py = lx->pin_y;
-    v2gs(s).viewport_x(px);            // word_28524
-    v2gs(s).saved_vp_x(px);            // word_2AA5B
-    v2gs(s).scroll_col(px >> 3);       // word_2AA5F
-    v2gs(s).scroll_disp_x(px >> 3);    // word_317CF
-    v2gs(s).scroll_disp_x2(px >> 4);   // word_317D3 (= scroll_col >> 1)
-    v2gs(s).viewport_y(py);            // word_28526
-    v2gs(s).saved_vp_y(py);            // word_2AA5D
-    v2gs(s).scroll_row(py >> 3);       // word_2AA61
-    v2gs(s).scroll_disp_y(py >> 3);    // word_317D1
-    v2gs(s).scroll_disp_y2(py >> 4);   // word_317D5
-    v2gs(s).scroll_lock_x(1);          // word_28874
-    v2gs(s).scroll_lock_y(1);          // word_28876
+    g.viewport_x(px);            // word_28524
+    g.saved_vp_x(px);            // word_2AA5B
+    g.scroll_col(px >> 3);       // word_2AA5F
+    g.scroll_disp_x(px >> 3);    // word_317CF
+    g.scroll_disp_x2(px >> 4);   // word_317D3 (= scroll_col >> 1)
+    g.viewport_y(py);            // word_28526
+    g.saved_vp_y(py);            // word_2AA5D
+    g.scroll_row(py >> 3);       // word_2AA61
+    g.scroll_disp_y(py >> 3);    // word_317D1
+    g.scroll_disp_y2(py >> 4);   // word_317D5
+    g.scroll_lock_x(1);          // word_28874
+    g.scroll_lock_y(1);          // word_28876
     if (dbg::is_set("V2_LVX_TRACE"))
         v2_log(Log::Content, "LVX-TRACE pin_camera: level=%u flags=%04X -> viewport (%u,%u), scroll locked\n",
-                v2gs(s).level(), fl, px, py);
+                g.level(), fl, px, py);
 }
 namespace {
 uint32_t v2_tmpl_fnv1a(const uint8_t* p, uint32_t n) {
@@ -166,9 +166,9 @@ uint16_t v2_lvx_flags(uint16_t level) {
 // same source every v2 mirror renders from; 0 on canonical slots and before
 // the VM has a shadow at all, so canonical behavior never changes.
 int v2_scene_fullscreen(void) {
-    uint8_t* s = v2_tls_ds ? (uint8_t*)v2_tls_ds : v2_vm_get_shadow_ds();   // UX stage 9: presenter snapshot
-    if (!s) return 0;
-    return (v2_lvx_flags(v2gs(s).level()) & LVX_FULLSCREEN) ? 1 : 0;
+    const uint8_t* img = v2_tls_ds ? v2_tls_ds : v2_vm_get_shadow_ds();   // UX stage 9: the presenter's snapshot on its thread
+    if (!img) return 0;
+    return (v2_lvx_flags(v2gs(img).level()) & LVX_FULLSCREEN) ? 1 : 0;
 }
 // UX stage 9: rows of map the presenter shows for the running level — 176
 // (the orig VGA split: HUD band below), 200 on an LVX full-screen scene,
