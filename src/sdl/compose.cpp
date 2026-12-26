@@ -103,7 +103,7 @@ struct Snap {
     GameState state{fields};    //   and the state over them — what the passes and this file read of the flip
     uint8_t fs[FS_SIZE];
     V2DrawList draws;           // the sub-frame's display list (v2_render_funcs.h): what the sprite layers drew, in order
-    V2StripList strip;          // the strip sprites of the flip (v2_render_funcs.h): the active sprites near the engine's window, whole
+    V2DrawList strip;           // the strip sprites of the flip (v2_render_funcs.h): the active sprites near the engine's window, whole
     uint16_t tile_ovr[32768];   // the shown page's tile words (v2_render_funcs.h page lists; index = render-map word)
     bool tile_ovr_valid;
     // one shadow-VGA plane: the BACKGROUND VGA on a tile frame (v2_render_funcs.h: the tile layer's
@@ -182,9 +182,7 @@ void fill(Snap& snap, const GameState& g) {
     v2_ail_interp_unlock();
     memcpy(snap.fs, v2_vm_shadow_fs, FS_SIZE);
     v2_drawlist_copy(snap.draws, v2_frame_draws);   // the flip's display list (records + the used arena)
-    snap.strip.n = v2_frame_strip.n; snap.strip.used = v2_frame_strip.used;   // the strip sprites (records + the used arena)
-    memcpy(snap.strip.cmd, v2_frame_strip.cmd, (size_t)v2_frame_strip.n * sizeof(V2DrawCmd));
-    memcpy(snap.strip.arena, v2_frame_strip.arena, v2_frame_strip.used);
+    v2_drawlist_copy(snap.strip, v2_frame_strip);   // the strip sprites (records + the used arena)
     snap.tile_ovr_valid = (v2_tile_override != nullptr);   // the page lists: the composed page's tile words
     if (snap.tile_ovr_valid) memcpy(snap.tile_ovr, v2_tile_override, sizeof snap.tile_ovr);
     // A tile frame: the frame-kind decision of this flip took the tile path (v2_compose_page:
@@ -407,8 +405,7 @@ void compose_page(const Snap& cur, GameState& work, uint8_t* out, uint8_t* hud) 
 
 // The sub-pixel layers (compose.h V2PresentLayers): the presenter's own buffers. A world
 // layer carries one tile of margin beyond the frame (it is shown shifted left/up by the camera's
-// fraction); the commands' bitmaps live in one arena — the page lists bound their pixels well
-// below it (a type-2 record's strips are its data, 36 bytes each in a 768 KB list arena).
+// fraction); the commands' bitmaps live in one arena, as large as the flip's commands take.
 namespace {
 // the world layers around the logical camera carry CAM_MARGIN px on every side (the presentation
 // camera's reach: the leash, the sub-frame interpolation, the shake); the parallax layers follow
@@ -420,12 +417,14 @@ uint8_t s_bg[LAYER_W * LAYER_H], s_bg_cov[LAYER_W * LAYER_H];
 uint8_t s_prio[LAYER_W * LAYER_H], s_prio_cov[LAYER_W * LAYER_H];
 uint8_t s_par0[PAR_W * PAR_H], s_par1[PAR_W * PAR_H], s_par1_cov[PAR_W * PAR_H];
 uint8_t s_ui[V2_FB_MAX_W * 240], s_ui_cov[V2_FB_MAX_W * 240];
-constexpr size_t CMD_ARENA = 4u << 20;
-uint8_t s_cmd_px[CMD_ARENA], s_cmd_cov[CMD_ARENA];
-// one layer per page record and per strip sprite (compose_layers' add). The table used to hold the records' count
-// alone: with a page's list full (the Genesis interludes fill one) every strip sprite's layer was written past it —
-// into whatever the linker had put behind (the Linux game build: the presenter's working copy of the snapshot's DS).
-V2PresentLayer s_cmd[V2_DRAWLIST_MAX + V2_STRIP_MAX];
+// The commands' bitmaps and their coverage: one arena each, sized before a frame's commands are rasterised to
+// what they take together (compose_layers) — a layer points into it, so it does not move while they are added.
+std::vector<uint8_t> s_cmd_px, s_cmd_cov;
+// one layer per page record and per strip sprite (compose_layers' add): as many as the flip has. (The table once
+// held the records' count alone: with a page's list full (the Genesis interludes fill one) every strip sprite's
+// layer was written past it — into whatever the linker had put behind (the Linux game build: the presenter's
+// working copy of the snapshot's DS).)
+std::vector<V2PresentLayer> s_cmd;
 // any pixel covered? (a layer nothing was painted into is dropped: no conversion, no copy)
 bool cov_any(const uint8_t* cov, size_t n) {
     const uint64_t* q = (const uint64_t*)cov; const size_t n8 = n / 8;
@@ -493,27 +492,35 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     // 2. the commands: each alone in a bitmap of its extent, at its own device position, in the
     //    list's order — on a parallax level the sprites first, then the priority layer, then the
     //    glyphs and repaints (compose_map's two passes); else every command in order
-    //    The strip sprites (v2_render_funcs.h V2StripList) follow the records of their group with clip 2
+    //    The strip sprites (v2_render_funcs.h, the strip sprites) follow the records of their group with clip 2
     //    (outside the engine's window only); the records take clip `rec_clip` (1 = inside it only
     //    when the presentation camera is not the flip's, else 0: the frame is the window)
     size_t used = 0; int n = 0;
     const int nD = cur.draws.n;
+    // room for every command's bitmap before the first is rasterised (the layers point into the arena), and a
+    // layer's place for each: no command of the flip is left out
+    {
+        size_t total = 0;
+        for (int i = 0; i < nD + cur.strip.n; i++) {
+            const V2DrawCmd& c = i >= nD ? cur.strip.cmd[(size_t)(i - nD)] : cur.draws.cmd[(size_t)i];
+            int cw = 0, ch = 0; v2_cmd_extent_of(c, &cw, &ch);
+            if (cw > 0 && ch > 0) total += (size_t)cw * (size_t)ch;
+        }
+        if (s_cmd_px.size() < total) { s_cmd_px.resize(total); s_cmd_cov.resize(total); }
+        s_cmd.clear();
+        s_cmd.reserve((size_t)(nD + cur.strip.n));
+    }
     auto add = [&](int i) {   // i < nD: a record; else the strip sprite i - nD
         const bool strip = i >= nD;
-        const V2DrawCmd& c = strip ? cur.strip.cmd[i - nD] : cur.draws.cmd[i];
+        const V2DrawCmd& c = strip ? cur.strip.cmd[(size_t)(i - nD)] : cur.draws.cmd[(size_t)i];
         if (c.type == V2_CMD_FGTILE && (c.dead[0] & 1u)) return;   // its one cell restored since the repaint (v2_draw_list skips it)
         int cw = 0, ch = 0; v2_cmd_extent_of(c, &cw, &ch);
         if (cw <= 0 || ch <= 0) return;
         const size_t need = (size_t)cw * (size_t)ch;
-        if (used + need > CMD_ARENA) {
-            static bool said = false;
-            if (!said) { said = true; v2_log(Log::Present, "V2-KX: the command arena is full after %d commands — the rest of this frame's commands are not shown\n", n); }
-            return;
-        }
-        uint8_t* px = s_cmd_px + used; uint8_t* cov = s_cmd_cov + used; used += need;
+        uint8_t* px = s_cmd_px.data() + used; uint8_t* cov = s_cmd_cov.data() + used; used += need;
         memset(px, 0, need); memset(cov, 0, need);
-        v2_raster_cmd_bitmap(c, strip ? cur.strip.arena : cur.draws.arena, px, cov, cw, ch);
-        s_cmd[n] = V2PresentLayer{ px, cov, cw, ch, cw, dev_x[i], dev_y[i], strip ? 2 : rec_clip };
+        v2_raster_cmd_bitmap(c, strip ? cur.strip.arena.data() : cur.draws.arena.data(), px, cov, cw, ch);
+        s_cmd.push_back(V2PresentLayer{ px, cov, cw, ch, cw, dev_x[i], dev_y[i], strip ? 2 : rec_clip });
         n++;
     };
     for (int i = 0; i < nD; i++) {
@@ -567,7 +574,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     v2_fbw = savew;
     memcpy(hud, cur.hud, 320 * 64);
     layers->k = k; layers->w = W; layers->rows = rows > 176 ? rows : 0; layers->map_h = rows; layers->clip_h = clip_h;
-    layers->n_cmd = n; layers->cmd = s_cmd; layers->hud = hud; layers->badges = badges;
+    layers->n_cmd = n; layers->cmd = s_cmd.data(); layers->hud = hud; layers->badges = badges;
 }
 }  // namespace
 
@@ -856,9 +863,17 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
     // distance to the background is the rounded exact one (a camera-locked viking stays
     // still on the screen, as in the original; no ±1 px shimmer). At t = 1 every command
     // keeps its own position: the frame is the flip.
-    static thread_local int16_t pos_x[V2_DRAWLIST_MAX + V2_STRIP_MAX], pos_y[V2_DRAWLIST_MAX + V2_STRIP_MAX];
-    static thread_local int dev_x[V2_DRAWLIST_MAX + V2_STRIP_MAX], dev_y[V2_DRAWLIST_MAX + V2_STRIP_MAX];
-    static thread_local double xfa[V2_DRAWLIST_MAX + V2_STRIP_MAX], yfa[V2_DRAWLIST_MAX + V2_STRIP_MAX];   // each command's exact world position for the layers (the records, then the strip sprites)
+    // per command of the flip — its records, then its strip sprites — a place in each table (they grow with the flips)
+    static thread_local std::vector<int16_t> pos_x_room, pos_y_room;
+    static thread_local std::vector<int> dev_x_room, dev_y_room;
+    static thread_local std::vector<double> xfa_room, yfa_room;
+    {
+        const size_t ncmd = (size_t)cur.draws.n + (size_t)cur.strip.n;
+        if (pos_x_room.size() < ncmd) { pos_x_room.resize(ncmd); pos_y_room.resize(ncmd); dev_x_room.resize(ncmd); dev_y_room.resize(ncmd); xfa_room.resize(ncmd); yfa_room.resize(ncmd); }
+    }
+    int16_t* const pos_x = pos_x_room.data(); int16_t* const pos_y = pos_y_room.data();
+    int* const dev_x = dev_x_room.data(); int* const dev_y = dev_y_room.data();
+    double* const xfa = xfa_room.data(); double* const yfa = yfa_room.data();   // each command's exact world position for the layers (the records, then the strip sprites)
     // MOTION EXACT / CAMERA SMOOTH (compose.h): this composition's stamp for the object history, the trace
     if (exact || cam_smooth) g_mhist_comp++;
     // a snapshot of another world generation (engine/loop.h v2_world_gen): the object histories and
@@ -872,7 +887,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
     const int mtrace = g_mtrace.load();
     const uint16_t trace_slot = mtrace ? ObjView{cur.state, cur.state.word(DS_ACTIVE_VIKING)}.u16(OBJ_SUB_SLOT) : 0xFFFF;
     // the records of the flip's list, then (the layers only) the strip sprites past the engine's
-    // window (v2_render_funcs.h V2StripList) — the same motion treatment, so a sprite half inside the
+    // window (v2_render_funcs.h, the strip sprites) — the same motion treatment, so a sprite half inside the
     // window (the record) and half outside (the strip) is one picture
     const int nD = cur.draws.n, nS = layers ? cur.strip.n : 0;
     for (int i = 0; i < nD + nS; i++) {
@@ -1062,7 +1077,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             dev_x[i] = (int)lround((xfa[i] - pcam[0]) * (double)k) - sdx * k;
             dev_y[i] = (int)lround((yfa[i] - pcam[1]) * (double)k) - sdy * k;
         }
-        // the engine's window in device pixels (v2_render_funcs.h V2StripList): the records show inside
+        // the engine's window in device pixels (v2_render_funcs.h, the strip sprites): the records show inside
         // it, the strip sprites outside — when the presentation camera is the flip's, the window
         // is the frame and the records take the frame's clip (clip 0: nothing to round)
         const SDL_Rect win = { (int)lround(((double)Vr[0] - pcam[0]) * (double)k) - sdx * k, (int)lround(((double)Vr[1] - pcam[1]) * (double)k) - sdy * k,

@@ -61,7 +61,7 @@ struct V2PresentLayers {
     V2PresentLayer bg;    // the tile layer around the logical camera (opaque; coverage over par0 on a parallax level), placed by the presentation camera
     V2PresentLayer par1;  // a parallax level: its priority-1 cells over the sprites, coverage (px nullptr otherwise)
     V2PresentLayer prio;  // the map's flagged tiles over the sprites (a parallax level; px nullptr otherwise), placed as bg
-    int n_cmd;            // the display list's commands as bitmaps, in draw order (the page's records, and the strip sprites among them — V2StripList)
+    int n_cmd;            // the display list's commands as bitmaps, in draw order (the page's records, and the strip sprites among them — v2_frame_strip)
     const V2PresentLayer* cmd;
     int prio_after;       // the commands [0, prio_after) go under the priority layer, the rest over it (= n_cmd without one)
     SDL_Rect win;         // the engine's window (the flip's camera, W x clip_h) in device pixels of the target — the clip of the records (clip 1) and of the strip sprites (clip 2)

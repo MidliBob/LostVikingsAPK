@@ -2,6 +2,7 @@
 // paint them from the engine's state, the display list and the page lists, the shadow VGA and its DAC.
 #pragma once
 #include <cstdint>
+#include <cstring>
 #include <atomic>
 #include <mutex>
 #include <type_traits>
@@ -219,8 +220,6 @@ static_assert(sizeof(V2DrawCmd) == 96 && std::has_unique_object_representations_
 // repaints such a tile only where a pass dirtied the cell, so the frame carries exactly
 // those repaints, in their order among the sprites and glyphs
 #define V2_CMD_FGTILE 0x81
-// a page can hold a whole text box (up to 40 x 22 glyph cells) on top of its sprites
-#define V2_DRAWLIST_MAX 1024
 // The pixels of a command are the sprite bytes AS THEY WERE at draw time: the page keeps
 // what was painted, the sprite banks may be reloaded underneath (a level or scene change
 // re-fills the segments while the old pages are still shown — the vikings would change
@@ -228,8 +227,34 @@ static_assert(sizeof(V2DrawCmd) == 96 && std::has_unique_object_representations_
 // 72 bytes, type 4: 288, type 2: 36 x strips, a glyph 72) — each image stands there once, the
 // records that painted the same bytes share it; the raster reads that and never the bank.
 // Lists are copied with v2_drawlist_copy (records + the used arena only).
-#define V2_DRAWLIST_ARENA (768 * 1024)
-struct V2DrawList { int n; uint32_t arena_used; V2DrawCmd cmd[V2_DRAWLIST_MAX]; uint8_t arena[V2_DRAWLIST_ARENA]; };
+// A list holds what was recorded, however much that is: its storage grows with it (put / put_bytes). No record
+// and no image is left out for want of room — what a page keeps is what the original's page keeps, and that has
+// no count. (A list was 1024 records and 768 KB of images: a page full of live records — the console scene of
+// slot 53 has one — lost its oldest records and the span copies it had no room for, with a line in the log.)
+struct V2DrawList {
+    int n = 0;                      // the records: cmd[0 .. n)
+    uint32_t arena_used = 0;        // their strip bytes: arena[0 .. arena_used)
+    std::vector<V2DrawCmd> cmd;     // (room for at least n)
+    std::vector<uint8_t> arena;     // (room for at least arena_used)
+    void put(const V2DrawCmd& c) {
+        if ((size_t)n == cmd.size()) cmd.resize(cmd.empty() ? 256 : cmd.size() * 2);
+        cmd[(size_t)n++] = c;
+    }
+    uint32_t put_bytes(const uint8_t* p, uint32_t len) {   // -> where they stand in the arena
+        const size_t need = (size_t)arena_used + len;
+        if (need > arena.size()) { size_t cap = arena.empty() ? 65536 : arena.size() * 2; if (cap < need) cap = need; arena.resize(cap); }
+        memcpy(arena.data() + arena_used, p, len);
+        const uint32_t at = arena_used;
+        arena_used += len;
+        return at;
+    }
+};
+// A page's list is baked at every flip (v2_compose_page): the records with no live cell go, the arena is laid
+// out anew. Between two flips it is baked once more when it has grown past these sizes AND doubled since its
+// last bake — the dead records of a busy pass do not pile up, and a page of live records is not baked over and
+// over.
+#define V2_DRAWLIST_TIDY_RECORDS 1024
+#define V2_DRAWLIST_TIDY_BYTES (768u * 1024u)
 void v2_drawlist_copy(V2DrawList& dst, const V2DrawList& src);
 extern V2DrawList v2_frame_draws;                  // the game thread's list of the sub-frame being composed
 void v2_late_list_begin(void);              // sub_1dd9c mirror: a pass starts (the late set is being decided)
@@ -387,10 +412,9 @@ bool v2_pl_trace_on(int slot);
 // it, and the presenter rasterises those commands whole and draws them where the window is not.
 // A sprite partly inside the window is thus the record inside and the same bytes outside — one
 // picture. The flat path (SUBPIXEL off; the camera is the engine's there) ignores the strip.
-#define V2_STRIP_MAX 64
-#define V2_STRIP_ARENA (64 * 4608)   // 64 records x a type-2 sprite of 128 strips (36 bytes each); a sprite it has no room for is not recorded
-struct V2StripList { int n; uint32_t used; V2DrawCmd cmd[V2_STRIP_MAX]; uint8_t arena[V2_STRIP_ARENA]; };
-extern V2StripList v2_frame_strip;                   // the game thread's, filled at the flip (v2_compose_page)
+// The strip is a list like a page's (V2DrawList): a record and its bytes for every such sprite — at most one per
+// object slot.
+extern V2DrawList v2_frame_strip;                    // the game thread's, filled at the flip (v2_compose_page)
 void v2_strip_record(const GameState& g);      // fill it from the state: the active sprites within 64 px of the window
 
 // =====================================================================================================================

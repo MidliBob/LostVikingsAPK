@@ -1555,12 +1555,13 @@ static void v2_draw_sprite_obj(uint8_t* buf, const GameState& g,
     if (type == 2 && (int)strips <= 0) return;
 
     // the display list: the game thread's layers record what they draw
-    if (!v2_tls_presenter && v2_frame_draws.n < 256) {
-        V2DrawCmd& c = v2_frame_draws.cmd[v2_frame_draws.n++];
+    if (!v2_tls_presenter) {
+        V2DrawCmd c = {};
         c.slot = (uint16_t)obj; c.flags = flags; c.x = world_x; c.y = world_y;
         c.seg = sprite_seg; c.off = sprite_off; c.strips = strips; c.late = (uint8_t)(late ? 1 : 0); c.type = (uint8_t)type;
         c.mand = 0xFF; c.clip_top = 0; c.clip_bot = 0; c.epoch = 0; memset(c.dead, 0, sizeof c.dead);   // the layers' record: no clip, no page history
         memset(c.keep, 0xFF, sizeof c.keep); c.data_len = 0; c.data_off = 0;                              // ... every cell, the live bank
+        v2_frame_draws.put(c);
     }
     SpriteDraw draw;
     draw.type = type; draw.flags = flags; draw.sx0 = world_x - viewport_x; draw.sy0 = world_y - viewport_y;
@@ -1637,7 +1638,7 @@ void v2_draw_list(const V2DrawList& L, const int16_t* pos_x, const int16_t* pos_
         if (which == 0 && (glyph || fgtile)) continue;    // the sprites only
         if (which == 1 && !(glyph || fgtile)) continue;   // the repaints and glyphs only
         const int x = pos_x ? pos_x[i] : c.x, y = pos_y ? pos_y[i] : c.y;
-        const uint8_t* rec = c.data_len ? L.arena + c.data_off : nullptr;   // the record's own strip bytes
+        const uint8_t* rec = c.data_len ? L.arena.data() + c.data_off : nullptr;   // the record's own strip bytes
         if (fgtile) {
             if (c.dead[0] & 1u) continue;   // its one cell restored since the repaint
             if (!fg_resolved) { fg_resolved = true; v2_fg_bases(g, &fg_tgfx, &fg_gs); }   // the guards of v2_draw_flagged_tiles
@@ -1668,10 +1669,10 @@ static inline int v2_page_idx(uint16_t page) { return page == 0x34 ? 1 : (page =
 // compaction) and is no part of the list: a list is copied, saved and restored without it.
 namespace {
 struct V2BlobIndex {
-    enum { SLOTS = 4096 };   // a power of two; a list holds at most V2_DRAWLIST_MAX records
-    struct Entry { uint32_t hash, off, len; } e[SLOTS];   // len 0 = free
-    int n;
-    void clear() { memset(e, 0, sizeof e); n = 0; }
+    struct Entry { uint32_t hash, off, len; };   // len 0 = free
+    std::vector<Entry> e;                        // a power of two of slots, at most three quarters taken: it grows with the images
+    size_t n = 0;
+    void clear() { e.assign(e.empty() ? 4096 : e.size(), Entry{0, 0, 0}); n = 0; }
     static uint32_t hash_of(const uint8_t* p, uint32_t len) {
         uint32_t h = 2166136261u;
         for (uint32_t i = 0; i < len; i++) { h ^= p[i]; h *= 16777619u; }
@@ -1679,27 +1680,41 @@ struct V2BlobIndex {
     }
     // the offset of the range of `arena` that holds these bytes, or -1
     long find(const uint8_t* arena, const uint8_t* p, uint32_t len, uint32_t h) const {
-        for (uint32_t i = h & (SLOTS - 1), k = 0; k < SLOTS; i = (i + 1) & (SLOTS - 1), k++) {
+        if (e.empty()) return -1;
+        const size_t mask = e.size() - 1;
+        for (size_t i = h & mask; ; i = (i + 1) & mask) {
             const Entry& x = e[i];
             if (!x.len) return -1;
             if (x.hash == h && x.len == len && memcmp(arena + x.off, p, len) == 0) return (long)x.off;
         }
-        return -1;
+    }
+    void place(const Entry& x) {
+        const size_t mask = e.size() - 1;
+        for (size_t i = x.hash & mask; ; i = (i + 1) & mask)
+            if (!e[i].len) { e[i] = x; return; }
     }
     void add(uint32_t h, uint32_t off, uint32_t len) {
-        if (n >= SLOTS * 3 / 4) return;   // crowded: the image is kept, only not found again before the next layout
-        for (uint32_t i = h & (SLOTS - 1); ; i = (i + 1) & (SLOTS - 1))
-            if (!e[i].len) { e[i].hash = h; e[i].off = off; e[i].len = len; n++; return; }
+        if (e.empty()) clear();
+        if ((n + 1) * 4 > e.size() * 3) {        // three quarters taken: twice the slots, every image placed anew
+            std::vector<Entry> old;
+            old.swap(e);
+            e.assign(old.size() * 2, Entry{0, 0, 0});
+            for (const Entry& x : old) if (x.len) place(x);
+        }
+        place(Entry{h, off, len});
+        n++;
     }
 };
 V2BlobIndex g_page_blobs[3];
 }  // namespace
-// records + the used arena only (the struct is ~850 KB)
+// records + the used arena only
 void v2_drawlist_copy(V2DrawList& dst, const V2DrawList& src) {
     dst.n = src.n;
     dst.arena_used = src.arena_used;
-    if (src.n > 0) memcpy(dst.cmd, src.cmd, sizeof(V2DrawCmd) * (size_t)src.n);
-    if (src.arena_used > 0) memcpy(dst.arena, src.arena, src.arena_used);
+    if ((size_t)src.n > dst.cmd.size()) dst.cmd.resize((size_t)src.n);
+    if ((size_t)src.arena_used > dst.arena.size()) dst.arena.resize((size_t)src.arena_used);
+    if (src.n > 0) memcpy(dst.cmd.data(), src.cmd.data(), sizeof(V2DrawCmd) * (size_t)src.n);
+    if (src.arena_used > 0) memcpy(dst.arena.data(), src.arena.data(), src.arena_used);
 }
 // the strip bytes a record's pixels come from: their length by type, and the live bank
 // bytes at record time (the rasteriser's own rule: segment + 1-based offset - 1; a glyph's
@@ -1730,28 +1745,19 @@ static const uint8_t* v2_cmd_live_data(const V2DrawCmd& c) {
     return v2_m2c_base + ((uint32_t)c.seg << 4) + c.off - 1;
 #endif
 }
-// room in a list's arena for len bytes: compact (the bake drops dead records and rebuilds
-// the arena), then fail if the live records alone fill it
+// A page's list before it takes more: baked when it has grown past the tidy sizes and doubled since its last
+// bake (v2_render_funcs.h) — the bake drops the records with no live cell left and lays the arena out anew. What
+// is alive stays, all of it: the list grows.
 static void v2_page_list_bake(uint16_t page, const GameState& g);
-static bool v2_drawlist_reserve(V2DrawList& L, uint16_t page, uint32_t len) {
-    if (L.arena_used + len <= V2_DRAWLIST_ARENA) return true;
-    v2_page_list_bake(page, v2_render_state());
-    return L.arena_used + len <= V2_DRAWLIST_ARENA;
-}
-// room for an image the arena does not hold yet — made, whatever it takes. When the live images alone fill the
-// arena (the bake has compacted it and there is still no room) the page's oldest records go, one by one, until
-// the image fits: a divergence, reported like the overflow of the record list in v2_page_list_draw. A record is
-// never left without its bytes.
 static void v2_drawlist_compact(V2DrawList& L, int pi, uint16_t page);
-static void v2_drawlist_room(V2DrawList& L, uint16_t page, uint32_t len) {
-    if (v2_drawlist_reserve(L, page, len)) return;
-    static int warned = 0;
-    if (warned < 5) { warned++; v2_log(Log::Render, "V2-PL f%d page=%02X arena full (%d records, %u B of images): the oldest records dropped for %u B more\n", v2_dbg_pre_vm_iter, page, L.n, L.arena_used, len); }
-    while (L.n > 0 && L.arena_used + len > V2_DRAWLIST_ARENA) {
-        memmove(&L.cmd[0], &L.cmd[1], sizeof(V2DrawCmd) * (size_t)(L.n - 1));
-        L.n--;
-        v2_drawlist_compact(L, v2_page_idx(page), page);
-    }
+static int g_page_baked_n[3];              // the records and the image bytes each page's list held after its last bake
+static uint32_t g_page_baked_bytes[3];
+static void v2_page_list_tidy(uint16_t page) {
+    const int pi = v2_page_idx(page);
+    const V2DrawList& L = g_page_list[pi];
+    const bool records = L.n >= V2_DRAWLIST_TIDY_RECORDS && L.n >= 2 * g_page_baked_n[pi];
+    const bool bytes = L.arena_used >= V2_DRAWLIST_TIDY_BYTES && L.arena_used >= 2 * g_page_baked_bytes[pi];
+    if (records || bytes) v2_page_list_bake(page, v2_render_state());
 }
 // The cells' erase epochs per page, indexed by the render-map word of the cell (fs offset
 // LUT_ROW[row] + col * 2, halved — the same offsets the pass mirrors scan). A command is
@@ -1823,11 +1829,11 @@ void v2_page_lists_serialize(std::vector<uint8_t>& out) {
     pl_wr32(out, g_epoch);   // the erase-order counter the records' and the cells' epochs are drawn from
     for (int p = 0; p < 3; p++) {
         const V2DrawList& L = g_page_list[p];
-        const uint32_t n = (uint32_t)(L.n < 0 ? 0 : L.n > V2_DRAWLIST_MAX ? V2_DRAWLIST_MAX : L.n);
-        const uint32_t used = L.arena_used > V2_DRAWLIST_ARENA ? V2_DRAWLIST_ARENA : L.arena_used;
+        const uint32_t n = (uint32_t)(L.n < 0 ? 0 : L.n);
+        const uint32_t used = L.arena_used;
         pl_wr32(out, n); pl_wr32(out, used);
-        const uint8_t* c = (const uint8_t*)L.cmd; out.insert(out.end(), c, c + (size_t)n * sizeof(V2DrawCmd));
-        out.insert(out.end(), L.arena, L.arena + used);
+        const uint8_t* c = (const uint8_t*)L.cmd.data(); out.insert(out.end(), c, c + (size_t)n * sizeof(V2DrawCmd));
+        out.insert(out.end(), L.arena.data(), L.arena.data() + used);
     }
 }
 // the walk over a block: checked only (write = false: nothing is written on a block that is
@@ -1839,8 +1845,7 @@ static bool pl_walk(const uint8_t* img, uint32_t len, bool write) {
     for (int p = 0; p < 3; p++) {
         if (off + 8 > len) return false;
         const uint32_t n = pl_rd32(img + off), used = pl_rd32(img + off + 4); off += 8;
-        if (n > V2_DRAWLIST_MAX || used > V2_DRAWLIST_ARENA) return false;
-        const uint64_t need = (uint64_t)n * sizeof(V2DrawCmd) + used;
+        const uint64_t need = (uint64_t)n * sizeof(V2DrawCmd) + used;   // (a list has no count of its own: the block's length bounds both)
         if ((uint64_t)off + need > len) return false;
         const V2DrawCmd* cmds = (const V2DrawCmd*)(img + off);
         for (uint32_t i = 0; i < n; i++)
@@ -1848,10 +1853,13 @@ static bool pl_walk(const uint8_t* img, uint32_t len, bool write) {
         if (write) {
             V2DrawList& L = g_page_list[p];
             L.n = (int)n; L.arena_used = used;
-            memcpy(L.cmd, cmds, (size_t)n * sizeof(V2DrawCmd));
+            if (L.cmd.size() < n) L.cmd.resize(n);
+            if (L.arena.size() < used) L.arena.resize(used);
+            if (n) memcpy(L.cmd.data(), cmds, (size_t)n * sizeof(V2DrawCmd));
             for (uint32_t i = 0; i < n; i++) { L.cmd[i].zero19 = 0; L.cmd[i].zero30 = 0; }   // an image written while the two were gaps of the layout holds anything there
-            memcpy(L.arena, img + off + (size_t)n * sizeof(V2DrawCmd), used);
+            if (used) memcpy(L.arena.data(), img + off + (size_t)n * sizeof(V2DrawCmd), used);
             g_page_blobs[p].clear();   // another arena: its images are found again from the page's next compaction on
+            g_page_baked_n[p] = 0; g_page_baked_bytes[p] = 0;
         }
         off += (uint32_t)need;
     }
@@ -1877,7 +1885,7 @@ void v2_cmd_extent_of(const V2DrawCmd& c, int* w, int* h) { v2_cmd_extent(c, *w,
 // clip masks), minus the frame clip: the presenter clips the bitmap at the k x target. The TLS
 // DS is the caller's snapshot (the glyph page, the tile graphics and mask bases). The thread's
 // out buffer, coverage, width and clip are set for the bitmap and restored.
-void v2_raster_cmd_bitmap(const V2DrawList& L, int i, uint8_t* px, uint8_t* cov, int w, int h) { v2_raster_cmd_bitmap(L.cmd[i], L.arena, px, cov, w, h); }
+void v2_raster_cmd_bitmap(const V2DrawList& L, int i, uint8_t* px, uint8_t* cov, int w, int h) { v2_raster_cmd_bitmap(L.cmd[(size_t)i], L.arena.data(), px, cov, w, h); }
 void v2_raster_cmd_bitmap(const V2DrawCmd& c, const uint8_t* arena, uint8_t* px, uint8_t* cov, int w, int h) {
     const GameState& g = v2_render_state();
     uint8_t* const save_out = v2_tls_out; uint8_t* const save_cov = v2_tls_cov;
@@ -1970,12 +1978,13 @@ void v2_page_list_fgtile(uint16_t page, int16_t x, int16_t y, uint16_t tile_word
 // in those cells — is painted onto the destination: a copy of each source command with pixels
 // in the span, its keep mask = the span's cells where the source still showed it.
 // the batch of one pass's span copies (v2_render_funcs.h): pages, the kill epoch, the spans
-static struct { uint16_t dst, src; int di, si; uint32_t epoch; const char* tag; int nspans; bool on;
-                struct { uint32_t w0; int n, col, row; } span[1100]; } g_copy;
+struct V2CopySpan { uint32_t w0; int n, col, row; };
+static struct { uint16_t dst, src; int di, si; uint32_t epoch; const char* tag; bool on;
+                std::vector<V2CopySpan> span; } g_copy;   // (every span of the pass: the list grows with them)
 void v2_page_cells_copy_begin(uint16_t dst, uint16_t src, const char* tag) {
     v2_page_tile_init();
     g_copy.dst = dst; g_copy.src = src; g_copy.di = v2_page_idx(dst); g_copy.si = v2_page_idx(src);
-    g_copy.epoch = ++g_epoch; g_copy.tag = tag; g_copy.nspans = 0; g_copy.on = true;
+    g_copy.epoch = ++g_epoch; g_copy.tag = tag; g_copy.span.clear(); g_copy.on = true;
 }
 void v2_page_cells_copy_span(uint16_t fs_off, int ncells, int map_col, int map_row, const uint8_t* fs) {
     if (!g_copy.on) return;
@@ -1992,7 +2001,7 @@ void v2_page_cells_copy_span(uint16_t fs_off, int ncells, int map_col, int map_r
         if (v2_pl_cell_on(wi)) v2_log(Log::Render, "V2-PLC f%d %s copy %02X<-%02X fs=%04X word=%04X (src raw %04X)\n", v2_dbg_pre_vm_iter, g_copy.tag, g_copy.dst, g_copy.src, (unsigned)(wi * 2), tw, g_page_tile[si][wi]);
     }
     if (v2_ple_trace_on()) v2_log(Log::Render, "V2-PLE f%d %s copy %02X<-%02X fs=%04X n=%d cell=(%d,%d) epoch=%u\n", v2_dbg_pre_vm_iter, g_copy.tag, g_copy.dst, g_copy.src, fs_off, ncells, map_col, map_row, e);
-    if (g_copy.nspans < 1100) { auto& sp = g_copy.span[g_copy.nspans++]; sp.w0 = w0; sp.n = ncells; sp.col = map_col; sp.row = map_row; }
+    g_copy.span.push_back(V2CopySpan{ w0, ncells, map_col, map_row });
 }
 // debug: V2_PL_HIST=<n> — when a list reaches n records, once per page: the records by slot/kind
 static void v2_pl_hist(uint16_t page, const V2DrawList& L) {
@@ -2011,16 +2020,16 @@ void v2_page_cells_copy_end(void) {
     g_copy.on = false;
     const int di = g_copy.di, si = g_copy.si;
     const V2DrawList& S = g_page_list[si];
-    if (S.n == 0 || g_copy.nspans == 0) return;
+    if (S.n == 0 || g_copy.span.empty()) return;
     V2DrawList& D = g_page_list[di];
+    if (di != si) v2_page_list_tidy(g_copy.dst);   // the destination before it takes the copies (the source is read below: left as it is)
     const uint32_t e2 = ++g_epoch;   // the copies are alive from after the kills
     for (int i = 0; i < S.n; i++) {
-        const V2DrawCmd& o = S.cmd[i];
+        const V2DrawCmd o = S.cmd[(size_t)i];   // (a copy: the destination's list may be the one that grows)
         const int cx0 = (int)o.x >> 3, cy0 = (int)o.y >> 3;
         uint64_t keep[4] = {0, 0, 0, 0};
         bool any = false;
-        for (int sidx = 0; sidx < g_copy.nspans; sidx++) {
-            const auto& sp = g_copy.span[sidx];
+        for (const V2CopySpan& sp : g_copy.span) {
             const int r = sp.row - cy0;
             if (r < 0 || r >= 32) continue;
             for (int k = 0; k < sp.n; k++) {
@@ -2045,7 +2054,7 @@ void v2_page_cells_copy_end(void) {
                              p.flags == o.flags && p.strips == o.strips && p.type == o.type &&
                              p.mand == o.mand && p.clip_top == o.clip_top && p.clip_bot == o.clip_bot &&
                              p.data_len == o.data_len &&
-                             (o.data_len == 0 || memcmp(D.arena + p.data_off, S.arena + o.data_off, o.data_len) == 0));
+                             (o.data_len == 0 || memcmp(D.arena.data() + p.data_off, S.arena.data() + o.data_off, o.data_len) == 0));
                 if (same) { bool sub = true; for (int q = 0; q < 4; q++) if (p.keep[q] & ~keep[q]) { sub = false; break; } if (sub) continue; }
                 D.cmd[w++] = p;
             }
@@ -2061,20 +2070,18 @@ void v2_page_cells_copy_end(void) {
         c.data_len = 0; c.data_off = 0;
         if (o.data_len) {
             V2BlobIndex& B = g_page_blobs[di];
-            const uint8_t* const img = S.arena + o.data_off;
-            const uint32_t h = V2BlobIndex::hash_of(img, o.data_len);
-            long at = B.find(D.arena, img, o.data_len, h);
+            // (the image out of the source's arena first: where the two pages are one list, the append may move it)
+            static thread_local std::vector<uint8_t> img;
+            img.assign(S.arena.data() + o.data_off, S.arena.data() + o.data_off + o.data_len);
+            const uint32_t h = V2BlobIndex::hash_of(img.data(), o.data_len);
+            long at = B.find(D.arena.data(), img.data(), o.data_len, h);
             if (at < 0) {
-                v2_drawlist_room(D, g_copy.dst, o.data_len);
-                at = (long)D.arena_used;
-                memcpy(D.arena + at, img, o.data_len);
-                D.arena_used += o.data_len;
+                at = (long)D.put_bytes(img.data(), o.data_len);
                 B.add(h, (uint32_t)at, o.data_len);
             }
             c.data_off = (uint32_t)at; c.data_len = o.data_len;
         }
-        if (D.n < V2_DRAWLIST_MAX) D.cmd[D.n++] = c;
-        else { static int warned = 0; if (warned < 5) { warned++; v2_log(Log::Render, "V2-PL f%d page=%02X list full, span copy dropped (slot=%02X)\n", v2_dbg_pre_vm_iter, g_copy.dst, o.slot); } }
+        D.put(c);
         v2_pl_hist(g_copy.dst, D);
     }
 }
@@ -2124,11 +2131,20 @@ static void v2_page_list_bake(uint16_t page, const GameState& g) {
         int newest = -1;       // is this record its slot's newest one? (decided on the first cell outside the erased window)
         for (int r = 0; r < nrows; r++) {
             const int row = cy0 + r;
-            if (row < 0 || row >= clipy) { alive += ncols; continue; }   // off the map: the erase clips there, nothing restores such a cell
+            // A cell off the map: the erase clips there, nothing restores such a cell — where the record keeps it, it
+            // stays alive. A span copy keeps none there (its cells are the window's, v2_page_cells_copy_end): a cell
+            // outside keep is dead here as everywhere. (The off-map cells counted as alive whatever keep said, and a
+            // copy of a sprite that stood partly above the map never died: the console scene of slot 53 gathered
+            // three or four such records a frame — it was they that filled the page's list.)
+            auto off_map = [&](int cc) {
+                const uint64_t bit = (uint64_t)1 << (((r & 7) << 3) | cc);
+                if (c.keep[r >> 3] & bit) alive++; else c.dead[r >> 3] |= bit;
+            };
+            if (row < 0 || row >= clipy) { for (int cc = 0; cc < ncols; cc++) off_map(cc); continue; }
             const uint16_t rowbase = g.word((uint16_t)(row * 2 - LUT_ROW_BASE));   // the row's first cell INDEX (words; the mirrors add the column, then shift left)
             for (int cc = 0; cc < ncols; cc++) {
                 const int col = cx0 + cc;
-                if (col < 0 || col >= clipx) { alive++; continue; }
+                if (col < 0 || col >= clipx) { off_map(cc); continue; }
                 if (c.slot <= 0xFE && (col >= win_c1 || row >= win_r1)) {   // beyond the erased window (the wing)
                     if (newest < 0) { newest = 1; for (int j = i + 1; j < L.n; j++) if (L.cmd[j].slot == c.slot) { newest = 0; break; } }
                     if (!newest) { c.dead[r >> 3] |= (uint64_t)1 << (((r & 7) << 3) | cc); continue; }
@@ -2141,7 +2157,7 @@ static void v2_page_list_bake(uint16_t page, const GameState& g) {
             }
         }
         if (v2_pl_trace_on(c.slot)) {
-            const uint8_t* rd = c.data_len ? L.arena + c.data_off : nullptr;
+            const uint8_t* rd = c.data_len ? L.arena.data() + c.data_off : nullptr;
             const uint8_t* lv = v2_cmd_live_data(c);
             v2_log(Log::Render, "V2-PL f%d bake page=%02X slot=%02X xy=(%d,%d) seg=%04X off=%04X fl=%04X epoch=%u late=%d clip=%02X/%d/%d cells=%dx%d alive=%d keep=%016llx dead=%016llx killer-epoch=%u%s data[%u]=%02X%02X%02X%02X%02X%02X%02X%02X%02X live=%02X%02X%02X%02X%02X%02X%02X%02X%02X\n",
                     v2_dbg_pre_vm_iter, page, c.slot, c.x, c.y, c.seg, c.off, c.flags, c.epoch, (int)c.late, c.mand, (int)c.clip_top, (int)c.clip_bot, ncols, nrows, alive,
@@ -2179,45 +2195,47 @@ static void v2_page_list_bake(uint16_t page, const GameState& g) {
     }
     L.n = w;
     v2_drawlist_compact(L, pi, page);   // the arena follows the surviving records
+    g_page_baked_n[pi] = L.n; g_page_baked_bytes[pi] = L.arena_used;   // (v2_page_list_tidy)
 }
 // The arena laid out anew: the images the listed records name, each once, in the records' order — a dropped
 // record leaves a hole, and so does an image no record names any more (the same-place dedupe of
 // v2_page_list_draw, a record pushed out of a full list). The index is built with it.
 static void v2_drawlist_compact(V2DrawList& L, int pi, uint16_t page) {
-    static uint8_t scratch[V2_DRAWLIST_ARENA];
+    // the new arena: never more than the old one's used bytes (every image is a range of it, taken once)
+    static std::vector<uint8_t> scratch;
+    if (scratch.size() < L.arena_used) scratch.resize(L.arena_used);
     // the ranges moved so far by where they stood (records that share an image name one range): old offset + 1
-    // (0 = free), the length, the new offset
-    enum { MOVED = 4096 };   // a power of two, four times the records of a list
-    static uint32_t moved_key[MOVED], moved_len[MOVED], moved_to[MOVED];
-    memset(moved_key, 0, sizeof moved_key);
+    // (0 = free), the length, the new offset — a power of two of slots, at least four times the list's records
+    static std::vector<uint32_t> moved_key, moved_len, moved_to;
+    size_t slots = 4096;
+    while (slots < (size_t)L.n * 4) slots *= 2;
+    moved_key.assign(slots, 0); moved_len.resize(slots); moved_to.resize(slots);
+    const uint32_t mask = (uint32_t)(slots - 1);
     V2BlobIndex& B = g_page_blobs[pi];
     B.clear();
     uint32_t used = 0;
     for (int i = 0; i < L.n; i++) {
-        V2DrawCmd& c = L.cmd[i];
+        V2DrawCmd& c = L.cmd[(size_t)i];
         if (!c.data_len) continue;
-        // a record's range lies in the arena it came from, and the images of the listed records fit it (each is a
-        // range of it, taken once); a range that reaches past the arena, or a sum past it, is a bookkeeping fault —
-        // the overflow of 2026-10-07 (the end of the first Genesis interlude) wrote past this scratch into other
-        // files' statics: diagnose, and the record keeps no image (it paints nothing from then on)
-        bool fault = (uint32_t)c.data_off + c.data_len > V2_DRAWLIST_ARENA;
-        uint32_t k = 0; bool seen = false;
+        // a record's range lies in the arena it came from (each image is a range of it, taken once); a range that
+        // reaches past the arena's used bytes is a bookkeeping fault — the overflow of 2026-10-07 (the end of the
+        // first Genesis interlude) wrote past this scratch into other files' statics: diagnose, and the record
+        // keeps no image (it paints nothing from then on)
+        const bool fault = (uint64_t)c.data_off + c.data_len > L.arena_used;
         if (!fault) {
-            for (k = (c.data_off * 2654435761u) >> 20; moved_key[k]; k = (k + 1) & (MOVED - 1))
+            uint32_t k = 0; bool seen = false;
+            for (k = (c.data_off * 2654435761u) & mask; moved_key[k]; k = (k + 1) & mask)
                 if (moved_key[k] == c.data_off + 1 && moved_len[k] == c.data_len) { seen = true; break; }
             if (seen) { c.data_off = moved_to[k]; continue; }
             // a range not moved yet. Its bytes may stand in the new arena all the same: two records of an older
             // state image carried a copy each
-            const uint8_t* const img = L.arena + c.data_off;
+            const uint8_t* const img = L.arena.data() + c.data_off;
             const uint32_t h = V2BlobIndex::hash_of(img, c.data_len);
-            long at = B.find(scratch, img, c.data_len, h);
-            if (at < 0 && used + c.data_len > V2_DRAWLIST_ARENA) fault = true;
-            else {
-                if (at < 0) { at = (long)used; memcpy(scratch + used, img, c.data_len); used += c.data_len; B.add(h, (uint32_t)at, c.data_len); }
-                moved_key[k] = c.data_off + 1; moved_len[k] = c.data_len; moved_to[k] = (uint32_t)at;
-                c.data_off = (uint32_t)at;
-                continue;
-            }
+            long at = B.find(scratch.data(), img, c.data_len, h);
+            if (at < 0) { at = (long)used; memcpy(scratch.data() + used, img, c.data_len); used += c.data_len; B.add(h, (uint32_t)at, c.data_len); }
+            moved_key[k] = c.data_off + 1; moved_len[k] = c.data_len; moved_to[k] = (uint32_t)at;
+            c.data_off = (uint32_t)at;
+            continue;
         }
         {
             static int warned = 0;
@@ -2233,7 +2251,7 @@ static void v2_drawlist_compact(V2DrawList& L, int pi, uint16_t page) {
             c.data_len = 0; c.data_off = 0;
         }
     }
-    if (used) memcpy(L.arena, scratch, used);
+    if (used) memcpy(L.arena.data(), scratch.data(), used);
     L.arena_used = used;
 }
 // sub_1DE05 pass 2: a span of window cells on page [92F7] is restored from the background
@@ -2276,39 +2294,28 @@ void v2_page_list_draw(uint16_t page, const V2DrawCmd& cmd0) {
     cmd.epoch = ++g_epoch;
     memset(cmd.dead, 0, sizeof cmd.dead);
     memset(cmd.keep, 0xFF, sizeof cmd.keep);   // a draw may show every one of its cells
-    // Room in the record list FIRST (2026-10-07). This block sat after the arena append: a
-    // full list then baked the page with the new record's bytes already in the arena but the
-    // record itself not yet in the list — the bake's compaction rebuilt the arena from the
-    // listed records only, so the new record kept a data_off that now pointed into another
+    // The list's tidying FIRST, before the new record's bytes go into the arena (2026-10-07). A bake between the
+    // arena append and the record's own append saw the bytes without the record — its compaction rebuilt the
+    // arena from the listed records only, so the new record kept a data_off that now pointed into another
     // record's bytes, two records shared one range, the sum of the live lengths outgrew the
     // arena, and the next compaction wrote past its scratch buffer into other files'
     // statics (the end of the first Genesis interlude: ~900 records with ~660 span copies
     // fill a page's list; the crash in v2_smooth_capture's fprintf on a smashed static).
-    // With the list handled before the append, a bake never sees an unlisted record's data.
-    if (L.n >= V2_DRAWLIST_MAX) {
-        v2_page_list_bake(page, v2_render_state());                  // drop what is fully erased
-        if (L.n >= V2_DRAWLIST_MAX) {                                // still full: the oldest goes (a divergence — report it)
-            static int warned = 0;
-            if (warned < 5) { warned++; v2_log(Log::Render, "V2-PL f%d page=%02X list full, oldest command dropped (slot=%02X)\n", v2_dbg_pre_vm_iter, page, L.cmd[0].slot); }
-            memmove(&L.cmd[0], &L.cmd[1], sizeof(V2DrawCmd) * (V2_DRAWLIST_MAX - 1));
-            L.n = V2_DRAWLIST_MAX - 1;
-        }
-    }
+    // With the list handled before the append, a bake never sees an unlisted record's data. The bake drops what
+    // is fully erased; what is alive stays and the list grows — the original's page keeps it too.
+    v2_page_list_tidy(page);
     // the record's strip bytes (the page keeps what was painted): the arena has this image already, or takes it
     cmd.data_len = 0; cmd.data_off = 0;
     if (len) {
-        // (taken out of the bank first: the bake above and the one the arena's room may ask for use this thread's
-        // gather buffer, where a stream that wraps its segment stands)
+        // (taken out of the bank first: the bake above uses this thread's gather buffer, where a stream that wraps
+        // its segment stands)
         static uint8_t bytes[36 * 1024];   // the longest record: a type-2 sprite of 1024 strips (v2_cmd_data_len)
         memcpy(bytes, v2_cmd_live_data(cmd), len);
         V2BlobIndex& B = g_page_blobs[pi];
         const uint32_t h = V2BlobIndex::hash_of(bytes, len);
-        long at = B.find(L.arena, bytes, len, h);
+        long at = B.find(L.arena.data(), bytes, len, h);
         if (at < 0) {
-            v2_drawlist_room(L, page, len);
-            at = (long)L.arena_used;
-            memcpy(L.arena + at, bytes, len);
-            L.arena_used += len;
+            at = (long)L.put_bytes(bytes, len);
             B.add(h, (uint32_t)at, len);
         }
         cmd.data_off = (uint32_t)at; cmd.data_len = len;
@@ -2329,12 +2336,12 @@ void v2_page_list_draw(uint16_t page, const V2DrawCmd& cmd0) {
                 o.flags == cmd.flags && o.strips == cmd.strips && o.type == cmd.type &&
                 o.mand == cmd.mand && o.clip_top == cmd.clip_top && o.clip_bot == cmd.clip_bot &&
                 o.data_len == cmd.data_len &&
-                (cmd.data_len == 0 || memcmp(L.arena + o.data_off, L.arena + cmd.data_off, cmd.data_len) == 0)) continue;
+                (cmd.data_len == 0 || memcmp(L.arena.data() + o.data_off, L.arena.data() + cmd.data_off, cmd.data_len) == 0)) continue;
             L.cmd[w++] = o;
         }
         L.n = w;
     }
-    L.cmd[L.n++] = cmd;   // room guaranteed above (the dedupe only shortens the list; nothing baked since the append)
+    L.put(cmd);   // (nothing baked since the bytes' append: the record names them where they stand)
     v2_pl_hist(page, L);
     if (v2_pl_trace_on(cmd.slot)) v2_log(Log::Render, "V2-PL f%d draw page=%02X slot=%02X xy=(%d,%d) off=%04X t=%d epoch=%u n=%d\n", v2_dbg_pre_vm_iter, page, cmd.slot, cmd.x, cmd.y, cmd.off, cmd.type, cmd.epoch, L.n);
 }
@@ -2425,12 +2432,12 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     v2_draw_ui(ds_val);                       // the CJK overlay only (v2_tls_ui_cells_from_page)
 #endif
     v2_drawlist_copy(v2_frame_draws, L);      // the flip's list for the presenter (records + arena)
-    v2_strip_record(v2_render_state());       // ... and the strip sprites past the engine's window (v2_render_funcs.h V2StripList)
+    v2_strip_record(v2_render_state());       // ... and the strip sprites past the engine's window (v2_render_funcs.h, the strip sprites)
     v2_tls_ui_cells_from_page = false;
     v2_compose_at_flip = false;
 }
 
-// The strip sprites (v2_render_funcs.h V2StripList): at the flip, every active sprite within 64 px of
+// The strip sprites (v2_render_funcs.h, the strip sprites): at the flip, every active sprite within 64 px of
 // the engine's window — the early pass's enumeration (v2_draw_sprites_impl: bit 15 set, bits
 // 13-14 clear, a type with a renderer, a bank; type 2 with strips), in its order (0xFE down to
 // 0) — recorded whole: no clip, every cell kept, a copy of its strip bytes (the banks may be
@@ -2438,9 +2445,9 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
 // DS effects (the dirty modes of the edge gates, sub_1CD7D's cell marks). The late flag is the
 // sub-frame's late set when the sub_1dd9c mirror reported one (the layer order over the
 // priority tiles), else early.
-V2StripList v2_frame_strip;
+V2DrawList v2_frame_strip;
 void v2_strip_record(const GameState& g) {
-    v2_frame_strip.n = 0; v2_frame_strip.used = 0;
+    v2_frame_strip.n = 0; v2_frame_strip.arena_used = 0;
     const int vx = (int)(int16_t)g.viewport_x(), vy = (int)(int16_t)g.viewport_y();
     const int W = v2_view_w, H = v2_view_h_cur, R = 64;
     for (int obj = 0xFE; obj >= 0; obj -= 2) {
@@ -2463,18 +2470,14 @@ void v2_strip_record(const GameState& g) {
         if (c.x + ew <= vx - R || c.x >= vx + W + R || c.y + eh <= vy - R || c.y >= vy + H + R) continue;   // nowhere near the window
         c.late = 0;
         if (g_late_valid) for (int i = 0; i < g_late_n; i++) if (g_late_slots[i] == (uint16_t)obj) { c.late = 1; break; }
-        if (v2_frame_strip.n >= V2_STRIP_MAX) { static bool said = false; if (!said) { said = true; v2_log(Log::Render, "V2-STRIP: more than %d sprites near the window — the rest are not recorded\n", V2_STRIP_MAX); } break; }
         // the sprite's bytes as the bank has them now: the record's own, like a page record's. A sprite with no
-        // bank where its segment says is no picture; one the arena has no room for is not recorded (reported) —
-        // a record without bytes would be painted from the live bank by the presenter
+        // bank where its segment says is no picture (a record without bytes would be painted from the live bank
+        // by the presenter). Every other one is recorded: the list grows with them
         const uint16_t len = v2_cmd_data_len(c);
         const uint8_t* src = len ? v2_cmd_live_data(c) : nullptr;
         if (!src) continue;
-        if (v2_frame_strip.used + len > V2_STRIP_ARENA) { static bool said = false; if (!said) { said = true; v2_log(Log::Render, "V2-STRIP: the sprites near the window take more than %u B — the rest are not recorded\n", (unsigned)V2_STRIP_ARENA); } continue; }
-        c.data_off = v2_frame_strip.used; c.data_len = len;
-        memcpy(v2_frame_strip.arena + v2_frame_strip.used, src, len);
-        v2_frame_strip.used += len;
-        v2_frame_strip.cmd[v2_frame_strip.n++] = c;
+        c.data_off = v2_frame_strip.put_bytes(src, len); c.data_len = len;
+        v2_frame_strip.put(c);
     }
 }
 
