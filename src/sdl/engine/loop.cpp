@@ -503,7 +503,7 @@ void v2_game_loop_post_vm(GameState& g) {
 
     // sub_15546: clear collision result fields + run collision detection VM (sub_15569)
     // NOTE: runs AFTER sub_1625d (verified seg000 line 3960, eip 0x15DE)
-    v2_clear_coll_run_vm_15546(g.ds);
+    v2_clear_coll_run_vm_15546(g);
     v2_watch_main_step(g.ds, V2_MAIN_AFTER_15546);
 
     // sub_13916: collision resolution — process objects with active collision state
@@ -639,7 +639,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
         v2_coop_death(g);                   // UX stage 8: the other players' dead vikings (inert with one player)
 
         // sub_15530: collision detection pass 2 (ds:0x390 = 0xFFFF)
-        v2_coll_sweep_15530(g.ds);
+        v2_coll_sweep_15530(g);
 
         // sub_10704: apply pending scroll, step 1 — reads scroll amounts from ds:0x3D8-0x3DE,
         // looks up pixel amount from ds:[si*2+0x2B82], calls scroll functions.
@@ -1036,7 +1036,7 @@ void v2_phase_post_flip1(uint16_t ds_val) {
         if (si == 0xFFFF) g.frame_flags(g.frame_flags() | (2));     // 6052-6054
     }
     // sub_15530: collision pass 2
-    v2_coll_sweep_15530(g.ds);
+    v2_coll_sweep_15530(g);
     // sub_10704: scroll clamp 1
     {
         auto scroll_lr = [&](int dir, uint16_t amount) {

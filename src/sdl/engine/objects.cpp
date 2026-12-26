@@ -713,7 +713,7 @@ void v2_ground_snap_1625d(GameState& g) {
                 uint16_t tt_above = v2_tile_type_at_14199(g, obj_x, (uint16_t)(obj_y_end - 0x10));
                 if (tt_above >= 0x30) {
                     // loc_162d3: slope above — sub_16390(tt_above) + 0x10
-                    y_adjust = v2_slope_diff_16390(g.ds, tt_above, obj_x, di) + 0x10;
+                    y_adjust = v2_slope_diff_16390(g, tt_above, obj_x, di) + 0x10;
                 } else if (tt_above == 0 || tt_above == 0xC || tt_above == 3) {
                     // loc_162c4: platform snap
                     y_adjust = (int16_t)((obj_y_end & 0xF) + 1);
@@ -742,7 +742,7 @@ void v2_ground_snap_1625d(GameState& g) {
                 // loc_162f4: re-read tile at feet (same result as tile_type)
                 if (tile_type >= 0x30) {
                     // Slope at feet: sub_16390(tile_type), no offset
-                    y_adjust = v2_slope_diff_16390(g.ds, tile_type, obj_x, di);
+                    y_adjust = v2_slope_diff_16390(g, tile_type, obj_x, di);
                 } else {
                     // loc_16311: check if tile is passable (0, 0xC, 3)
                     if (tile_type != 0 && tile_type != 0xC && tile_type != 3) continue; // loc_1637f
@@ -751,7 +751,7 @@ void v2_ground_snap_1625d(GameState& g) {
                     uint16_t tt_below = v2_tile_type_at_14199(g, obj_x, (uint16_t)(obj_y_end + 0x10));
                     if (tt_below >= 0x30) {
                         // loc_16363: slope below — sub_16390(tt_below) - 0x10
-                        y_adjust = v2_slope_diff_16390(g.ds, tt_below, obj_x, di) - 0x10;
+                        y_adjust = v2_slope_diff_16390(g, tt_below, obj_x, di) - 0x10;
                     } else if (tt_below == 1 || tt_below == 5 || tt_below == 0x20 ||
                                tt_below == 4 || tt_below == 2) {
                         // loc_16353: solid below — snap up

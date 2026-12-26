@@ -2,6 +2,8 @@
 // declares them). A part of vm_collision.cpp's translation unit in test mode: the file includes this one at its end under
 // #ifndef V2_ONLY — the wrappers reach its static replicas, and the game is built without them.
 
+// (A wrapper takes the case's image and hands the replica its state: the carrier is bound to that image by the
+// harness, v2_fn_test.cpp's ft_world_bind.)
 // ============================================================================
 // FN-TEST exports (FN_TEST_ANALYSIS.md Phase 0) — thin wrappers so the
 // fn-test module (v2_fn_test.cpp) can invoke a file's static v2 functions (each
@@ -173,6 +175,7 @@ void v2_fntest_call_sub_1592d(uint8_t* test_shadow, uint16_t ax, uint16_t di) {
 }
 // Units 94-95: sub_1555c / sub_15569 — per-object collision-VM passes.
 static void v2_fntest_coll_pass_common(uint8_t* test_shadow, uint16_t si, bool full_1555c) {
+    GameState w{test_shadow};
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -180,8 +183,8 @@ static void v2_fntest_coll_pass_common(uint8_t* test_shadow, uint16_t si, bool f
     v2_fntest_vm_soft = 1;   // VM FATALs become soft aborts
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    if (full_1555c) v2_coll_pass_1555c(test_shadow, si);
-    else            v2_coll_pass_15569(test_shadow, si);
+    if (full_1555c) v2_coll_pass_1555c(w, si);
+    else            v2_coll_pass_15569(w, si);
     v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
     v2_vm_acc_base = saved_acc;
@@ -212,7 +215,8 @@ static int v2_fntest_coll_check_common(uint8_t* test_shadow, uint16_t pc, bool d
 
 // Unit 104: sub_16390 wrapper.
 int16_t v2_fntest_call_sub_16390(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
-    return v2_slope_diff_16390(test_shadow, ax, si, di);
+    GameState w{test_shadow};
+    return v2_slope_diff_16390(w, ax, si, di);
 }
 
 // Unit 113: sub_15788 — X-direction full collision op (triage skeleton).
@@ -302,6 +306,7 @@ int v2_fntest_call_sub_156c0(uint8_t* test_shadow, uint16_t pc) {
     return v2_fntest_coll_check_common(test_shadow, pc, false);
 }
 void v2_fntest_call_sub_15530(uint8_t* test_shadow) {
+    GameState w{test_shadow};
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -309,12 +314,13 @@ void v2_fntest_call_sub_15530(uint8_t* test_shadow) {
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    v2_coll_sweep_15530(test_shadow);
+    v2_coll_sweep_15530(w);
     v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
     v2_vm_acc_base = saved_acc;
 }
 void v2_fntest_call_sub_15546(uint8_t* test_shadow) {
+    GameState w{test_shadow};
     v2_vm_init_table();
     uint8_t* saved_acc = v2_vm_acc_base;
     v2_vm_acc_base = test_shadow;
@@ -322,7 +328,7 @@ void v2_fntest_call_sub_15546(uint8_t* test_shadow) {
     v2_fntest_vm_soft = 1;
     bool saved_rv = v2_replay_verify_active;
     v2_replay_verify_active = true;
-    v2_clear_coll_run_vm_15546(test_shadow);
+    v2_clear_coll_run_vm_15546(w);
     v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
     v2_vm_acc_base = saved_acc;

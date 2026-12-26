@@ -508,7 +508,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     v2_page_flip_16775(g);
     v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF2);          // eip 0x1608
     // sub_15530: collision detection pass 2 (ds:0x390 = 0xFFFF)
-    v2_coll_sweep_15530(g.ds);
+    v2_coll_sweep_15530(g);
     // sub_10704: apply pending scroll, step 1 (speed table 0x2B82) — consolidated into v2_scroll_step1_10704
     // (v2_scroll_apply + the v2_scroll_left_17496 mover family; lambdas removed)
     v2_scroll_step1_10704(g);

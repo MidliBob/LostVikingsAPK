@@ -27,37 +27,37 @@
 
 // Forward declaration: collision VM runs from sub_15546 in game loop.
 // Actual execution deferred to v2_run_collision_vm() called after V2VM is defined.
-static void v2_run_collision_vm(uint8_t* shadow, uint16_t si);
+static void v2_run_collision_vm(GameState& g, uint16_t si);
 
 // sub_15569 (seg000 eip 0x5569): alive gate + the collision-VM interpret loop
 // (terminator opcode 0x01; PC is NOT written back to [si+132D]).
-static void v2_coll_pass_15569(uint8_t* shadow, uint16_t si) {
-    if (ld16u(shadow + si + OBJ_CODE_SEG) == 0) return;   // 0x5569 JZ
-    v2_run_collision_vm(shadow, si);
+static void v2_coll_pass_15569(GameState& g, uint16_t si) {
+    if (ObjMem{g, si}.u16(OBJ_CODE_SEG) == 0) return;   // 0x5569 JZ
+    v2_run_collision_vm(g, si);
 }
 // sub_1555c (seg000 eip 0x555C): [si+13F5]=0; [141D]==FFFF gate; falls into
 // the sub_15569 body.
-static void v2_coll_pass_1555c(uint8_t* shadow, uint16_t si) {
-    ObjMem{shadow, (uint16_t)(si)}.w16(OBJ_COLL_BITS, 0);               // 0x555C
-    if (ld16u(shadow + si + OBJ_ANIM_TABLE) != 0xFFFF) return; // 0x5562 JNZ
-    v2_coll_pass_15569(shadow, si);
+static void v2_coll_pass_1555c(GameState& g, uint16_t si) {
+    ObjMem{g, (uint16_t)(si)}.w16(OBJ_COLL_BITS, 0);         // 0x555C
+    if (ObjMem{g, si}.u16(OBJ_ANIM_TABLE) != 0xFFFF) return; // 0x5562 JNZ
+    v2_coll_pass_15569(g, si);
 }
 
 // sub_15530 (seg000 eip 0x5530): collision pass 2 — [0x390]=0xFFFF, then the
 // slot do-while calling sub_15569 per slot (alive gate inside the callee).
-void v2_coll_sweep_15530(uint8_t* shadow) {
-    v2gs(shadow).coll_phase(0xFFFF);
-    uint16_t table_end = v2gs(shadow).obj_count();
+void v2_coll_sweep_15530(GameState& g) {
+    g.coll_phase(0xFFFF);
+    uint16_t table_end = g.obj_count();
     for (uint16_t si = 0; si == 0 || (int16_t)si < (int16_t)table_end; si += 2)   // orig do-while
-        v2_coll_pass_15569(shadow, si);
+        v2_coll_pass_15569(g, si);
 }
 
 // clear per-object collision-result field + run collision-detect VM (orig sub_15546/1555c)
-void v2_clear_coll_run_vm_15546(uint8_t* shadow) {
-        v2gs(shadow).coll_phase(1);
-        uint16_t table_end = v2gs(shadow).obj_count();
+void v2_clear_coll_run_vm_15546(GameState& g) {
+        g.coll_phase(1);
+        uint16_t table_end = g.obj_count();
         for (uint16_t si = 0; si == 0 || (int16_t)si < (int16_t)table_end; si += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
-            v2_coll_pass_1555c(shadow, si);
+            v2_coll_pass_1555c(g, si);
         }
 }
 
@@ -1013,10 +1013,10 @@ static bool v2_vm_collision_check_155d6(V2VM& vm);
 // sub_16390 (seg000 eips 0x6390..0x63AB): slope height diff.
 // idx = ((tile&0xF)<<4) | (x&0xF); sv = ds:[idx-0x7684] & 0xF;
 // return ([di+150D]&0xF) - sv (true difference in AX).
-int16_t v2_slope_diff_16390(uint8_t* shadow, uint16_t tile_ax, uint16_t x_si, uint16_t di) {
+int16_t v2_slope_diff_16390(GameState& g, uint16_t tile_ax, uint16_t x_si, uint16_t di) {
     uint16_t sidx = (uint16_t)(((tile_ax & 0xF) << 4) + (x_si & 0xF));
-    uint8_t sv = shadow[(uint16_t)(sidx - 0x7684)] & 0xF;
-    return (int16_t)((ld16u(shadow + (uint16_t)(di + OBJ_BBOX_Y1)) & 0xF) - sv);
+    uint8_t sv = g.byte((uint16_t)(sidx - 0x7684)) & 0xF;
+    return (int16_t)((ObjMem{g, di}.u16(OBJ_BBOX_Y1) & 0xF) - sv);
 }
 
 // sub_161a1: bounding box check for sub_1614E. di=self, si=target.
@@ -2336,16 +2336,16 @@ void v2_vm_op_4F_j_not_platform(V2VM& vm) {
 
 // sub_15569: collision detection VM — runs from [si+0x132D] using off_30CAC table.
 // Stops when opcode 0x01 is encountered (checked before dispatch, unlike main VM).
-static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
-    v2gs(shadow).cur_obj(obj_si);
+static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
+    g.cur_obj(obj_si);
     V2CoopExecGuard _coop_exec(obj_si);     // co-op (v2_coop.h): the collision handler runs as this object
-    v2gs(shadow).coll_bit_idx(0);
-    uint16_t code_seg = ld16u(shadow + obj_si + OBJ_CODE_SEG);
-    uint16_t pc = ld16u(shadow + obj_si + OBJ_PC);
+    g.coll_bit_idx(0);
+    uint16_t code_seg = ObjMem{g, obj_si}.u16(OBJ_CODE_SEG);
+    uint16_t pc = ObjMem{g, obj_si}.u16(OBJ_PC);
 
     V2VM vm;
-    vm.ds = shadow; vm.shadow = shadow;
-    vm.es = v2_resolve_segment(code_seg, shadow);
+    vm.ds = g.ds; vm.shadow = g.ds;
+    vm.es = v2_resolve_segment(code_seg, g.ds);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr; // seg000 CS base
     if (!vm.es) return;
     vm.obj = obj_si; vm.slot = obj_si / 2;
@@ -2376,11 +2376,11 @@ static void v2_run_collision_vm(uint8_t* shadow, uint16_t obj_si) {
         // it and, after it, records the collision opcode for the index-by-index compare against orig
         // (v2_vm_coll_trace_compare) and the changed words for its write ring. The probe of object 0's Y
         // (debug/probes_vm.cpp) stands on both sides of them, as its lines did.
-        const uint16_t probe_y = v2_probe_coll_step_begin(shadow, obj_si);
-        const V2WatchCollStep step_watch = v2_watch_coll_step_begin(shadow);
+        const uint16_t probe_y = v2_probe_coll_step_begin(g.ds, obj_si);
+        const V2WatchCollStep step_watch = v2_watch_coll_step_begin(g.ds);
         v2_vm_optable[opcode](vm);
-        v2_watch_coll_step_end(step_watch, shadow, obj_si, opcode, pc_before, vm.pc);
-        v2_probe_coll_step_end(probe_y, shadow, obj_si, opcode, pc_before);
+        v2_watch_coll_step_end(step_watch, g.ds, obj_si, opcode, pc_before, vm.pc);
+        v2_probe_coll_step_end(probe_y, g.ds, obj_si, opcode, pc_before);
     }
     v2_vm_di_track = vm.di_track;   // persist exit di
 }
