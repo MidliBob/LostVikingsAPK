@@ -29,6 +29,7 @@ uint16_t v2_current_ds_val; // DS segment value for rendering calls
 // Covers ds:0x0000 to ds:0x1C00 — all animation fields + globals.
 // V2_VM_SHADOW_SIZE (0x10000, the full 64KB DS segment) is defined in engine/memory.h.
 uint8_t v2_vm_shadow_ds[V2_VM_SHADOW_SIZE];
+GameState g_game{v2_vm_shadow_ds};   // the game's state over it (v2_gamestate.h): what the engine's functions take
 uint8_t v2_vm_shadow_tilemap[V2_TILEMAP_SHADOW_SIZE];
 bool v2_tilemap_shadow_valid = false;
 uint8_t v2_vm_shadow_tilegfx[V2_TILEGFX_SHADOW_SIZE];

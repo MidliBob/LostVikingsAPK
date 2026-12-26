@@ -113,3 +113,31 @@ UNIT_TEST(state_an_index_that_leaves_the_segment_wraps_to_its_start) {
     CHECK_EQ(ld16u(w.img + 0x0001), 0x1357);
     CHECK_EQ(w.differ(), 0);
 }
+
+UNIT_TEST(state_a_byte_and_a_word_at_a_computed_address) {
+    World w;
+    GameState g{w.img};
+    CHECK_EQ(g.byte(DS_BYTE_SAVE_0), w.img[DS_BYTE_SAVE_0]);
+    g.byte(DS_BYTE_SAVE_0, 0x77);
+    CHECK_EQ(w.img[DS_BYTE_SAVE_0], 0x77);
+    CHECK_EQ(g.byte_save_0_b(), 0x77);                 // the field that owns the byte has it
+    CHECK_EQ(g.word(DS_LEVEL), ld16u(w.img + DS_LEVEL));
+    g.word(DS_LEVEL, 0x0BAD);
+    CHECK_EQ(g.level(), 0x0BAD);
+    g.word(0xFFFF, 0x1122);                            // the low byte in the segment, the high one behind it
+    CHECK_EQ(w.img[0xFFFF], 0x22);
+    CHECK_EQ(w.img[0x10000], 0x11);
+    CHECK_EQ(w.differ(), 0);
+}
+
+UNIT_TEST(state_a_game_state_is_the_view_of_its_image) {
+    World w;
+    GameState g{w.img};
+    g.level_load(0x27);
+    CHECK_EQ(v2gs(w.img).level_load(), 0x27);
+    CHECK_EQ(ld16u(w.img + DS_LEVEL_LOAD), 0x27);
+    v2gs(w.img).active_viking(2);
+    CHECK_EQ(g.active_viking(), 2);
+    CHECK(g.ds == w.img);
+    CHECK_EQ(w.differ(), 0);
+}

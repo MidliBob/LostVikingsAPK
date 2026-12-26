@@ -981,7 +981,7 @@ void v2_gs_bounds_note(uint32_t base, uint32_t len, uint32_t off);
 
 struct V2StateView {
     uint8_t* ds;
-    explicit V2StateView(uint8_t* ds_) : ds(ds_) {}
+    constexpr explicit V2StateView(uint8_t* ds_) : ds(ds_) {}
 
 #define V2_GS_A1(name, off) \
     uint16_t name() const              { uint16_t _v = ld16u(ds + (off)); \
@@ -1118,6 +1118,13 @@ struct V2StateView {
 #undef V2_GS_ATWN
 #undef V2_GS_ATWR
 #undef V2_GS_ATW_IMPL
+    // A byte or a word of the DS at a computed address — the original's [bx], [si+di], the cursor of a string
+    // move — where no field's name says where: read from the image; stored into the members that own its bytes
+    // and into the image. A word at FFFFh has its high byte behind the segment (the store does not wrap).
+    uint8_t  byte(uint16_t addr) const        { return ds[addr]; }
+    void     byte(uint16_t addr, uint8_t v)   { v2_gs_evac_mirror_b(ds, addr, v); ds[addr] = v; }
+    uint16_t word(uint16_t addr) const        { return ld16u(ds + addr); }
+    void     word(uint16_t addr, uint16_t v)  { v2_gs_evac_mirror_w(ds, addr, v); st16(ds + addr, v); }
 
 #undef V2_GS_AB1
 #undef V2_GS_ABN
@@ -1198,11 +1205,26 @@ struct V2StateViewC {
     uint16_t name() const              { return ld16u(ds + (off)); }
     V2_GS_ALIASES(V2_GS_A1)
 #undef V2_GS_A1
+    uint8_t  byte(uint16_t addr) const        { return ds[addr]; }             // at a computed address
+    uint16_t word(uint16_t addr) const        { return ld16u(ds + addr); }
 };
 
 // Inline factories: typed access at any call site without a local view.
 static inline V2StateView  v2gs(uint8_t* ds)        { return V2StateView(ds); }
 static inline V2StateViewC v2gs(const uint8_t* ds)  { return V2StateViewC(ds); }
+
+// The game's state as a function of the engine takes it: `GameState& g`, and it names what it reads and stores —
+// g.level(), g.level_load(0x27), g.obj_world_x(i), g.transition_buf_at(bx, v), g.byte(di). (Stage 7, step N1.)
+// For now it is the view of the image the typed carrier is bound to: the members are the carrier's, a store goes
+// into the member and into the image; the members move into this type when the image leaves the game build
+// (step N4). `g.ds` is that image — the way into the code that still takes a pointer (the script VM, the renderer,
+// the probes); a function of the engine that indexes it has not been moved yet.
+struct GameState : V2StateView {
+    constexpr explicit GameState(uint8_t* image) : V2StateView(image) {}
+    GameState(const GameState&) = delete;
+    GameState& operator=(const GameState&) = delete;
+};
+extern GameState g_game;   // the game's own: the state of the shadow DS (engine/memory.cpp)
 
 // The named-field text dump — the phase-D state inspector: every field the serializer knows by name, the big byte
 // zones as hex rows (V2_GS_DUMP_TEXT=<path>).
