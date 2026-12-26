@@ -32,7 +32,6 @@ void v2_read_input_12352_iter(GameState& g);   // Helper: replicate orig sub_123
 void v2_demo_input_12d72(GameState& g);   // sub_12d72: demo input record/replay tick.
 
 // The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline uint16_t v2_input_or(uint8_t* s, uint16_t ax_prev) { GameState g{s}; return v2_input_or(g, ax_prev); }
 inline void v2_input_clear_12345(uint8_t* s)     { GameState g{s}; v2_input_clear_12345(g); }
 inline void v2_read_input_12352_iter(uint8_t* s) { GameState g{s}; v2_read_input_12352_iter(g); }
 inline void v2_demo_input_12d72(uint8_t* s)      { GameState g{s}; v2_demo_input_12d72(g); }
