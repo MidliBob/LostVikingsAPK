@@ -9,8 +9,11 @@
 #include "app/state_image.h"
 #include "app/parallax.h"
 #include "engine/input.h"
+#include "engine/level.h"     // v2_gen_tmpl_dirty
 #include "engine/loop.h"
 #include "engine/memory.h"
+#include "engine/palette.h"   // the console palette-tick accumulator
+#include "engine/vm_core.h"   // v2_vm_di_track
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "net/coop_engine.h"
 #include "render.h"
@@ -35,8 +38,39 @@
 // (loading just the shadow under verify would split the twin worlds).
 // ============================================================================
 struct V2StateBlock { const char* tag; void* ptr; uint32_t len; bool optional; };   // optional: an older image may lack it
-enum { V2_STATE_BLOCKS_MAX = 24 };   // room for the list v2_state_blocks fills (21 blocks)
+enum { V2_STATE_BLOCKS_MAX = 26 };   // room for the list v2_state_blocks fills (23 blocks)
 namespace {
+// The engine's own words beside the DS — the port's state that is neither in the original's data segment nor a
+// function of it — as the image's "ENGS" block, 16 bytes with an explicit layout (little-endian, no struct dump):
+//   +0  u16 version = 1
+//   +2  u16 the exit DI of the last script run (engine/vm_core.h v2_vm_di_track: the 8086's register, carried from
+//           one object's pass to the next and from frame to frame)
+//   +4  u8  the console palette-tick accumulator (engine/palette.cpp: the Genesis scenes' palette timers, LVX_PALTICK3)
+//   +5  u8  1 = the world's template is not one of the six canon ones as the generated executors know them, the
+//           interpreter runs it (engine/level.h v2_gen_tmpl_dirty: decided when a template is loaded)
+//   +6  u16 0
+//   +8  u32 the parallax layer's autoscroll accumulators, x then y (app/parallax.h)
+// A world restored without them ran on with whatever the process held: the executor of the level it stood on
+// before, the palette's tick and the clouds' phase of that level. extra_gather() fills the block from the engine
+// before an image is taken, extra_apply() gives it back after one is restored.
+uint8_t g_extra[16];
+void extra_gather() {
+    memset(g_extra, 0, sizeof g_extra);
+    st16(g_extra + 0, 1);
+    st16(g_extra + 2, v2_vm_di_track);
+    g_extra[4] = v2_pal_tick_get();
+    g_extra[5] = v2_gen_tmpl_dirty ? 1 : 0;
+    st32(g_extra + 8, v2_parallax.acc_x);
+    st32(g_extra + 12, v2_parallax.acc_y);
+}
+void extra_apply() {
+    if (ld16u(g_extra + 0) != 1) return;                 // another layout: the engine's words stay as they are
+    v2_vm_di_track = ld16u(g_extra + 2);
+    v2_pal_tick_set(g_extra[4]);
+    v2_gen_tmpl_dirty = g_extra[5] != 0;
+    v2_parallax.acc_x = ld32u(g_extra + 8);
+    v2_parallax.acc_y = ld32u(g_extra + 12);
+}
 // The sound driver's lock (v2_ail_interp.cpp, recursive): in the game build its
 // timer ticks run on the audio thread (v2_native_opl.cpp, 2026-10-07) and write
 // the DS state blocks, the driver memory, the cache and the register file —
@@ -87,8 +121,25 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     static_assert(sizeof(V2TextItem) == 406 && V2_TEXT_ITEMS == 8,
                   "the TXTI block is the list as it lies in memory: another item or count is another block length");
     b[k++] = { "TXTI", v2_text_items, (uint32_t)sizeof(v2_text_items), true };
+    // The HUD band as the HUD mirrors have painted it (v2_render_funcs.h v2_hud_buf: the split-screen rows of every
+    // flip). It is painted where something changes — a portrait, a health bar, an item, the selector — and not
+    // again: a world restored into a process that had not painted it showed the band black, one restored over
+    // another world kept that world's band until its parts changed. Optional: an older image leaves the band as
+    // it stands.
+    b[k++] = { "HUDB", v2_hud_buf, 320u * 64u, true };
+    // The engine's own words beside the DS (g_extra above). Optional: an older image leaves them as they stand.
+    b[k++] = { "ENGS", g_extra, (uint32_t)sizeof g_extra, true };
     *n = k;
     return true;
+}
+// A world has been restored: what the port keeps per level and reads from the DS at a level's load is read again
+// — the parallax layer of the restored level (its tiles and cells are the level's chunks; app/parallax.h) — and
+// then the engine's own words of the image. Every way of restoring comes here: the file's load, the lockstep's
+// image, the rewind's step. (Each caller used to reload the layer itself, and the load at the process's start
+// did not: the level's parallax window stood empty.)
+void restored_world(bool extra_seen) {
+    v2_parallax_load(g_game);
+    if (extra_seen) extra_apply();
 }
 // The image in memory (UX stage 8 tails): the blocks above plus the "COOP"
 // block (the co-op state, the view, the frame counter). The lockstep sends it
@@ -102,6 +153,7 @@ void v2_state_serialize(std::vector<uint8_t>& out) {
     v2_ail_interp_lock();                  // the driver's blocks (DS, AILN, AILC, OPLR) stand still while they are copied
     v2_gs_deserialize(&st_gs, g_game.segment(held));
     v2_gs_serialize(&st_gs, ds_img);
+    extra_gather();                        // the engine's own words into their block
     V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0;
     v2_state_blocks(b, &n, ds_img);
     std::vector<uint8_t> coop, pgls;
@@ -170,8 +222,11 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
             for (int j = 0; j < n; j++)
                 if (!seen[j] && !b[j].optional) { v2_log(Log::State, "V2-STATE: %s: block %.4s missing\n", what, b[j].tag); return 1; }
     }
-    for (int j = 0; j < n; j++)   // an older image: no word of where its sprite banks end (see v2_state_blocks)
-        if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) v2_sprite_loaded_end = 0x10000;
+    bool extra_seen = false;
+    for (int j = 0; j < n; j++) {
+        if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) v2_sprite_loaded_end = 0x10000;   // an older image: no word of where its sprite banks end (see v2_state_blocks)
+        if (seen[j] && memcmp(b[j].tag, "ENGS", 4) == 0) extra_seen = true;
+    }
     if (!coop_seen) g_coop_sync_level = 0xFFFF;   // a one-player image: the assignments are re-derived at the next read
     // DS image -> shadow through the typed model (the save direction already
     // proved identity; this direction re-proves DEserialization).
@@ -188,6 +243,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     g_last_sub12352_new_keydowns = 0;
     v2_nopl_regs_replay();                 // the audible chip takes the image's register file
     v2_ail_interp_unlock();
+    restored_world(extra_seen);            // the level's parallax layer, the engine's own words
     v2_world_gen++;                        // a whole new world for the presenter (engine/loop.h v2_world_gen)
     v2_log(Log::State, "V2-STATE: %s: %u blocks%s (level=%u, frame %d)\n", what, nn, coop_seen ? " incl. COOP" : "",
             (unsigned)v2_current_level, v2_dbg_pre_vm_iter);
@@ -220,13 +276,10 @@ int v2_state_load(const char* path) {
     return v2_state_deserialize(img.data(), img.size(), false, path);
 }
 // The lockstep's image (v2_coop.h): a joiner's start, or the host's LOAD on
-// every peer — the frame counter comes with it (all clients count alike), the
-// parallax layer is reloaded for the image's level. The sound is not part of
-// the image (the music runs on until the next level).
+// every peer — the frame counter comes with it (all clients count alike). The
+// sound is not part of the image (the music runs on until the next level).
 int v2_state_apply_image(const uint8_t* img, size_t size) {
-    int r = v2_state_deserialize(img, size, true, "lockstep image");
-    if (r == 0) v2_parallax_load(g_game);
-    return r;
+    return v2_state_deserialize(img, size, true, "lockstep image");
 }
 
 namespace {
@@ -262,6 +315,7 @@ void v2_rw_capture() {
     { static uint8_t held[0x10000];
       v2_gs_deserialize(&v2_rw_st, g_game.segment(held)); }
     v2_gs_serialize(&v2_rw_st, slot);
+    extra_gather();                               // the engine's own words into their block
     uint8_t* dst = slot + b[0].len;
     for (int i = 1; i < n; i++) { memcpy(dst, b[i].ptr, b[i].len); dst += b[i].len; }
     v2_ail_interp_unlock();
@@ -289,6 +343,7 @@ bool v2_rw_restore(GameState& g) {
     v2_current_level = g.level();
     v2_input_snapshot = 0;
     g_last_sub12352_new_keydowns = 0;
+    restored_world(true);                         // the level's parallax layer, the engine's own words (the ring's slots all carry them)
     v2_world_gen++;                               // the presenter's history does not run backwards (engine/loop.h v2_world_gen)
     return true;
 }

@@ -196,7 +196,7 @@ void v2_ui_service(GameState& g) {
             if (!v2_net_is_host()) v2_ui_toast("ONLY THE HOST LOADS");
             else if (v2_file_read_all(p, img)) { v2_net_send_image(g_sub12352_seq + 1, img, true); v2_ui_toast("STATE SENT TO ALL"); }
             else v2_ui_toast("LOAD FAILED");
-        } else if (v2_state_load(p) == 0) { v2_parallax_load(g); v2_ui_toast("STATE LOADED"); }
+        } else if (v2_state_load(p) == 0) v2_ui_toast("STATE LOADED");
         else v2_ui_toast("LOAD FAILED");
     }
     if ((k = v2_ui_req_level.exchange(-1)) >= 0) {
@@ -224,7 +224,7 @@ void v2_ui_service(GameState& g) {
     if (v2_ui_rewind_hold.load() && net_game) {
         if ((tick & 31) == 0) v2_ui_toast("NOT IN A NETWORK GAME");
     } else if (v2_ui_rewind_hold.load()) {
-        if ((tick & 3) == 0) { if (v2_rw_restore(g)) v2_parallax_load(g); else v2_ui_toast("REWIND: EMPTY"); }
+        if ((tick & 3) == 0) { if (!v2_rw_restore(g)) v2_ui_toast("REWIND: EMPTY"); }
     } else if ((tick & 7) == 0) {
         v2_rw_capture();
     }

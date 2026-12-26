@@ -195,6 +195,9 @@ static void v2_pal_rotate_back_1020f(GameState& g, uint16_t si, uint16_t dx) {
 // their behaviour is byte-identical to before. Reset on level load.
 static uint8_t v2_pal_tick_acc = 0;
 void v2_pal_tick_reset(void) { v2_pal_tick_acc = 0; }
+// the accumulator for the state image (app/state_image.cpp): it is the world's state as much as the timers it paces
+uint8_t v2_pal_tick_get(void) { return v2_pal_tick_acc; }
+void v2_pal_tick_set(uint8_t acc) { v2_pal_tick_acc = acc; }
 void v2_pal_ui_cycle_101be(GameState& g) {
     if (v2_lvx_flags(g.level()) & LVX_PALTICK3) {
         v2_pal_tick_acc = (uint8_t)(v2_pal_tick_acc + 2);
