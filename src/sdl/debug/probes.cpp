@@ -548,13 +548,13 @@ void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step) {
 // AFTER the command byte. The anim commands have runtime-dependent
 // operand lengths (per-sub-sprite loops), so the live stream IS the
 // length oracle for the anim disassembler. Called from BOTH executors.
-void v2_animdump_note(uint8_t* shadow, uint16_t bx_before,
-                             uint8_t cmd, uint16_t bx_after) {
+void v2_animdump_note(const GameState& g, uint16_t bx_before,
+                      uint8_t cmd, uint16_t bx_after) {
     static const char* const _af = dbg::var("V2_ANIM_DUMP");
     if (!_af) return;
     static std::set<uint64_t> _aseen;
     static int _adirty = 0;
-    uint16_t tmpl = v2gs(shadow).template_chunk();
+    uint16_t tmpl = g.template_chunk();
     uint64_t key = ((uint64_t)tmpl << 40) |
                    ((uint64_t)bx_before << 24) |
                    ((uint64_t)cmd << 16) | bx_after;
@@ -577,12 +577,12 @@ void v2_animdump_note(uint8_t* shadow, uint16_t bx_before,
 // (template_chunk, pc, opcode) triples actually executed — the static
 // walker is validated against this live stream. Called from BOTH
 // executors (interpreter loop and the gencode G_PRE macro).
-void v2_pcdump_note(uint8_t* shadow, uint16_t pc_before, uint8_t opcode) {
+void v2_pcdump_note(const GameState& g, uint16_t pc_before, uint8_t opcode) {
     static const char* const _pf = dbg::var("V2_PC_DUMP");
     if (!_pf) return;
     static std::set<uint64_t> _seen;
     static int _dirty = 0;
-    uint16_t tmpl = v2gs(shadow).template_chunk();
+    uint16_t tmpl = g.template_chunk();
     uint64_t key = ((uint64_t)tmpl << 32) | ((uint32_t)pc_before << 8) | opcode;
     if (_seen.insert(key).second) _dirty++;
     if (_dirty >= 32) {

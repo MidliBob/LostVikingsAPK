@@ -97,7 +97,7 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
         bool _ok = v2_vm_exec_anim_cmd(vm, handler, anim_bx, cmd);
         // Stage-1 anim-VM ground truth (V2_ANIM_DUMP): shared helper —
         // the gencode anim executors record the same stream.
-        v2_animdump_note(vm.g.ds, _anim_bx_before, cmd, anim_bx);
+        v2_animdump_note(vm.g, _anim_bx_before, cmd, anim_bx);
 
         if (!_ok) {
             // Record trace entry

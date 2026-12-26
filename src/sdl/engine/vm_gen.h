@@ -20,7 +20,7 @@
 #include <cstdlib>
 #include "v2_render_funcs.h"  // v2_m2c_base
 #include "v2_ds_layout.h"
-#include "v2_gamestate.h"     // v2gs, g_gs_evac, the evac mirror
+#include "v2_gamestate.h"     // GameState: the state a VM runs on
 #include "v2_obj_view.h"      // ObjRef (its u16/w16 are defined in engine/vm_core.cpp)
 #include "engine/loop.h"      // v2_dbg_pre_vm_iter (the game-frame counter)
 #include "engine/memory.h"    // V2_VM_SHADOW_SIZE
@@ -150,9 +150,6 @@ struct V2VM {
 // The engine's helpers the generated code calls (external linkage; the list is
 // derived from the generated files by tools/data/gen_vm_decls.py).
 #include "gen/v2_vm_gen_decls.gen.inc"
-// sub_13809's replica takes the game's state (engine/objects.cpp). The executors, op 14 and the level's load still
-// hold the image's pointer: this overload is theirs until they name the state.
-inline int32_t v2_spawn_object_13809(uint8_t* s, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim) { GameState g{s}; return v2_spawn_object_13809(g, code_seg_idx, di_spawn, si_anim); }
 
 // Entry points of the per-chunk translation units (src/sdl/gen/exec_01cN.cpp).
 bool v2_gen_exec_1c1_entry(V2VM& vm, int& max_ops);
@@ -176,12 +173,12 @@ bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx, int& max);
         if (--max_ops < 0) return true; \
         { const uint16_t _pcb = (PC); \
           const uint16_t _accb = vm.acc; \
-          const V2WatchStep _ws = v2_watch_vm_step_begin(vm.shadow, vm.obj); \
-          v2_pcdump_note(vm.shadow, (PC), (OP)); \
+          const V2WatchStep _ws = v2_watch_vm_step_begin(vm.g.ds, vm.obj); \
+          v2_pcdump_note(vm.g, (PC), (OP)); \
           vm.pc = (uint16_t)((PC) + 1); \
           vm.si_track = (uint16_t)((OP) << 1);
 #define G_POST(PC, OP) \
-          v2_watch_vm_step_end(_ws, vm.shadow, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, vm.acc, vm.es); \
+          v2_watch_vm_step_end(_ws, vm.g.ds, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, vm.acc, vm.es); \
           if (vm.obj == v2_trace_object) v2_probe_obj_trace(vm, (OP), _pcb, _accb); \
           if (!vm.running) return true; }
 #endif // V2_GENCODE

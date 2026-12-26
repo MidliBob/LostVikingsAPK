@@ -45,9 +45,9 @@ ex = load('ex', 'tools/data/expr.py')
 
 # ============================================================================
 # Stage 4 phase I: named-accessor emission. Every numeric vm.ds_read(0xA) /
-# vm.ds_write(0xA, V) the emitters produce is rewritten to the v2gs() view
-# accessor covering that byte (same bytes today; the carrier swap later only
-# changes the accessor backend). The field map is parsed from the SAME
+# vm.ds_write(0xA, V) the emitters produce is rewritten to the accessor of the
+# VM's state (vm.g) covering that byte (same bytes today; the carrier swap
+# later only changes the accessor backend). The field map is parsed from the SAME
 # X-macro lists that generate the struct, the view and the coverage map.
 # ============================================================================
 def _build_gs_map():
@@ -89,12 +89,12 @@ def _gs_byte_r(a):
         return None
     name, kind, base, n = c
     if kind == 'B1':
-        return f'v2gs(vm.shadow).{name}_b()'
+        return f'vm.g.{name}_b()'
     if kind == 'BN':
-        return f'v2gs(vm.shadow).{name}_bytes()[{a - base}]'
+        return f'vm.g.{name}_bytes()[{a - base}]'
     idx = (a - base) // 2
     half = '& 0xFF' if (a - base) % 2 == 0 else '>> 8'
-    fld = f'v2gs(vm.shadow).{name}()' if kind == 'F1' else f'v2gs(vm.shadow).{name}({idx})'
+    fld = f'vm.g.{name}()' if kind == 'F1' else f'vm.g.{name}({idx})'
     return f'(uint8_t)({fld} {half})'
 
 def gs_read_expr(a):
@@ -103,8 +103,8 @@ def gs_read_expr(a):
         name, kind, base, n = c
         if kind in ('F1', 'FN') and (a - base) % 2 == 0:
             _GS_STATS['named'] += 1
-            return (f'v2gs(vm.shadow).{name}()' if kind == 'F1'
-                    else f'v2gs(vm.shadow).{name}({(a - base) // 2})')
+            return (f'vm.g.{name}()' if kind == 'F1'
+                    else f'vm.g.{name}({(a - base) // 2})')
     lo, hi = _gs_byte_r(a), _gs_byte_r((a + 1) & 0xFFFF)
     if lo and hi:
         _GS_STATS['byte_pair'] += 1
@@ -118,11 +118,11 @@ def _gs_byte_w(a, vexpr):
         return None
     name, kind, base, n = c
     if kind == 'B1':
-        return f'v2gs(vm.shadow).{name}_b((uint8_t)({vexpr}));'
+        return f'vm.g.{name}_b((uint8_t)({vexpr}));'
     if kind == 'BN':
         # through the element's setter: the carrier's member with the image byte (a store through _bytes() went
         # into the image alone)
-        return f'v2gs(vm.shadow).{name}_bset({a - base}, (uint8_t)({vexpr}));'
+        return f'vm.g.{name}_bset({a - base}, (uint8_t)({vexpr}));'
     return None   # word fields never take single-byte writes on this path
 
 def gs_write_stmt(a, vexpr):
@@ -131,8 +131,8 @@ def gs_write_stmt(a, vexpr):
         name, kind, base, n = c
         if kind in ('F1', 'FN') and (a - base) % 2 == 0:
             _GS_STATS['named'] += 1
-            return (f'v2gs(vm.shadow).{name}({vexpr});' if kind == 'F1'
-                    else f'v2gs(vm.shadow).{name}({(a - base) // 2}, {vexpr});')
+            return (f'vm.g.{name}({vexpr});' if kind == 'F1'
+                    else f'vm.g.{name}({(a - base) // 2}, {vexpr});')
     lo = _gs_byte_w(a, '_gswv & 0xFF')
     hi = _gs_byte_w((a + 1) & 0xFFFF, '_gswv >> 8')
     if lo and hi:
@@ -184,8 +184,8 @@ def _slot_emit(rw, inner, vexpr):
           f'(uint16_t)(({expr}) + 0x{delta:X})'
     _GS_STATS['slot'] = _GS_STATS.get('slot', 0) + 1
     if rw == 'read':
-        return f'v2gs(vm.shadow).{name}_at({off})'
-    return f'v2gs(vm.shadow).{name}_at({off}, {vexpr});'
+        return f'vm.g.{name}_at({off})'
+    return f'vm.g.{name}_at({off}, {vexpr});'
 
 def apply_slot_names(text):
     out = []
@@ -720,7 +720,7 @@ def _dispatch_c8e(L, tbl_index, tgt, nxt, carry='vm.carry'):
     probe opcodes: 44E9 no-carry-skip/carry-jump, 44F3 inverse, 42CF
     unconditional jump; anything else -> the shared runtime_dispatch
     (which the loop path also uses)."""
-    L.append(f'  uint16_t _cs = v2gs(vm.shadow).vm_subdispatch_tbl({tbl_index});')
+    L.append(f'  uint16_t _cs = vm.g.vm_subdispatch_tbl({tbl_index});')
     L.append('  if (_cs == 0x44E9) {')
     L.append(f'      vm.pc = (!{carry}) ? 0x{nxt:04X} : 0x{tgt:04X};')
     L.append('  } else if (_cs == 0x44F3) {')
@@ -1088,7 +1088,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         return [f'vm.ds_write_b({R[0]}, (uint8_t)0x{(r << 1) & 0xFF:02X});',
                 f'vm.ds_write_b({R[1]}, (uint8_t)0x{(g << 1) & 0xFF:02X});',
                 f'vm.ds_write_b({R[2]}, (uint8_t)0x{(b << 1) & 0xFF:02X});',
-                '{ uint8_t _fl = v2gs(vm.shadow).pal_flags_b();',
+                '{ uint8_t _fl = vm.g.pal_flags_b();',
                 f'  vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | {flag})); }}',
                 'vm.ds_write(DS_PAL_REQ, 4);',
                 'vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);',
@@ -1120,9 +1120,9 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
                 '      vm.di_track = _bit;                  // AND di, 7',
                 '      uint16_t _off = (uint16_t)(_v >> 3);',
                 '      vm.si_track = _off;                  // SHR si, 3',
-                '      uint8_t _m = *(vm.shadow + (uint16_t)(_bit - LUT_BYTE_OR));',
+                '      uint8_t _m = vm.g.byte((uint16_t)(_bit - LUT_BYTE_OR));',
                 '      uint16_t _a = (uint16_t)(_off + 0x356);',
-                '      if (_a < V2_VM_SHADOW_SIZE) v2_objmem_w8(vm.shadow, _a, (uint8_t)(vm.shadow[_a] | _m));  // stage-4: mirrored byte RMW',
+                '      vm.g.byte(_a, (uint8_t)(vm.g.byte(_a) | _m));   // read-modify-write of the byte: the store goes into the member and the image',
                 '  } }',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x57:   # trap sites kept out of wave 1 — inline WITH the traps
@@ -1364,7 +1364,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         L.append('  uint16_t _sf = (uint16_t)((ObjRef{vm, _cur}.u16(OBJ_FLAGS) & 0xFE) | vm.ds_read(DS_MODE_WORD));')
         anim_t = body[o]
         L.append('  vm.ds_write(DS_SPAWN_TBL_LO, 0xFFFF);')
-        L.append(f'  int32_t _slot = v2_spawn_object_13809(vm.shadow, 0x{anim_t:02X}, 0xFFFF, _sf);')
+        L.append(f'  int32_t _slot = v2_spawn_object_13809(vm.g, 0x{anim_t:02X}, 0xFFFF, _sf);')
         L.append('  if (_slot < 0) { vm.di_track = 0; }   // orig loc_13866: MOV di,0')
         L.append('  else {')
         L.append('      uint16_t _dn = (uint16_t)_slot;')
@@ -1663,10 +1663,9 @@ def transpile_anim(cid, outdir='src/sdl/gen'):
             w(f'        v2_op_anim_count[0x{cmd:02X}]++;')
         w(f'        const uint16_t _bxb = 0x{pc:04X};')
         w(f'        anim_bx = 0x{pc + 1:04X};')
-        w(f'        const uint16_t _h = *(uint16_t*)(vm.shadow + '
-          f'DS_CMD_HANDLER_TBL + 0x{cmd:02X} * 2);')
+        w(f'        const uint16_t _h = vm.g.cmd_handler_tbl(0x{cmd:02X});')
         w(f'        bool _ok = v2_vm_exec_anim_cmd(vm, _h, anim_bx, 0x{cmd:02X});')
-        w(f'        v2_animdump_note(vm.shadow, 0x{pc + 1:04X}, 0x{cmd:02X}, anim_bx);')
+        w(f'        v2_animdump_note(vm.g, 0x{pc + 1:04X}, 0x{cmd:02X}, anim_bx);')
         w('        AnimCmdTrace& _t = v2_anim_trace[v2_anim_trace_idx & 15];')
         w(f'        _t.cmd = 0x{cmd:02X}; _t.handler = _h; '
           f'_t.bx_before = _bxb; _t.bx_after = anim_bx;')

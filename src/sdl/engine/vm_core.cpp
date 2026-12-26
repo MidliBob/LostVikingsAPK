@@ -494,7 +494,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         uint8_t opcode = vm.read_u8();
         // Stage-1 disassembler ground truth (V2_PC_DUMP): shared helper —
         // the gencode path records the same stream from G_PRE.
-        v2_pcdump_note(g.ds, pc_before, opcode);
+        v2_pcdump_note(g, pc_before, opcode);
         // Orig loc_142A6: MOV si,es:[bx]; AND si,0xFF; SHL si,1 — si enters
         // every handler as opcode*2 (the shadow-register model).
         vm.si_track = (uint16_t)(opcode << 1);
