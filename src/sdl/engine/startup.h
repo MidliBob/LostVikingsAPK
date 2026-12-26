@@ -27,4 +27,3 @@ void v2_startup(GameState& g);
 // The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
 inline void v2_quit_to_dos_10e35(uint8_t* s) { GameState g{s}; v2_quit_to_dos_10e35(g); }
 inline void v2_fatal_10dba(uint8_t* s, uint16_t msg_off, uint16_t code) { GameState g{s}; v2_fatal_10dba(g, msg_off, code); }
-inline void v2_startup(uint8_t* s) { GameState g{s}; v2_startup(g); }

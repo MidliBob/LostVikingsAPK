@@ -565,7 +565,7 @@ void v2_run_animation_vm(uint16_t ds_val) {
     v2_current_ds_val = ds_val;
 
     // One-time startup: load ds_static.bin + sub_12948..sub_108b8.
-    v2_startup(v2_vm_shadow_ds);
+    v2_startup(g_game);
 
     // Level change detection: if level changed, run full v2 init.
     // Original: sub_10138 → sub_11080 when level transition happens.
@@ -2136,7 +2136,7 @@ static void v2_run_phase(int phase, uint16_t ds) {
             case V2_PHASE_PAUSE_LOOP:         v2_run_pause_loop(v2_vm_shadow_ds); break;
             case V2_PHASE_TRANSITION_TEXT:    v2_run_transition_text_loop(v2_vm_shadow_ds); break;
             case V2_PHASE_PASSWORD_PROMPT:    v2_run_password_prompt(v2_vm_shadow_ds); break;
-            case V2_PHASE_PRE_SUB_1086F:      v2_cmd_loop_1086f(v2_vm_shadow_ds); break;
+            case V2_PHASE_PRE_SUB_1086F:      v2_cmd_loop_1086f(g_game); break;
             case V2_PHASE_PW_ENTRY:           v2_run_pw_entry(v2_vm_shadow_ds); break;
             case V2_PHASE_PW_EXIT:            v2_run_pw_exit(v2_vm_shadow_ds); break;
             case V2_PHASE_INPUT_UPDATE:       v2_run_input_update(v2_vm_shadow_ds); break;
