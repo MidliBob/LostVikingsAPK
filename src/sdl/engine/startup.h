@@ -3,6 +3,7 @@
 #pragma once
 #include <cstdint>
 #include <SDL2/SDL.h>
+#include "v2_gamestate.h"   // GameState
 
 // Init shadow DS from real DS — call BEFORE sub_11080 to capture pre-init state
 void v2_vm_init_shadow_early(uint16_t ds_val);
@@ -17,8 +18,13 @@ extern SDL_threadID v2_main_thread_id;
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_quit_to_dos_10e35(uint8_t* s);
-void v2_fatal_10dba(uint8_t* s, uint16_t msg_off, uint16_t code);
+void v2_quit_to_dos_10e35(GameState& g);
+void v2_fatal_10dba(GameState& g, uint16_t msg_off, uint16_t code);
 uint16_t v2_dos_err_read(int e);
 uint16_t v2_dos_err_seek(int e);
-void v2_startup(uint8_t* s);
+void v2_startup(GameState& g);
+
+// The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
+inline void v2_quit_to_dos_10e35(uint8_t* s) { GameState g{s}; v2_quit_to_dos_10e35(g); }
+inline void v2_fatal_10dba(uint8_t* s, uint16_t msg_off, uint16_t code) { GameState g{s}; v2_fatal_10dba(g, msg_off, code); }
+inline void v2_startup(uint8_t* s) { GameState g{s}; v2_startup(g); }

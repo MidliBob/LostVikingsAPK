@@ -165,5 +165,4 @@ extern uint8_t * v2_vm_real_ds_ptr;
 uint16_t v2_get_alloc_size_para(uint16_t seg_val);
 uint16_t v2_alloc_recorded_10d9f(uint16_t paragraphs);
 void v2_alloc_segments_12ab8(GameState& g);
-inline void v2_alloc_segments_12ab8(uint8_t* s) { GameState g{s}; v2_alloc_segments_12ab8(g); }   // for engine/startup.cpp, until it takes a GameState
 extern bool v2_shadow_initialized;
