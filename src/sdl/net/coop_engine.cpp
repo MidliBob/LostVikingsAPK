@@ -43,7 +43,7 @@ inline uint16_t coop_ds_u16(const V2StateView& st, uint16_t off) { return st.wor
 bool v2_coop_in_window(const V2StateView& st, uint16_t obj, uint16_t cx, uint16_t cy) {
     uint16_t axr = (uint16_t)(cx - 0x10);
     uint16_t b34 = ((int16_t)cx >= (int16_t)0x10) ? axr : 0;
-    uint16_t b36 = (uint16_t)(axr + (v2_view_w + 0x20));
+    uint16_t b36 = (uint16_t)(axr + (g_engine.view_w + 0x20));
     uint16_t ayr = (uint16_t)(cy - 0x10);
     if (ayr & 0x8000) ayr = 0;
     uint16_t b38 = ayr, b3a = (uint16_t)(ayr + 0xD0);
@@ -115,7 +115,7 @@ uint16_t v2_coop_view(uint16_t off, uint16_t real, const V2StateView& s) {
         if (seen[kk][w] < 3 || (w == 0 && seen[kk][w] < 6)) {
             seen[kk][w]++;
             v2_log(Log::Coop, "V2-COOP-VIEW[f%d] %s%d obj=%04X off=%04X real=%04X -> %04X\n",
-                    v2_dbg_pre_vm_iter, k < 0 ? "owner-less obj, players>=" : "P", k < 0 ? 2 : k + 1, obj, off, real, v);
+                    g_engine.game_frame, k < 0 ? "owner-less obj, players>=" : "P", k < 0 ? 2 : k + 1, obj, off, real, v);
         }
     }
     return v;
@@ -149,11 +149,11 @@ bool v2_coop_playing(const GameState& g) {
 // switching vikings pans like the DOS camera does. A player without a viking
 // has no camera (cam_valid = false: the presenter shows the DS camera).
 void v2_coop_cam_init(GameState& g, V2CoopPlayer& p) {
-    int16_t ax = (int16_t)(g.obj_at((uint16_t)(p.active)).world_x() - (uint16_t)(v2_view_w / 2));   // sub_113d8 X
+    int16_t ax = (int16_t)(g.obj_at((uint16_t)(p.active)).world_x() - (uint16_t)(g.eng.view_w / 2));   // sub_113d8 X
     if (ax < 0) ax = 0;
     if (ax > (int16_t)g.scroll_limit_x()) ax = (int16_t)g.scroll_limit_x();
     p.cam_x = (uint16_t)ax;
-    ax = (int16_t)(g.obj_at((uint16_t)(p.active)).world_y() - (uint16_t)(v2_view_h_cur / 2));         // sub_113d8 Y
+    ax = (int16_t)(g.obj_at((uint16_t)(p.active)).world_y() - (uint16_t)(g.eng.view_h / 2));         // sub_113d8 Y
     if (ax < 0) ax = 0;
     if (ax > (int16_t)g.scroll_limit_y()) ax = (int16_t)g.scroll_limit_y();
     p.cam_y = (uint16_t)ax;
@@ -168,7 +168,7 @@ void v2_coop_cam_follow(GameState& g, V2CoopPlayer& p) {
     // X (sub_1064b eips 0x66F-0x6B8 with this camera for word_28524)
     if (g.scroll_lock_x()) p.cam_x = g.word(DS_VIEWPORT_X);
     else {
-        uint16_t sum = (uint16_t)(p.cam_x + (v2_view_w / 2 - 0x10));
+        uint16_t sum = (uint16_t)(p.cam_x + (g.eng.view_w / 2 - 0x10));
         if ((int16_t)sum > (int16_t)vx) {
             uint16_t amt = (uint16_t)(sum - vx);
             if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
@@ -177,8 +177,8 @@ void v2_coop_cam_follow(GameState& g, V2CoopPlayer& p) {
             p.cam_x = (uint16_t)ax;
         } else {
             uint16_t diff = (uint16_t)(vx - p.cam_x);
-            if ((int16_t)diff > (int16_t)(v2_view_w / 2 + 0x10)) {
-                uint16_t amt = (uint16_t)(diff - (v2_view_w / 2 + 0x10));
+            if ((int16_t)diff > (int16_t)(g.eng.view_w / 2 + 0x10)) {
+                uint16_t amt = (uint16_t)(diff - (g.eng.view_w / 2 + 0x10));
                 if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
                 int16_t ax = (int16_t)(p.cam_x + (int16_t)g.word((uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));   // sub_1746c
                 uint16_t limit = g.scroll_limit_x();
@@ -330,7 +330,7 @@ void v2_coop_read_inputs(GameState& g) {
         }
         if (changed && lines < 2000) {
             lines++;
-            v2_log(Log::Coop, "V2-COOP[f%d] lv=%04X play=%d 3C2=%04X", v2_dbg_pre_vm_iter, g.level(), play ? 1 : 0, a1);
+            v2_log(Log::Coop, "V2-COOP[f%d] lv=%04X play=%d 3C2=%04X", g.eng.game_frame, g.level(), play ? 1 : 0, a1);
             for (int k = 0; k < g_v2_coop_players; k++) {
                 const V2CoopPlayer& p = g_coop.p[k];
                 uint16_t keys = (k == 0) ? g.word(DS_INPUT_KEYS) : p.keys, edges = (k == 0) ? g.word(DS_INPUT_EDGES) : p.edges;
@@ -448,10 +448,10 @@ void v2_coop_state_write(std::vector<uint8_t>& o) {
     coop_put16(o, 2);
     coop_put16(o, (uint16_t)g_v2_coop_players);
     coop_put16(o, g_coop_sync_level);
-    coop_put16(o, (uint16_t)((uint32_t)v2_dbg_pre_vm_iter & 0xFFFF));
-    coop_put16(o, (uint16_t)((uint32_t)v2_dbg_pre_vm_iter >> 16));
-    coop_put16(o, (uint16_t)v2_view_w);
-    coop_put16(o, (uint16_t)v2_view_h_cur);
+    coop_put16(o, (uint16_t)((uint32_t)g_engine.game_frame & 0xFFFF));
+    coop_put16(o, (uint16_t)((uint32_t)g_engine.game_frame >> 16));
+    coop_put16(o, (uint16_t)g_engine.view_w);
+    coop_put16(o, (uint16_t)g_engine.view_h);
     coop_put16(o, g_engine.console_variant ? 1 : 0);
     for (int k = 0; k < V2_COOP_MAX; k++) {
         const V2CoopPlayer& p = g_coop.p[k];
@@ -470,9 +470,9 @@ bool v2_coop_state_read(const uint8_t* p, size_t n, bool restore_frame) {
     if (players < 1 || players > V2_COOP_MAX) return false;
     g_v2_coop_players = players;
     g_coop_sync_level = ld16u(p + 4);
-    if (restore_frame) { v2_dbg_pre_vm_iter = (int)((uint32_t)ld16u(p + 6) | ((uint32_t)ld16u(p + 8) << 16)); v2_frame_seen.store(v2_dbg_pre_vm_iter, std::memory_order_relaxed); }
-    v2_view_w = ld16u(p + 10);
-    v2_view_h_cur = ld16u(p + 12);
+    if (restore_frame) { g_engine.game_frame = (int)((uint32_t)ld16u(p + 6) | ((uint32_t)ld16u(p + 8) << 16)); v2_frame_seen.store(g_engine.game_frame, std::memory_order_relaxed); }
+    g_engine.view_w = ld16u(p + 10);
+    g_engine.view_h = ld16u(p + 12);
     g_engine.console_variant = ld16u(p + 14) != 0;
     const uint8_t* q = p + 16;
     for (int k = 0; k < V2_COOP_MAX; k++) {

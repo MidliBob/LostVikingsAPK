@@ -180,9 +180,9 @@ class TreeTest(unittest.TestCase):
     def test_the_headers_are_seen(self):
         # the scan found the declarations at all (an empty table would make the tree trivially clean)
         names = dc.header_names()
-        for name in ('v2_signal_phase', 'v2_dbg_pre_vm_iter', 'v2_draw_tiles', 'v2_ail_boot', 'myDrawInfo', 'v2_fntest_call_sub_14207'):
+        for name in ('v2_signal_phase', 'v2_frame_seen', 'v2_draw_tiles', 'v2_ail_boot', 'myDrawInfo', 'v2_fntest_call_sub_14207'):
             self.assertIn(name, names)
-        self.assertEqual(names['v2_dbg_pre_vm_iter'], {'src/sdl/engine/loop.h'})
+        self.assertEqual(names['v2_frame_seen'], {'src/sdl/engine/loop.h'})
 
     def test_the_wrapper_files_of_the_engine_are_seen(self):
         # the function tests' wrappers stand in engine/fntest/<file>.inc: the check reads them as parts of the sources

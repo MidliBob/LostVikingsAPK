@@ -7,6 +7,7 @@
 #include "debug/probes.h"
 #include "app/log.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/words.h"
@@ -21,9 +22,9 @@ void v2_probe_blink_entry(GameState& g, uint8_t flag_9a, uint16_t active) {
     {
         static const bool _bl = dbg::is_set("V2_10813_LOG");
         if (_bl) {
-            // v2_dbg_pre_vm_iter: engine/loop.h
+            // the engine's game_frame: engine/engine.h
             v2_log(Log::Probe, "V2-10813[f%d]: flag=%02X act=%04X vx=%04X wx=%04X wy=%04X 3B6=%04X 3B8=%04X\n",
-                    v2_dbg_pre_vm_iter, flag_9a, active,
+                    g.eng.game_frame, flag_9a, active,
                     g.obj_at(active).world_x(),
                     g.viewport_x(), g.viewport_y(),
                     g.input_keys(), g.input_edges());

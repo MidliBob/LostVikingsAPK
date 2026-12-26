@@ -171,7 +171,7 @@ void v2_text_render_124c5(GameState& g, uint16_t si, uint16_t di, uint16_t bx) {
     // (the title script prints its 16-space blank over the NEW GAME / QUIT rows
     // in the password mode; the cells stay spaces, so the item would stay lit)
     if (v2_lang_on && v2_lang_wide) {
-        for (auto& it : v2_text_items) {
+        for (auto& it : g.eng.text_items) {
             if (!it.on) continue;
             uint16_t lines = 1; for (size_t i = 0; it.utf8[i]; i++) if ((uint8_t)it.utf8[i] == 0x0D) lines++;
             if (di >= it.row && di < it.row + 2 * lines && si >= it.col && si < it.col + v2_text_item_cells(it)) it.on = 0;
@@ -229,7 +229,7 @@ void v2_glyph_list_clear_12816(GameState& g) {
     v2_probe_glyph_list_clear(g);
     g.glyph_dirty_b(0); // byte_31A4B
     g.fill(DS_GLYPH_BUF, 0x1B8 * 2, 0); // REP STOSW
-    v2_text_items_clear();                   // UX6 phase 2: the CJK text items die with the cells
+    v2_text_items_clear(g);                  // UX6 phase 2: the CJK text items die with the cells
 }
 
 // V2_PHASE_PRE_SUB_1086F handler — processes ONE shadow cmd in lockstep with

@@ -5,6 +5,7 @@
 #include <mutex>
 #include <condition_variable>
 #include <atomic>
+#include "engine/engine.h"  // the game-frame counter (v2_frame_step)
 #include "v2_gamestate.h"   // GameState
 
 // V2 game loop — runs in separate thread, synchronized with original via barriers.
@@ -78,15 +79,15 @@ extern std::atomic<uint64_t> v2_render_tick;
 extern std::condition_variable v2_render_tick_cv;
 extern std::mutex v2_render_tick_mutex;
 
-// The game-frame counter: bumped at the FRAME_BEGIN barrier — the one sync point the original and the mirror cross
-// together — and once per iteration of a blocking loop (v2_blocking_loop_tick). The replays' frame coordinate.
-extern int v2_dbg_pre_vm_iter;
-// The same number for the other threads — the presenter, the window's event loop: v2_dbg_pre_vm_iter is the game
-// thread's own word, and every step of it is stored here as well (v2_frame_step; the co-op image's restore).
+// (The game-frame counter — bumped at the FRAME_BEGIN barrier and once per iteration of a blocking loop, the
+// replays' frame coordinate — is the engine's game_frame, and its pair for the diagnostics, bumped at the post-VM
+// phase's entry, the engine's post_vm_iter: engine/engine.h.)
+// The game's frame number for the other threads — the presenter, the window's event loop: the engine's game_frame
+// is the game thread's own word, and every step of it is stored here as well (v2_frame_step; the co-op image's
+// restore).
 extern std::atomic<int> v2_frame_seen;
 inline int v2_frame_now() { return v2_frame_seen.load(std::memory_order_relaxed); }
-inline void v2_frame_step() { v2_frame_seen.store(++v2_dbg_pre_vm_iter, std::memory_order_relaxed); }
-extern int v2_dbg_post_vm_iter;   // its pair for the diagnostics: bumped at the post-VM phase's entry
+inline void v2_frame_step() { v2_frame_seen.store(++g_engine.game_frame, std::memory_order_relaxed); }
 // (The deterministic render-frame index — one per game frame, not inflated by the blocking loops — is the engine's
 // render_frame, engine/engine.h.)
 

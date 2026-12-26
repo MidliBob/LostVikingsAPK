@@ -18,6 +18,7 @@
 #include "debug/probes.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/input.h"
 #include "engine/loop.h"
 #include "v2_render_funcs.h"
@@ -401,7 +402,7 @@ void enter_trace_sub12352() {
             word_30bbe, word_28896, word_28898, word_2889a, (uint16_t)input_keys,
             sdl_input_press_edges.load(std::memory_order_relaxed),
             word_30bba, word_30bbc, word_288ac,
-            word_2b044, word_2a66f, v2_dbg_pre_vm_iter, word_287e2);
+            word_2b044, word_2a66f, g_engine.game_frame, word_287e2);
     if (armed > 0) g_enter_trace_arm.fetch_sub(1, std::memory_order_relaxed);
 #endif
 }
@@ -493,9 +494,9 @@ void sdl_spec_snapshot_take() {
             // (KR verification) — which DOS scan lands at which frame.
             static const bool _il = dbg::is_set("V2_INT9_LOG");
             if (_il) {
-                // v2_dbg_pre_vm_iter: engine/loop.h
+                // the engine's game_frame: engine/engine.h
                 v2_log(Log::Input, "INT9-DRAIN[f%d]: scan=%02X\n",
-                        v2_dbg_pre_vm_iter, pend & 0xFF);
+                        g_engine.game_frame, pend & 0xFF);
             }
             v2_mirror_int9_char((uint8_t)(pend & 0xFF));
         }
@@ -923,7 +924,7 @@ void updateDraw()
 			   // Frame counter in the orig-window title (every ~10 frames) —
 			   // matches the .inp frame column when recording replays.
 			   {
-			       // v2_dbg_pre_vm_iter: engine/loop.h
+			       // the engine's game_frame: engine/engine.h
 			       static int last_shown = -1;
 			       int f = v2_frame_now();
 			       if (f - last_shown >= 10 || f < last_shown) {

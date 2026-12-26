@@ -323,7 +323,7 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
 
     // Viewport bounds check — increment counter by 3 if tile visible
     uint16_t vx = (uint16_t)(x_pix - vm.ds_read(DS_VIEWPORT_X) + 0x10);
-    if (vx <= (uint16_t)(v2_view_w + 0x20)) {   // 0x160 = W + 0x20
+    if (vx <= (uint16_t)(vm.g.eng.view_w + 0x20)) {   // 0x160 = W + 0x20
         uint16_t vy = (uint16_t)(y_pix - vm.ds_read(DS_VIEWPORT_Y) + 0x10);
         if (vy <= 0xD0) {
             vm.ds_write(DS_COUNTER_8734, cx_count + 3);

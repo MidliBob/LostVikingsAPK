@@ -113,10 +113,10 @@ void v2_verify_frame_begin(V2FrameBeginPoint at) {
     case V2_FRAME_BEGIN_AFTER_PUMP:
         // AIL call-parity + OPL-stream parity barrier check (both worlds
         // quiescent here; resets the per-frame counters).
-        v2_ail_parity_verify(v2_dbg_pre_vm_iter);
+        v2_ail_parity_verify(g_engine.game_frame);
         break;
     case V2_FRAME_BEGIN_KEYS_TAKEN:
-        v2_verify_audio_slots_symmetry(v2_vm_real_ds_ptr, v2_vm_shadow_ds, v2_dbg_pre_vm_iter);
+        v2_verify_audio_slots_symmetry(v2_vm_real_ds_ptr, v2_vm_shadow_ds, g_engine.game_frame);
         break;
     }
 }
@@ -382,7 +382,7 @@ void v2_watch_render3_end(void) {
     // Both formats are 1-byte-per-pixel linear (m2c port flattened VGA Mode X).
     // Catches render bugs (e.g., dialog cut-off, ladder palette anim)
     // that don't show as DS divergence — pixel-level only.
-    v2_verify_render_buf(v2_dbg_pre_vm_iter);
+    v2_verify_render_buf(g_engine.game_frame);
 }
 
 // The end of v2_phase_post_flip3: the mirror against the original's POST_FLIP3_END snapshot.
@@ -639,9 +639,9 @@ void v2_watch_vm_frame_update(void) {
 void v2_watch_sfx_start(uint16_t seq, uint16_t obj) {
     // Compute deterministic handle: same input on orig + v2 → same handle.
     // obj from VM context (cur_obj = ds[0x42]).
-    // v2_dbg_pre_vm_iter: engine/loop.h
+    // the engine's game_frame: engine/engine.h
     int fire_idx = v2_audit_v2_next_fire_idx(obj);
-    uint16_t handle = v2_audit_compute_handle(seq, obj, v2_dbg_pre_vm_iter, fire_idx);
+    uint16_t handle = v2_audit_compute_handle(seq, obj, g_engine.game_frame, fire_idx);
     (void)handle;   // the deterministic-handle slot store is gone with the SDL pool — nothing takes the handle
     // Audit log: mirror orig sub_177bb internal audit hook (seg000:16352).
     // Orig logs from inside sub_177bb so all callers (op_sound + pause/inventory/

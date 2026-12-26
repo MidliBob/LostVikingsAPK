@@ -774,19 +774,19 @@ static void v2_load_template(GameState& g) {
     // UX stage 9: the console finale — the SNES DE finale's BG2 dragon layer
     // and crowd on the PC concert (slot 0x2F), an LVX_CONSOLE variant head;
     // its LVX_TALL224 flag switches the view to the console's 224 rows
-    v2_view_h_cur = 0xB0;
+    g.eng.view_h = 0xB0;
     g.eng.console_variant = false;
     // UX stage 1 (2026-09-06): an interlude scene carries LVX_TALL224 of its
     // own — the console's 224-row frame, with the room art the Genesis hides
     // under its lower window band (HInt 0x74B2) on show; same view machinery
     // as the console finale below
     if (const V2LvxEntry* lx = v2_lvx_find(level))
-        if (lx->flags & LVX_TALL224) v2_view_h_cur = 224;
+        if (lx->flags & LVX_TALL224) g.eng.view_h = 224;
     if (v2_options.console_finale.load()) {
         if (const V2LvxEntry* alt = v2_lvx_find_alt(level, LVX_CONSOLE)) {
             level_chunk = alt->hdr_cid;
             g.eng.console_variant = true;
-            if (alt->flags & LVX_TALL224) v2_view_h_cur = 224;
+            if (alt->flags & LVX_TALL224) g.eng.view_h = 224;
             // the variant's own script when the record names one: a copy of
             // the world script whose crowd class (4E) points at the converted
             // SNES crowd bank (16 frames) and whose crowd anim addresses those
@@ -794,7 +794,7 @@ static void v2_load_template(GameState& g) {
             // carry console OAM tile numbers (integrate_snes.finale_integrate)
             if (alt->tmpl_cid && alt->tmpl_cid != 0xFFFF) template_chunk = alt->tmpl_cid;
             v2_log(Log::Content, "V2-LVX-ALT: level %u -> console finale head %04X (view %d rows, script %04X)\n",
-                    level, level_chunk, v2_view_h_cur, template_chunk);
+                    level, level_chunk, g.eng.view_h, template_chunk);
         }
     }
 

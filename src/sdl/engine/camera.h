@@ -2,9 +2,10 @@
 // steps, what scrolls in.
 #pragma once
 #include <cstdint>
+#include "engine/engine.h"  // the view's size (v2_erase_cols)
 #include "v2_gamestate.h"   // GameState
 
-extern int v2_view_w;             // the loaded level's view width (0x140, or the WIDE option's, clamped to the map)
+// (The loaded level's view width — 0x140, or the WIDE option's, clamped to the map — is the engine's view_w.)
 // WIDE (2026-10-07): the columns of the erase passes' window. The original's sub_1DE05 pass 2,
 // sub_1C8F1 and sub_1DF6A part 2 walk the 0x2B columns of the VGA page from the camera's scroll
 // column — the 344 px the page holds (320 shown, a pel pan, two cells of slack). A wide view
@@ -16,11 +17,11 @@ extern int v2_view_w;             // the loaded level's view width (0x140, or th
 // bake's window take the view's columns: 0x2B plus the wing's cells (51 at 384, 57 at 426); the
 // VGA byte copies stay within the page's 0x56 bytes per row (a wing cell has no VGA address), the
 // page-list copies take the whole span. At 320 this is 0x2B, every path byte for byte the original.
-static inline int v2_erase_cols(void) { return 0x2B + (v2_view_w > 0x140 ? (v2_view_w - 0x140 + 7) >> 3 : 0); }
+static inline int v2_erase_cols(const GameState& g) { return 0x2B + (g.eng.view_w > 0x140 ? (g.eng.view_w - 0x140 + 7) >> 3 : 0); }
 
-// UX stage 9: the view height of the loaded level in px — 0xB0 (176, the orig VGA split) on every canonical level,
-// 224 on an LVX_TALL224 variant. Set by v2_load_template; read by sub_113b0 / 113d8's mirrors and the sprite culling.
-extern int v2_view_h_cur;
+// (UX stage 9: the view height of the loaded level in px — 0xB0 (176, the orig VGA split) on every canonical level,
+// 224 on an LVX_TALL224 variant, set by v2_load_template and read by sub_113b0 / 113d8's mirrors and the sprite
+// culling — is the engine's view_h.)
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files

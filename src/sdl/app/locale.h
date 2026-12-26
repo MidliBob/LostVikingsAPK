@@ -31,7 +31,7 @@ const uint8_t* v2_glyph_bytes(const GameState& g, uint16_t glyph_index, uint8_t*
 // v2_tls_text_items).
 struct V2TextItem { uint8_t on, raw; uint16_t col, row; char utf8[400]; };
 enum { V2_TEXT_ITEMS = 8 };
-extern V2TextItem v2_text_items[V2_TEXT_ITEMS];
+// (The list itself is the engine's text_items, engine/engine.h.)
 const uint8_t* v2_lang_wide_glyph(uint32_t cp, uint8_t* w);   // 16 rows u16 LE, bit 15 = left; null = none
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -39,10 +39,10 @@ const uint8_t* v2_lang_wide_glyph(uint32_t cp, uint8_t* w);   // 16 rows u16 LE,
 // ---------------------------------------------------------------------------------------------------------------------
 extern bool v2_lang_on;                  // a bank is active (the game thread's)
 extern const uint8_t * v2_lang_wide;     // the active bank's wide-glyph table, null when it has none (the game thread's)
-void v2_text_items_clear();
+void v2_text_items_clear(GameState& g);
 void v2_locale_scan();
 int v2_locale_index_of(const char* code);
-bool v2_locale_activate(int idx);
+bool v2_locale_activate(GameState& g, int idx);
 void v2_text_item_add(GameState& g, uint16_t si, uint16_t di, uint16_t bx);
 uint16_t v2_text_item_row_after(const GameState& g, uint16_t row);
 uint16_t v2_text_item_cells(const V2TextItem& it);

@@ -194,7 +194,7 @@ void v2_quit_to_dos_10e35(GameState& g) {
     v2_vga_mode_restore_1686f(g);                                              // 0E7A sub_1686f
     v2_dos_int24_restore_1292f(g);                                             // 0E7D sub_1292f
     v2_log(Log::Game, "V2-QUIT: loc_10e35 at frame %d — the archive closed, [92FF] %02X -> %02X ([9300] %02X)\n",
-            v2_dbg_pre_vm_iter, page_flag_before, g.vga_page_flag_b(), g.vga_mode_byte_b());
+            g.eng.game_frame, page_flag_before, g.vga_page_flag_b(), g.vga_mode_byte_b());
     headless_golden_dump();                                                    // direction V: a quit is a clean exit (all builds)
     fflush(stdout); fflush(stderr);
     need_quit = true; SDL_Delay(50);                    // 0E38's effect in the port: the sound stops, the threads finish

@@ -19,6 +19,7 @@
 extern "C" void __gcov_dump(void);   // libgcov: flush counters before _exit
 #endif
 #endif
+#include "engine/engine.h"
 #include "headless_dump.h"
 #include "../v2_input_recorder.h"
 #include "../v2_net.h"   // UX stage 8 step 3: close the lockstep sockets before the _exit below
@@ -99,7 +100,7 @@ void headless_init(int argc, char* argv[]) {
 // Called from game loop to enforce max-frames timeout.
 // Returns true if exit condition met.
 int headless_check_exit(void) {
-    if (v2_dbg_pre_vm_iter >= g_headless_max_frames) {
+    if (g_engine.game_frame >= g_headless_max_frames) {
         v2_log(Log::Main, "HEADLESS: max-frames=%d reached, exiting cleanly\n",
                 g_headless_max_frames);
         // Final reports: SFX audit + opcode coverage + PSNAP summary (the listeners of

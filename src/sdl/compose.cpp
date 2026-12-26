@@ -129,7 +129,7 @@ struct Snap {
     V2ParallaxLayer par;
     std::shared_ptr<const void> par_hold;
     int subframe;               // the flip's sub-frame: 1..3 from render1..3 to the frame's end, 0 from FRAME_BEGIN to render1 (compose.h MOTION EXACT; v2_flip_subframe)
-    int frame;                  // the game frame (v2_dbg_pre_vm_iter) at capture — the presentation camera's history
+    int frame;                  // the game frame (the engine's game_frame) at capture — the presentation camera's history
     uint32_t gen;               // the world generation at capture (the engine's world_gen): the history holds within one
     uint16_t coop_active[V2_COOP_MAX];   // each player's active viking (0xFFFF none) — the presentation camera's target in co-op
     uint64_t t;                 // SDL_GetPerformanceCounter at capture
@@ -204,14 +204,14 @@ void fill(Snap& snap, const GameState& g) {
         if (tg && gm) { memcpy(snap.tgfx, tg, sizeof snap.tgfx); memcpy(snap.gsm, gm, sizeof snap.gsm); snap.tiles_valid = true; }
     }
     memcpy(snap.hud, g.eng.frame.hud_buf, sizeof snap.hud);
-    memcpy(snap.text, v2_text_items, sizeof snap.text);
+    memcpy(snap.text, g.eng.text_items, sizeof snap.text);
     snap.lang = v2_lang_ref();
     snap.rows = v2_view_rows();
-    snap.par_acc_x = v2_parallax.acc_x;
-    snap.par_acc_y = v2_parallax.acc_y;
-    snap.par = v2_parallax; snap.par_hold = v2_parallax_hold();
+    snap.par_acc_x = g.eng.parallax.acc_x;
+    snap.par_acc_y = g.eng.parallax.acc_y;
+    snap.par = g.eng.parallax; snap.par_hold = v2_parallax_hold(g);
     snap.subframe = v2_flip_subframe();
-    snap.frame = v2_dbg_pre_vm_iter;
+    snap.frame = g_engine.game_frame;
     snap.gen = g.eng.world_gen;
     for (int k = 0; k < V2_COOP_MAX; k++) snap.coop_active[k] = g_coop.p[k].active;
     snap.t = SDL_GetPerformanceCounter();
@@ -253,7 +253,7 @@ void v2_smooth_capture(void) {
       if (!init) { init = 1; const char* dd = dbg::var("V2_SMOOTH_DUMP");
           if (dd && *dd) { char path[512]; snprintf(path, sizeof path, "%s/flip_log.txt", dd); ff = fopen(path, "w"); } }
       if (ff) { const uint16_t vk = g_game.word(DS_ACTIVE_VIKING); const uint16_t sub = g_game.obj_at((uint16_t)vk).sub_slot();
-          fprintf(ff, "FLIP #%d f%d t=%.1fms vp %d,%d | vik %02X obj %d,%d | sub %02X %d,%d\n", nflip++, v2_dbg_pre_vm_iter,
+          fprintf(ff, "FLIP #%d f%d t=%.1fms vp %d,%d | vik %02X obj %d,%d | sub %02X %d,%d\n", nflip++, g_engine.game_frame,
                   (double)SDL_GetPerformanceCounter() / (double)SDL_GetPerformanceFrequency() * 1000.0, (int16_t)g_game.word(DS_VIEWPORT_X), (int16_t)g_game.word(DS_VIEWPORT_Y),
                   vk, (int16_t)g_game.obj_at((uint16_t)vk).world_x(), (int16_t)g_game.obj_at((uint16_t)vk).world_y(), sub,
                   sub <= 0xFE ? (int16_t)g_game.obj_at(sub).spr_x() : 0, sub <= 0xFE ? (int16_t)g_game.obj_at(sub).spr_y() : 0); } }
@@ -274,7 +274,7 @@ void v2_smooth_capture(void) {
         // (first flip to first flip) and its work = that time minus what the game thread spent in
         // its vsync waits (v2_tick_wait_ticks, v2_timing.h); slow = the work alone exceeded a refresh
         static int last_iter = -1, in_frame = 0; static uint64_t frame_t0 = 0, wait_t0 = 0;
-        if (v2_dbg_pre_vm_iter != last_iter) {
+        if (g_engine.game_frame != last_iter) {
             const uint64_t waited = v2_tick_wait_ticks.load(std::memory_order_relaxed);
             if (last_iter >= 0 && frame_t0) {
                 const double freq = (double)SDL_GetPerformanceFrequency();
@@ -285,7 +285,7 @@ void v2_smooth_capture(void) {
                 v2_stats.work_ms_x100.store((int)((work_ms > 0.0 ? work_ms : 0.0) * 100.0 + 0.5), std::memory_order_relaxed);
                 if (work_ms > 16.7) v2_stats.slow_frames.fetch_add(1, std::memory_order_relaxed);
             }
-            last_iter = v2_dbg_pre_vm_iter; in_frame = 0; frame_t0 = g_pool[g_cur_i].t; wait_t0 = waited;
+            last_iter = g_engine.game_frame; in_frame = 0; frame_t0 = g_pool[g_cur_i].t; wait_t0 = waited;
         }
         in_frame++;
     }

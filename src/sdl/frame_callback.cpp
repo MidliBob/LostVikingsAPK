@@ -114,7 +114,7 @@ void render_callback_v2(void* state)
         static int dump = -1; static const char* dd = nullptr; static int n = 0; static int from = 100;
         if (dump < 0) { dd = dbg::var("V2_SMOOTH_DUMP"); dump = (dd && *dd) ? 1 : 0;
                         const char* f0 = dbg::var("V2_SMOOTH_DUMP_FROM"); if (f0 && *f0) from = atoi(f0); }
-        // v2_dbg_pre_vm_iter: engine/loop.h
+        // the engine's game_frame: engine/engine.h
         if (dump == 1 && frame_src && v2_frame_now() >= from && n < 48) {
             char path[512]; snprintf(path, sizeof path, "%s/pf_%02d_f%d_t%.2f_%s%d_%u.ppm", dd, n, v2_frame_now(),
                                      smooth ? v2_smooth_last_t : -1.0f, smooth ? "sm" : "tick", v2_smooth_last_reason,

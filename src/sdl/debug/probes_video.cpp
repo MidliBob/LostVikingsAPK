@@ -136,9 +136,9 @@ void v2_probe_flip(GameState& g, void* ra) {
     static const bool on = dbg::is_set("V2_FLIPTRACE");
     if (on) {
         static long _ftn = 0;
-        // v2_dbg_pre_vm_iter: engine/loop.h
+        // the engine's game_frame: engine/engine.h
         v2_log(Log::Probe, "V2-FLIP[%ld] f=%d a39c=%04X lv=%04X ra=%p\n",   // ra = the loop that flipped (addr2line -e vikings)
-                ++_ftn, v2_dbg_pre_vm_iter,
+                ++_ftn, g.eng.game_frame,
                 g.vsync_count(), g.level(), ra);
     }
 }

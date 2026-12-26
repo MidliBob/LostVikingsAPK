@@ -11,6 +11,7 @@
 #include "verify/vm_trace.h"
 #include "debug/probes.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/sound.h"
@@ -236,12 +237,12 @@ void v2_vm_coll_trace_compare() {
         if (v.obj != o.obj || v.opcode != o.opcode ||
             v.pc_before != o.pc_before || v.pc_after != o.pc_after || v.hash != o.hash) {
             reported = true;
-            // v2_dbg_pre_vm_iter: engine/loop.h
+            // the engine's game_frame: engine/engine.h
             fprintf(stderr,
                 "V2-COLL-TRACE: FIRST MISMATCH f=%d idx=%d/%d\n"
                 "  orig: obj=%04X op=%02X pc=%04X->%04X hash=%08X\n"
                 "  v2  : obj=%04X op=%02X pc=%04X->%04X hash=%08X\n",
-                v2_dbg_pre_vm_iter, i, len,
+                g_engine.game_frame, i, len,
                 o.obj, o.opcode, o.pc_before, o.pc_after, o.hash,
                 v.obj, v.opcode, v.pc_before, v.pc_after, v.hash);
             // Context: a few preceding ops to see where they were still in lockstep.
@@ -255,14 +256,14 @@ void v2_vm_coll_trace_compare() {
             char buf[200];
             snprintf(buf, sizeof(buf), "collision-VM op diverge: orig obj=%04X op=%02X pc=%04X | v2 obj=%04X op=%02X pc=%04X",
                 o.obj, o.opcode, o.pc_before, v.obj, v.opcode, v.pc_before);
-            headless_dump_divergence("coll-trace", v2_dbg_pre_vm_iter, buf);
+            headless_dump_divergence("coll-trace", g_engine.game_frame, buf);
 #endif
         }
     }
     if (!reported && v2_coll_trace_len != orig_coll_trace_len) {
-        // v2_dbg_pre_vm_iter: engine/loop.h
+        // the engine's game_frame: engine/engine.h
         fprintf(stderr, "V2-COLL-TRACE: length mismatch f=%d v2=%d orig=%d (prefix matched)\n",
-            v2_dbg_pre_vm_iter, v2_coll_trace_len, orig_coll_trace_len);
+            g_engine.game_frame, v2_coll_trace_len, orig_coll_trace_len);
     }
     // Lengths reset at each side's frame start (mirrors anim trace lifecycle):
     // v2_coll_trace_len at v2 frame begin, orig_coll_trace_len at orig frame begin.
@@ -412,7 +413,7 @@ void v2_vm_trace_compare() {
         static const bool _tl = dbg::is_set("V2_TRACE_LEN_LOG");
         if (_tl && (orig_trace_len || v2_trace_len))
             fprintf(stderr, "TRACE-LEN[f%d cmp#%d]: orig=%d v2=%d\n",
-                    v2_dbg_pre_vm_iter, frame, orig_trace_len, v2_trace_len);
+                    g_engine.game_frame, frame, orig_trace_len, v2_trace_len);
     }
     static int total_err = 0;
     static bool first_mismatch_printed = false;

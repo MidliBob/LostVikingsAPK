@@ -88,7 +88,7 @@ void v2_log_write_ring(uint16_t addr, uint16_t old_val, uint16_t new_val,
     static SDL_mutex* mu = SDL_CreateMutex();
     SDL_LockMutex(mu);
     int i = v2_write_ring_head;
-    v2_write_ring[i].frame = (uint32_t)v2_dbg_pre_vm_iter;
+    v2_write_ring[i].frame = (uint32_t)g_engine.game_frame;
     v2_write_ring[i].time_ms = SDL_GetTicks();
     v2_write_ring[i].addr = addr;
     v2_write_ring[i].old_val = old_val;
@@ -263,17 +263,17 @@ void v2_hw_wp_drain() {
             for (int _k = 0; _k < seen_cnt; _k++) if (seen_ip[_k] == store_ip) { _si = _k; break; }
             static const bool _vb = dbg::is_set("V2_WP_VERBOSE");
             if (_vb) {
-                // v2_dbg_pre_vm_iter: engine/loop.h
+                // the engine's game_frame: engine/engine.h
                 v2_log(Log::Probe, "HW-WP-S[f%d]: %s = 0x%02X  store=0x%lX tid=%u\n",
-                    v2_dbg_pre_vm_iter, v2_hw_wp_label, val,
+                    g_engine.game_frame, v2_hw_wp_label, val,
                     (unsigned long)store_ip, stid);
             }
             if (_si >= 0) { seen_n[_si]++; }
             else if (seen_cnt < 64) {
                 seen_ip[seen_cnt] = store_ip; seen_n[seen_cnt] = 1; seen_cnt++;
-                // v2_dbg_pre_vm_iter: engine/loop.h
+                // the engine's game_frame: engine/engine.h
                 v2_log(Log::Probe, "HW-WP-NEWIP[f%d]: %s = 0x%02X  store=0x%lX tid=%u\n",
-                    v2_dbg_pre_vm_iter, v2_hw_wp_label, val,
+                    g_engine.game_frame, v2_hw_wp_label, val,
                     (unsigned long)store_ip, stid);
             }
             (void)addr;
@@ -385,7 +385,7 @@ void v2_chunk_trace_note(char kind, uint16_t chunk_id,
 void v2_pl_trace_ds(const char* where, const GameState& g, int slot) {
     if (!v2_pl_trace_on(slot)) return;
     v2_log(Log::Probe, "V2-PL f%d %s slot=%02X 114D=%02X 114E=%02X fl=%04X cur=(%d,%d) old=(%d,%d) off=%04X force=%02X pages=%02X/%02X/%02X\n",
-            v2_dbg_pre_vm_iter, where, slot, g.obj_at(slot).spr_dirty_lob(), g.obj_at(slot).spr_dirty_hib(),
+            g.eng.game_frame, where, slot, g.obj_at(slot).spr_dirty_lob(), g.obj_at(slot).spr_dirty_hib(),
             g.obj_at(slot).spr_flags(),
             (int16_t)g.obj_at(slot).spr_cur_x(), (int16_t)g.obj_at(slot).spr_cur_y(),
             (int16_t)g.obj_at(slot).spr_old_x(), (int16_t)g.obj_at(slot).spr_old_y(),
@@ -411,9 +411,9 @@ void v2_content_miss_report(const char* kind, GameState& g, uint16_t cls, uint16
     if (n_seen < 256) seen[n_seen++] = Seen{kind, level, cls, chunk};
     if (spawn_idx != 0xFFFF)
         v2_log(Log::Probe, "%s level=%u class=%02X chunk=%03X spawn=%u (f%d)\n", kind, (unsigned)level, cls, chunk,
-                (unsigned)spawn_idx, v2_dbg_pre_vm_iter);
+                (unsigned)spawn_idx, g.eng.game_frame);
     else
-        v2_log(Log::Probe, "%s level=%u class=%02X chunk=%03X (f%d)\n", kind, (unsigned)level, cls, chunk, v2_dbg_pre_vm_iter);
+        v2_log(Log::Probe, "%s level=%u class=%02X chunk=%03X (f%d)\n", kind, (unsigned)level, cls, chunk, g.eng.game_frame);
 }
 
 // Flip-ring: in-memory trace of page flips (tag 1) and sub_10130 entries
@@ -498,7 +498,7 @@ void v2_content_sweep_tick(GameState& g) {
     uint16_t sx = g.word((uint16_t)(DS_SPAWN_TABLE + off));
     if (sx == 0xFFFF) {
         v2_log(Log::Probe, "V2-SWEEP: level=%u done entries=%d spawned=%d denied=%d failed=%d (f%d)\n",
-                (unsigned)g.level(), idx, n_spawned, n_denied, n_failed, v2_dbg_pre_vm_iter);
+                (unsigned)g.level(), idx, n_spawned, n_denied, n_failed, g.eng.game_frame);
         idx = -1;
         return;
     }
@@ -531,7 +531,7 @@ void v2_content_sweep_tick(GameState& g) {
         n_failed++;
         v2_log(Log::Probe, "V2-SWEEP: level=%u entry=%d class=%02X at (%d,%d) not spawned (%s) (f%d)\n",
                 (unsigned)g.level(), idx, cls, (int16_t)sx, (int16_t)sy,
-                full ? "table full" : "template init failed", v2_dbg_pre_vm_iter);
+                full ? "table full" : "template init failed", g.eng.game_frame);
     }
     if (slot >= 0) { mine_slot = slot; mine_idx = idx; }
     idx++; retry = 0;
@@ -544,9 +544,9 @@ void v2_content_sweep_tick(GameState& g) {
 void v2_cmdq_log(const char* world, int cmd, uint16_t wr_before, int step) {
     static const bool _cq = dbg::is_set("V2_CMDQ_LOG");
     if (_cq) {
-        // v2_dbg_pre_vm_iter: engine/loop.h
+        // the engine's game_frame: engine/engine.h
         v2_log(Log::Probe, "CMDQ-%s[f%d]: cmd=%d wr=%04X+=%d\n",
-                world, v2_dbg_pre_vm_iter, cmd, wr_before, step);
+                world, g_engine.game_frame, cmd, wr_before, step);
     }
 }
 // orig-side entry (called from the seg000 ADD word_2A66F sites).
@@ -618,7 +618,7 @@ namespace {
 // DIAG: polling watch for ds:0x302 divergence. Call from any phase to log
 // changes in real_ds[0x302] or shadow_ds[0x302]. Helper for hunting writer.
 void v2_watch_302(const char* tag) {
-    // v2_dbg_pre_vm_iter: engine/loop.h
+    // the engine's game_frame: engine/engine.h
     static uint16_t prev_r = 0xDEAD, prev_s = 0xDEAD;
     static bool hw_armed = false;
     uint16_t r302 = 0xDEAD, s302 = g_game.music_mute();
@@ -634,7 +634,7 @@ void v2_watch_302(const char* tag) {
     }
     if (r302 != prev_r || s302 != prev_s) {
         v2_log(Log::Probe, "WATCH-302[f%d %s]: real %04X→%04X  shadow %04X→%04X%s\n",
-            v2_dbg_pre_vm_iter, tag, prev_r, r302, prev_s, s302,
+            g_engine.game_frame, tag, prev_r, r302, prev_s, s302,
             (r302 != s302) ? "  *** DIVERGE ***" : "");
         prev_r = r302; prev_s = s302;
     }

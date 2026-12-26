@@ -6,6 +6,7 @@
 #include "debug/probes.h"
 #include "app/log.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/words.h"
@@ -23,6 +24,6 @@ void v2_probe_input_read(GameState& g, uint16_t ax, uint16_t prev, uint16_t new_
     { static const bool lg = dbg::is_one("V2_INPUT_LOG");
       if (lg) { const uint16_t vk = g.active_viking();
           v2_log(Log::Probe, "INPUT f%d keys=%04X edges=%04X prev=%04X | new_kd=%04X held=%04X accum=%04X | vik %02X at %d,%d\n",
-                  v2_dbg_pre_vm_iter, ax, (uint16_t)((ax ^ prev) & ax), prev, new_kd, (uint16_t)input_keys, g.input_accum(),
+                  g.eng.game_frame, ax, (uint16_t)((ax ^ prev) & ax), prev, new_kd, (uint16_t)input_keys, g.input_accum(),
                   vk, (int16_t)g.obj_at(vk).world_x(), (int16_t)g.obj_at(vk).world_y()); } }
 }

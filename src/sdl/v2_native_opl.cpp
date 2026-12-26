@@ -475,7 +475,7 @@ void v2_nopl_pump(void) {
     // same point as the headless builds', so a replay's tail does not depend on where
     // this pump happened to run.
     {
-        // v2_dbg_pre_vm_iter: engine/loop.h
+        // the engine's game_frame: engine/engine.h
         if (need_quit) v2_only_clean_exit("quit");
     }
 #endif
@@ -490,16 +490,16 @@ void v2_nopl_pump(void) {
     // Counter-based accrual keeps the tick schedule a pure function of
     // the frame number on every pacing mode.
     // g_engine.render_frame is the DETERMINISTIC per-game-frame index;
-    // v2_dbg_pre_vm_iter is documented-inflated by the blocking-loop
+    // the engine's game_frame is documented-inflated by the blocking-loop
     // wall-clock spins and multiplied the ticks ~600x under NOVSYNC.
     int& last_frame = g_last_frame;
     int cur = g_engine.render_frame;
     {   // V2_TICKDBG=1: pump/counter forensics (one line per 1000 pumps)
         static const bool tickdbg = dbg::is_set("V2_TICKDBG"); static long pumps = 0;
         if (tickdbg && (++pumps % 1000) == 1) {
-            // v2_dbg_pre_vm_iter: engine/loop.h
+            // the engine's game_frame: engine/engine.h
             v2_log(Log::Sound, "TICKDBG pumps=%ld rframe=%d pvi=%d ticks=%llu acc=%.2f hz=%.1f\n",
-                    pumps, cur, v2_dbg_pre_vm_iter,
+                    pumps, cur, g_engine.game_frame,
                     (unsigned long long)g_ticks_done, g_tick_acc, g_tick_hz);
         }
     }

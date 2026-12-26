@@ -1,6 +1,6 @@
 // V2_ONLY input record/replay. Drop-in wrapper for SDL_PollEvent.
 //
-// FRAME-BASED for deterministic replay: events tagged with v2_dbg_pre_vm_iter
+// FRAME-BASED for deterministic replay: events tagged with the engine's game_frame
 // (incremented in v2_phase_frame_begin). Replay injects events when game
 // frame counter reaches the recorded frame — independent of system clock /
 // FPS → identical game state on every replay → reliable bug reproduction.
@@ -25,6 +25,7 @@
 #include <atomic>
 #include "render.h"
 #include "presenter.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "debug/vars.h"
 
@@ -48,7 +49,7 @@ inline const char* sdl_key_to_action(SDL_Keycode k) { return v2_keymap_sdl_to_ac
 inline SDL_Keycode action_to_sdl_key(const char* n) { return v2_keymap_action_to_sdl(n); }
 
 struct ReplayEvent {
-    int      frame;  // v2_dbg_pre_vm_iter at record time
+    int      frame;  // the engine's game_frame at record time
     uint8_t  kind;   // 0=KEYDOWN, 1=KEYUP, 2=typematic repeat (KR)
     SDL_Keycode keycode;
     long     seq;    // sub_12352 call number that first saw it (-1 = legacy)
@@ -95,9 +96,9 @@ bool g_replay_has_seq = false;
 // RECORD mode: the render thread captures SDL key edges into this pending queue
 // (action + kind only — NO frame tag). The game thread drains it inside
 // sub_12352 (v2_input_record_drain) and writes each event tagged with the frame
-// the game ACTUALLY reads input on (v2_dbg_pre_vm_iter at that sub_12352 call).
+// the game ACTUALLY reads input on (the engine's game_frame at that sub_12352 call).
 //
-// Why not tag on the render thread: the render thread observes v2_dbg_pre_vm_iter
+// Why not tag on the render thread: the render thread observes the engine's game_frame
 // asynchronously, so a key pressed inside a blocking wait-loop (which polls input
 // but doesn't advance the frame counter) could be logged a frame LATE — after the
 // loop already got the input and the main loop bumped the counter. That made the
@@ -304,7 +305,7 @@ void net_capture_bits_replay(uint16_t bits, uint8_t kind, int player) {
 
 // Replay clock: equals the frame counter on the normal path, but keeps
 // ADVANCING inside blocking loops (pw screen, dialogs, viking-switch spins)
-// where v2_dbg_pre_vm_iter freezes — otherwise events timestamped past the
+// where the engine's game_frame freezes — otherwise events timestamped past the
 // loop entry would never become due and no replay could ever type a
 // password. FRAME_BEGIN re-syncs it to the real frame; each blocking-tick
 // drain advances it by one virtual frame.
@@ -315,7 +316,7 @@ bool dequeue_due_replay(SDL_Event* out, int* player, uint16_t* bits) {
         if (!g_replay_exhausted_logged && !g_replay_queue.empty()) {
             g_replay_exhausted_logged = true;
             v2_log(Log::Input, "v2_input_recorder: REPLAY queue exhausted at frame=%d\n",
-                    v2_dbg_pre_vm_iter);
+                    g_engine.game_frame);
         }
         return false;
     }
@@ -344,7 +345,7 @@ void apply_bits_event(uint16_t bits, bool down, int player, const char* via) {
     if (!bits) return;
     static const bool drain_log = dbg::is_set("V2_DRAIN_LOG");
     if (drain_log)
-        v2_log(Log::Input, "DRAIN-%s[f%d]: %s bits=%04X player=%d\n", via, v2_dbg_pre_vm_iter, down ? "KD" : "KU", bits, player + 1);
+        v2_log(Log::Input, "DRAIN-%s[f%d]: %s bits=%04X player=%d\n", via, g_engine.game_frame, down ? "KD" : "KU", bits, player + 1);
     if (player > 0) {
         if (g_v2_coop_players > 1) v2_coop_key(player, bits, down, false);
         return;
@@ -380,7 +381,7 @@ void apply_replay_event(const SDL_Event& e, const char* via, int player) {
         const char* site = v2_replay_drain_in_loop ? v2_replay_drain_site : nullptr;
         v2_log(Log::Input, "DRAIN-%s%s%s%s[f%d]: %s sym=%d key=%04X spec=%04X ik=%04X\n",
                 via, site ? "(" : "", site ? site : "", site ? ")" : "",
-                v2_dbg_pre_vm_iter, e.type == SDL_KEYDOWN ? "KD" : "KU",
+                g_engine.game_frame, e.type == SDL_KEYDOWN ? "KD" : "KU",
                 (int)e.key.keysym.sym, key_val, spec_off,
                 (uint16_t)input_keys);
     }
@@ -422,8 +423,8 @@ int v2_replay_drain_impl(void) {
     if (g_replay_has_seq) return 0;
     // clock: catch up to the real frame counter when it moves; advance one
     // virtual frame per drain call while it is frozen (blocking loops).
-    if ((long)v2_dbg_pre_vm_iter > g_replay_clock)
-        g_replay_clock = v2_dbg_pre_vm_iter;
+    if ((long)g_engine.game_frame > g_replay_clock)
+        g_replay_clock = g_engine.game_frame;
     else
         g_replay_clock++;
     int applied = 0;
@@ -499,7 +500,7 @@ void v2_input_tick_12352(void) {
             !g_replay_queue.empty()) {
             g_replay_exhausted_logged = true;
             v2_log(Log::Input, "v2_input_recorder: REPLAY queue exhausted at frame=%d seq=%ld\n",
-                    v2_dbg_pre_vm_iter, g_sub12352_seq);
+                    g_engine.game_frame, g_sub12352_seq);
         }
     }
     // UX stage 8 step 3 — the lockstep read: what this client captured since the
@@ -525,7 +526,7 @@ void v2_input_tick_12352(void) {
                     if (v2_state_apply_image(img.data(), img.size()) != 0)
                         v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: the host's image failed to load — this client is out of sync\n");
                     g_sub12352_seq = m;
-                    g_replay_clock = v2_dbg_pre_vm_iter;
+                    g_replay_clock = g_engine.game_frame;
                     while (g_replay_pos < g_replay_queue.size() &&
                            (g_replay_has_seq ? g_replay_queue[g_replay_pos].seq <= m
                                              : (long)g_replay_queue[g_replay_pos].frame <= g_replay_clock))
@@ -533,7 +534,7 @@ void v2_input_tick_12352(void) {
                     { std::lock_guard<std::mutex> lk(g_pending_mutex); g_pending_net.clear(); }
                     g_net_synced = true;
                     v2_log(Log::Input, "v2_input_recorder: LOCKSTEP joined at read %ld, frame %d (%zu replay events before the join skipped)\n",
-                            m, v2_dbg_pre_vm_iter, g_replay_pos.load());
+                            m, g_engine.game_frame, g_replay_pos.load());
                 }
             }
             if (!g_net_synced) return;
@@ -543,7 +544,7 @@ void v2_input_tick_12352(void) {
                 if (m != g_sub12352_seq) v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: an image for read %ld applied at read %ld\n", m, g_sub12352_seq);
                 if (v2_state_apply_image(img.data(), img.size()) != 0)
                     v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: the loaded image failed — out of sync\n");
-                else v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: state image applied at read %ld, frame %d\n", g_sub12352_seq, v2_dbg_pre_vm_iter);
+                else v2_log(Log::Input, "v2_input_recorder: LOCKSTEP: state image applied at read %ld, frame %d\n", g_sub12352_seq, g_engine.game_frame);
             }
             if (v2_net_snapshot_wanted()) {
                 std::vector<uint8_t> snap;
@@ -645,7 +646,7 @@ void v2_input_recorder_init(const char* record_file, const char* replay_file, in
             return;
         }
         fprintf(g_record_file, "# Lost Vikings v2 input recording — frame-based, action names SDL-independent\n");
-        fprintf(g_record_file, "# Format: <frame> <KD|KU|KR> <ACTION> <seq>  (frame = v2_dbg_pre_vm_iter;\n"
+        fprintf(g_record_file, "# Format: <frame> <KD|KU|KR> <ACTION> <seq>  (frame = g_engine.game_frame;\n"
                                "# seq = global sub_12352 call number: replay injects the event right\n"
                                "# before the same-numbered input read — intra-frame exact delivery.\n"
                                "# KR = typematic repeat (#86): feeds the INT9 [28C] channel, and the byte of\n"
@@ -698,7 +699,7 @@ int v2_input_poll_event(SDL_Event* e) {
 
 // RECORD mode: called from the game thread at the sub_12352 read head (via
 // v2_input_tick_12352). Writes every pending key edge captured by the render
-// thread, tagged with the frame (v2_dbg_pre_vm_iter, wait-loop gating)
+// thread, tagged with the frame (the engine's game_frame, wait-loop gating)
 // AND the 12352 call number (seq column — intra-frame delivery coordinate;
 // see g_sub12352_seq note). No-op outside RECORD mode.
 void v2_input_record_drain(void) {
@@ -706,7 +707,7 @@ void v2_input_record_drain(void) {
     std::lock_guard<std::mutex> lk(g_pending_mutex);
     if (g_pending_record.empty()) return;
     for (const auto& p : g_pending_record)
-        fprintf(g_record_file, "%d %s %s %ld\n", v2_dbg_pre_vm_iter,
+        fprintf(g_record_file, "%d %s %s %ld\n", g_engine.game_frame,
                 p.kind == 0 ? "KD" : p.kind == 1 ? "KU" : "KR",
                 p.action.c_str(), g_sub12352_seq);
     fflush(g_record_file);
@@ -720,8 +721,8 @@ void v2_input_recorder_shutdown(void) {
         // replay can run for exactly the same number of frames (run to the last
         // frame reached during recording — not the last input event, not an
         // arbitrary tail). record.sh reads this for the .frames budget.
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        fprintf(g_record_file, "# end-frame %d\n", v2_dbg_pre_vm_iter);
+        // the engine's game_frame: engine/engine.h
+        fprintf(g_record_file, "# end-frame %d\n", g_engine.game_frame);
         fclose(g_record_file);
         g_record_file = nullptr;
     }

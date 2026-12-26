@@ -32,7 +32,7 @@
 // headless render-diff summary.
 uint64_t v2_render_lag_frames = 0, v2_render_lag_px = 0;
 void v2_verify_render_buf(int frame) {
-    // Determinism: the caller passes v2_dbg_pre_vm_iter, which is inflated
+    // Determinism: the caller passes the engine's game_frame, which is inflated
     // by v2_blocking_loop_tick() inside the viking-switch / pause blocking loops
     // (the max-frames guard). Those loops spin a WALL-CLOCK-variable number of
     // times, so the same replay produced different frame labels across runs even
@@ -41,7 +41,7 @@ void v2_verify_render_buf(int frame) {
     // right before this compare (v2_phase_render3: the sound sink's frame mode
     // counts by it too) — one per
     // real game frame, deterministic per replay — and drives every divergence /
-    // A2 label below. v2_dbg_pre_vm_iter is left untouched (input-replay tagging
+    // A2 label below. the engine's game_frame is left untouched (input-replay tagging
     // and the headless max-frames guard still need its blocking-loop cadence).
     frame = g_engine.render_frame;
     if (!myDrawInfo) return;
@@ -558,12 +558,12 @@ void v2_verify_sprite_stream(int16_t slot, uint16_t seg, uint16_t start, uint32_
         if (reports < 8) {
             reports++;
             fprintf(stderr, "V2-SPRITE-STREAM[f%d]: slot=%02X stream %04X:%04X, byte %u of %u (%04X:%04X): orig=%02X v2=%02X\n",
-                    v2_dbg_pre_vm_iter, slot, seg, start, i, n, seg, at, orig[at], mirror[i]);
+                    g_engine.game_frame, slot, seg, start, i, n, seg, at, orig[at], mirror[i]);
         }
 #ifdef HEADLESS
         char buf[128];
         snprintf(buf, sizeof(buf), "slot=%02X %04X:%04X byte %u of %u: orig=%02X v2=%02X", slot, seg, start, i, n, orig[at], mirror[i]);
-        headless_dump_divergence("sprite-stream", v2_dbg_pre_vm_iter, buf);
+        headless_dump_divergence("sprite-stream", g_engine.game_frame, buf);
 #endif
         return;
     }

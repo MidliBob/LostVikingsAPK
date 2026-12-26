@@ -8,6 +8,7 @@
 #include "debug/probes.h"
 #include "app/log.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/words.h"
@@ -31,7 +32,7 @@ void v2_probe_pw_frame(void) {
             };
             for (int i = 0; i < 5; i++) if (cur[i] != prev[i]) {
                 v2_log(Log::Probe, "V2-PW: f%d %s[%d] %04X->%04X ('%c')\n",
-                    v2_dbg_pre_vm_iter, i < 4 ? "char" : "sel", i < 4 ? i : 0,
+                    g.eng.game_frame, i < 4 ? "char" : "sel", i < 4 ? i : 0,
                     prev[i], cur[i],
                     (cur[i] & 0x7F) >= 0x20 ? (char)(cur[i] & 0x7F) : '?');
                 prev[i] = cur[i];
@@ -43,7 +44,7 @@ void v2_probe_pw_frame(void) {
 // Op D3 (sub_12829, the password verify) has read the four characters.
 void v2_probe_pw_verify(uint16_t pw0, uint16_t pw1, uint16_t pw2, uint16_t pw3) {
     if (dbg::is_set("V2_PW_TRACE"))
-        v2_log(Log::Probe, "V2-PW: f%d op_D3 verify '%c%c%c%c'\n", v2_dbg_pre_vm_iter,
+        v2_log(Log::Probe, "V2-PW: f%d op_D3 verify '%c%c%c%c'\n", g_engine.game_frame,
             (char)(pw0 & 0x7F), (char)(pw1 & 0x7F), (char)(pw2 & 0x7F), (char)(pw3 & 0x7F));
 }
 
@@ -56,9 +57,9 @@ bool v2_probe_nextlvl_armed(void) {
 }
 void v2_probe_nextlvl_write(uint16_t obj, uint16_t pc, uint16_t addr, uint16_t val, const GameState& g) {
     if (addr == DS_LEVEL_LOAD) {
-        // v2_dbg_pre_vm_iter: engine/loop.h
+        // the engine's game_frame: engine/engine.h
         v2_log(Log::Probe, "V2-NEXTLVL: f%d obj=%02X pc=%04X val=%04X (level=%04X)\n",
-                v2_dbg_pre_vm_iter, obj, pc,
+                g.eng.game_frame, obj, pc,
                 val, g.word(DS_LEVEL));
     }
 }

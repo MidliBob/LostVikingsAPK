@@ -23,16 +23,16 @@ struct V2ParallaxLayer {
     const uint8_t*  tiles;   // ntiles x 64 pixels (nibbles, 0 = transparent)
     const uint16_t* map;     // w*h cells: idx | pal<<10 | prio<<13 | hf<<14 | vf<<15
 };
-extern V2ParallaxLayer v2_parallax;   // the game thread's: the layer of the level it runs
-// The layer's tiles and cells (v2_parallax.tiles / .map) stand in a block that is never written once a load has
+// (The game thread's layer — the layer of the level it runs — is the engine's parallax, engine/engine.h.)
+// The layer's tiles and cells (its .tiles / .map) stand in a block that is never written once a load has
 // published it: the next load makes a new block. A flip's snapshot keeps a copy of the layer and the block that
 // copy points into (compose.cpp), so the presenter paints a flip with that flip's layer while the game thread
 // loads the next level's.
-std::shared_ptr<const void> v2_parallax_hold();
+std::shared_ptr<const void> v2_parallax_hold(const GameState& g);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
 bool v2_parallax_read_private(uint16_t cid, uint8_t* dest, uint32_t max_size, uint32_t* out_len);
 void v2_parallax_load(GameState& g);
-void v2_parallax_tick();
+void v2_parallax_tick(GameState& g);

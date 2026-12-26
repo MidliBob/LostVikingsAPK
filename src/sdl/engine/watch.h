@@ -120,7 +120,7 @@ V2_WATCH(void v2_watch_input_bit(uint16_t bit, bool press))
 // ---------------------------------------------------------------------------------------------------------------------
 
 // The frame's begin (v2_phase_frame_begin; the original's thread is parked on the FRAME_BEGIN signal): at its entry,
-// once the frame is counted (v2_dbg_pre_vm_iter is this frame's), before and after the sequencer's pump, and after
+// once the frame is counted (the engine's game_frame is this frame's), before and after the sequencer's pump, and after
 // the special keys' snapshot.
 enum V2FrameBeginPoint {
     V2_FRAME_BEGIN_ENTRY, V2_FRAME_BEGIN_COUNTED, V2_FRAME_BEGIN_BEFORE_PUMP, V2_FRAME_BEGIN_AFTER_PUMP,

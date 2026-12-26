@@ -58,16 +58,16 @@ void extra_gather() {
     st16(g_extra + 2, g_engine.vm_di_track);
     g_extra[4] = g_engine.pal_tick_acc;
     g_extra[5] = g_engine.gen_tmpl_dirty ? 1 : 0;
-    st32(g_extra + 8, v2_parallax.acc_x);
-    st32(g_extra + 12, v2_parallax.acc_y);
+    st32(g_extra + 8, g_engine.parallax.acc_x);
+    st32(g_extra + 12, g_engine.parallax.acc_y);
 }
 void extra_apply() {
     if (ld16u(g_extra + 0) != 1) return;                 // another layout: the engine's words stay as they are
     g_engine.vm_di_track = ld16u(g_extra + 2);
     g_engine.pal_tick_acc = g_extra[4];
     g_engine.gen_tmpl_dirty = g_extra[5] != 0;
-    v2_parallax.acc_x = ld32u(g_extra + 8);
-    v2_parallax.acc_y = ld32u(g_extra + 12);
+    g_engine.parallax.acc_x = ld32u(g_extra + 8);
+    g_engine.parallax.acc_y = ld32u(g_extra + 12);
 }
 // The sound driver's lock (v2_ail_interp.cpp, recursive): in the game build its
 // timer ticks run on the audio thread (v2_native_opl.cpp, 2026-10-07) and write
@@ -124,7 +124,7 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     // joining client's image). Optional: an older image loads as before — the list is left as it stands.
     static_assert(sizeof(V2TextItem) == 406 && V2_TEXT_ITEMS == 8,
                   "the TXTI block is the list as it lies in memory: another item or count is another block length");
-    b[k++] = { "TXTI", v2_text_items, (uint32_t)sizeof(v2_text_items), true };
+    b[k++] = { "TXTI", g_engine.text_items, (uint32_t)sizeof(g_engine.text_items), true };
     // The HUD band as the HUD mirrors have painted it (v2_render_funcs.h the engine's frame.hud_buf: the split-screen rows of every
     // flip). It is painted where something changes — a portrait, a health bar, an item, the selector — and not
     // again: a world restored into a process that had not painted it showed the band black, one restored over
@@ -252,7 +252,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     restored_world(extra_seen);            // the level's parallax layer, the engine's own words
     g_engine.world_gen++;                        // a whole new world for the presenter (the engine's world_gen)
     v2_log(Log::State, "V2-STATE: %s: %u blocks%s (level=%u, frame %d)\n", what, nn, coop_seen ? " incl. COOP" : "",
-            (unsigned)g_engine.current_level, v2_dbg_pre_vm_iter);
+            (unsigned)g_engine.current_level, g_engine.game_frame);
     return 0;
 }
 }  // namespace

@@ -22,23 +22,8 @@
 #include "v2_obj_view.h"
 #include "v2_ui.h"
 
-// UX stage 9: the view height of the loaded level in px — 0xB0 (176, the
-// orig VGA split) on every canonical level, 224 on an LVX_TALL224 variant.
-// Set by v2_load_template; read by sub_113b0/113d8 and the sprite culling.
-int v2_view_h_cur = 0xB0;
-// UX stage 9, step 4 (wide screen): the view WIDTH of the loaded level in px —
-// 0x140 (320, the VGA line) on every canonical level; with the WIDE option a
-// level takes the option's width, never more than its map (min(W, map*16)) and
-// never below 0x140. Every window the engine derives from viewport_x is a
-// formula of it — proven by the three originals (SNES 256 / PC 320 / Genesis
-// 320, docs2/WIDESCREEN_ANALYSIS.md §2): the spawn/despawn window
-// -0x10 .. W+0x10 (SNES $CC9B: SBC #$10 / ADC #$0120; PC 0x160), the scroll
-// bands W+0x10 (SNES $CCCC: ADC #$0110; PC 0x150), the camera dead zone
-// W/2 +- 0x10 (SNES $856C: #$70/#$90; PC 0x90/0xB0), the camera start W/2
-// (SNES $9ED3: #$80; PC 0xA0), the sprite culling W (SNES #$0100; PC 0x140),
-// the scroll limit map - W. Set by sub_113b0 at level init from v2_view_w_opt.
-int v2_view_w = 0x140;
-int v2_view_w_opt = 0x140;   // the WIDE option (v2_ui): 0x140, 384 (16:10) or 426 (16:9) — 240 rows × the ratio, square pixels
+// (The view's size — the loaded level's height and width in px, and the WIDE option's width — are the engine's
+// view_h, view_w and view_w_opt: engine/engine.h says what every window of the engine derives from them.)
 
 // sub_113b0: init scroll limits from map dimensions (word_2AABC/word_2AABE = ds:0x25DC/0x25DE).
 void v2_scroll_limits_113b0(GameState& g) {
@@ -46,14 +31,14 @@ void v2_scroll_limits_113b0(GameState& g) {
     // UX stage 9, step 4: the level's view width — the WIDE option's, clamped to
     // the map (a 20-tile scene room stays 320) and never below the VGA line.
 #ifdef V2_ONLY
-    v2_view_w_opt = v2_wide_view_width();   // the WIDE option (v2_ui); the verification builds stay at the 320 raster
+    g.eng.view_w_opt = v2_wide_view_width();   // the WIDE option (v2_ui); the verification builds stay at the 320 raster
     // V2_VIEW_W=<px>: force the view width (the deterministic wide canon runs a
     // HEADLESS+V2_ONLY binary — vikings_headless is the dual-run judge, which
     // stays 320 — with this set; tests/wide_canon.sh).
     { static const int env_w = dbg::num_if_set("V2_VIEW_W", -1);
-      if (env_w > 0) v2_view_w_opt = env_w; }
+      if (env_w > 0) g.eng.view_w_opt = env_w; }
 #endif
-    v2_view_w = v2_view_w_opt;
+    g.eng.view_w = g.eng.view_w_opt;
     // UX stage 0/1 (LVX_CAMLOCK, looked up once for the pin below): a pinned
     // interlude scene IS the console's 320-px composition (the room beyond the
     // Genesis camera window is not part of the picture, and the map ends 80 px
@@ -61,7 +46,7 @@ void v2_scroll_limits_113b0(GameState& g) {
     // centres a narrower frame (v2_present_frame: dst = the fitted PW x H).
     const V2LvxEntry* lx = v2_lvx_find(g.level());
     const uint16_t fl = lx ? lx->flags : 0;
-    if (fl & LVX_CAMLOCK) v2_view_w = 0x140;
+    if (fl & LVX_CAMLOCK) g.eng.view_w = 0x140;
     // 2026-10-07: every NON-INTERACTIVE slot keeps the 320 frame too — the mode word 0x8000
     // at this load (the intro chain of slots 0x2B..0x2F and the attract demo play a recorded
     // input stream, sub_12d72) and the PC's own scene slots 37..47 (logos, title, the story
@@ -71,14 +56,14 @@ void v2_scroll_limits_113b0(GameState& g) {
     // meets another world — on the intro's slot 0x2B at 426 px Erik is knocked down at
     // x = 664 by an object the 320 run has not activated yet, and the scene never scrolls past
     // 661 where the original reaches 1724. Interactive levels keep the WIDE width.
-    if (g.game_mode_ac() == GAME_MODE_DEMO || (g.level() >= LEVEL_SCENES_FIRST && g.level() < LEVEL_TABLE_END)) v2_view_w = 0x140;
-    if (v2_view_w > (int)width * 16) v2_view_w = (int)width * 16;
-    if (v2_view_w < 0x140) v2_view_w = 0x140;
+    if (g.game_mode_ac() == GAME_MODE_DEMO || (g.level() >= LEVEL_SCENES_FIRST && g.level() < LEVEL_TABLE_END)) g.eng.view_w = 0x140;
+    if (g.eng.view_w > (int)width * 16) g.eng.view_w = (int)width * 16;
+    if (g.eng.view_w < 0x140) g.eng.view_w = 0x140;
     g.clip_limit_x(width * 2);         // word_31648
-    g.scroll_limit_x(width * 16 - v2_view_w); // word_2AA84 (scroll X limit: map - W; 0x140 on a canonical level)
+    g.scroll_limit_x(width * 16 - g.eng.view_w); // word_2AA84 (scroll X limit: map - W; 0x140 on a canonical level)
     uint16_t height = g.map_height();   // word_2AABE (map height in tiles)
     g.clip_limit_y(height * 2);        // word_3164A
-    g.scroll_limit_y(height * 16 - v2_view_h_cur); // word_2AA86 (scroll Y limit; 0xB0, or 224 on an LVX_TALL224 level)
+    g.scroll_limit_y(height * 16 - g.eng.view_h); // word_2AA86 (scroll Y limit; 0xB0, or 224 on an LVX_TALL224 level)
     // UX stage 0/1 (LVX_CAMLOCK): full-screen scene slots pin the camera at
     // the trailer's (pin_x, pin_y) — v2_lvx_pin_camera parks it there right
     // after sub_113d8 and locks both axes; the limits collapse to the same
@@ -114,7 +99,7 @@ void v2_viewport_init_113d8(GameState& g) {
     if (g.active_vk_sel_b() != 0) si = g.active_viking(); // byte_2AA9A, word_288A2
 
     // X: center on viking, clamp to [0, scroll_X_limit]
-    int16_t ax = (int16_t)g.obj_at(si).world_x() - (int16_t)(v2_view_w / 2);   // 16-bit wrap (unit 46, div #21); W/2 = 0xA0 on a canonical level
+    int16_t ax = (int16_t)g.obj_at(si).world_x() - (int16_t)(g.eng.view_w / 2);   // 16-bit wrap (unit 46, div #21); W/2 = 0xA0 on a canonical level
     if (ax < 0) ax = 0;
     if (ax > (int16_t)g.scroll_limit_x()) ax = (int16_t)g.scroll_limit_x();
     g.viewport_x((uint16_t)ax);   // word_28524 (viewport X)
@@ -125,7 +110,7 @@ void v2_viewport_init_113d8(GameState& g) {
     g.scroll_disp_x2(scroll_x >> 1);  // word_317D3
 
     // Y: center on viking, clamp to [0, scroll_Y_limit]
-    ax = (int16_t)g.obj_at(si).world_y() - (int16_t)(v2_view_h_cur / 2);   // 16-bit wrap (0x58 = half the 0xB0 view; 112 on an LVX_TALL224 level)
+    ax = (int16_t)g.obj_at(si).world_y() - (int16_t)(g.eng.view_h / 2);   // 16-bit wrap (0x58 = half the 0xB0 view; 112 on an LVX_TALL224 level)
     if (ax < 0) ax = 0;
     if (ax > (int16_t)g.scroll_limit_y()) ax = (int16_t)g.scroll_limit_y();
     g.viewport_y((uint16_t)ax);   // word_28526 (viewport Y)
@@ -222,7 +207,7 @@ void v2_scroll_spawn_tracker_1673c(GameState& g) {
 void v2_viewport_bounds_139ef(GameState& g) {
     uint16_t ax = g.viewport_x() - 0x10;                    // 0x39ef/0x39f2
     g.scratch_34(ax);                                       // 0x39f5
-    ax += (uint16_t)(v2_view_w + 0x20);                     // 0x39f8 (0x160 = W + 0x20)
+    ax += (uint16_t)(g.eng.view_w + 0x20);                     // 0x39f8 (0x160 = W + 0x20)
     g.scratch_36(ax);                                       // 0x39fb
     ax = g.viewport_y() - 0x10;                             // 0x39fe/0x3a01
     g.scratch_38(ax);                                       // 0x3a04
@@ -248,7 +233,7 @@ void v2_scroll_spawn_up_13a14(GameState& g) {
 // sub_13a34 (eips 0x3a34..0x3a52): scroll-down spawn band
 // (ds:36 = vp_x+0x150; ds:34 = that-0x20; ds:38/3A = vp_y-0x10 .. +0xD0).
 void v2_scroll_spawn_down_13a34(GameState& g) {
-    uint16_t ax = g.viewport_x() + (uint16_t)(v2_view_w + 0x10);  // 0x3a34/0x3a37 (0x150 = W + 0x10)
+    uint16_t ax = g.viewport_x() + (uint16_t)(g.eng.view_w + 0x10);  // 0x3a34/0x3a37 (0x150 = W + 0x10)
     g.scratch_36(ax);                                       // 0x3a3a
     ax -= 0x20;                                             // 0x3a3d
     g.scratch_34(ax);                                       // 0x3a40
@@ -268,7 +253,7 @@ void v2_scroll_spawn_right_13a54(GameState& g) {
     g.scratch_38(ax);                                       // 0x3a60
     ax = g.viewport_x() - 0x10;                             // 0x3a63/0x3a66
     g.scratch_34(ax);                                       // 0x3a69
-    ax += (uint16_t)(v2_view_w + 0x20);                     // 0x3a6c (0x160 = W + 0x20)
+    ax += (uint16_t)(g.eng.view_w + 0x20);                     // 0x3a6c (0x160 = W + 0x20)
     g.scratch_36(ax);                                       // 0x3a6f
     v2_spawn_bounds_scan_13a94(g);                          // 0x3a72 JMP loc_13a94
 }
@@ -282,7 +267,7 @@ void v2_scroll_spawn_left_13a74(GameState& g) {
     g.scratch_3a(ax);                                       // 0x3a80
     ax = g.viewport_x() - 0x10;                             // 0x3a83/0x3a86
     g.scratch_34(ax);                                       // 0x3a89
-    ax += (uint16_t)(v2_view_w + 0x20);                     // 0x3a8c (0x160 = W + 0x20)
+    ax += (uint16_t)(g.eng.view_w + 0x20);                     // 0x3a8c (0x160 = W + 0x20)
     g.scratch_36(ax);                                       // 0x3a8f
     v2_spawn_bounds_scan_13a94(g);                          // 0x3a92 jmp $+2 -> loc_13a94
 }
@@ -381,7 +366,7 @@ void v2_camera_follow_1064b(GameState& g) {
 
     // X (orig eips 0x66F-0x6B8)
     {
-        uint16_t sum = (uint16_t)(g.viewport_x() + (v2_view_w / 2 - 0x10));   // the dead zone's left edge: W/2 - 0x10 = 0x90
+        uint16_t sum = (uint16_t)(g.viewport_x() + (g.eng.view_w / 2 - 0x10));   // the dead zone's left edge: W/2 - 0x10 = 0x90
         uint16_t obj = g.obj_at(di).world_x();
         if ((int16_t)sum > (int16_t)obj) {                 // JLE not taken
             uint16_t amt = (uint16_t)(sum - obj);          // wrapped SUB value
@@ -390,8 +375,8 @@ void v2_camera_follow_1064b(GameState& g) {
             v2_scroll_left_17496(g, (int16_t)g.word((uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));
         } else {                                           // loc_10698
             uint16_t diff = (uint16_t)(obj - g.viewport_x());
-            if ((int16_t)diff > (int16_t)(v2_view_w / 2 + 0x10)) {           // SUB si,0B0h; JLE — the right edge W/2 + 0x10 = 0xB0
-                uint16_t amt = (uint16_t)(diff - (v2_view_w / 2 + 0x10));
+            if ((int16_t)diff > (int16_t)(g.eng.view_w / 2 + 0x10)) {           // SUB si,0B0h; JLE — the right edge W/2 + 0x10 = 0xB0
+                uint16_t amt = (uint16_t)(diff - (g.eng.view_w / 2 + 0x10));
                 if ((int16_t)amt >= (int16_t)0x10) amt = 0x10;
                 g.scroll_amt_right(amt);
                 v2_scroll_right_1746c(g, (int16_t)g.word((uint16_t)(amt * 2 + DS_SCROLL_AMT_TBL)));

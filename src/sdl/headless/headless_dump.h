@@ -16,7 +16,7 @@ void headless_dump_init(const char* dump_dir);
 
 // Primary divergence hook. Called from verify mechanisms.
 // source: short tag like "PSNAP", "trace", "A2", "audit", "gameloop"
-// frame: v2_dbg_pre_vm_iter at detection
+// frame: the engine's game_frame at detection
 // detail: human-readable extra (e.g., "0x14E5 orig=1234 v2=5678")
 // Triggers: PPM dumps + DS binary dumps + context.txt + exit(1).
 // Idempotent — only first call does work, subsequent calls return immediately.

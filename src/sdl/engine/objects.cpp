@@ -73,7 +73,7 @@ void v2_despawn_bounds_13c0c(GameState& g) {
     uint16_t vpx = g.viewport_x();
     uint16_t ax_raw = (uint16_t)(vpx - 0x10);
     g.scratch_34(((int16_t)vpx >= (int16_t)0x10) ? ax_raw : 0);
-    g.scratch_36((uint16_t)(ax_raw + (v2_view_w + 0x20))); // uses ORIGINAL ax; W + 0x20 = 0x160
+    g.scratch_36((uint16_t)(ax_raw + (g.eng.view_w + 0x20))); // uses ORIGINAL ax; W + 0x20 = 0x160
     // Y (orig eips 0x3C25-0x3C36): SUB ax,10h; JNS (= bit15 of the RESULT);
     // MOV ax,0 — here ax IS clamped, so BOTH ds:0x38 and ds:0x3A derive from
     // the clamped value (the old dead function derived 0x3A from raw).
@@ -859,11 +859,11 @@ void v2_anim_queue_1406d(GameState& g) {
             g.text_row(pos_y);                       // 0x408e
             // Viewport X bounds (0x4097-0x40A1): (pos_x - vp_x + 0x10) JA 0x160 → skip.
             uint16_t ax_x = (uint16_t)(pos_x - g.viewport_x() + 0x10);
-            if (ax_x > (uint16_t)(v2_view_w + 0x20)) break;   // 0x160 = W + 0x20
+            if (ax_x > (uint16_t)(g.eng.view_w + 0x20)) break;   // 0x160 = W + 0x20
             // Quadrant clip mask (orig dx, 0x40A2-0x40D3): 8=UL 4=UR 2=LL 1=LR.
             uint16_t clip = 0;
             if (ax_x < 8)      clip |= 0x0A;                   // 0x40a5 JNC / OR dx,0Ah
-            if (ax_x > (uint16_t)(v2_view_w + 0x18)) clip |= 0x05;   // 0x40ad JBE / OR dx,5 (0x158 = W + 0x18)
+            if (ax_x > (uint16_t)(g.eng.view_w + 0x18)) clip |= 0x05;   // 0x40ad JBE / OR dx,5 (0x158 = W + 0x18)
             // Viewport Y bounds (0x40B8-0x40C2): JA 0xD0 → skip.
             uint16_t ax_y = (uint16_t)(pos_y - g.viewport_y() + 0x10);
             if (ax_y > 0xD0) break;

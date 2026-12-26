@@ -7,6 +7,7 @@
 #include "debug/probes.h"
 #include "app/log.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/words.h"
@@ -19,9 +20,9 @@ void v2_probe_vik_mode_init(GameState& g, uint16_t mode) {
     { // V2_VIK_DBG forensics (scene trio)
         static const bool vd = dbg::is_one("V2_VIK_DBG");
         if (vd) {
-            // v2_dbg_pre_vm_iter: engine/loop.h
+            // the engine's game_frame: engine/engine.h
             v2_log(Log::Probe, "VIKDBG f%d MODE-INIT level=%d mode=%02X spawn=(%d,%d) code=%04X anim=%04X pool0=%04X\n",
-                    v2_dbg_pre_vm_iter, g.level(), mode,
+                    g.eng.game_frame, g.level(), mode,
                     (int16_t)g.spawn_x(), (int16_t)g.spawn_y(),
                     g.spawn_code(), g.spawn_anim(), g.spawn_pool0());
         }
@@ -39,19 +40,19 @@ bool vik_spawn_dbg(void) {
 // the gate of sub_13d30 denied the spawn, or the object table is full
 void v2_probe_vik_spawn_denied(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, const char* outcome) {
     if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> %s\n",
-                             v2_dbg_pre_vm_iter, code_seg_idx, di_spawn, si_anim,
+                             g.eng.game_frame, code_seg_idx, di_spawn, si_anim,
                              (int16_t)g.text_col(), (int16_t)g.text_row(), outcome);
 }
 // a slot is found
 void v2_probe_vik_spawn_slot(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, uint16_t slot) {
     if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> slot=%04X\n",
-                         v2_dbg_pre_vm_iter, code_seg_idx, di_spawn, si_anim,
+                         g.eng.game_frame, code_seg_idx, di_spawn, si_anim,
                          (int16_t)g.text_col(), (int16_t)g.text_row(), (uint16_t)slot);
 }
 // the template init or the sub-sprite allocation failed: the slot is freed
 void v2_probe_vik_spawn_failed(uint16_t code_seg_idx, const char* outcome) {
     if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X -> %s\n",
-                             v2_dbg_pre_vm_iter, code_seg_idx, outcome);
+                             g_engine.game_frame, code_seg_idx, outcome);
 }
 
 // The frame's head (v2_game_loop_pre_vm), after the demo input tick.
@@ -62,10 +63,10 @@ void v2_probe_vik_slots(GameState& g) {
     // choreography is tuned on the per-tick trajectories of the trio).
     {
         static const int vd = dbg::num_if_set("V2_VIK_DBG", 0);
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        if (vd && (vd >= 2 || (v2_dbg_pre_vm_iter % 16) == 0)) {
+        // the engine's game_frame: engine/engine.h
+        if (vd && (vd >= 2 || (g.eng.game_frame % 16) == 0)) {
             v2_log(Log::Probe, "VIKDBG f%d SLOTS lvl=%d 25BA=%02X 3C2=%04X vp=(%d,%d) |",
-                    v2_dbg_pre_vm_iter, g.level(), g.byte(0x25BA),
+                    g.eng.game_frame, g.level(), g.byte(0x25BA),
                     g.active_viking(),
                     (int16_t)g.word(DS_VIEWPORT_X),
                     (int16_t)g.word(DS_VIEWPORT_X + 2));

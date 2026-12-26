@@ -15,6 +15,7 @@
 #include "sdl/v2_orig.h"
 #include "sdl/v2_render_funcs.h"
 #include "sdl/debug/probes.h"
+#include "sdl/engine/engine.h"
 #include "sdl/engine/input.h"
 #include "sdl/engine/loop.h"
 #include "sdl/engine/memory.h"
@@ -806,11 +807,11 @@ void drawPixel(uint32_t offset, uint8_t color)
       else _rt_lo = -1;
     }
     if (_rtf) {
-      // v2_dbg_pre_vm_iter: file-scope extern (top of file)
-      if (v2_dbg_pre_vm_iter >= _rt_lo && v2_dbg_pre_vm_iter <= _rt_hi) {
-        uint8_t rec[6]; *(uint32_t*)rec = offset; rec[4] = color; rec[5] = (uint8_t)(v2_dbg_pre_vm_iter - _rt_lo);
+      // the engine's game_frame: sdl/engine/engine.h
+      if (g_engine.game_frame >= _rt_lo && g_engine.game_frame <= _rt_hi) {
+        uint8_t rec[6]; *(uint32_t*)rec = offset; rec[4] = color; rec[5] = (uint8_t)(g_engine.game_frame - _rt_lo);
         fwrite(rec, 1, 6, _rtf);
-      } else if (v2_dbg_pre_vm_iter > _rt_hi) { fclose(_rtf); _rtf = nullptr; }
+      } else if (g_engine.game_frame > _rt_hi) { fclose(_rtf); _rtf = nullptr; }
     }
   }
   // Task #19 aid: env V2_DP_TRAP=<off1>[,<off2>...] — print every writer of
@@ -828,15 +829,15 @@ void drawPixel(uint32_t offset, uint8_t color)
     }
     for (int ti = 0; ti < _ntraps; ti++) {
       if ((long)offset == _traps[ti]) {
-        // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+        // the engine's game_frame: sdl/engine/engine.h
 #ifdef __linux__
         void* bt[8]; int n = backtrace(bt, 8);
-        fprintf(stderr, "DP-TRAP[f%d]: off=%X color=%02X bt:", v2_dbg_pre_vm_iter, offset, color);
+        fprintf(stderr, "DP-TRAP[f%d]: off=%X color=%02X bt:", g_engine.game_frame, offset, color);
         for (int i = 1; i < n; i++) fprintf(stderr, " %p", bt[i]);
         fprintf(stderr, "\n");
 #else
         fprintf(stderr, "DP-TRAP[f%d]: off=%X color=%02X (no backtrace on this platform)\n",
-                v2_dbg_pre_vm_iter, offset, color);
+                g_engine.game_frame, offset, color);
 #endif
         break;
       }
@@ -3105,7 +3106,7 @@ loc_10151:
 	// 4379
 	{ static int _ot = 0; if (++_ot <= 10) {
 		fprintf(stderr, "ORIG-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d ax=%04X cur_lv=%04X next_lv=%04X 334=%04X\n",
-			_ot, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame, (uint16_t)ax,
+			_ot, g_engine.game_frame, g_engine.post_vm_iter, v2_orig_post_vm_frame, (uint16_t)ax,
 			*(uint16_t*)(raddr(ds, 0x25AD)), *(uint16_t*)(raddr(ds, 0x25C9)),
 			*(uint16_t*)(raddr(ds, 0x334))); } }
 cs=0x1a2;eip=0x000151; 	X(MOV(word_28814, 0));	// 180 mov     word_28814, 0 ;~ 01A2:0151
@@ -3963,9 +3964,9 @@ sub_10813:
 		static int _bl = -1;
 		if (_bl < 0) _bl = getenv("V2_10813_LOG") ? 1 : 0;
 		if (_bl) {
-			// v2_dbg_pre_vm_iter: file-scope extern (top of file)
+			// the engine's game_frame: sdl/engine/engine.h
 			fprintf(stderr, "ORIG-10813[f%d]: flag=%02X act=%04X vx=%04X wx=%04X wy=%04X 3B6=%04X 3B8=%04X\n",
-				v2_dbg_pre_vm_iter, (uint8_t)byte_2aa9a, (uint16_t)word_288a2,
+				g_engine.game_frame, (uint8_t)byte_2aa9a, (uint16_t)word_288a2,
 				*(dw*)(raddr(ds, (uint16_t)((uint16_t)word_288a2 + 0x173D))),
 				(uint16_t)word_28524, (uint16_t)word_28526,
 				(uint16_t)word_28896, (uint16_t)word_28898);
@@ -4125,11 +4126,11 @@ cs=0x1a2;eip=0x00093a; 	J(JNZ(locret_1097e));	// 1181 jnz     short locret_1097E
 cs=0x1a2;eip=0x00093c; 	X(MOV(byte_3167e, 0));	// 1182 mov     byte_3167E, 0 ;~ 01A2:093C
 	{ 
 	  fprintf(stderr, "ORIG-XOR-302[f%d]: pre=%04X (sub_108c8 ALT+M XOR firing)\n",
-	    v2_dbg_pre_vm_iter, word_287e2); }
+	    g_engine.game_frame, word_287e2); }
 cs=0x1a2;eip=0x000941; 	X(XOR(*(db*)(((db*)&word_287e2)), 1));	// 1183 xor     byte ptr word_287E2, 1 ;~ 01A2:0941
 	{ 
 	  fprintf(stderr, "ORIG-XOR-302[f%d]: post=%04X\n",
-	    v2_dbg_pre_vm_iter, word_287e2); }
+	    g_engine.game_frame, word_287e2); }
 cs=0x1a2;eip=0x000946; 	J(JNZ(loc_10959));	// 1184 jnz     short loc_10959 ;~ 01A2:0946
  printf("AIL sub_108c8: start\n");
 cs=0x1a2;eip=0x000948; 	X(PUSH(bx));	// 1185 push    bx ;~ 01A2:0948
@@ -4138,7 +4139,7 @@ cs=0x1a2;eip=0x00094c; 	T(MOV(ax, 0));	// 1187 mov     ax, 0 ;~ 01A2:094C
 cs=0x1a2;eip=0x00094f; 	T(MOV(bx, word_2b34b));	// 1188 mov     bx, word_2B34B ;~ 01A2:094F
 	{ 
 	  fprintf(stderr, "ORIG-176BD-CALL[f%d]: from sub_108c8 start (eip 0x953) ds:0x302=%04X ax=%04X bx=%04X si=%04X\n",
-	    v2_dbg_pre_vm_iter, word_287e2, ax, bx, si); }
+	    g_engine.game_frame, word_287e2, ax, bx, si); }
 cs=0x1a2;eip=0x000953; 	J(CALL(sub_176bd,0));	// 1189 call    sub_176BD ;~ 01A2:0953
 cs=0x1a2;eip=0x000956; 	X(POP(bx));	// 1190 pop     bx ;~ 01A2:0956
 cs=0x1a2;eip=0x000957; 	J(JMP(locret_1097e));	// 1191 jmp     short locret_1097E ;~ 01A2:0957
@@ -6683,9 +6684,9 @@ sub_12352:
 			static int _l = -1;
 			if (_l < 0) _l = getenv("V2_12352_LOG") ? 1 : 0;
 			if (_l) {
-				// v2_dbg_pre_vm_iter: file-scope extern (top of file)
+				// the engine's game_frame: sdl/engine/engine.h
 				fprintf(stderr, "12352#%ld[f%d] kd=%04X ik=%04X\n",
-					g_sub12352_seq, v2_dbg_pre_vm_iter, new_kd, (uint16_t)input_keys);
+					g_sub12352_seq, g_engine.game_frame, new_kd, (uint16_t)input_keys);
 			}
 		}
 	}
@@ -6836,9 +6837,9 @@ cs=0x1a2;eip=0x002422; 	T(ADD(si, *(dw*)(raddr(ds,di-0x6CBA))));	// 4731 add    
 cs=0x1a2;eip=0x002426; 	X(MOV(*(raddr(ds,si-0x6A94)), al));	// 4732 mov     [si-6A94h], al ;~ 01A2:2426
 	{ uint16_t addr = (uint16_t)(si - 0x6A94);
 	  if (addr >= 0x8200 && addr <= 0x82FF) {
-	    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+	    // the engine's game_frame: sdl/engine/engine.h
 	    fprintf(stderr, "ORIG-1241E-WRITE[f%d]: addr=%04X val=%02X\n",
-	            v2_dbg_pre_vm_iter, addr, (uint8_t)al);
+	            g_engine.game_frame, addr, (uint8_t)al);
 	  }
 	}
 cs=0x1a2;eip=0x00242a; 	X(POP(di));	// 4733 pop     di ;~ 01A2:242A
@@ -6980,7 +6981,7 @@ cs=0x1a2;eip=0x00251f; 	T(MOV(ax, *(dw*)(raddr(es,si+0))));	// 4897 mov     ax, 
 cs=0x1a2;eip=0x002524; 	X(MOV(word_2850a, ax));	// 4898 mov     word_2850A, ax ;~ 01A2:2524
 	{ 
 	  fprintf(stderr, "ORIG-2850A[f%d]: ax=%04X (write word_2850a in sub_12515)\n",
-	          v2_dbg_pre_vm_iter, (uint16_t)ax); }
+	          g_engine.game_frame, (uint16_t)ax); }
 cs=0x1a2;eip=0x002527; 	X(POP(es));	// 4899 pop     es ;~ 01A2:2527
 cs=0x1a2;eip=0x002528; 	J(RETN(0));	// 4901 retn ;~ 01A2:2528
 sub_12529:
@@ -10524,7 +10525,7 @@ cs=0x1a2;eip=0x0042ae; 	T(SHL(si, 1));	// 8830 shl     si, 1 ;~ 01A2:42AE
 	  uint16_t v2_acc_before = *(dw*)(raddr(ds,0x8A));
 	  // Task #85: orig opcode trace for obj 6 (dinosaur) — ALL frames in level 002B
 	  { 
-	    int f = v2_dbg_pre_vm_iter;
+	    int f = g_engine.game_frame;
 	    uint16_t cur_obj = *(dw*)(raddr(ds, 0x42));
 	    uint16_t cur_lv = *(dw*)(raddr(ds, 0x25AD));
 	    static int _omvm6_en = -1;
@@ -10641,7 +10642,7 @@ cs=0x1a2;eip=0x00431b; 	J(RETN(0));	// 8930 retn ;~ 01A2:431B
 sub_1431c:
 	{ static int _oc = 0;
 	  if (++_oc <= 10) fprintf(stderr, "ORIG-op_0F[%d]: pre=%d post=%d rec=%d ds:42=%04X bx=%04X 334before=%04X\n",
-	    _oc, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame,
+	    _oc, g_engine.game_frame, g_engine.post_vm_iter, v2_orig_post_vm_frame,
 	    *(dw*)(raddr(ds, 0x42)), bx, *(dw*)(raddr(ds, 0x334))); }
 	// 8937
 cs=0x1a2;eip=0x00431c; 	X(OR(*(dw*)(raddr(ds,0x334)), 1));	// 8939 or      word ptr ds:334h, 1 ;~ 01A2:431C
@@ -11217,10 +11218,10 @@ cs=0x1a2;eip=0x0046a9; 	T(MOV(ax, *(dw*)(raddr(ds,0x8A))));	// 9681 mov     ax, 
   }
   // CUR-OP57-302: trap orig op_57 writes to ds:0x302 (music mute) or ds:0x304 (SFX mute)
   if (si == 0x302 || si == 0x304) {
-    // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+    // the engine's game_frame: sdl/engine/engine.h
     fprintf(stderr,
       "ORIG-OP57-302[f%d]: obj=%04X addr=%04X val=%04X lvl=%04X bx=%04X (anim_PC after read+2)\n",
-      v2_dbg_pre_vm_iter, *(dw*)(raddr(ds, 0x42)), si, ax,
+      g_engine.game_frame, *(dw*)(raddr(ds, 0x42)), si, ax,
       *(dw*)(raddr(ds, 0x25AD)), bx);
   }
 }
@@ -16908,7 +16909,7 @@ cs=0x1a2;eip=0x007668; 	T(MOV(bx, *(dw*)(raddr(ds,0x2E6B))));	// 17142 mov     b
 cs=0x1a2;eip=0x00766c; 	T(MOV(si, 0));	// 17143 mov     si, 0 ;~ 01A2:766C
 	{ 
 	  fprintf(stderr, "ORIG-176BD-CALL[f%d]: from sub_17561 special init (eip 0x766F) ds:0x302=%04X ax=%04X bx=%04X si=%04X\n",
-	    v2_dbg_pre_vm_iter, word_287e2, ax, bx, si); }
+	    g_engine.game_frame, word_287e2, ax, bx, si); }
 cs=0x1a2;eip=0x00766f; 	J(CALL(sub_176bd,0));	// 17144 call    sub_176BD ;~ 01A2:766F
 cs=0x1a2;eip=0x007672; 	X(MOV(*(dw*)(raddr(ds,0x0A378)), 1));	// 17145 mov     word ptr ds:0A378h, 1 ;~ 01A2:7672
 locret_17678:
@@ -17060,17 +17061,17 @@ loc_17791:
 	// 5859
 	{ 
 	  fprintf(stderr, "ORIG-17791[f%d]: real ds:0x302=%04X 0x304=%04X 25B7=%02X 25B9=%02X\n",
-	    v2_dbg_pre_vm_iter, *(dw*)(raddr(ds,0x302)), *(dw*)(raddr(ds,0x304)),
+	    g_engine.game_frame, *(dw*)(raddr(ds,0x302)), *(dw*)(raddr(ds,0x304)),
 	    *(db*)(raddr(ds,0x25B7)), *(db*)(raddr(ds,0x25B9))); }
 cs=0x1a2;eip=0x007791; 	T(TEST(*(dw*)(raddr(ds,0x302)), 0x8000));	// 17301 test    word ptr ds:302h, 8000h ;~ 01A2:7791
 cs=0x1a2;eip=0x007797; 	J(JNZ(locret_177b1));	// 17302 jnz     short locret_177B1 ;~ 01A2:7797
 	{ 
 	  fprintf(stderr, "ORIG-17791[f%d]: before sub_1775d, 0x302=%04X\n",
-	    v2_dbg_pre_vm_iter, *(dw*)(raddr(ds,0x302))); }
+	    g_engine.game_frame, *(dw*)(raddr(ds,0x302))); }
 cs=0x1a2;eip=0x007799; 	J(CALL(sub_1775d,0));	// 17303 call    sub_1775D ;~ 01A2:7799
 	{ 
 	  fprintf(stderr, "ORIG-17791[f%d]: after sub_1775d, 0x302=%04X (will play if 0)\n",
-	    v2_dbg_pre_vm_iter, *(dw*)(raddr(ds,0x302))); }
+	    g_engine.game_frame, *(dw*)(raddr(ds,0x302))); }
 cs=0x1a2;eip=0x00779c; 	T(TEST(*(dw*)(raddr(ds,0x302)), 0x0FFFF));	// 17304 test    word ptr ds:302h, 0FFFFh ;~ 01A2:779C
 cs=0x1a2;eip=0x0077a2; 	J(JNZ(locret_177b1));	// 17305 jnz     short locret_177B1 ;~ 01A2:77A2
 cs=0x1a2;eip=0x0077a4; 	T(MOV(si, 0));	// 17306 mov     si, 0 ;~ 01A2:77A4
@@ -17078,7 +17079,7 @@ cs=0x1a2;eip=0x0077a7; 	T(MOV(ax, 0));	// 17307 mov     ax, 0 ;~ 01A2:77A7
 cs=0x1a2;eip=0x0077aa; 	T(MOV(bx, *(dw*)(raddr(ds,0x2E6B))));	// 17308 mov     bx, ds:2E6Bh ;~ 01A2:77AA
 	{ 
 	  fprintf(stderr, "ORIG-176BD-CALL[f%d]: from sub_17791 (eip 0x77AE) ds:0x302=%04X ax=%04X bx=%04X si=%04X\n",
-	    v2_dbg_pre_vm_iter, word_287e2, ax, bx, si); }
+	    g_engine.game_frame, word_287e2, ax, bx, si); }
 cs=0x1a2;eip=0x0077ae; 	J(CALL(sub_176bd,0));	// 17309 call    sub_176BD ;~ 01A2:77AE
 locret_177b1:
 	// 5860
@@ -17101,11 +17102,11 @@ sub_177bb:
  // Task #85: caller backtrace to find what fires this in orig (esp. for seqs missing in v2).
 #ifdef __linux__
  { 
-   if (v2_dbg_pre_vm_iter >= 1165 && v2_dbg_pre_vm_iter <= 1200 || v2_dbg_pre_vm_iter >= 1525 && v2_dbg_pre_vm_iter <= 1555) {
+   if (g_engine.game_frame >= 1165 && g_engine.game_frame <= 1200 || g_engine.game_frame >= 1525 && g_engine.game_frame <= 1555) {
      void* bt[10]; int n = backtrace(bt, 10);
      char** syms = backtrace_symbols(bt, n);
      fprintf(stderr, "ORIG-177BB-CALL[f%d]: ax=%x bx=%x ds:0x42=obj%02X — backtrace:\n",
-             v2_dbg_pre_vm_iter, (int)ax, (int)bx, (int)*(dw*)(raddr(ds,0x42)));
+             g_engine.game_frame, (int)ax, (int)bx, (int)*(dw*)(raddr(ds,0x42)));
      for (int i = 0; i < n && i < 6; i++) fprintf(stderr, "  #%d %s\n", i, syms[i]);
      free(syms);
    }
@@ -17191,13 +17192,13 @@ sub_1782a:
  // (after AND ax, 0xFF). Slot loop in orig already iterates ds:[si-0x66EA]
  // for matching seq — we hook in there via the AIL sub_1C79F replacement.
  {
-   // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+   // the engine's game_frame: sdl/engine/engine.h
    uint16_t _seq = (*(dw*)(raddr(es,bx))) & 0xFF;
    uint16_t _obj = *(dw*)(raddr(ds, 0x42));
    uint16_t _304 = *(dw*)(raddr(ds, 0x304));
    fprintf(stderr, "ORIG-SUB-1782A[f%d obj=%02X]: stop_seq=%u muted_304=%u "
            "slots: 8=(h=%04X,s=%04X) 6=(h=%04X,s=%04X) 4=(h=%04X,s=%04X) 2=(h=%04X,s=%04X)\n",
-           v2_dbg_pre_vm_iter, _obj, _seq, _304,
+           g_engine.game_frame, _obj, _seq, _304,
            *(dw*)(raddr(ds, 8 - 0x66F4)), *(dw*)(raddr(ds, 8 - 0x66EA)),
            *(dw*)(raddr(ds, 6 - 0x66F4)), *(dw*)(raddr(ds, 6 - 0x66EA)),
            *(dw*)(raddr(ds, 4 - 0x66F4)), *(dw*)(raddr(ds, 4 - 0x66EA)),
@@ -17250,12 +17251,12 @@ cs=0x1a2;eip=0x00787e; 	J(RETN(0));	// 17438 retn ;~ 01A2:787E
 sub_1787f:
 	// 17445
  {
-   // v2_dbg_pre_vm_iter: file-scope extern (top of file)
+   // the engine's game_frame: sdl/engine/engine.h
    uint16_t _seq = (*(dw*)(raddr(es,bx))) & 0xFF;
    uint16_t _obj = *(dw*)(raddr(ds, 0x42));
    uint16_t _304 = *(dw*)(raddr(ds, 0x304));
    fprintf(stderr, "ORIG-SUB-1787F[f%d obj=%02X]: stop_seq=%u muted_304=%u\n",
-           v2_dbg_pre_vm_iter, _obj, _seq, _304);
+           g_engine.game_frame, _obj, _seq, _304);
  }
 cs=0x1a2;eip=0x00787f; 	T(MOV(ax, *(dw*)(raddr(es,bx))));	// 17447 mov     ax, es:[bx] ;~ 01A2:787F
 ret_1a2_7882:
@@ -17302,7 +17303,7 @@ sub_178d6:
 	// 17491
 	{ 
 	  fprintf(stderr, "ORIG-178D6-ENTRY[f%d]: real ds:0x302=%04X bx=%04X (anim VM op_D5)\n",
-	    v2_dbg_pre_vm_iter, word_287e2, bx); }
+	    g_engine.game_frame, word_287e2, bx); }
 cs=0x1a2;eip=0x0078d6; 	T(INC(bx));	// 17493 inc     bx ;~ 01A2:78D6
 ret_1a2_78d7:
 	// 5874
@@ -17315,7 +17316,7 @@ cs=0x1a2;eip=0x0078e4; 	T(MOV(ax, 0));	// 17499 mov     ax, 0 ;~ 01A2:78E4
 cs=0x1a2;eip=0x0078e7; 	T(MOV(bx, *(dw*)(raddr(ds,0x2E6B))));	// 17500 mov     bx, ds:2E6Bh ;~ 01A2:78E7
 	{ 
 	  fprintf(stderr, "ORIG-176BD-CALL[f%d]: from sub_178d6 (eip 0x78EB) ds:0x302=%04X ax=%04X bx=%04X si=%04X\n",
-	    v2_dbg_pre_vm_iter, word_287e2, ax, bx, si); }
+	    g_engine.game_frame, word_287e2, ax, bx, si); }
 cs=0x1a2;eip=0x0078eb; 	J(CALL(sub_176bd,0));	// 17501 call    sub_176BD ;~ 01A2:78EB
 cs=0x1a2;eip=0x0078ee; 	X(POP(es));	// 17502 pop     es ;~ 01A2:78EE
 cs=0x1a2;eip=0x0078ef; 	X(POP(bx));	// 17503 pop     bx ;~ 01A2:78EF

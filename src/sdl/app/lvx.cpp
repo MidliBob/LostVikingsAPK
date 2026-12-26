@@ -175,7 +175,8 @@ int v2_scene_fullscreen(void) {
 // 224 on an LVX_TALL224 level (the console finale; no HUD band either).
 int v2_view_rows(void) {
     if (v2_tls_view_rows) return v2_tls_view_rows;   // a presenter's pass: the rows of the flip it composes, not the level the game has reached
-    if (v2_view_h_cur == 224) return 224;
+    const GameState& g = v2_tls_state ? *v2_tls_state : g_game;   // the state this thread's passes render (as v2_scene_fullscreen)
+    if (g.eng.view_h == 224) return 224;
     return v2_scene_fullscreen() ? 200 : 176;
 }
 

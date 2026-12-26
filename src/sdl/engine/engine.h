@@ -13,6 +13,9 @@
 #pragma once
 #include <cstdint>
 #include <cstdio>
+#include <memory>
+#include "app/locale.h"      // V2TextItem
+#include "app/parallax.h"    // V2ParallaxLayer
 #include "engine/memory.h"   // V2FarMemory
 struct V2Frame;   // v2_render_funcs.h: the frame the game thread composes — the render buffer, the HUD band
 struct V2Pages;   // v2_render_funcs.h: the pages' lists, their tile words and erase epochs, the frame's lists
@@ -46,6 +49,24 @@ struct Engine {
     // Canon FNV-1a over the six template chunks' decompressed payloads
     // (assets == DATA.DAT stream, round-trip-judged in stage 5).
     bool gen_tmpl_dirty = false;
+    // --- the view (engine/camera.cpp) ---
+    // UX stage 9: the view height of the loaded level in px — 0xB0 (176, the
+    // orig VGA split) on every canonical level, 224 on an LVX_TALL224 variant.
+    // Set by v2_load_template; read by sub_113b0/113d8 and the sprite culling.
+    int view_h = 0xB0;
+    // UX stage 9, step 4 (wide screen): the view WIDTH of the loaded level in px —
+    // 0x140 (320, the VGA line) on every canonical level; with the WIDE option a
+    // level takes the option's width, never more than its map (min(W, map*16)) and
+    // never below 0x140. Every window the engine derives from viewport_x is a
+    // formula of it — proven by the three originals (SNES 256 / PC 320 / Genesis
+    // 320, docs2/WIDESCREEN_ANALYSIS.md §2): the spawn/despawn window
+    // -0x10 .. W+0x10 (SNES $CC9B: SBC #$10 / ADC #$0120; PC 0x160), the scroll
+    // bands W+0x10 (SNES $CCCC: ADC #$0110; PC 0x150), the camera dead zone
+    // W/2 +- 0x10 (SNES $856C: #$70/#$90; PC 0x90/0xB0), the camera start W/2
+    // (SNES $9ED3: #$80; PC 0xA0), the sprite culling W (SNES #$0100; PC 0x140),
+    // the scroll limit map - W. Set by sub_113b0 at level init from view_w_opt.
+    int view_w = 0x140;
+    int view_w_opt = 0x140;   // the WIDE option (v2_ui): 0x140, 384 (16:10) or 426 (16:9) — 240 rows × the ratio, square pixels
     // --- the script VM (engine/vm_core.cpp) ---
     // Carries the shadow DI across objects within a VM pass: the
     // dispatcher itself never writes di, so each object's entry di is the
@@ -71,12 +92,23 @@ struct Engine {
     // to decide whether to set word_28814 |= 2 (Y / quit-to-DOS confirmation).
     uint16_t pw_last_exit_ax = 0;
     bool pw_last_exit_valid = false;
+    // The game-frame counter: bumped at the FRAME_BEGIN barrier — the one sync point the original and the mirror
+    // cross together — and once per iteration of a blocking loop (v2_blocking_loop_tick). The replays' frame
+    // coordinate. (engine/loop.h: v2_frame_step, and the copy of it the other threads read.)
+    int game_frame = 0;
+    int post_vm_iter = 0;                 // its pair for the diagnostics: bumped at the post-VM phase's entry
     int render_frame = 0;                 // the deterministic render-frame index: one per game frame, not inflated by the blocking loops
     int pageflip_count = 0;               // the page flips so far (sub_16775's mirror)
     // The page lists (v2_render_funcs.h): what the type handler just painted — nothing (a window gate
     // returned), or the sprite with this column mask and these top/bottom strip clips. Filled
     // by the three handlers, read by the sub_1DD9C mirror right after the dispatch.
     struct DrawClip { uint8_t drawn, mand, clip_top, clip_bot; } draw_clip = {};
+    // --- the display lane (app/parallax.cpp, app/locale.cpp): never part of the DS ---
+    V2ParallaxLayer parallax = {};                 // the game thread's: the layer of the level it runs (app/parallax.h)
+    std::shared_ptr<const void> parallax_block;    // the block that layer points into: a flip's snapshot holds it too (v2_parallax_hold)
+    // The CJK text items (app/locale.h V2TextItem): the game thread's alone — the text commands add and retire
+    // them, a flip's snapshot carries a copy.
+    V2TextItem text_items[V2_TEXT_ITEMS] = {};
     // --- the startup (engine/startup.cpp) ---
     bool startup_done = false;            // v2_startup has run: the one-time initialization of the original's 0000h..0014h call chain
 

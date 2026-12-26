@@ -25,7 +25,7 @@
 void v2_probe_op_0f(V2VM& vm) {
     { static int _vc = 0; if (++_vc <= 10)
         v2_log(Log::Probe, "V2-op_0F[%d]: pre=%d post=%d rec=%d obj=%d pc=%04X 334before=%04X\n",
-            _vc, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_verify_orig_frame(),
+            _vc, vm.g.eng.game_frame, vm.g.eng.post_vm_iter, v2_verify_orig_frame(),
             vm.obj, vm.pc, vm.g.frame_flags()); }
 }
 
@@ -39,7 +39,7 @@ void v2_probe_text_ptr(uint16_t out_mode, uint16_t result, uint16_t seg001_off, 
     { static const bool _t = dbg::is_set("V2_CH_TRACE");
       if (_t) { 
       v2_log(Log::Probe, "V2-2850A-VMOP[f%d]: mode=%02X dispatch_result=%04X seg001_off=%04X text_ptr=%04X\n",
-              v2_dbg_pre_vm_iter, (uint8_t)out_mode, result, seg001_off, text_ptr); } }
+              g_engine.game_frame, (uint8_t)out_mode, result, seg001_off, text_ptr); } }
 }
 
 // Op 41: the box's width and height are read from the text record.
@@ -49,7 +49,7 @@ void v2_probe_text_box(V2VM& vm, uint16_t text_ptr, uint16_t w, uint16_t h) {
     { static const bool _tl = dbg::is_set("V2_CMDQ_LOG");
       if (_tl) { 
         v2_log(Log::Probe, "V2-TEXT41[f%d obj=%02X]: ptr=%04X w=%u h=%u\n",
-                v2_dbg_pre_vm_iter, vm.global_r(DS_CUR_OBJ), text_ptr, w, h); } }
+                vm.g.eng.game_frame, vm.global_r(DS_CUR_OBJ), text_ptr, w, h); } }
 }
 
 // The spawn ops' tail: the new object stands before its parent — it is about to be appended to the priority queue.
@@ -78,10 +78,10 @@ void v2_probe_op_57(V2VM& vm, uint16_t addr) {
     // V2-OP57-302: trap writes to music mute flag (sound dispatch sees 0=play, 1=mute).
     // Anim script in cutscene levels writes 0 here to force-unmute music.
     if (addr == 0x302 || addr == 0x304) {
-        // v2_dbg_pre_vm_iter: engine/loop.h
+        // the engine's game_frame: engine/engine.h
         v2_log(Log::Probe,
           "V2-OP57-302[f%d]: obj=%02X pc=%04X addr=%04X val=%04X lvl=%04X — writing music mute\n",
-          v2_dbg_pre_vm_iter, vm.obj, (uint16_t)(vm.pc - 2), addr,
+          vm.g.eng.game_frame, vm.obj, (uint16_t)(vm.pc - 2), addr,
           (uint16_t)vm.acc, vm.g.level());
     }
 }

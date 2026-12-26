@@ -23,7 +23,7 @@
 //   6 the quit prompt of post_flip3, 7 the password screen's post-loop (engine/loop.cpp).
 void v2_probe_ladder_req4(int site) {
     static const bool _lr = dbg::is_set("V2_LADDER_TRACE");
-    if(_lr){ v2_log(Log::Probe, "LADDER[f%d] req4-set @site%d\n", v2_dbg_pre_vm_iter, site);}
+    if(_lr){ v2_log(Log::Probe, "LADDER[f%d] req4-set @site%d\n", g_engine.game_frame, site);}
 }
 
 // The vsync mirror (v2_render_callback, sub_1797b) is about to dispatch on the palette request.
@@ -37,7 +37,7 @@ void v2_probe_ladder_vsync(GameState& g, uint16_t pal_mode) {
             const uint8_t* p7 = g.bytes(DS_PAL_SRC + 0x75 * 3, 12, h7);
             const uint8_t* p8 = g.bytes(DS_PAL_OUT + 0x75 * 3, 12, h8);
             v2_log(Log::Probe, "LADDER[f%d] req=%u 7F02:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X 8202:%02X%02X%02X.%02X%02X%02X.%02X%02X%02X.%02X%02X%02X\n",
-                v2_dbg_pre_vm_iter, pal_mode,
+                g.eng.game_frame, pal_mode,
                 p7[0],p7[1],p7[2],p7[3],p7[4],p7[5],p7[6],p7[7],p7[8],p7[9],p7[10],p7[11],
                 p8[0],p8[1],p8[2],p8[3],p8[4],p8[5],p8[6],p8[7],p8[8],p8[9],p8[10],p8[11]);
         }
@@ -50,7 +50,7 @@ void v2_probe_ladder_publish(void) {
     // the per-tick publish carries BOTH intra-frame phases to the presenter.
     { static const bool _lp = dbg::is_set("V2_LADDER_TRACE");
       if (_lp) { 
-        v2_log(Log::Probe, "LADDER[f%d] PUBLISH 77=%02X%02X%02X\n", v2_dbg_pre_vm_iter,
+        v2_log(Log::Probe, "LADDER[f%d] PUBLISH 77=%02X%02X%02X\n", g_engine.game_frame,
             g_engine.video.dac[0x77*3], g_engine.video.dac[0x77*3+1], g_engine.video.dac[0x77*3+2]); } }
 }
 
@@ -64,7 +64,7 @@ void v2_probe_ladder_cycle_enable(GameState& g) {
         uint8_t en = g.pal_anim_en_b();
         if (en != prev_en) {
             v2_log(Log::Probe, "LADDER[f%d] enable %02X->%02X timers=%02X %02X %02X %02X %02X %02X %02X %02X\n",
-                v2_dbg_pre_vm_iter, prev_en, en,
+                g.eng.game_frame, prev_en, en,
                 g.byte(DS_PAL_ANIM_TIMER), g.byte(1+DS_PAL_ANIM_TIMER), g.byte(2+DS_PAL_ANIM_TIMER), g.byte(3+DS_PAL_ANIM_TIMER),
                 g.byte(4+DS_PAL_ANIM_TIMER), g.byte(5+DS_PAL_ANIM_TIMER), g.byte(6+DS_PAL_ANIM_TIMER), g.byte(7+DS_PAL_ANIM_TIMER));
             prev_en = en;
@@ -79,7 +79,7 @@ void v2_probe_ladder_cycle_rot(GameState& g, int16_t si, uint8_t cur_idx, uint8_
         static int _rc[8] = {0};
         if (_rc[si] < 8 || si == 0)
             v2_log(Log::Probe, "LADDER[f%d] slot%d ROT cur=%02X end=%02X en=%02X lut=%02X (#%d)\n",
-                v2_dbg_pre_vm_iter, si, cur_idx, end_idx,
+                g.eng.game_frame, si, cur_idx, end_idx,
                 g.pal_anim_en_b(), g.byte((uint16_t)(si - LUT_BYTE_OR)), ++_rc[si]);
     }
 }
@@ -106,12 +106,12 @@ void v2_probe_ladder_snap(void) {
         }
         bool snap_now = false;
         for (int i = 0; i < nsnap; i++)
-            if (v2_dbg_pre_vm_iter == snapf[i] || v2_dbg_pre_vm_iter == snapf[i] + 1) snap_now = true;
+            if (g_engine.game_frame == snapf[i] || g_engine.game_frame == snapf[i] + 1) snap_now = true;
         if (snap_now) {
-            char fn[512]; dbg::dump_path(fn, sizeof(fn), "ladder_f%d.ppm", v2_dbg_pre_vm_iter);
+            char fn[512]; dbg::dump_path(fn, sizeof(fn), "ladder_f%d.ppm", g_engine.game_frame);
             if (v2_dbg_dump_frame_ppm(fn)) {
                 // raw index map alongside (visual index forensics)
-                char fn2[512]; dbg::dump_path(fn2, sizeof(fn2), "ladder_f%d.idx", v2_dbg_pre_vm_iter);
+                char fn2[512]; dbg::dump_path(fn2, sizeof(fn2), "ladder_f%d.idx", g_engine.game_frame);
                 FILE* f2 = fopen(fn2, "wb");
                 if (f2) { fwrite(g_engine.frame.render_buf, 1, 320 * v2_view_rows(), f2); fclose(f2); }   // UX stage 9: 176/200/224 rows
                 // index histogram of the 0x75-0x78 range for the same frame
@@ -121,7 +121,7 @@ void v2_probe_ladder_snap(void) {
                     if (c >= 0x75 && c <= 0x78) cnt[c - 0x75]++;
                 }
                 v2_log(Log::Probe, "LADDER-SNAP[f%d] %s px75=%d px76=%d px77=%d px78=%d\n",
-                    v2_dbg_pre_vm_iter, fn, cnt[0], cnt[1], cnt[2], cnt[3]);
+                    g_engine.game_frame, fn, cnt[0], cnt[1], cnt[2], cnt[3]);
             }
         }
     }
@@ -140,7 +140,7 @@ void v2_probe_ladder_frame(void) {
             const uint8_t* lut = g_game.bytes(0x93BC, 8, lut_held);
             if (!primed || memcmp(prev, lut, 8) != 0) {
                 v2_log(Log::Probe, "LADDER[f%d] LUT93BC = %02X %02X %02X %02X %02X %02X %02X %02X%s\n",
-                    v2_dbg_pre_vm_iter, lut[0],lut[1],lut[2],lut[3],lut[4],lut[5],lut[6],lut[7],
+                    g_engine.game_frame, lut[0],lut[1],lut[2],lut[3],lut[4],lut[5],lut[6],lut[7],
                     primed ? "" : " (first)");
                 memcpy(prev, lut, 8); primed = 1;
             }
@@ -155,8 +155,8 @@ void v2_probe_ladder_frame(void) {
             for (int i = 0; i < 320 * 200; i++)
                 if (g_engine.frame.render_buf[i] >= 0x75 && g_engine.frame.render_buf[i] <= 0x78) n++;
             static int prev_n = -1;
-            if ((n > 50) != (prev_n > 50) || (n > 50 && (v2_dbg_pre_vm_iter % 200) == 0))
-                v2_log(Log::Probe, "LADDER[f%d] px7578=%d\n", v2_dbg_pre_vm_iter, n);
+            if ((n > 50) != (prev_n > 50) || (n > 50 && (g_engine.game_frame % 200) == 0))
+                v2_log(Log::Probe, "LADDER[f%d] px7578=%d\n", g_engine.game_frame, n);
             prev_n = n;
         }
     }
@@ -170,7 +170,7 @@ void v2_probe_ladder_frame(void) {
             if (memcmp(prev, g_engine.video.dac + 0x75 * 3, 12) != 0) {
                 const uint8_t* d = g_engine.video.dac + 0x75 * 3;
                 v2_log(Log::Probe, "LADDER[f%d] DAC75-78 = %02X%02X%02X %02X%02X%02X %02X%02X%02X %02X%02X%02X%s\n",
-                    v2_dbg_pre_vm_iter, d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7],d[8],d[9],d[10],d[11],
+                    g_engine.game_frame, d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7],d[8],d[9],d[10],d[11],
                     primed ? "" : " (first)");
                 memcpy(prev, d, 12); primed = 1;
             }

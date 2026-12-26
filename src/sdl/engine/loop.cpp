@@ -97,8 +97,8 @@ void v2_vsync_wait_10130(GameState& g) {
     v2_probe_flip_wait(g);                  // V2_FLIPTRACE: the entry counter of this wait
     {
         // Groove trap: always record (see the flip-site note).
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        v2_flipring_push(2, (uint16_t)v2_dbg_pre_vm_iter,
+        // the engine's game_frame: engine/engine.h
+        v2_flipring_push(2, (uint16_t)g.eng.game_frame,
                          g.vsync_count(), 0,
                          __builtin_return_address(0));
     }
@@ -265,7 +265,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
 
     // sub_12d72: demo input record/replay tick (extracted, see the helper zone).
     v2_demo_input_12d72(g);
-    v2_parallax_tick();                     // UX stage 2: autoscroll axes, once per tick
+    v2_parallax_tick(g);                    // UX stage 2: autoscroll axes, once per tick
 
     v2_probe_vik_slots(g);                  // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
     // V2_START_LEVEL=<n> — jump straight to level n (playtest/
@@ -279,8 +279,8 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
             const char* e = dbg::var("V2_START_LEVEL");
             want = (e && *e) ? atoi(e) : -1;
         }
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        if (want >= 0 && v2_dbg_pre_vm_iter >= 2) {
+        // the engine's game_frame: engine/engine.h
+        if (want >= 0 && g.eng.game_frame >= 2) {
             g.level_load((uint16_t)want);
             // V2_START_PREV=<n>: also fake the CURRENT level so the loader
             // records it as word_2AA8B (prev) — the scene scripts dispatch
@@ -293,7 +293,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
               } }
             g.frame_flags(g.frame_flags() | 1);
             v2_log(Log::Main, "V2: START_LEVEL hook -> level_load=%d (f%d)\n",
-                    want, v2_dbg_pre_vm_iter);
+                    want, g.eng.game_frame);
             want = -1;
         }
     }
@@ -303,9 +303,9 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
         // sub_12e16's game-over signal) at that pre-VM frame — drives the real
         // game-over path (password shore 0x25 under the world template) headless
         static const int go = dbg::num_if_value("V2_TEST_GAMEOVER", -1);
-        if (go > 0 && v2_dbg_pre_vm_iter == go) {
+        if (go > 0 && g.eng.game_frame == go) {
             g.frame_flags(g.frame_flags() | 2);
-            v2_log(Log::Main, "V2: TEST_GAMEOVER hook -> [334] |= 2 (f%d)\n", v2_dbg_pre_vm_iter);
+            v2_log(Log::Main, "V2: TEST_GAMEOVER hook -> [334] |= 2 (f%d)\n", g.eng.game_frame);
         }
     }
 
@@ -466,10 +466,9 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
     v2_scroll_spawn_tracker_1673c(g);        // CALL sub_1673C (extracted, unit 150)
     v2_coop_spawn_trackers(g);               // UX stage 8 step 2: the extra cameras' scans (inert with one player)
 }
-// Counters incremented at v2 phase entries to disambiguate iter timing.
-int v2_dbg_pre_vm_iter = 0;
+// (The counters incremented at v2 phase entries to disambiguate iter timing are the engine's game_frame and
+// post_vm_iter, engine/engine.h.)
 std::atomic<int> v2_frame_seen{0};   // engine/loop.h: the frame counter for the other threads
-int v2_dbg_post_vm_iter = 0;
 // (The world generation — bumped wherever the world is rebuilt wholesale — and the mark of being inside
 // v2_phase_post_vm are the engine's world_gen and in_phase_post_vm, engine/engine.h.)
 
@@ -656,7 +655,7 @@ void v2_phase_frame_begin(uint16_t ds_val) {
 void v2_phase_pre_vm(uint16_t ds_val) {
     if (!g_engine.frame_active) return;
     // NOTE: counter increment moved to v2_phase_frame_begin (FRAME_BEGIN barrier)
-    // so that orig+v2 see same v2_dbg_pre_vm_iter throughout the entire outer
+    // so that orig+v2 see same the engine's game_frame throughout the entire outer
     // frame — including sub_115d2 internal sub-frames where orig doesn't signal.
     v2_watch_phase_entry(V2_AT_PRE_VM);
     // Arm HW WP on real_ds[0x8FB8] (row_offset[40] entry) at frame 1.
@@ -714,7 +713,7 @@ std::mutex v2_render_tick_mutex;
 void v2_phase_post_vm(uint16_t ds_val) {
     if (!g_engine.frame_active) return;
     v2_watch_post_vm(V2_POST_VM_ENTRY, ds_val);
-    v2_dbg_post_vm_iter++;
+    g_engine.post_vm_iter++;
     g_engine.in_phase_post_vm = true;
     v2_watch_phase_entry(V2_AT_POST_VM);
     v2_probe_cmdq_post_vm();                // V2_CMDQ_LOG=1: the command queue pointers of both worlds
@@ -959,7 +958,7 @@ void v2_phase_post_flip3(uint16_t ds_val) {
     // The windowed game build stops at the same point as the headless builds — after the
     // third flip of frame N — instead of wherever the presenter thread's check happened
     // to catch the game thread (0..6 publishes of jitter in the tail of a replay).
-    if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames) v2_only_clean_exit("max-frames");
+    if (g_v2only_max_frames > 0 && g_engine.game_frame >= g_v2only_max_frames) v2_only_clean_exit("max-frames");
 #endif
     // PSNAP compare MOVED to end of body — see comment below.
     // Previously compared RENDER3_END here, but produced false-positive PSNAP-DIVERGE
@@ -1114,7 +1113,7 @@ void v2_phase_frame_end(uint16_t ds_val) {
     // the same point of the same frame; the host compares (V2-NET-DESYNC).
     if (v2_net_active() && v2_net_synced()) {
         static uint8_t held[0x10000];
-        v2_net_send_hash(v2_dbg_pre_vm_iter, v2_ds_hash(v2_game_segment(held)));
+        v2_net_send_hash(g_engine.game_frame, v2_ds_hash(v2_game_segment(held)));
     }
 
     // F4 — the debugger's trap (seg000 eip 0x00EA..0x00F6, right after sub_1086F's call):
@@ -1227,7 +1226,7 @@ void v2_phase_frame_end(uint16_t ds_val) {
 // loop uses the return value — cannot check ds:0x3B8 after return because
 // the loc_10191 second sub_12352 resets it to 0.
 // One "tick" per blocking wait-loop iteration. (1) Advance the game-loop
-// frame counter — the main loop bumps v2_dbg_pre_vm_iter once per frame in
+// frame counter — the main loop bumps the engine's game_frame once per frame in
 // v2_phase_frame_begin, but blocking loops (viking-switch / pause / quit-prompt)
 // never reach FRAME_BEGIN so it froze there. The input recorder tags key edges
 // with this counter (at the game read-frame) and the replay gates events by it; a
@@ -1265,7 +1264,7 @@ static inline void v2_blocking_loop_tick(const char* site) {   // site: the loop
     headless_check_exit();
 #elif defined(V2_ONLY)
     // the windowed game build: the same deterministic stop inside the blocking loops
-    if (g_v2only_max_frames > 0 && v2_dbg_pre_vm_iter >= g_v2only_max_frames) v2_only_clean_exit("max-frames");
+    if (g_v2only_max_frames > 0 && g_engine.game_frame >= g_v2only_max_frames) v2_only_clean_exit("max-frames");
 #endif
 }
 
@@ -1989,7 +1988,7 @@ void v2_frame_delay_note_render1(void) {
     v2_stats.frame_delay_ms_x100.store((int)(g_fd.slept * 100.0 + 0.5), std::memory_order_relaxed);
     // debug: V2_FRAME_DELAY_TRACE=1 — one line per frame: the sleep, the work to the flip, its average, the miss
     static const bool tr = dbg::is_set("V2_FRAME_DELAY_TRACE");
-    if (tr) v2_log(Log::Loop, "V2-FDELAY f%d slept=%.2f work1=%.2f ema=%.2f period=%.2f latch=%.2f%s\n", v2_dbg_pre_vm_iter, g_fd.slept, work1, g_fd.work1_ema,
+    if (tr) v2_log(Log::Loop, "V2-FDELAY f%d slept=%.2f work1=%.2f ema=%.2f period=%.2f latch=%.2f%s\n", g_engine.game_frame, g_fd.slept, work1, g_fd.work1_ema,
                     v2_vsync_game_period_ms(), v2_presenter_latch_margin_ms(), late ? " LATE" : "");
 }
 }  // namespace
@@ -2029,7 +2028,7 @@ static void v2_game_thread_func() {
         fps_frames_in_window++;
         if (work_ms > FRAME_PERIOD_MS) {
             fps_slow_frames++;
-            v2_log(Log::Loop, "FPS-SLOW: frame_iter=%d work=%ums > budget=%ums\n", v2_dbg_pre_vm_iter, work_ms, FRAME_PERIOD_MS);
+            v2_log(Log::Loop, "FPS-SLOW: frame_iter=%d work=%ums > budget=%ums\n", g_engine.game_frame, work_ms, FRAME_PERIOD_MS);
         }
         if (work_end_ms - fps_window_start_ms >= 2000) {
             const float avg_work_ms = (float)fps_work_total_us / (float)fps_frames_in_window / 1000.0f;
@@ -2126,8 +2125,8 @@ void v2_signal_phase(V2Phase phase, uint16_t ds_val) {
     {
         static const bool _pl = dbg::is_set("V2_PHASE_LOG");
         if (_pl) {
-            // v2_dbg_pre_vm_iter: engine/loop.h
-            v2_log(Log::Loop, "PHASE[f%d]: %d\n", v2_dbg_pre_vm_iter, (int)phase);
+            // the engine's game_frame: engine/engine.h
+            v2_log(Log::Loop, "PHASE[f%d]: %d\n", g_engine.game_frame, (int)phase);
         }
     }
     {

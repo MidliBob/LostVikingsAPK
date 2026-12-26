@@ -15,7 +15,7 @@ ACTIONS = [
 def gen(seed: int, duration: int = 10000, density: float = 0.005) -> None:
     random.seed(seed)
     print(f"# Fuzz replay — seed={seed} duration={duration} density={density}")
-    print(f"# Format: <frame> <KD|KU> <ACTION>  (frame = v2_dbg_pre_vm_iter)")
+    print(f"# Format: <frame> <KD|KU> <ACTION>  (frame = the engine's game_frame)")
 
     held: dict[str, int] = {}  # action → frame_pressed
     for f in range(duration):

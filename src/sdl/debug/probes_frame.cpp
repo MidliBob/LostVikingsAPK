@@ -11,6 +11,7 @@
 #include "debug/probes.h"
 #include "app/log.h"
 #include "debug/vars.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "headless/headless_dump.h"
@@ -49,18 +50,18 @@ void v2_probe_hw_wp_channel(void) {
     }
 }
 
-// The frame's begin once the frame is counted (v2_dbg_pre_vm_iter is this frame's).
+// The frame's begin once the frame is counted (the engine's game_frame is this frame's).
 void v2_probe_phase_log(void) {
     // Phase map for scenario authoring: V2_PHASE_LOG=1 prints the
     // frame counter + the phase-defining DS words every 50 frames, so a
     // synthetic .inp can target exact game phases instead of guessing.
     {
         static const bool phase_log = dbg::is_one("V2_PHASE_LOG");
-        if (phase_log && (v2_dbg_pre_vm_iter % 50) == 0) {
+        if (phase_log && (g_engine.game_frame % 50) == 0) {
             const GameState& g = g_game;
             v2_log(Log::Probe,
                 "V2-PHASE: frame=%d 25CF=%02X 25BA=%02X 3CC=%04X 25C9=%04X 3B8=%04X 447=%04X\n",
-                v2_dbg_pre_vm_iter, g.byte(0x25CF), g.byte(0x25BA),
+                g.eng.game_frame, g.byte(0x25CF), g.byte(0x25BA),
                 g.game_mode_ac(), g.level_load(),
                 g.input_edges(), g.quit_mode());
         }
@@ -81,24 +82,24 @@ void v2_probe_gs_roundtrip(void) {
             static int dumped = 0;
             static const char* const df = dbg::var("V2_GS_DUMP_DS");
             static const int dumpf = dbg::num_if_set("V2_GS_DUMP_FRAME", 300);
-            if (df && !dumped && v2_dbg_pre_vm_iter >= dumpf) {
+            if (df && !dumped && g_engine.game_frame >= dumpf) {
                 FILE* f = fopen(df, "wb");
                 if (f) { fwrite(seg, 1, 0x10000, f); fclose(f); dumped = 1; }
             }
             // named-field text snapshot (V2_GS_DUMP_TEXT=<path>), same pacing
             static int tdumped = 0;
             static const char* const tf = dbg::var("V2_GS_DUMP_TEXT");
-            if (tf && !tdumped && v2_dbg_pre_vm_iter >= dumpf) {
+            if (tf && !tdumped && g_engine.game_frame >= dumpf) {
                 v2_gs_dump_text(seg, tf);
                 tdumped = 1;
             }
-            char tag[32]; snprintf(tag, sizeof(tag), "f%d", v2_dbg_pre_vm_iter);
+            char tag[32]; snprintf(tag, sizeof(tag), "f%d", g_engine.game_frame);
             int gs_diffs = v2_gs_roundtrip_check(seg, tag);
 #ifdef HEADLESS
             // canon: a serializer identity break is a divergence, not a log line
             if (gs_diffs > 0) {
                 char buf[64]; snprintf(buf, sizeof(buf), "%d roundtrip byte diffs", gs_diffs);
-                headless_dump_divergence("gs-roundtrip", v2_dbg_pre_vm_iter, buf);
+                headless_dump_divergence("gs-roundtrip", g_engine.game_frame, buf);
             }
 #else
             (void)gs_diffs;
@@ -129,10 +130,10 @@ void v2_probe_gs_invariants(void) {
         bool cmd_ok = (crd <= cwr);
         if (!pages_ok || !cmd_ok) {
             fprintf(stderr, "V2-GSINV-DIVERGE[f%d]: pages=%04X/%04X/%04X%s cmd=%04X..%04X%s\n",
-                    v2_dbg_pre_vm_iter, p1, p2, p3, pages_ok ? "" : " BAD",
+                    g.eng.game_frame, p1, p2, p3, pages_ok ? "" : " BAD",
                     crd, cwr, cmd_ok ? "" : " BAD");
 #ifdef HEADLESS
-            headless_dump_divergence("gs-invariant", v2_dbg_pre_vm_iter,
+            headless_dump_divergence("gs-invariant", g.eng.game_frame,
                                      pages_ok ? "cmd cursor order" : "page role permutation");
 #endif
         }
@@ -146,9 +147,9 @@ void v2_probe_flip_wait(GameState& g) {
     static const bool on = dbg::is_set("V2_FLIPTRACE");
     if (on) {
         static long _wn = 0;
-        // v2_dbg_pre_vm_iter: engine/loop.h
+        // the engine's game_frame: engine/engine.h
         v2_log(Log::Probe, "V2-WAIT[%ld] f=%d a39c=%04X\n",
-                ++_wn, v2_dbg_pre_vm_iter, g.vsync_count());
+                ++_wn, g.eng.game_frame, g.vsync_count());
     }
 }
 
@@ -157,7 +158,7 @@ void v2_probe_transition_entry(GameState& g, uint16_t buttons) {
     { static int _vt = 0;
       if (++_vt <= 10)
         v2_log(Log::Probe, "V2-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d buttons=%04X cur_lv=%04X next_lv=%04X\n",
-            _vt, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_verify_orig_frame(), buttons,
+            _vt, g.eng.game_frame, g.eng.post_vm_iter, v2_verify_orig_frame(), buttons,
             g.level(), g.level_load());
     }
 }
@@ -170,7 +171,7 @@ void v2_probe_cmdq_post_vm(void) {
         if (_cq && v2_m2c_base && v2_current_ds_val) {
             uint8_t* rds = v2_m2c_base + ((uint32_t)v2_current_ds_val << 4);
             v2_log(Log::Probe, "CMDQ-POSTVM[f%d]: orig wr=%04X rd=%04X | v2 wr=%04X rd=%04X\n",
-                    v2_dbg_pre_vm_iter,
+                    g_engine.game_frame,
                     v2gs(rds).cmd_write(), v2gs(rds).cmd_read(),
                     g_game.cmd_write(), g_game.cmd_read());
         }
@@ -180,7 +181,7 @@ void v2_probe_cmdq_post_vm(void) {
 // A blocking loop's tick (v2_blocking_loop_tick), the frame counter bumped.
 void v2_probe_loop_tick(const char* site) {
     { static const bool on = dbg::is_set("V2_DRAIN_LOG");
-      if (on) v2_log(Log::Probe, "LOOPTICK f=%d %s\n", v2_dbg_pre_vm_iter, site); }   // the counter this tick produced
+      if (on) v2_log(Log::Probe, "LOOPTICK f=%d %s\n", g_engine.game_frame, site); }   // the counter this tick produced
 }
 
 // The viking switch loop, before its call of sub_101be.

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include "engine/vm_ops_compare.h"
 #include "engine/camera.h"
+#include "engine/engine.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
 #include "engine/words.h"
@@ -19,7 +20,7 @@ static bool v2_vm_viewport_check(V2VM& vm, uint16_t si) {
     uint16_t vp_y = vm.ds_read(DS_VIEWPORT_Y);
     int16_t ax = (int16_t)(vp_x + 0x1F);
     if (ax >= (int16_t)obj_x) return false;
-    ax += (int16_t)(v2_view_w - 0x3E);   // 0x102: the right bound vp + 0x121 = W - 0x1F
+    ax += (int16_t)(vm.g.eng.view_w - 0x3E);   // 0x102: the right bound vp + 0x121 = W - 0x1F
     if (ax < (int16_t)obj_x) return false;
     ax = (int16_t)(vp_y + 0x1F);
     if (ax >= (int16_t)obj_y) return false;
@@ -150,7 +151,7 @@ void v2_vm_op_CF_j_not_in_viewport_partner(V2VM& vm) {
     bool within = true;
     // X bounds: vp_x + 0x1F <= obj_x AND vp_x + 0x1F + 0x102 >= obj_x (0x1F + 0x102 = W - 0x1F)
     if ((int16_t)(vp_x + 0x1F) >= (int16_t)obj_x) within = false;
-    if ((int16_t)(vp_x + (v2_view_w - 0x1F)) < (int16_t)obj_x) within = false;
+    if ((int16_t)(vp_x + (vm.g.eng.view_w - 0x1F)) < (int16_t)obj_x) within = false;
     // Y bounds: vp_y + 0x1F <= obj_y AND vp_y + 0x1F + 0x72 >= obj_y
     if (within) {
         if ((int16_t)(vp_y + 0x1F) >= (int16_t)obj_y) within = false;
@@ -247,7 +248,7 @@ void v2_vm_op_CE_j_not_in_viewport_self(V2VM& vm) {
     int16_t ax = (int16_t)(vp_x + 0x1F);
     if (ax >= (int16_t)obj_x) in_viewport = false;
     else {
-        ax += (int16_t)(v2_view_w - 0x3E);   // 0x102: the right bound vp + 0x121 = W - 0x1F
+        ax += (int16_t)(vm.g.eng.view_w - 0x3E);   // 0x102: the right bound vp + 0x121 = W - 0x1F
         if (ax < (int16_t)obj_x) in_viewport = false;
     }
     if (in_viewport) {

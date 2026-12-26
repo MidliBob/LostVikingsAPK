@@ -246,14 +246,14 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
 
 namespace {
 void headless_sigsegv_handler(int sig) {
-    fprintf(stderr, "\n=== HEADLESS SIGSEGV (sig=%d) @ f%d ===\n", sig, v2_dbg_pre_vm_iter);
+    fprintf(stderr, "\n=== HEADLESS SIGSEGV (sig=%d) @ f%d ===\n", sig, g_engine.game_frame);
 #ifdef __linux__
     void* bt[40];
     int n = backtrace(bt, 40);
     backtrace_symbols_fd(bt, n, fileno(stderr));
 #endif
     // Try to dump current state — may fail if memory corrupt.
-    headless_dump_divergence("SEGFAULT", v2_dbg_pre_vm_iter, "process crashed");
+    headless_dump_divergence("SEGFAULT", g_engine.game_frame, "process crashed");
     _exit(4);
 }
 }  // namespace

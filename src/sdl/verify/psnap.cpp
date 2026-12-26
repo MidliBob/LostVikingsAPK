@@ -433,7 +433,7 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
     // (observed snap_age=1147 phantom). The loop itself is verified by the
     // per-iter lockstep + the next FRESH snap pairs. Visible, never silent.
     {
-        int age = v2_dbg_pre_vm_iter - v2_psnap_frame[prev_phase_idx];
+        int age = g_engine.game_frame - v2_psnap_frame[prev_phase_idx];
         if (age > 2) {
             v2_psnap_stale_count++;
             static int stale_prints = 0;
@@ -538,7 +538,7 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
             if (first) {
                 fprintf(stderr, "V2-PSNAP-DIVERGE[after %s, at %s entry, f=%d snap_age=%d]:\n",
                     v2_psnap_names[prev_phase_idx], my_phase_name, v2_psnap_frame[prev_phase_idx],
-                    v2_dbg_pre_vm_iter - v2_psnap_frame[prev_phase_idx]);
+                    g_engine.game_frame - v2_psnap_frame[prev_phase_idx]);
                 first = false;
             }
             fprintf(stderr, "  addr=0x%04X orig_snap=%04X shadow=%04X (diff=%+d)\n",
@@ -596,7 +596,7 @@ void v2_postvm_check_hash(uint8_t* shadow, const char* label, int idx) {
     if (h_v2 == h_orig) return;
     first_seen[idx] = true;
     fprintf(stderr, "V2-POSTVM-HASH[%s pre=%d post=%d rec=%d]: v2=%08X orig=%08X DIVERGE\n",
-        label, v2_dbg_pre_vm_iter, v2_dbg_post_vm_iter, v2_orig_post_vm_frame, h_v2, h_orig);
+        label, g_engine.game_frame, g_engine.post_vm_iter, v2_orig_post_vm_frame, h_v2, h_orig);
     // Timepoint-aligned byte diff: orig snapshot at idx vs shadow now (v2 finished
     // its sub-function with same idx). Same logical time-point on both sides.
     uint8_t* o = v2_orig_post_vm_ds_bytes[idx];

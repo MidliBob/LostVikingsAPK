@@ -31,11 +31,11 @@ void v2_vm_op_02_sfx(V2VM& vm) {
 }
 void v2_vm_sfx_core(V2VM& vm, uint16_t seq) {
     seq &= 0xFF; // AND ax, 0FFh
-    // v2_dbg_pre_vm_iter: engine/loop.h
+    // the engine's game_frame: engine/engine.h
     uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
     if (vm.ds_read(DS_SFX_MUTE) != 0) {
         v2_log(Log::Ail, "V2-SFX-REQ[f%d lv=%04X obj=%02X]: seq=%u SKIP (304 muted)\n",
-                v2_dbg_pre_vm_iter, vm.g.eng.current_level, cur_obj, seq);
+                vm.g.eng.game_frame, vm.g.eng.current_level, cur_obj, seq);
         return; // sound disabled
     }
     // Route through fx:: — audit log + sfx play + slot bookkeeping (inside
@@ -43,7 +43,7 @@ void v2_vm_sfx_core(V2VM& vm, uint16_t seq) {
     // VM opcode and anim cmd 0x77B2 inherit symmetric slot bookkeeping.
     int handle = fx::play_sfx(vm.g, seq, cur_obj);
     v2_log(Log::Ail, "V2-SFX-REQ[f%d lv=%04X obj=%02X]: seq=%u det_handle=%04X 2E6D=%04X\n",
-        v2_dbg_pre_vm_iter, vm.g.eng.current_level, cur_obj, seq, (uint16_t)handle,
+        vm.g.eng.game_frame, vm.g.eng.current_level, cur_obj, seq, (uint16_t)handle,
         vm.g.seg_sound2());
 }
 
@@ -57,11 +57,11 @@ void v2_vm_op_04_sfx_stop(V2VM& vm) {
 }
 void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
     param &= 0xFF;
-    // v2_dbg_pre_vm_iter: engine/loop.h
+    // the engine's game_frame: engine/engine.h
     uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
     bool muted = vm.ds_read(DS_SFX_MUTE) != 0;
     v2_log(Log::Ail, "V2-OP-04[f%d obj=%02X]: stop_seq=%u muted_304=%d\n",
-            v2_dbg_pre_vm_iter, cur_obj, param, muted ? 1 : 0);
+            vm.g.eng.game_frame, cur_obj, param, muted ? 1 : 0);
     if (muted) return; // sound disabled
     if (v2_snes_sound_enabled()) { int m = v2_snes_sfx_map(param & 0xFF); if (m) v2_snes_snd_stop_sfx((uint8_t)m); }   // UX stage 10: $C2F6 — function 4 (id, FFFF); the PC number mapped like the play
     // Native AIL: the orig slot scan calls fnAB stop + fn98 release per
@@ -121,7 +121,7 @@ void v2_vm_op_D7_sfx_stop_slots(V2VM& vm) {
     v2_vm_sfx_stopslots_core(vm, seq);
 }
 void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq) {
-    // v2_dbg_pre_vm_iter: engine/loop.h
+    // the engine's game_frame: engine/engine.h
     uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
     bool muted = vm.ds_read(DS_SFX_MUTE) != 0;
     int matched = 0;
@@ -130,7 +130,7 @@ void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq) {
     if (!muted && v2_ail_native_on() && v2_ail_booted()) {
         v2_ail_sfx_stop_seq(vm.g, seq);
         v2_log(Log::Ail, "V2-OP-D7[f%d obj=%02X]: stop_seq=%u native\n",
-                v2_dbg_pre_vm_iter, cur_obj, seq);
+                vm.g.eng.game_frame, cur_obj, seq);
         return;
     }
     if (!muted) {
@@ -145,6 +145,6 @@ void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq) {
         }
     }
     v2_log(Log::Ail, "V2-OP-D7[f%d obj=%02X]: stop_seq=%u muted_304=%d matched=%d h0=%04X h1=%04X h2=%04X h3=%04X\n",
-            v2_dbg_pre_vm_iter, cur_obj, seq, muted ? 1 : 0, matched,
+            vm.g.eng.game_frame, cur_obj, seq, muted ? 1 : 0, matched,
             hs[0], hs[1], hs[2], hs[3]);
 }

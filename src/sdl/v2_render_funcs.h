@@ -46,7 +46,7 @@ extern std::mutex v2_ds_modify_mutex;
 // columns; the live width is v2_fbw (per thread: the game thread's frame,
 // the presenter's interpolated frame) and v2_display_w is the width the last
 // published frame was rendered at. 320 on every canonical level and on every
-// chunk screen (title, menus, intro); a wide level renders v2_view_w columns.
+// chunk screen (title, menus, intro); a wide level renders the engine's view_w columns.
 #define V2_FB_MAX_W 512
 // (The buffer itself is the engine's — V2Frame::render_buf, below.)
 
@@ -100,7 +100,7 @@ constexpr uint32_t V2_SNAP_GSM_SIZE  = 0x2000;    // its mask stands at the offs
 void v2_tile_bases(const GameState& g, const uint8_t** tgfx, const uint8_t** gs);
 extern thread_local const uint32_t* v2_tls_par_acc;   // {acc_x, acc_y} of the parallax autoscroll
 // The parallax layer of the flip a presenter's pass composes (the snapshot's copy; nullptr on the game thread: the
-// layer of the level it runs, v2_parallax). The game thread loads the next level's layer while the presenter
+// layer of the level it runs, the engine's parallax). The game thread loads the next level's layer while the presenter
 // still paints the flips of this one.
 struct V2ParallaxLayer;
 extern thread_local const V2ParallaxLayer* v2_tls_par;

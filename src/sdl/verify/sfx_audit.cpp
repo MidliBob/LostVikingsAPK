@@ -8,6 +8,7 @@
 #include <SDL2/SDL.h>
 #include "verify/sfx_audit.h"
 #include "debug/coverage.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "headless/headless_dump.h"
 #include "verify/judge.h"
@@ -40,7 +41,7 @@
 // ============================================================================
 
 struct SfxAuditEvent {
-    int frame;          // v2_dbg_pre_vm_iter snapshot
+    int frame;          // the engine's game_frame snapshot
     uint16_t seq;       // sequence # 0..0xFF
     uint16_t obj;       // ds:0x42 (current VM object) or 0xFFFF if hardcoded
     uint8_t source;     // 0 = orig, 1 = v2
@@ -150,9 +151,9 @@ uint16_t v2_audit_compute_music_handle(uint16_t bx_seg, int play_idx) {
 // fx::log_sfx wrapper. orig SFX callers (vikings.exe_seg000.cpp:16079) call
 // directly with source=0 — they're never in replay context anyway.
 void v2_audit_log_sfx(uint8_t source, uint16_t seq, uint16_t obj) {
-    // v2_dbg_pre_vm_iter: engine/loop.h
+    // the engine's game_frame: engine/engine.h
     SfxAuditEvent e;
-    e.frame = v2_dbg_pre_vm_iter;
+    e.frame = g_engine.game_frame;
     e.seq = seq & 0xFF;
     e.obj = obj;
     e.source = source;
@@ -183,8 +184,8 @@ void v2_audit_check_frame_end() {
 #endif
     v2_judge_add(V2_JS_AUDIT_FRAME);
     if (orig != v2) {
-        // v2_dbg_pre_vm_iter: engine/loop.h
-        int cur_frame = v2_dbg_pre_vm_iter;
+        // the engine's game_frame: engine/engine.h
+        int cur_frame = g_engine.game_frame;
         fprintf(stderr, "AUDIT-FRAME-DIVERGE[f%d]: orig=%d v2=%d (delta=%d)\n",
                 cur_frame, orig, v2, orig - v2);
 #ifdef HEADLESS

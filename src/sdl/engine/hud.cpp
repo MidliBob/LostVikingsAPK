@@ -339,7 +339,7 @@ uint16_t v2_hud_init_1133a(GameState& g, uint16_t di) {
 //   ax=[0x44]+0x14C-[di+0x173D]; JS clear        (0x14C = W + 0x0C with W = 0x140: the
 //                                                 window is a formula of the view width, like
 //                                                 every other viewport window — WIDE takes
-//                                                 v2_view_w + 0x0C; 2026-09-18: with the 0x14C
+//                                                 view_w + 0x0C; 2026-09-18: with the 0x14C
 //                                                 constant a viking standing in the last W - 320
 //                                                 px of a wide level was on screen but past the
 //                                                 gate — the camera's limit is map - W — so its
@@ -370,7 +370,7 @@ void v2_viking_blink_10813(GameState& g) {
         ObjMem av{g, active};                      // active viking object
         int16_t vx = (int16_t)av.world_x(); // world X (64K wrap)
         int16_t wx = (int16_t)g.viewport_x();                       // word_28524
-        if ((int16_t)(vx - wx + 0x0C) >= 0 && (int16_t)(wx + (v2_view_w + 0x0C) - vx) >= 0) {   // 0x14C = W + 0x0C
+        if ((int16_t)(vx - wx + 0x0C) >= 0 && (int16_t)(wx + (g.eng.view_w + 0x0C) - vx) >= 0) {   // 0x14C = W + 0x0C
             uint16_t wy = g.viewport_y(); // word_28526
             if (wy == 0) {
                 on_screen = true; // CMP,0; JZ loc_1085F

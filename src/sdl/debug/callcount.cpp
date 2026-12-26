@@ -9,7 +9,8 @@
 #include "v2_callcount.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
-#include "engine/loop.h"   // v2_dbg_pre_vm_iter
+#include "engine/engine.h"
+#include "engine/loop.h"   // the engine's game_frame
 
 uint32_t v2_cc_orig[CC_COUNT] = {0};
 uint32_t v2_cc_v2[CC_COUNT]   = {0};
@@ -40,16 +41,16 @@ void v2_cc_orig_hit(int id) {
     v2_cc_orig[id]++;
     int want = v2_cc_trace_id();
     if (want == id && v2_cc_trace_f())
-        fprintf(v2_cc_trace_f(), "O %u f%d\n", v2_cc_orig[id], v2_dbg_pre_vm_iter);
+        fprintf(v2_cc_trace_f(), "O %u f%d\n", v2_cc_orig[id], g_engine.game_frame);
     else if (want == CC_COUNT && v2_cc_trace_f())
-        fprintf(v2_cc_trace_f(), "O%d %u f%d\n", id, v2_cc_orig[id], v2_dbg_pre_vm_iter);
+        fprintf(v2_cc_trace_f(), "O%d %u f%d\n", id, v2_cc_orig[id], g_engine.game_frame);
 }
 void v2_cc_v2_hit(int id) {
     if (id < 0 || id >= CC_COUNT) return;
     v2_cc_v2[id]++;
     int want = v2_cc_trace_id();
     if (want == id && v2_cc_trace_f())
-        fprintf(v2_cc_trace_f(), "V %u f%d\n", v2_cc_v2[id], v2_dbg_pre_vm_iter);
+        fprintf(v2_cc_trace_f(), "V %u f%d\n", v2_cc_v2[id], g_engine.game_frame);
     else if (want == CC_COUNT && v2_cc_trace_f())
-        fprintf(v2_cc_trace_f(), "V%d %u f%d\n", id, v2_cc_v2[id], v2_dbg_pre_vm_iter);
+        fprintf(v2_cc_trace_f(), "V%d %u f%d\n", id, v2_cc_v2[id], g_engine.game_frame);
 }

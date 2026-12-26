@@ -117,7 +117,7 @@ void v2_ui_service(GameState& g) {
     static Watched<int> parallax{-1};   // -1: the first tick's value is where the watch starts, no change
     on_change(parallax, v2_options.parallax.load() ? 1 : 0, [&g](int on, int before) {
         if (before < 0) return;
-        if (on) v2_parallax_load(g); else v2_parallax.on = false;
+        if (on) v2_parallax_load(g); else g.eng.parallax.on = false;
     });
     // Debug hook: V2_TEST_SOUND_MODE=<pre-VM frame>:<mode> switches the SOUND option
     // at that frame as the F1 menu would (the late-arming worlds — MT32 / SC55
@@ -129,8 +129,8 @@ void v2_ui_service(GameState& g) {
             const char* e = dbg::var("V2_TEST_SOUND_MODE");
             if (e && *e) { int f = -1, m = -1; if (sscanf(e, "%d:%d", &f, &m) == 2 && m >= 0 && m <= 3) { t_frame = f; t_mode = m; } }
         }
-        if (t_frame >= 0 && v2_dbg_pre_vm_iter >= t_frame) {
-            v2_log(Log::Ui, "V2: TEST_SOUND_MODE hook -> sound_mode=%d (f%d)\n", t_mode, v2_dbg_pre_vm_iter);
+        if (t_frame >= 0 && g.eng.game_frame >= t_frame) {
+            v2_log(Log::Ui, "V2: TEST_SOUND_MODE hook -> sound_mode=%d (f%d)\n", t_mode, g.eng.game_frame);
             v2_options.sound_mode = (SoundMode)t_mode;
             t_frame = -1;
         }
@@ -144,7 +144,7 @@ void v2_ui_service(GameState& g) {
             v2_locale_scan();
             int idx = v2_locale_index_of(v2_options_lang_code);
             v2_options.language.store(idx);
-            if (idx) v2_locale_activate(idx);
+            if (idx) v2_locale_activate(g, idx);
             language.last = idx; scanned = true;
         }
         // Debug hook: V2_TEST_LANGUAGE=<pre-VM frame>:<code>[,<frame>:<code>...] switches the LANGUAGE option at
@@ -163,13 +163,13 @@ void v2_ui_service(GameState& g) {
                     e += used; if (*e == ',') e++;
                 }
             }
-            while (next < n_steps && v2_dbg_pre_vm_iter >= steps[next].frame) {
-                v2_log(Log::Ui, "V2: TEST_LANGUAGE hook -> language=%s (f%d)\n", steps[next].code, v2_dbg_pre_vm_iter);
+            while (next < n_steps && g.eng.game_frame >= steps[next].frame) {
+                v2_log(Log::Ui, "V2: TEST_LANGUAGE hook -> language=%s (f%d)\n", steps[next].code, g.eng.game_frame);
                 v2_options.language.store(v2_locale_index_of(steps[next].code));
                 next++;
             }
         }
-        on_change(language, v2_options.language.load(), [](int want, int) { v2_locale_activate(want); });
+        on_change(language, v2_options.language.load(), [&g](int want, int) { v2_locale_activate(g, want); });
     }
     static Watched<uint16_t> level{0xFFFF};
     on_change(level, (uint16_t)g.level(), [&g](uint16_t lv, uint16_t) {

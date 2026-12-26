@@ -783,14 +783,14 @@ void v2_fntest_post(int id, const uint8_t* ds_base)
             fprintf(stderr,
                 "FNTEST-DIFF[%s call=%ld f=%d]: addr=%04X orig=%02X v2=%02X (in=%02X) "
                 "ax=%04X di=%04X\n",
-                g_name[id], s.calls, v2_dbg_pre_vm_iter, a, ds_base[a], g_scratch[a],
+                g_name[id], s.calls, g_engine.game_frame, a, ds_base[a], g_scratch[a],
                 s.ds_in[a], s.regs.ax, s.regs.di);
         diffs++;
     }
     if (diffs) {
         s.fail++;
         fprintf(stderr, "FNTEST-FAIL[%s call=%ld f=%d]: %ld byte(s) diverge\n",
-                g_name[id], s.calls, v2_dbg_pre_vm_iter, diffs);
+                g_name[id], s.calls, g_engine.game_frame, diffs);
     } else {
         s.pass++;
     }

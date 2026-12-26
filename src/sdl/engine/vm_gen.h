@@ -22,7 +22,7 @@
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"     // GameState: the state a VM runs on
 #include "v2_obj_view.h"      // ObjRef (its u16 / w16 / w8 are defined in engine/vm_core.cpp)
-#include "engine/loop.h"      // v2_dbg_pre_vm_iter (the game-frame counter)
+#include "engine/loop.h"      // the engine's game_frame (the game-frame counter)
 #include "engine/watch.h"     // the instruction's two watch points of the macros below
 #include "debug/probes.h"     // v2_probe_obj_trace of G_POST
 #include "engine/words.h"

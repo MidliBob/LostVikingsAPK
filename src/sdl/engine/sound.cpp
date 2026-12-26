@@ -212,7 +212,7 @@ static int v2_sfx_play_177bb_v2(GameState& g, uint16_t ax_seq) {
         }
         { static const bool _tr = dbg::is_one("V2_SNESSND_TRACE");
           if (_tr) v2_log(Log::Snes, "V2-SNESSND-HOOK: f%d seq=%04X -> id=%d (hint %d, vol hint %d)\n",
-                           v2_dbg_pre_vm_iter, ax_seq, id, v2_snes_sys_id_hint, v2_snes_sfx_vol_hint); }
+                           g.eng.game_frame, ax_seq, id, v2_snes_sys_id_hint, v2_snes_sfx_vol_hint); }
         if (id >= 0 && id < 0x100) {
             int vol = v2_snes_sfx_vol_hint;
             if (vol < 0) vol = (id == 0x83) ? 0x50 : 0x60;   // $88D4: 0x50 for 0x83, else 0x60

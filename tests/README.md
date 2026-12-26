@@ -130,7 +130,7 @@ Frame-based event log. SDL-independent (action names not keycodes).
 ```
 # Comments start with #
 # Format: <frame> <KD|KU|KR> <ACTION> [seq]
-13 KD SPACE      # press SPACE at frame 13 (v2_dbg_pre_vm_iter == 13)
+13 KD SPACE      # press SPACE at frame 13 (the engine's game_frame == 13)
 15 KU SPACE      # release at frame 15
 21 KD LEFT
 45 KU LEFT

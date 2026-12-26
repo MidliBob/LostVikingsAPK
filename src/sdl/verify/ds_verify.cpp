@@ -446,12 +446,12 @@ void v2_vm_verify_collision(uint8_t* shadow) {
         uint16_t r_bits = ld16u(real + si + OBJ_COLL_BITS);
         uint16_t s_bits = ld16u(shadow + si + OBJ_COLL_BITS);
         if (r_bits != s_bits) {
-            fprintf(stderr, "V2-COLLISION[f%d]: obj=%d bits DIFF: real=0x%04X shadow=0x%04X\n", v2_dbg_pre_vm_iter, si, r_bits, s_bits);
+            fprintf(stderr, "V2-COLLISION[f%d]: obj=%d bits DIFF: real=0x%04X shadow=0x%04X\n", g_engine.game_frame, si, r_bits, s_bits);
 #ifdef HEADLESS
             if (coll_err == 0) {
                 char buf[96];
                 snprintf(buf, sizeof(buf), "after sub_15546: obj=%d collision bits real=%04X v2=%04X", si, r_bits, s_bits);
-                headless_dump_divergence("collision", v2_dbg_pre_vm_iter, buf);
+                headless_dump_divergence("collision", g_engine.game_frame, buf);
             }
 #endif
             coll_err++;
@@ -496,7 +496,7 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
         uint16_t hh = ld16u(shadow + di_off + (DS_SPAWN_TABLE + 6));
         // Check if in viewport (rough)
         if ((int16_t)(sx + hw) < (int16_t)vp_x) continue;
-        if ((int16_t)(sx - hw) > (int16_t)(vp_x + v2_view_w)) continue;   // 0x140 = W
+        if ((int16_t)(sx - hw) > (int16_t)(vp_x + g_engine.view_w)) continue;   // 0x140 = W
         if ((int16_t)(sy + hh) < (int16_t)vp_y) continue;
         if ((int16_t)(sy - hh) > (int16_t)(vp_y + 0xC0)) continue;
         // In viewport — check if spawned

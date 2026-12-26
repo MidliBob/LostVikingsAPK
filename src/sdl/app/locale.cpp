@@ -6,6 +6,7 @@
 #include "app/locale.h"
 #include "app/log.h"
 #include "app/parallax.h"
+#include "engine/engine.h"
 #include "engine/text.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/words.h"
@@ -57,8 +58,8 @@ inline const V2LangBank* lang_of_pass() { return v2_tls_lang ? v2_tls_lang->get(
 }  // namespace
 const uint8_t* v2_lang_wide = nullptr;   // the active bank's WGLY table (V2LangBank::wide)
 enum { V2_LANG_CID0 = 0x300 };
-V2TextItem v2_text_items[V2_TEXT_ITEMS];
-void v2_text_items_clear() { memset(v2_text_items, 0, sizeof v2_text_items); }
+// (The text items are the engine's text_items, engine/engine.h.)
+void v2_text_items_clear(GameState& g) { memset(g.eng.text_items, 0, sizeof g.eng.text_items); }
 const uint8_t* v2_lang_wide_glyph(uint32_t cp, uint8_t* w) {
     const V2LangBank* const b = lang_of_pass();
     if (!b || !b->wide || cp > 0xFFFF) return nullptr;
@@ -96,9 +97,9 @@ int v2_locale_index_of(const char* code) {
     for (int i = 0; i < v2_locale_n; i++) if (!strcmp(v2_locales[i].code, code)) return i;
     return 0;
 }
-bool v2_locale_activate(int idx) {
+bool v2_locale_activate(GameState& g, int idx) {
     // no bank from here: the one that was active stays as it is for the flips that still show it
-    v2_lang_on = false; v2_lang_current = 0; g_lang.reset(); v2_lang_wide = nullptr; v2_text_items_clear();
+    v2_lang_on = false; v2_lang_current = 0; g_lang.reset(); v2_lang_wide = nullptr; v2_text_items_clear(g);
     if (idx <= 0 || idx >= v2_locale_n) return true;
     uint32_t len = 0;
     const std::shared_ptr<V2LangBank> bank = std::make_shared<V2LangBank>();   // a new bank for this language
@@ -127,7 +128,7 @@ bool v2_locale_activate(int idx) {
         uint32_t off = (uint32_t)(raw[end - 8] | (raw[end - 7] << 8) | (raw[end - 6] << 16) | (raw[end - 5] << 24));
         if (off + 2 <= end) { b.wide_n = (uint16_t)(raw[off] | (raw[off + 1] << 8)); b.wide = raw + off + 2; }
     }
-    v2_text_items_clear();
+    v2_text_items_clear(g);
     g_lang = bank; v2_lang_wide = b.wide;   // the active bank: nothing writes it from here on
     v2_lang_on = true; v2_lang_current = idx;
     v2_log(Log::Content, "V2-LOCALE: %s active (%u strings, %u glyphs, %u wide, %u B)\n", v2_locales[idx].code, b.nstr, b.nglyph, b.wide_n, len);
@@ -175,9 +176,9 @@ const uint8_t* v2_glyph_bytes(const GameState& g, uint16_t glyph_index, uint8_t*
 // item lives exactly as long as those cells do.
 void v2_text_item_add(GameState& g, uint16_t si, uint16_t di, uint16_t bx) {
     V2TextItem* it = nullptr;
-    for (auto& t : v2_text_items) if (t.on && t.col == si && t.row == di) { it = &t; break; }
-    if (!it) for (auto& t : v2_text_items) if (!t.on) { it = &t; break; }
-    if (!it) it = &v2_text_items[0];
+    for (auto& t : g.eng.text_items) if (t.on && t.col == si && t.row == di) { it = &t; break; }
+    if (!it) for (auto& t : g.eng.text_items) if (!t.on) { it = &t; break; }
+    if (!it) it = &g.eng.text_items[0];
     memset(it, 0, sizeof *it); it->on = 1; it->col = si; it->row = di;
     const V2LangBank* const b = g_lang.get();   // the active bank (there is one: the caller's test, engine/text.cpp)
     size_t n = 0;
@@ -212,7 +213,7 @@ void v2_text_item_add(GameState& g, uint16_t si, uint16_t di, uint16_t bx) {
 // of one row under the title, and a two-glyph title (zh: 密码, cells 16..19)
 // would otherwise split the letters between the rows.
 uint16_t v2_text_item_row_after(const GameState& g, uint16_t row) {
-    for (const auto& it : v2_text_items) {
+    for (const auto& it : g.eng.text_items) {
         if (!it.on) continue;
         if (g.byte((uint16_t)(0x956C + it.row * 40 + it.col)) != 0x20) continue;
         uint16_t lines = 1;

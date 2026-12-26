@@ -33,6 +33,7 @@
 #include "app/log.h"
 #include "app/lvx.h"
 #include "app/state_image.h"
+#include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/resources.h"   // v2_open_shipped
@@ -161,7 +162,7 @@ int g_v2only_max_frames = 0;   // read by the frame-boundary stop (engine/loop.c
 // and v2_blocking_loop_tick — the same points as the headless builds' headless_check_exit,
 // so a replay's tail is the same every run) and from the v2_nopl_pump choke on need_quit.
 void v2_only_clean_exit(const char* why) {
-    v2_log(Log::Main, "V2_ONLY: %s reached in the game thread (frame %d), exiting cleanly\n", why, v2_dbg_pre_vm_iter);
+    v2_log(Log::Main, "V2_ONLY: %s reached in the game thread (frame %d), exiting cleanly\n", why, g_engine.game_frame);
     headless_golden_dump();
     v2_midi_shutdown();   // UX stage 11: V2_MIDI_DUMP (_exit skips atexit)
     fflush(stdout); fflush(stderr);

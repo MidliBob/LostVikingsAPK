@@ -1243,7 +1243,7 @@ void v2_presenter_iteration(void)
       // Frame counter in the window title (updated every ~10 frames) — handy
       // when recording replays: the number matches the .inp frame column.
       {
-          // v2_dbg_pre_vm_iter: engine/loop.h
+          // the engine's game_frame: engine/engine.h
           static int last_shown = -1;
           int f = v2_frame_now();
           if (f - last_shown >= 10 || f < last_shown) {

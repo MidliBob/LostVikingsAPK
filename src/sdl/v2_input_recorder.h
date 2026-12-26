@@ -14,7 +14,7 @@
 // File format (one event per line, frame-based for deterministic replay):
 //   <frame_number> KD <ACTION>
 //   <frame_number> KU <ACTION>
-// frame_number = v2_dbg_pre_vm_iter at event time. Replay injects event when
+// frame_number = the engine's game_frame at event time. Replay injects event when
 // current frame counter reaches that value → bit-by-bit reproducibility
 // regardless of system clock / FPS variance.
 
