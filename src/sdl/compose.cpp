@@ -94,13 +94,12 @@
 
 
 namespace {
-constexpr uint32_t DS_SIZE = 0x10000;
 constexpr uint32_t FS_SIZE = 0x10000;
 constexpr int V2_SMOOTH_MAX_STEP = 48;       // px per sub-frame beyond which a slot is not interpolated
 constexpr double SAME_SUBFRAME_MS = 4.0;     // flips closer than this are one sub-frame (the later wins)
 
 struct Snap {
-    uint8_t ds[DS_SIZE];        // the DS as it stood at this flip: a copy of the game's image,
+    uint8_t ds[V2_DS_IMAGE_SIZE];   // the DS as it stood at this flip: a copy of the game's image,
     GameState state{ds};        //   and the state over it — what the passes and this file read of the flip
     uint8_t fs[FS_SIZE];
     V2DrawList draws;           // the sub-frame's display list (v2_render_funcs.h): what the sprite layers drew, in order
@@ -179,7 +178,7 @@ void fill(Snap& snap, const GameState& g) {
     // the DS is copied with the sound driver's lock held: its timer ticks run on the audio thread in the game build
     // and store its own words into the DS (the sequence slots, the handles, the callback cells)
     v2_ail_interp_lock();
-    memcpy(snap.ds, g.ds, DS_SIZE);
+    snap.state.copy_of(g);
     v2_ail_interp_unlock();
     memcpy(snap.fs, v2_vm_shadow_fs, FS_SIZE);
     v2_drawlist_copy(snap.draws, v2_frame_draws);   // the flip's display list (records + the used arena)
@@ -397,7 +396,7 @@ void compose_page(const Snap& cur, GameState& work, uint8_t* out, uint8_t* hud) 
     memset(out, 0, (size_t)320 * 240);
     v2_vga_readout(out, 320, 176, cur.vga, cur.crtc, cur.pan, false);
     for (int y = 0; y < 64; y++) memcpy(hud + y * 320, cur.vga + (size_t)y * 0x56u * 4u, 320);
-    work.store(0, cur.ds, DS_SIZE);
+    work.copy_of(cur.state);
     const int savew = v2_fbw;
     v2_tls_state = &work; v2_tls_out = out; v2_fbw = 320; v2_tls_presenter = true; v2_tls_view_rows = cur.rows; v2_tls_ui_cells_from_page = true; v2_tls_text_items = cur.text; v2_tls_lang = &cur.lang;
     v2_draw_ui(0);   // the CJK overlay only (the cells are the page's glyph commands, already in the picture)
@@ -817,7 +816,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
         return false;
     }
     if (!prev) prev = &cur;
-    work.store(0, cur.ds, DS_SIZE);      // the newest flip: sprite frames, UI, everything not interpolated
+    work.copy_of(cur.state);             // the newest flip: sprite frames, UI, everything not interpolated
     // camera: viewport + the tile-scroll state derived from it (vp >> 3) —
     // the DS viewport, or (UX stage 8 step 2) the local player's own camera
     const bool own_cam = local > 0 && local < cur.players && cur.cam_valid[local];
@@ -1085,7 +1084,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
 // again (the menu, a wait: the same flip presented refresh after refresh).
 bool v2_present_compose(V2PresentFrame* out) {
     v2_options_ensure_loaded();
-    static uint8_t s_work[DS_SIZE], s_out[V2_FB_MAX_W * 240], s_hud[320 * 64];
+    static uint8_t s_work[V2_DS_IMAGE_SIZE], s_out[V2_FB_MAX_W * 240], s_hud[320 * 64];
     static GameState s_work_state{s_work};   // the working copy of the snapshot's DS as the passes take it
     static V2DisplayBadge s_badges[3];
     static V2PresentLayers s_L;
@@ -1155,7 +1154,7 @@ bool v2_present_compose(V2PresentFrame* out) {
 // newest snapshot composed at t = 1 with the DS camera into the caller's buffers — the frame
 // the presenter shows for this flip, before any interpolation
 bool v2_flip_frame_for_dump(uint8_t* map, uint8_t* hud, V2DisplayBadge* badges, int* w, int* rows) {
-    static uint8_t work_img[DS_SIZE];
+    static uint8_t work_img[V2_DS_IMAGE_SIZE];
     static GameState work{work_img};
     int ci;
     { std::lock_guard<std::mutex> lock(g_mx); ci = g_cur_i; }

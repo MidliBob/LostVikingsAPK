@@ -143,7 +143,7 @@ static const uint32_t V2_SPRITE_SHADOW_SIZE = 256 * 1024; // 256KB
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
 extern uint16_t v2_current_ds_val;
-extern uint8_t v2_vm_shadow_ds[V2_VM_SHADOW_SIZE];
+extern uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];   // the segment and the bytes behind it (v2_gamestate.h)
 extern uint8_t v2_vm_shadow_tilemap[V2_TILEMAP_SHADOW_SIZE];
 extern bool v2_tilemap_shadow_valid;
 extern uint8_t v2_vm_shadow_tilegfx[V2_TILEGFX_SHADOW_SIZE];

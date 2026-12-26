@@ -317,14 +317,15 @@ void v2_gs_evac_mirror_b(const uint8_t* ds, uint16_t addr, uint8_t val) {
 
 // The mirror of a word stored with st16: the low byte at addr, the high byte in the image's next byte. At FFFFh the
 // next byte lies behind the segment — st16 does not wrap, and the translated original's store (MOV [ea], reg in its
-// flat memory, the units' oracle) does not either — and no member has it: the byte at 0000h is another word's.
-// (The high byte went into the member at 0000h, which the image store never touched: the units found it once their
-// worlds went through the carrier — sub_13dd6, [di+44Dh] at FFFFh. A store that does wrap, v2_ail.cpp's wrw, mirrors
-// its two bytes by themselves.)
+// flat memory, the units' oracle) does not either: it is the first of the bytes the carrier keeps behind the segment
+// (v2_gamestate.h, V2_DS_BEHIND), not the byte at 0000h, which is another word's. (The high byte went into the
+// member at 0000h, which the image store never touched: the units found it once their worlds went through the
+// carrier — sub_13dd6, [di+44Dh] at FFFFh; then no member had it and a read took it from the image. A store that
+// does wrap, v2_ail.cpp's wrw, mirrors its two bytes by themselves.)
 void v2_gs_evac_mirror_w(const uint8_t* ds, uint16_t addr, uint16_t val) {
     if (!v2_gs_evac_on(ds)) return;
     *v2_gs_member(g_gs_evac, addr) = (uint8_t)val;
-    if (addr == 0xFFFF) return;
+    if (addr == 0xFFFF) { g_gs_evac.behind[0] = (uint8_t)(val >> 8); return; }
     *v2_gs_member(g_gs_evac, (uint16_t)(addr + 1)) = (uint8_t)(val >> 8);
 }
 
@@ -360,6 +361,7 @@ void v2_gs_evac_refresh(const uint8_t* ds) {
 #undef V2_GS_EVB1
 #undef V2_GS_EVBN
 #undef V2_GS_EVBR
+    for (uint32_t i = 0; i < V2_DS_BEHIND; i++) g_gs_evac.behind[i] = ds[0x10000 + i];   // the bytes behind the segment
 }
 
 // stage-4 bridge helper for the AIL blob interpreter: mirror a byte store
@@ -372,10 +374,12 @@ void v2_ail_interp_ds_mirror(const uint8_t* p, uint8_t v) {
 }
 
 // stage-4 wave 13: rebuild the flat image FROM the carrier members: every
-// byte of the DS from the member the router names for it.
+// byte of the DS from the member the router names for it, and the bytes
+// behind the segment.
 void v2_gs_image_render(uint8_t* ds) {
     if (!v2_gs_evac_on(ds)) return;
     for (uint32_t a = 0; a < 0x10000; a++) ds[a] = *v2_gs_member(g_gs_evac, (uint16_t)a);
+    for (uint32_t i = 0; i < V2_DS_BEHIND; i++) ds[0x10000 + i] = g_gs_evac.behind[i];
 }
 
 void v2_gs_evac_set_canonical(const uint8_t* ds) {
@@ -399,10 +403,12 @@ int v2_gs_evac_diff(const uint8_t* ds, int limit) {
     // The whole carrier against the whole image: every byte of the DS as the member that owns it has it (the
     // router) beside the byte the setters' write-through left in the image. The carrier holds the whole DS
     // (v2_gs_route_build), so this is the state serialized and compared with the image the hooks keep — all 64 KiB
-    // of it, whatever the lists below name. They name the fields of a difference.
+    // of it, whatever the lists below name. They name the fields of a difference. The bytes behind the segment are
+    // compared with it: a store at FFFFh keeps them beside the image's as it keeps the members.
     {
         bool same = true;
         for (uint32_t a = 0; a < 0x10000; a++) if (*v2_gs_member(g_gs_evac, (uint16_t)a) != ds[a]) { same = false; break; }
+        for (uint32_t i = 0; same && i < V2_DS_BEHIND; i++) if (g_gs_evac.behind[i] != ds[0x10000 + i]) same = false;
         if (same) return 0;
     }
     int diffs = 0;
@@ -447,6 +453,11 @@ int v2_gs_evac_diff(const uint8_t* ds, int limit) {
 #undef V2_GS_EVBN
 #undef V2_GS_EVBR
 #undef V2_GS_EV_CHK
+    for (uint32_t i = 0; i < V2_DS_BEHIND; i++)
+        if (g_gs_evac.behind[i] != ds[0x10000 + i]) {
+            if (diffs < limit) fprintf(stderr, "V2-GS-EVAC-DIFF: byte %u behind the segment member=%02X image=%02X\n", i, g_gs_evac.behind[i], ds[0x10000 + i]);
+            diffs++;
+        }
     if (!diffs) {
         // the bytes differ and no list names a field for them: the bytes themselves
         for (uint32_t a = 0; a < 0x10000; a++)

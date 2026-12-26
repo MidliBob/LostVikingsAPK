@@ -373,10 +373,10 @@ void v2_audio_tick_108c8(GameState& g) {
 
 // UX stage 10: the SNES sound module reads its chunks through a scratch
 // state — the loader's DS side effects (chunk header, decomp size) land in
-// a private 64 KB image, never in the game's DS.
+// a private image, never in the game's DS.
 uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max) {
     static uint8_t* image = nullptr;
-    if (!image) { image = (uint8_t*)calloc(1, 0x10000); if (!image) return 0; }
+    if (!image) { image = (uint8_t*)calloc(1, V2_DS_IMAGE_SIZE); if (!image) return 0; }
     GameState scratch{image};
     return v2_read_chunk(scratch, cid, dest, max);
 }

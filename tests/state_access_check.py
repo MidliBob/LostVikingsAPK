@@ -30,7 +30,8 @@ verification layer compares images and is not in the list.)
      generator (tools/data/gen_transpile.py) emits the accessors of the VM's state, `vm.g.field()`.
   6. The image is not copied or written out whole: no memcpy / memmove with the image as its source, no fwrite
      of it. A state as 64 KB of bytes is what step N4 takes out of the game build; the places that still take it
-     so — the snapshot the presenter composes from, the debug dumps — are in EXCEPTIONS.
+     so — the debug dumps — are in EXCEPTIONS. (A state copies another whole with copy_of(): the snapshot the
+     presenter composes from, the compositor's working copies.)
 
     python3 tests/state_access_check.py        # prints the violations, exit status 1 if there are any
 
@@ -68,10 +69,8 @@ EXCEPTIONS = [
      "a hardware watchpoint watches memory: the image's byte at the offset V2_WP_SHADOW_EARLY names"),
     (SDL + 'debug/probes.cpp', 'v2_hw_wp_arm(v2_vm_shadow_ds + offset, label);',
      "the same at an offset a writer hunt names (v2_hw_wp_arm_ds)"),
-    (ENGINE + 'memory.cpp', 'uint8_t v2_vm_shadow_ds[V2_VM_SHADOW_SIZE];', "the image's own definition"),
-    (ENGINE + 'memory.h', 'extern uint8_t v2_vm_shadow_ds[V2_VM_SHADOW_SIZE];', "and its declaration"),
-    (SDL + 'compose.cpp', 'memcpy(snap.ds, g.ds, DS_SIZE);',
-     "the snapshot of a page flip: the state as it stood then, kept as a copy of the image"),
+    (ENGINE + 'memory.cpp', 'uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];', "the image's own definition"),
+    (ENGINE + 'memory.h', 'extern uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];', "and its declaration"),
     (SDL + 'v2_render_funcs.cpp', 'if (FILE* f = fopen(path, "wb")) { fwrite(g_game.ds, 1, 0x10000u, f); fclose(f); }',
      "V2_DSHASH_DUMP: the DS of a publish as a file, for a compare of two builds"),
     (SDL + 'v2_render_funcs.cpp', 'FILE* fd = fopen(p2, "wb"); if (fd) { fwrite(g_game.ds, 1, 0x10000, fd); fclose(fd); } } }',

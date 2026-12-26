@@ -23,7 +23,6 @@
 #include "v2_gamestate.h"     // GameState: the state a VM runs on
 #include "v2_obj_view.h"      // ObjRef (its u16/w16 are defined in engine/vm_core.cpp)
 #include "engine/loop.h"      // v2_dbg_pre_vm_iter (the game-frame counter)
-#include "engine/memory.h"    // V2_VM_SHADOW_SIZE
 #include "engine/watch.h"     // the instruction's two watch points of the macros below
 #include "debug/probes.h"     // v2_probe_obj_trace of G_POST
 #include "engine/words.h"
@@ -112,20 +111,17 @@ struct V2VM {
 
     // DS write: the state's word at an address
     void ds_write(uint16_t addr, uint16_t val) {
-        if (addr < V2_VM_SHADOW_SIZE - 1) {
-            // The store is reported while a listener is armed (engine/watch.h) — the V2_NEXTLVL_TRACE=1
-            // forensics channel of the writes into DS_LEVEL_LOAD listens here.
-            if (v2_watch_ds_write_armed) v2_watch_ds_write(obj, pc, addr, val, g);
-            // (interpreter bodies and helpers reach the fields with computed addresses: the state's store puts
-            // the word into the members that own its bytes)
-            g.word(addr, val);
-        } else {
-            // A word at the segment's last byte (FFFFh). The original's store — MOV [ea], reg with a 16-bit ea —
-            // puts the low byte there and the high byte into the byte behind the segment: that one is no part
-            // of the DS and of nothing the shadow holds, the low byte is the DS's own. (The store was dropped
-            // whole; the unit of sub_16235 found it once its wrapper ran this function: [di+1B25h] at FFFFh.)
-            ds_write_b(addr, (uint8_t)val);
-        }
+        // The store is reported while a listener is armed (engine/watch.h) — the V2_NEXTLVL_TRACE=1
+        // forensics channel of the writes into DS_LEVEL_LOAD listens here.
+        if (v2_watch_ds_write_armed) v2_watch_ds_write(obj, pc, addr, val, g);
+        // (interpreter bodies and helpers reach the fields with computed addresses: the state's store puts
+        // the word into the members that own its bytes)
+        // A word at the segment's last byte (FFFFh): the original's store — MOV [ea], reg with a 16-bit ea —
+        // puts the low byte there and the high byte into the byte behind the segment, which is no part of the
+        // DS; the state keeps it (v2_gamestate.h, V2_DS_BEHIND) and its store puts the two bytes so. (The store
+        // was dropped whole — the unit of sub_16235 found it once its wrapper ran this function: [di+1B25h] at
+        // FFFFh — and then stored the low byte alone, while the state had nowhere to keep the other.)
+        g.word(addr, val);
     }
 
     // DS byte write

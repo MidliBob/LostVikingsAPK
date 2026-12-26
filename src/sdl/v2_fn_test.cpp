@@ -431,7 +431,7 @@ struct FtSlot {
     bool     armed   = false;   // entry seen, waiting for the RETN hook
     FtRegs   regs{};
     long     calls = 0, pass = 0, fail = 0;
-    uint8_t  ds_in[0x10000];
+    uint8_t  ds_in[0x10010];   // with the 16 bytes behind the segment, as the images below: the hook takes them from the original's memory
 };
 
 FtSlot      g_slot[FT_COUNT];

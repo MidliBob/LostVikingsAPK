@@ -837,6 +837,18 @@ int  v2_gs_roundtrip_check(const uint8_t* ds, const char* tag);
   A1(dac_r_save_w,       DS_DAC_R_SAVE)
 
 // ---------------------------------------------------------------------------
+// The bytes behind the segment. A word the original stores at FFFFh has its low byte in the DS's last byte and
+// its high byte in the byte that follows the segment: MOV [ea], reg does not wrap in the flat memory of the
+// translated original — the units' oracle — and a word read there takes that byte back. A state keeps the bytes
+// that follow its segment, sixteen of them (the units' images carry as many; a word at FFFFh reaches the first):
+// the carrier has them as a member, an image a state stands over has them after its 64 KB. They are no part of
+// the DS: no field names them, a saved state does not hold them and no hash covers them. They are zero when the
+// game starts and when a saved state has been loaded.
+// ---------------------------------------------------------------------------
+constexpr uint32_t V2_DS_BEHIND     = 16;
+constexpr uint32_t V2_DS_IMAGE_SIZE = 0x10000 + V2_DS_BEHIND;   // an image a state stands over: the segment and the bytes behind it
+
+// ---------------------------------------------------------------------------
 // Stage 4 II.c: evacuated-field storage. For the CANONICAL world (the live
 // shadow DS) the members below are the carrier; accessors write through to
 // the flat image so serialization/verify/golden see identical bytes, and
@@ -933,6 +945,7 @@ struct V2GsEvac {
 #undef V2_GS_EVB1
 #undef V2_GS_EVBN
 #undef V2_GS_EVBR
+  uint8_t behind[V2_DS_BEHIND];   // the bytes behind the segment (see above): the first is the high byte of a word at FFFFh
 };
 extern V2GsEvac g_gs_evac;
 extern const uint8_t* v2_gs_evac_canonical;   // the live shadow DS (or null)
@@ -1130,12 +1143,13 @@ struct V2StateView {
     // A byte or a word of the DS at a computed address — the original's [bx], [si+di], the cursor of a string
     // move — where no field's name says where: read from the member that owns it (the router) when the state
     // has its carrier, else from the image; stored into the members that own its bytes and into the image. A
-    // word at FFFFh has its high byte behind the segment (the store does not wrap): that byte is the image's.
+    // word at FFFFh has its high byte behind the segment (the store does not wrap): the first of the bytes the
+    // state keeps there (V2_DS_BEHIND).
     uint8_t  byte(uint16_t addr) const        { if (const V2GsEvac* c = fields()) return *v2_gs_member(*c, addr); return ds[addr]; }
     void     byte(uint16_t addr, uint8_t v)   { v2_gs_evac_mirror_b(ds, addr, v); ds[addr] = v; }
     uint16_t word(uint16_t addr) const        {
         if (const V2GsEvac* c = fields())
-            return (uint16_t)(*v2_gs_member(*c, addr) | ((addr == 0xFFFF ? ds[0x10000] : *v2_gs_member(*c, (uint16_t)(addr + 1))) << 8));
+            return (uint16_t)(*v2_gs_member(*c, addr) | ((addr == 0xFFFF ? c->behind[0] : *v2_gs_member(*c, (uint16_t)(addr + 1))) << 8));
         return ld16u(ds + addr); }
     void     word(uint16_t addr, uint16_t v)  { v2_gs_evac_mirror_w(ds, addr, v); st16(ds + addr, v); }
     // The bytes of the DS from an address on, n of them, to read in place: a glyph's cell, a table the renderer
@@ -1160,6 +1174,15 @@ struct V2StateView {
     void     fill(uint16_t addr, uint32_t len, uint8_t v) { __builtin_memset(ds + addr, v, len); v2_gs_evac_mirror_span(ds, addr, len); }
     // A run of bytes stored from a buffer — what a file read or a table's copy puts into the DS.
     void     store(uint16_t addr, const uint8_t* src, uint32_t len) { __builtin_memcpy(ds + addr, src, len); v2_gs_evac_mirror_span(ds, addr, len); }
+    // The bytes behind the segment set to zero: what the game starts with, and what a state has once a saved one
+    // — which does not hold them — has been loaded into it.
+    void     behind_clear() {
+        if (V2GsEvac* c = fields()) __builtin_memset(c->behind, 0, V2_DS_BEHIND);
+        __builtin_memset(ds + 0x10000, 0, V2_DS_BEHIND); }
+    // This state made a copy of another: its segment and the bytes behind it.
+    void     copy_of(const V2StateView& from) {
+        __builtin_memcpy(ds, from.ds, V2_DS_IMAGE_SIZE);
+        if (v2_gs_evac_on(ds)) v2_gs_evac_refresh(ds); }
 
 #undef V2_GS_AB1
 #undef V2_GS_ABN

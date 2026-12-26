@@ -178,6 +178,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     v2_gs_deserialize(&st_gs, ds_img);
     v2_gs_serialize(&st_gs, v2_vm_shadow_ds);
     v2_gs_evac_refresh(v2_vm_shadow_ds);   // UX stage 3: a mid-game load (debug LOAD slot) must re-sync the evacuated members
+    g_game.behind_clear();                 // the image does not hold the bytes behind the segment: a loaded state has zeros there
     if (!pgls_seen) v2_page_lists_drop_records();   // an older image: the pages' sprite images are the old world's (v2_render_funcs.h)
     // Post-load fixups: world bookkeeping that lives outside the DS.
     v2_shadow_initialized = true;
@@ -277,6 +278,7 @@ bool v2_rw_restore(GameState& g) {
     v2_gs_deserialize(&v2_rw_st, slot);
     v2_gs_serialize(&v2_rw_st, v2_vm_shadow_ds);
     v2_gs_evac_refresh(v2_vm_shadow_ds);          // members <- the restored image (stage-4 evac)
+    g.behind_clear();                             // the ring's image does not hold the bytes behind the segment: zeros, as after a load
     if (!v2_page_lists_deserialize(v2_rw_pgls[v2_rw_head].data(), (uint32_t)v2_rw_pgls[v2_rw_head].size())) v2_page_lists_drop_records();   // the pages' records of that frame (v2_render_funcs.h)
     v2_nopl_regs_replay();                        // the chip follows the restored register file too
     v2_ail_interp_unlock();

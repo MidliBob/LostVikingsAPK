@@ -601,8 +601,11 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
     if (!v2_vm_real_ds_ptr) return;  // V2_ONLY or pre-init — skip replay verify
 
     // Set up temp VM with ds_before state
-    static uint8_t anim_replay_shadow[0x10000];
+    // The hook's copy of the state before the command is the segment alone; the bytes behind it are taken as the
+    // original has them now (ds_after is its DS in its flat memory) — what a word read at FFFFh reaches there.
+    static uint8_t anim_replay_shadow[V2_DS_IMAGE_SIZE];
     memcpy(anim_replay_shadow, ds_before, 0x10000);
+    memcpy(anim_replay_shadow + 0x10000, ds_after + 0x10000, V2_DS_BEHIND);
 
     GameState replay{anim_replay_shadow};
     V2VM vm{replay};

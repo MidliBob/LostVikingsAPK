@@ -10,9 +10,9 @@
 #include "v2_obj_view.h"
 
 namespace {
-// A DS image of the tests' own with the carrier bound to it; sixteen bytes behind the segment, which a word at
+// A DS image of the tests' own with the carrier bound to it: the segment and the bytes behind it, which a word at
 // FFFFh reaches.
-uint8_t g_img[0x10000 + 16];
+uint8_t g_img[V2_DS_IMAGE_SIZE];
 struct World {
     uint8_t* const img = g_img;
     World() {
@@ -72,11 +72,52 @@ UNIT_TEST(state_a_word_at_a_computed_address_reaches_the_members_of_its_bytes) {
 UNIT_TEST(state_a_word_at_FFFFh_keeps_its_high_byte_out_of_the_segment) {
     World w;
     const uint8_t first = w.img[0];
-    ObjMem{w.img, 0xFF00}.w16(0x00FF, 0xA55A);
+    const ObjMem last{w.img, 0xFF00};    // the object whose column FFh is the segment's last byte
+    last.w16(0x00FF, 0xA55A);
     CHECK_EQ(w.img[0xFFFF], 0x5A);
-    CHECK_EQ(w.img[0x10000], 0xA5);      // behind the segment: the image's tail, no member's byte
+    CHECK_EQ(w.img[0x10000], 0xA5);      // behind the segment: the image's byte there
+    CHECK_EQ(g_gs_evac.behind[0], 0xA5); //   and the carrier's
     CHECK_EQ(w.img[0], first);           // the store does not wrap
     CHECK_EQ(w.differ(), 0);             // and its mirror does not either
+    CHECK_EQ(last.u16(0x00FF), 0xA55A);  // read back: the high byte from behind the segment
+    w.img[0x10000] ^= 0xFF;              // the image's byte alone changed: found, and the read is the carrier's
+    CHECK_EQ(w.differ(), 1);
+    CHECK_EQ(last.u16(0x00FF), 0xA55A);
+    w.img[0x10000] ^= 0xFF;
+    CHECK_EQ(w.differ(), 0);
+}
+
+UNIT_TEST(state_the_bytes_behind_the_segment_are_the_states_own) {
+    World w;
+    GameState g{w.img};
+    for (uint32_t i = 0; i < V2_DS_BEHIND; i++) CHECK_EQ(g_gs_evac.behind[i], w.img[0x10000 + i]);   // a bound image fills them too
+    CHECK(w.img[0x10001] != 0);                        // (the tests' image has no zeros there)
+    g.word(0xFFFF, 0x7711);
+    CHECK_EQ(g.word(0xFFFF), 0x7711);
+    g.behind_clear();                                  // zeros: the carrier's bytes and the image's
+    for (uint32_t i = 0; i < V2_DS_BEHIND; i++) { CHECK_EQ(g_gs_evac.behind[i], 0); CHECK_EQ(w.img[0x10000 + i], 0); }
+    CHECK_EQ(g.word(0xFFFF), 0x0011);                  // the word there: its low byte is the segment's and stays
+    CHECK_EQ(w.differ(), 0);
+}
+
+UNIT_TEST(state_a_copy_of_a_state_is_its_segment_and_the_bytes_behind_it) {
+    World w;
+    GameState g{w.img};
+    static uint8_t other[V2_DS_IMAGE_SIZE];
+    GameState o{other};                                // an image alone: no carrier
+    g.word(0xFFFF, 0x4321);
+    o.copy_of(g);
+    CHECK(memcmp(other, w.img, V2_DS_IMAGE_SIZE) == 0);
+    CHECK_EQ(o.word(0xFFFF), 0x4321);                  // read from the image: the byte behind its segment
+    CHECK_EQ(o.level(), g.level());
+    o.level(0x0031); o.word(0xFFFF, 0x8765);           // the copy's stores stay in the copy
+    CHECK_EQ(g.word(0xFFFF), 0x4321);
+    CHECK_EQ(w.differ(), 0);
+    g.copy_of(o);                                      // and back, into the carried state: its members follow
+    CHECK_EQ(g.level(), 0x0031);
+    CHECK_EQ(g.word(0xFFFF), 0x8765);
+    CHECK_EQ(g_gs_evac.behind[0], 0x87);
+    CHECK_EQ(w.differ(), 0);
 }
 
 UNIT_TEST(state_an_index_past_its_field_is_the_word_at_that_address) {
@@ -140,6 +181,7 @@ UNIT_TEST(state_a_byte_and_a_word_at_a_computed_address) {
     g.word(0xFFFF, 0x1122);                            // the low byte in the segment, the high one behind it
     CHECK_EQ(w.img[0xFFFF], 0x22);
     CHECK_EQ(w.img[0x10000], 0x11);
+    CHECK_EQ(g.word(0xFFFF), 0x1122);
     CHECK_EQ(w.differ(), 0);
 }
 
