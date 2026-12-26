@@ -88,6 +88,8 @@
 #include "engine/memory.h"
 #include "engine/objects.h"
 #include "engine/words.h"
+#include "v2_gamestate.h"   // GameState: a snapshot's state, the working copy's
+#include "v2_obj_view.h"    // ObjMem / ObjView: an object's columns of them
 #include "v2_ail_interp.h"   // the sound driver's lock (the flip's copy of the DS)
 
 
@@ -98,7 +100,8 @@ constexpr int V2_SMOOTH_MAX_STEP = 48;       // px per sub-frame beyond which a 
 constexpr double SAME_SUBFRAME_MS = 4.0;     // flips closer than this are one sub-frame (the later wins)
 
 struct Snap {
-    uint8_t ds[DS_SIZE];
+    uint8_t ds[DS_SIZE];        // the DS as it stood at this flip: a copy of the game's image,
+    GameState state{ds};        //   and the state over it — what the passes and this file read of the flip
     uint8_t fs[FS_SIZE];
     V2DrawList draws;           // the sub-frame's display list (v2_render_funcs.h): what the sprite layers drew, in order
     V2StripList strip;          // the strip sprites of the flip (v2_render_funcs.h): the active sprites near the engine's window, whole
@@ -172,11 +175,11 @@ int v2_smooth_last_reason = 0;     // debug: 0 = a frame was composed, 2 = no sn
 
 
 namespace {
-void fill(Snap& snap, const uint8_t* s) {
+void fill(Snap& snap, const GameState& g) {
     // the DS is copied with the sound driver's lock held: its timer ticks run on the audio thread in the game build
     // and store its own words into the DS (the sequence slots, the handles, the callback cells)
     v2_ail_interp_lock();
-    memcpy(snap.ds, s, DS_SIZE);
+    memcpy(snap.ds, g.ds, DS_SIZE);
     v2_ail_interp_unlock();
     memcpy(snap.fs, v2_vm_shadow_fs, FS_SIZE);
     v2_drawlist_copy(snap.draws, v2_frame_draws);   // the flip's display list (records + the used arena)
@@ -192,14 +195,14 @@ void fill(Snap& snap, const uint8_t* s) {
     // title (a chunk screen) after the S&S logo (a tile level) still carried it, the presenter
     // composed them itself and its buffer showed whatever it had composed last — the S&S logo
     // under the title's palette (2026-09-11 report).
-    snap.tile_frame = v2_last_frame_tiles && !(s[DS_LEVEL_FLAGS] & 0x42);
+    snap.tile_frame = v2_last_frame_tiles && !(g.byte(DS_LEVEL_FLAGS) & 0x42);
     snap.vga_full = !snap.tile_frame;
     memcpy(snap.vga, snap.vga_full ? v2_vga : v2_vga_bg, sizeof snap.vga);   // the page's source: the whole shadow VGA, or the tile layer's plane
     snap.crtc = v2_vga_crtc; snap.pan = v2_vga_pan;
     snap.tiles_valid = false;
     if (snap.tile_frame) {
         const uint8_t* tg = nullptr; const uint8_t* gm = nullptr;
-        v2_tile_bases(s, &tg, &gm);
+        v2_tile_bases(g, &tg, &gm);
         if (tg && gm) { memcpy(snap.tgfx, tg, sizeof snap.tgfx); memcpy(snap.gsm, gm, sizeof snap.gsm); snap.tiles_valid = true; }
     }
     memcpy(snap.hud, v2_hud_buf, sizeof snap.hud);
@@ -229,7 +232,7 @@ void fill(Snap& snap, const uint8_t* s) {
         V2DisplayBadge& b = snap.badge[vk];
         b.owner = -1; b.x = 0; b.y = 0;
         if (g_v2_coop_players <= 1) continue;
-        const uint16_t vga_off = ld16u(s + (uint16_t)(vk * 2 - 0x7A84));
+        const uint16_t vga_off = g.word((uint16_t)(vk * 2 - 0x7A84));
         b.x = (vga_off % 86) * 4 + 3;
         b.y = vga_off / 86;
         b.owner = v2_coop_owner((uint16_t)(vk * 2));
@@ -244,8 +247,6 @@ void fill(Snap& snap, const uint8_t* s) {
 // (the post-flip phases flip again without a vsync wait), any other shifts it
 // into the previous slot.
 void v2_smooth_capture(void) {
-    uint8_t* s = v2_vm_get_shadow_ds();
-    if (!s) return;
     std::lock_guard<std::mutex> lock(g_mx);
     // debug: V2_SMOOTH_DUMP — every page flip as the game thread made it: the
     // viewport and the active viking's object / first sub-sprite positions, so the
@@ -253,18 +254,18 @@ void v2_smooth_capture(void) {
     { static FILE* ff = nullptr; static int init = 0; static int nflip = 0;
       if (!init) { init = 1; const char* dd = dbg::var("V2_SMOOTH_DUMP");
           if (dd && *dd) { char path[512]; snprintf(path, sizeof path, "%s/flip_log.txt", dd); ff = fopen(path, "w"); } }
-      if (ff) { const uint16_t vk = ld16u(s + DS_ACTIVE_VIKING); const uint16_t sub = ld16u(s + vk + OBJ_SUB_SLOT);
+      if (ff) { const uint16_t vk = g_game.word(DS_ACTIVE_VIKING); const uint16_t sub = ObjView{g_game, (uint16_t)vk}.u16(OBJ_SUB_SLOT);
           fprintf(ff, "FLIP #%d f%d t=%.1fms vp %d,%d | vik %02X obj %d,%d | sub %02X %d,%d\n", nflip++, v2_dbg_pre_vm_iter,
-                  (double)SDL_GetPerformanceCounter() / (double)SDL_GetPerformanceFrequency() * 1000.0, ld16s(s + DS_VIEWPORT_X), ld16s(s + DS_VIEWPORT_Y),
-                  vk, ld16s(s + vk + OBJ_WORLD_X), ld16s(s + vk + OBJ_WORLD_Y), sub,
-                  sub <= 0xFE ? ld16s(s + sub + OBJ_SPRITE_X) : 0, sub <= 0xFE ? ld16s(s + sub + OBJ_SPRITE_Y) : 0); } }
+                  (double)SDL_GetPerformanceCounter() / (double)SDL_GetPerformanceFrequency() * 1000.0, (int16_t)g_game.word(DS_VIEWPORT_X), (int16_t)g_game.word(DS_VIEWPORT_Y),
+                  vk, ObjView{g_game, (uint16_t)vk}.i16(OBJ_WORLD_X), ObjView{g_game, (uint16_t)vk}.i16(OBJ_WORLD_Y), sub,
+                  sub <= 0xFE ? ObjView{g_game, sub}.i16(OBJ_SPRITE_X) : 0, sub <= 0xFE ? ObjView{g_game, sub}.i16(OBJ_SPRITE_Y) : 0); } }
     const uint64_t now = SDL_GetPerformanceCounter();
     const Snap* cur = (g_cur_i >= 0 && g_pool[g_cur_i].valid) ? &g_pool[g_cur_i] : nullptr;
     const double since_cur_ms = cur ? (double)(now - cur->t) / (double)SDL_GetPerformanceFrequency() * 1000.0 : 1e9;
     const bool new_subframe = !cur || since_cur_ms >= SAME_SUBFRAME_MS;
     const int k = free_slot();
     if (k < 0) return;   // cannot happen with POOL_N slots; never overwrite what the presenter reads
-    fill(g_pool[k], s);
+    fill(g_pool[k], g_game);
     if (cur && new_subframe) g_prev_i = g_cur_i;   // a new sub-frame: the newest so far becomes the previous one
     g_cur_i = k;                                    // a flip within SAME_SUBFRAME_MS replaces the newest instead
     g_last_flip_ticks.store(g_pool[k].t, std::memory_order_relaxed);
@@ -352,11 +353,11 @@ void v2_layout_hud_band(uint8_t* dst, int stride, int FW, const uint8_t* hud320,
 
 namespace {
 // the passes of a tile frame, in the gameplay frame's order, on the caller's buffers: `work` is
-// the snapshot's DS with the camera and the moved positions already written, pos_x/pos_y the
+// the state over a copy of the snapshot's DS with the camera and the moved positions already written, pos_x/pos_y the
 // commands' positions (nullptr = each command's own), acc the parallax accumulators
-void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, const uint32_t* acc, uint8_t* work, uint8_t* out) {
+void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, const uint32_t* acc, GameState& work, uint8_t* out) {
     const int savew = v2_fbw;
-    v2_tls_ds = work;
+    v2_tls_state = &work;
     v2_tls_out = out;
     v2_fbw = cur.w;                   // this thread renders at the snapshot's width
     v2_tls_fs = cur.fs;
@@ -384,7 +385,7 @@ void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, co
     v2_tls_par_acc = nullptr;
     v2_tls_fs = nullptr;
     v2_tls_out = nullptr;
-    v2_tls_ds = nullptr;
+    v2_tls_state = nullptr;
     v2_fbw = savew;
 }
 
@@ -392,15 +393,15 @@ void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, co
 // of the snapshot's whole shadow VGA — the window through the CRTC start the sub_16775 mirror
 // set (the title's scroll from the art to the logo), 320 x 176 — the HUD band from the VGA rows
 // 0..63 (the picture's bottom lives there behind the split), the CJK text overlay (UX6) over it
-void compose_page(const Snap& cur, uint8_t* work, uint8_t* out, uint8_t* hud) {
+void compose_page(const Snap& cur, GameState& work, uint8_t* out, uint8_t* hud) {
     memset(out, 0, (size_t)320 * 240);
     v2_vga_readout(out, 320, 176, cur.vga, cur.crtc, cur.pan, false);
     for (int y = 0; y < 64; y++) memcpy(hud + y * 320, cur.vga + (size_t)y * 0x56u * 4u, 320);
-    memcpy(work, cur.ds, DS_SIZE);
+    work.store(0, cur.ds, DS_SIZE);
     const int savew = v2_fbw;
-    v2_tls_ds = work; v2_tls_out = out; v2_fbw = 320; v2_tls_presenter = true; v2_tls_view_rows = cur.rows; v2_tls_ui_cells_from_page = true; v2_tls_text_items = cur.text; v2_tls_lang = &cur.lang;
+    v2_tls_state = &work; v2_tls_out = out; v2_fbw = 320; v2_tls_presenter = true; v2_tls_view_rows = cur.rows; v2_tls_ui_cells_from_page = true; v2_tls_text_items = cur.text; v2_tls_lang = &cur.lang;
     v2_draw_ui(0);   // the CJK overlay only (the cells are the page's glyph commands, already in the picture)
-    v2_tls_text_items = nullptr; v2_tls_lang = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_out = nullptr; v2_tls_ds = nullptr;
+    v2_tls_text_items = nullptr; v2_tls_lang = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_out = nullptr; v2_tls_state = nullptr;
     v2_fbw = savew;
 }
 }  // namespace
@@ -437,17 +438,17 @@ bool cov_any(const uint8_t* cov, size_t n) {
 // The layers of a tile frame (compose.h): compose_map's passes split by what moves separately
 // at k x. dev_x/dev_y = each command's device position (its 1/k position relative to the
 // presentation camera, computed by the caller); pcam = the presentation camera (game px, exact);
-// Vr = the flip's logical camera, which `work` (the snapshot's DS) holds — the world layers are
+// Vr = the flip's logical camera, which `work` (the state over the copy of the snapshot's DS) holds — the world layers are
 // composed around it with CAM_MARGIN px on every side and placed by their distance to pcam.
 void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const uint32_t* acc, int k, const double pcam[2], const int Vr[2],
                            const SDL_Rect& win, int rec_clip,
-                           uint8_t* work, uint8_t* hud, V2DisplayBadge* badges, V2PresentLayers* layers) {
+                           GameState& work, uint8_t* hud, V2DisplayBadge* badges, V2PresentLayers* layers) {
     const int W = cur.w, rows = cur.rows;
     const int clip_h = (rows == 200) ? 187 : rows;   // v2_draw_tiles' sprite / text clip of this frame
     const int M = CAM_MARGIN, LW = W + 2 * M;
     const long ck[2] = { lround(pcam[0] * (double)k), lround(pcam[1] * (double)k) };   // the presentation camera in device pixels
     const int savew = v2_fbw;
-    v2_tls_ds = work;
+    v2_tls_state = &work;
     v2_tls_fs = cur.fs;
     v2_tls_par_acc = acc;
     v2_tls_presenter = true; v2_tls_view_rows = cur.rows;   // (the rows of this flip: v2_view_rows() of the passes)
@@ -563,7 +564,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     v2_tls_par_acc = nullptr;
     v2_tls_fs = nullptr;
     v2_tls_out = nullptr;
-    v2_tls_ds = nullptr;
+    v2_tls_state = nullptr;
     v2_fbw = savew;
     memcpy(hud, cur.hud, 320 * 64);
     layers->k = k; layers->w = W; layers->rows = rows > 176 ? rows : 0; layers->map_h = rows; layers->clip_h = clip_h;
@@ -613,12 +614,12 @@ inline double exact_delta(int r, int d, int F, int Fprev) {
 }
 // the object whose sub-sprite range holds `slot` (the catch-up's gates: a live object with
 // sub-sprites), -1 for none
-int owner_of(const uint8_t* ds, uint16_t slot) {
-    const uint16_t n = ld16u(ds + DS_OBJ_COUNT);
+int owner_of(const GameState& g, uint16_t slot) {
+    const uint16_t n = g.word(DS_OBJ_COUNT);
     for (uint16_t di = 0; di < n && di < 0x100; di += 2) {
-        if (ld16s(ds + (uint16_t)(di + OBJ_CODE_SEG)) == 0) continue;
-        if (ld16s(ds + (uint16_t)(di + OBJ_SUB_COUNT)) == 0) continue;
-        const uint16_t s0 = ld16u(ds + (uint16_t)(di + OBJ_SUB_SLOT)), s1 = ld16u(ds + (uint16_t)(di + OBJ_SUB_END));
+        if (ObjView{g, di}.i16(OBJ_CODE_SEG) == 0) continue;
+        if (ObjView{g, di}.i16(OBJ_SUB_COUNT) == 0) continue;
+        const uint16_t s0 = ObjView{g, di}.u16(OBJ_SUB_SLOT), s1 = ObjView{g, di}.u16(OBJ_SUB_END);
         if (slot >= s0 && slot < s1) return (int)di;
     }
     return -1;
@@ -633,13 +634,13 @@ int owner_of(const uint8_t* ds, uint16_t slot) {
 // constant offset, no jump. A frame older than the newest seen has no place in a history that
 // runs forward: it starts the history over (the world generation already resets it on every
 // load, image and rewind — this is the guard behind that).
-MotionHist* mhist_touch(int own, const uint8_t* ds, int frame) {
+MotionHist* mhist_touch(int own, const GameState& g, int frame) {
     MotionHist* h = &g_mhist[(own >> 1) & 0x7F];
     if (h->stamp == g_mhist_comp) return h;
     h->stamp = g_mhist_comp;
-    const int16_t W[2] = { ld16s(ds + (uint16_t)(own + OBJ_WORLD_X)), ld16s(ds + (uint16_t)(own + OBJ_WORLD_Y)) };
-    const int16_t XP[2] = { ld16s(ds + (uint16_t)(own + OBJ_X_PREV)), ld16s(ds + (uint16_t)(own + OBJ_Y_PREV)) };
-    const int F[2] = { ds[(uint16_t)(own + OBJ_FRAC_X)], ds[(uint16_t)(own + OBJ_FRAC_Y)] };   // the byte the integrator adds to
+    const int16_t W[2] = { ObjView{g, (uint16_t)own}.i16(OBJ_WORLD_X), ObjView{g, (uint16_t)own}.i16(OBJ_WORLD_Y) };
+    const int16_t XP[2] = { ObjView{g, (uint16_t)own}.i16(OBJ_X_PREV), ObjView{g, (uint16_t)own}.i16(OBJ_Y_PREV) };
+    const int F[2] = { ObjView{g, (uint16_t)own}.u8(OBJ_FRAC_X), ObjView{g, (uint16_t)own}.u8(OBJ_FRAC_Y) };   // the byte the integrator adds to
     if (h->n > 0 && frame == h->f[0].frame) {
         if (g_mtrace > 0) {
             const MotionFrame& e = h->f[0];
@@ -708,18 +709,18 @@ thread_local uint32_t g_hist_gen = 0;
 thread_local bool g_hist_gen_valid = false;
 // the frame's pending scroll per axis from a snapshot's DS: the amount the follow set this frame
 // (left/up wins over right/down, as sub_10704 reads them) and its sign; 0 when none or locked
-int cam_pending_amt(const uint8_t* ds, int axis, int* sign) {
+int cam_pending_amt(const GameState& g, int axis, int* sign) {
     *sign = 0;
-    if (ld16s(ds + (axis ? DS_SCROLL_LOCK_Y : DS_SCROLL_LOCK_X))) return 0;
-    const int neg = ld16s(ds + (axis ? DS_SCROLL_AMT_UP : DS_SCROLL_AMT_LEFT)), pos = ld16s(ds + (axis ? DS_SCROLL_AMT_DOWN : DS_SCROLL_AMT_RIGHT));
+    if ((int16_t)g.word(axis ? DS_SCROLL_LOCK_Y : DS_SCROLL_LOCK_X)) return 0;
+    const int neg = (int16_t)g.word(axis ? DS_SCROLL_AMT_UP : DS_SCROLL_AMT_LEFT), pos = (int16_t)g.word(axis ? DS_SCROLL_AMT_DOWN : DS_SCROLL_AMT_RIGHT);
     int amt = 0;
     if (neg) { amt = neg; *sign = -1; } else if (pos) { amt = pos; *sign = 1; }
     if (amt < 0 || amt > 16) { *sign = 0; return 0; }   // the follow clamps the amount to 0x10
     return amt;
 }
 // the clamp of the movers: right / down stop at the limit, left / up at 0
-int cam_clamp(const uint8_t* ds, int axis, int v) {
-    const int limit = ld16u(ds + (axis ? DS_SCROLL_LIMIT_Y : DS_SCROLL_LIMIT_X));
+int cam_clamp(const GameState& g, int axis, int v) {
+    const int limit = g.word(axis ? DS_SCROLL_LIMIT_Y : DS_SCROLL_LIMIT_X);
     if (v >= limit) v = limit;
     if (v < 0) v = 0;
     return v;
@@ -728,21 +729,21 @@ int cam_clamp(const uint8_t* ds, int axis, int v) {
 // viewport V plus the steps the frame's amount still has to apply (step 1 before render2's flip,
 // step 2 before render3's — sub_10704 / sub_10753 through the tables), clamped as the movers
 // clamp; own = a co-op player's own camera (set once per frame: nothing pending)
-int cam_frame_end(const uint8_t* ds, int axis, int r, int V, bool own) {
+int cam_frame_end(const GameState& g, int axis, int r, int V, bool own) {
     if (own || r <= 0 || r >= 3) return V;
-    int sign = 0; const int amt = cam_pending_amt(ds, axis, &sign);
+    int sign = 0; const int amt = cam_pending_amt(g, axis, &sign);
     if (!amt) return V;
     int rest = 0;
-    if (r < 2) rest += ld16s(ds + (uint16_t)(DS_SCROLL_STEP1_TBL + amt * 2));
-    rest += ld16s(ds + (uint16_t)(DS_SCROLL_STEP2_TBL + amt * 2));
-    return cam_clamp(ds, axis, V + sign * rest);
+    if (r < 2) rest += (int16_t)g.word((uint16_t)(DS_SCROLL_STEP1_TBL + amt * 2));
+    rest += (int16_t)g.word((uint16_t)(DS_SCROLL_STEP2_TBL + amt * 2));
+    return cam_clamp(g, axis, V + sign * rest);
 }
 // ... and the whole movement of that frame (the three parts), for a frame whose predecessor was not seen
-int cam_frame_total(const uint8_t* ds, int axis, bool own) {
+int cam_frame_total(const GameState& g, int axis, bool own) {
     if (own) return 0;
-    int sign = 0; const int amt = cam_pending_amt(ds, axis, &sign);
+    int sign = 0; const int amt = cam_pending_amt(g, axis, &sign);
     if (!amt) return 0;
-    return sign * (ld16s(ds + (uint16_t)(DS_SCROLL_AMT_TBL + amt * 2)) + ld16s(ds + (uint16_t)(DS_SCROLL_STEP1_TBL + amt * 2)) + ld16s(ds + (uint16_t)(DS_SCROLL_STEP2_TBL + amt * 2)));
+    return sign * ((int16_t)g.word((uint16_t)(DS_SCROLL_AMT_TBL + amt * 2)) + (int16_t)g.word((uint16_t)(DS_SCROLL_STEP1_TBL + amt * 2)) + (int16_t)g.word((uint16_t)(DS_SCROLL_STEP2_TBL + amt * 2)));
 }
 // the exact logical camera of a snapshot (compose.h): the line from the previous frame's end to
 // this frame's end, sampled at the flip's sub-frame; the ring keeps the ends of the frames seen
@@ -761,18 +762,18 @@ int cam_frame_total(const uint8_t* ds, int axis, bool own) {
 // that frame's end (its newest, exact reconstruction) and shown as it stands; the new world's
 // first frame then finds its predecessor in the fade-in's flips.
 void cam_exact(const Snap& snap, bool own, int local, double out[2]) {
-    const int V[2] = { own ? (int)(int16_t)snap.cam_x[local] : (int)ld16s(snap.ds + DS_VIEWPORT_X), own ? (int)(int16_t)snap.cam_y[local] : (int)ld16s(snap.ds + DS_VIEWPORT_Y) };
+    const int V[2] = { own ? (int)(int16_t)snap.cam_x[local] : (int)(int16_t)snap.state.word(DS_VIEWPORT_X), own ? (int)(int16_t)snap.cam_y[local] : (int)(int16_t)snap.state.word(DS_VIEWPORT_Y) };
     if (snap.subframe <= 0) {
         CamFrame& q = g_cam_ring[(snap.frame - 1) & 3]; q.frame = snap.frame - 1; q.gen = snap.gen; q.end[0] = V[0]; q.end[1] = V[1];
         out[0] = V[0]; out[1] = V[1];
         return;
     }
     int end[2], prev[2];
-    for (int a = 0; a < 2; a++) end[a] = cam_frame_end(snap.ds, a, snap.subframe, V[a], own);
+    for (int a = 0; a < 2; a++) end[a] = cam_frame_end(snap.state, a, snap.subframe, V[a], own);
     CamFrame& e = g_cam_ring[snap.frame & 3]; e.frame = snap.frame; e.gen = snap.gen; e.end[0] = end[0]; e.end[1] = end[1];
     const CamFrame& p = g_cam_ring[(snap.frame - 1) & 3];
     if (p.frame == snap.frame - 1 && p.gen == snap.gen) { prev[0] = p.end[0]; prev[1] = p.end[1]; }
-    else for (int a = 0; a < 2; a++) prev[a] = cam_clamp(snap.ds, a, end[a] - cam_frame_total(snap.ds, a, own));   // not seen: the frame's own movement backwards
+    else for (int a = 0; a < 2; a++) prev[a] = cam_clamp(snap.state, a, end[a] - cam_frame_total(snap.state, a, own));   // not seen: the frame's own movement backwards
     const int r = (snap.subframe <= 0 || snap.subframe > 3) ? 3 : snap.subframe;
     for (int a = 0; a < 2; a++) out[a] = (double)prev[a] + (double)r * (double)(end[a] - prev[a]) / 3.0;
 }
@@ -789,7 +790,7 @@ struct ComposeRequest {
     double t = 1.0;                        // the fraction of the way from it
     bool interp = false;
     int local = -1;                        // the player whose own camera replaces the DS camera; -1: the DS camera
-    uint8_t* work = nullptr;               // the caller's buffers: a DS to work in,
+    GameState* work = nullptr;             // the caller's buffers: a state to work in (over a copy of the snapshot's DS),
     uint8_t* out = nullptr;                //   the map rows (w x 240),
     uint8_t* hud = nullptr;                //   the HUD art,
     V2DisplayBadge* badges = nullptr;      //   the badges;
@@ -804,7 +805,7 @@ struct ComposeRequest {
 namespace {
 bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
     const Snap* prev = rq.prev; const double t = rq.t; const bool interp = rq.interp; const int local = rq.local;
-    uint8_t* const work = rq.work; uint8_t* const out = rq.out; uint8_t* const hud = rq.hud; V2DisplayBadge* const badges = rq.badges;
+    GameState& work = *rq.work; uint8_t* const out = rq.out; uint8_t* const hud = rq.hud; V2DisplayBadge* const badges = rq.badges;
     int* const w = rq.w; int* const rows = rq.rows;
     V2PresentLayers* const layers = rq.layers; const int k = rq.k;
     const bool out_too = rq.out_too, exact = rq.exact, cam_smooth = rq.cam_smooth;
@@ -816,16 +817,16 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
         return false;
     }
     if (!prev) prev = &cur;
-    memcpy(work, cur.ds, DS_SIZE);      // the newest flip: sprite frames, UI, everything not interpolated
+    work.store(0, cur.ds, DS_SIZE);      // the newest flip: sprite frames, UI, everything not interpolated
     // camera: viewport + the tile-scroll state derived from it (vp >> 3) —
     // the DS viewport, or (UX stage 8 step 2) the local player's own camera
     const bool own_cam = local > 0 && local < cur.players && cur.cam_valid[local];
     const bool own_valid = own_cam && prev->cam_valid[local];
-    int16_t cx = own_valid ? (int16_t)cur.cam_x[local] : ld16s(cur.ds + DS_VIEWPORT_X);
-    int16_t px = own_valid ? (int16_t)prev->cam_x[local] : ld16s(prev->ds + DS_VIEWPORT_X);
-    int16_t cy = own_valid ? (int16_t)cur.cam_y[local] : ld16s(cur.ds + DS_VIEWPORT_Y);
-    int16_t py = own_valid ? (int16_t)prev->cam_y[local] : ld16s(prev->ds + DS_VIEWPORT_Y);
-    if (own_cam && !own_valid) { cx = px = ld16s(cur.ds + DS_VIEWPORT_X); cy = py = ld16s(cur.ds + DS_VIEWPORT_Y); }
+    int16_t cx = own_valid ? (int16_t)cur.cam_x[local] : (int16_t)cur.state.word(DS_VIEWPORT_X);
+    int16_t px = own_valid ? (int16_t)prev->cam_x[local] : (int16_t)prev->state.word(DS_VIEWPORT_X);
+    int16_t cy = own_valid ? (int16_t)cur.cam_y[local] : (int16_t)cur.state.word(DS_VIEWPORT_Y);
+    int16_t py = own_valid ? (int16_t)prev->cam_y[local] : (int16_t)prev->state.word(DS_VIEWPORT_Y);
+    if (own_cam && !own_valid) { cx = px = (int16_t)cur.state.word(DS_VIEWPORT_X); cy = py = (int16_t)cur.state.word(DS_VIEWPORT_Y); }
     // the exact interpolated camera (the sprites are rounded relative to it) and
     // the integer one written to the frame (the tiles scroll by it)
     double camx_f = cx, camy_f = cy;
@@ -843,10 +844,10 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
     // the flat frame's camera (compose_map): the interpolated whole camera; the layers below
     // compose around the flip's own logical camera and place themselves by the exact one
     if (write) {
-        st16(work + DS_VIEWPORT_X, vx);
-        st16(work + DS_VIEWPORT_Y, vy);
-        st16(work + DS_SCROLL_COL, (int16_t)((uint16_t)vx >> 3));
-        st16(work + DS_SCROLL_ROW, (int16_t)((uint16_t)vy >> 3));
+        work.word(DS_VIEWPORT_X, vx);
+        work.word(DS_VIEWPORT_Y, vy);
+        work.word(DS_SCROLL_COL, (int16_t)((uint16_t)vx >> 3));
+        work.word(DS_SCROLL_ROW, (int16_t)((uint16_t)vy >> 3));
     }
     // The display list's commands, each moved back towards the previous flip by (1 - t):
     // the command's slot is looked up in the previous flip's list (its last record);
@@ -870,7 +871,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
     }
     if (g_mtrace.load() < 0) g_mtrace = dbg::is_set("V2_MOTION_TRACE") ? 1 : 0;   // debug: the active viking's first sub-sprite per composition
     const int mtrace = g_mtrace.load();
-    const uint16_t trace_slot = mtrace ? ld16u(cur.ds + (uint16_t)(ld16s(cur.ds + DS_ACTIVE_VIKING) + OBJ_SUB_SLOT)) : 0xFFFF;
+    const uint16_t trace_slot = mtrace ? ObjView{cur.state, cur.state.word(DS_ACTIVE_VIKING)}.u16(OBJ_SUB_SLOT) : 0xFFFF;
     // the records of the flip's list, then (the layers only) the strip sprites past the engine's
     // window (v2_render_funcs.h V2StripList) — the same motion treatment, so a sprite half inside the
     // window (the record) and half outside (the strip) is one picture
@@ -894,9 +895,9 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
         // the flip's sub-frame
         double dxC = 0.0, dyC = 0.0; int own = -1; const MotionHist* h = nullptr; const MotionFrame* fc = nullptr;
         if (exact && last) {
-            own = owner_of(cur.ds, c.slot);
+            own = owner_of(cur.state, c.slot);
             if (own >= 0) {
-                h = mhist_touch(own, cur.ds, obj_frame_of(cur));   // brought up to the frame the snapshot shows (once per composition)
+                h = mhist_touch(own, cur.state, obj_frame_of(cur));   // brought up to the frame the snapshot shows (once per composition)
                 fc = &h->f[0];
                 dxC = exact_delta(cur.subframe, (int16_t)(fc->W[0] - fc->XP[0]), fc->F[0], fc->Fprev[0]);
                 dyC = exact_delta(cur.subframe, (int16_t)(fc->W[1] - fc->XP[1]), fc->F[1], fc->Fprev[1]);
@@ -950,7 +951,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             pos_x[i] = (int16_t)(vx + lround(xf - camx_f));
             pos_y[i] = (int16_t)(vy + lround(yf - camy_f));
             // the DS copy carries the same position (the V2_SMOOTH_DUMP lines read it)
-            if (!in_strip) { st16(work + c.slot + OBJ_SPRITE_X, pos_x[i]); st16(work + c.slot + OBJ_SPRITE_Y, pos_y[i]); }
+            if (!in_strip) { ObjMem{work, (uint16_t)(c.slot)}.w16(OBJ_SPRITE_X, pos_x[i]); ObjMem{work, (uint16_t)(c.slot)}.w16(OBJ_SPRITE_Y, pos_y[i]); }
         }
         xfa[i] = xf; yfa[i] = yf;   // the layers place the command by this (below, once the presentation camera is known)
     }
@@ -973,15 +974,15 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
         if (lf) {
             const double freq = (double)SDL_GetPerformanceFrequency();
             const double period = (double)(cur.t - prev->t) / freq;
-            const uint16_t vk = ld16u(cur.ds + DS_ACTIVE_VIKING);
-            const uint16_t sub = ld16u(cur.ds + vk + OBJ_SUB_SLOT);
+            const uint16_t vk = cur.state.word(DS_ACTIVE_VIKING);
+            const uint16_t sub = ObjView{cur.state, (uint16_t)vk}.u16(OBJ_SUB_SLOT);
             fprintf(lf, "f%d t=%.3f period=%.1fms since=%.1fms vp %d,%d -> %d,%d = %d,%d | vik %02X obj %d,%d -> %d,%d | sub %02X x %d -> %d = %d y %d -> %d = %d\n",
                     v2_frame_now(), t, period * 1000.0, (double)(SDL_GetPerformanceCounter() - cur.t) / freq * 1000.0,
-                    px, py, cx, cy, ld16s(work + DS_VIEWPORT_X), ld16s(work + DS_VIEWPORT_Y),
-                    vk, ld16s(prev->ds + vk + OBJ_WORLD_X), ld16s(prev->ds + vk + OBJ_WORLD_Y), ld16s(cur.ds + vk + OBJ_WORLD_X), ld16s(cur.ds + vk + OBJ_WORLD_Y),
+                    px, py, cx, cy, (int16_t)work.word(DS_VIEWPORT_X), (int16_t)work.word(DS_VIEWPORT_Y),
+                    vk, ObjView{prev->state, (uint16_t)vk}.i16(OBJ_WORLD_X), ObjView{prev->state, (uint16_t)vk}.i16(OBJ_WORLD_Y), ObjView{cur.state, (uint16_t)vk}.i16(OBJ_WORLD_X), ObjView{cur.state, (uint16_t)vk}.i16(OBJ_WORLD_Y),
                     sub,
-                    sub <= 0xFE ? ld16s(prev->ds + sub + OBJ_SPRITE_X) : 0, sub <= 0xFE ? ld16s(cur.ds + sub + OBJ_SPRITE_X) : 0, sub <= 0xFE ? ld16s(work + sub + OBJ_SPRITE_X) : 0,
-                    sub <= 0xFE ? ld16s(prev->ds + sub + OBJ_SPRITE_Y) : 0, sub <= 0xFE ? ld16s(cur.ds + sub + OBJ_SPRITE_Y) : 0, sub <= 0xFE ? ld16s(work + sub + OBJ_SPRITE_Y) : 0);
+                    sub <= 0xFE ? ObjView{prev->state, sub}.i16(OBJ_SPRITE_X) : 0, sub <= 0xFE ? ObjView{cur.state, sub}.i16(OBJ_SPRITE_X) : 0, sub <= 0xFE ? ObjMem{work, sub}.i16(OBJ_SPRITE_X) : 0,
+                    sub <= 0xFE ? ObjView{prev->state, sub}.i16(OBJ_SPRITE_Y) : 0, sub <= 0xFE ? ObjView{cur.state, sub}.i16(OBJ_SPRITE_Y) : 0, sub <= 0xFE ? ObjMem{work, sub}.i16(OBJ_SPRITE_Y) : 0);
         }
     }
     if (!layers || out_too) {
@@ -992,9 +993,9 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
     if (layers) {
         // the layers compose around the flip's own logical camera (a co-op player's own for
         // players 2..3): back into the working DS after the flat frame's interpolated one
-        const int Vr[2] = { own_cam ? (int)(int16_t)cur.cam_x[local] : (int)ld16s(cur.ds + DS_VIEWPORT_X), own_cam ? (int)(int16_t)cur.cam_y[local] : (int)ld16s(cur.ds + DS_VIEWPORT_Y) };
-        st16(work + DS_VIEWPORT_X, (int16_t)Vr[0]); st16(work + DS_VIEWPORT_Y, (int16_t)Vr[1]);
-        st16(work + DS_SCROLL_COL, (int16_t)((uint16_t)Vr[0] >> 3)); st16(work + DS_SCROLL_ROW, (int16_t)((uint16_t)Vr[1] >> 3));
+        const int Vr[2] = { own_cam ? (int)(int16_t)cur.cam_x[local] : (int)(int16_t)cur.state.word(DS_VIEWPORT_X), own_cam ? (int)(int16_t)cur.cam_y[local] : (int)(int16_t)cur.state.word(DS_VIEWPORT_Y) };
+        work.word(DS_VIEWPORT_X, (int16_t)Vr[0]); work.word(DS_VIEWPORT_Y, (int16_t)Vr[1]);
+        work.word(DS_SCROLL_COL, (int16_t)((uint16_t)Vr[0] >> 3)); work.word(DS_SCROLL_ROW, (int16_t)((uint16_t)Vr[1] >> 3));
         // the shake fold of that camera: the sprite raster subtracts x_eff = viewport + shake
         // (v2_draw_list), so the device positions below are relative to the camera plus it
         int sdx = 0, sdy = 0;
@@ -1010,9 +1011,9 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             // the target: x — the active viking's exact position centred, led by its velocity over the
             // approach time (a steady walk keeps it centred); y — the exact logical camera; the
             // logical camera itself when it is locked or there is no viking; inside the level's limits
-            const uint16_t vk = own_cam ? cur.coop_active[local] : ld16u(cur.ds + DS_ACTIVE_VIKING);
+            const uint16_t vk = own_cam ? cur.coop_active[local] : cur.state.word(DS_ACTIVE_VIKING);
             double T[2] = { Lt[0], Lt[1] };
-            const bool has_vk = vk <= 0xFE && (vk & 1) == 0 && ld16s(cur.ds + (uint16_t)(vk + OBJ_CODE_SEG)) != 0;
+            const bool has_vk = vk <= 0xFE && (vk & 1) == 0 && ObjView{cur.state, (uint16_t)vk}.i16(OBJ_CODE_SEG) != 0;
             // Interactive play only: the camera the presenter leads and leashes is the player's.
             // A scene — the attract / intro / transition mode word 0x8000 (the vikings walk on a
             // demo stream), an LVX scene slot (the Genesis interludes: pinned camera, full screen,
@@ -1020,17 +1021,17 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             // ship, the finale) — is the script's: its camera pans are part of the choreography,
             // so the presentation camera IS the exact logical camera there (2026-09-18: with the
             // leash the intro's vikings walked up to 32 px off their scripted screen positions).
-            const uint16_t level = ld16u(cur.ds + DS_LEVEL);
-            const bool interactive = ld16u(cur.ds + DS_GAME_MODE_AC) != GAME_MODE_DEMO &&   // the word unsigned: read as a signed one, 8000h is -32768
+            const uint16_t level = cur.state.word(DS_LEVEL);
+            const bool interactive = cur.state.word(DS_GAME_MODE_AC) != GAME_MODE_DEMO &&   // the word unsigned: read as a signed one, 8000h is -32768
                                      !(v2_lvx_flags(level) & LVX_SCENE_FLAGS) &&
                                      !(level >= LEVEL_SCENES_FIRST && level < LEVEL_TABLE_END);
-            if (has_vk && interactive && !ld16s(cur.ds + DS_SCROLL_LOCK_X)) {
-                const MotionFrame* fv = &mhist_touch((int)vk, cur.ds, obj_frame_of(cur))->f[0];
+            if (has_vk && interactive && !(int16_t)cur.state.word(DS_SCROLL_LOCK_X)) {
+                const MotionFrame* fv = &mhist_touch((int)vk, cur.state, obj_frame_of(cur))->f[0];
                 const double ox = obj_exact(fv, 0, cur.subframe);
                 const double vpf = (double)(int16_t)(fv->W[0] - fv->XP[0]) + (double)(fv->F[0] - fv->Fprev[0]) / 256.0;   // px per game frame
                 T[0] = ox - (double)cur.w / 2.0 + vpf * 20.0 * CAM_TAU;
             }
-            for (int a = 0; a < 2; a++) { const double lim = (double)ld16u(cur.ds + (a ? DS_SCROLL_LIMIT_Y : DS_SCROLL_LIMIT_X)); if (T[a] < 0.0) T[a] = 0.0; if (T[a] > lim) T[a] = lim; }
+            for (int a = 0; a < 2; a++) { const double lim = (double)cur.state.word(a ? DS_SCROLL_LIMIT_Y : DS_SCROLL_LIMIT_X); if (T[a] < 0.0) T[a] = 0.0; if (T[a] > lim) T[a] = lim; }
             // the step on the presenter's clock, the reset on a jump of the logical camera
             const uint64_t now = SDL_GetPerformanceCounter();
             double dt = g_cam_valid ? (double)(now - g_cam_last) / (double)SDL_GetPerformanceFrequency() : 0.0;
@@ -1046,7 +1047,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
             if (g_cam_p[0] > Lt[0] + CAM_LEASH_X) { g_cam_p[0] = Lt[0] + CAM_LEASH_X; leash |= 1; }
             if (g_cam_p[1] < Lt[1] - CAM_LEASH_Y) { g_cam_p[1] = Lt[1] - CAM_LEASH_Y; leash |= 2; }
             if (g_cam_p[1] > Lt[1] + CAM_LEASH_Y) { g_cam_p[1] = Lt[1] + CAM_LEASH_Y; leash |= 2; }
-            for (int a = 0; a < 2; a++) { const double lim = (double)ld16u(cur.ds + (a ? DS_SCROLL_LIMIT_Y : DS_SCROLL_LIMIT_X)); if (g_cam_p[a] < 0.0) g_cam_p[a] = 0.0; if (g_cam_p[a] > lim) g_cam_p[a] = lim; }
+            for (int a = 0; a < 2; a++) { const double lim = (double)cur.state.word(a ? DS_SCROLL_LIMIT_Y : DS_SCROLL_LIMIT_X); if (g_cam_p[a] < 0.0) g_cam_p[a] = 0.0; if (g_cam_p[a] > lim) g_cam_p[a] = lim; }
             pcam[0] = g_cam_p[0]; pcam[1] = g_cam_p[1];
             cam_moving = fabs(T[0] - pcam[0]) > 0.25 / (double)k || fabs(T[1] - pcam[1]) > 0.25 / (double)k;
             // debug: V2_CAMERA_TRACE=1 — one line per composition: the flip's viewport, the exact
@@ -1085,6 +1086,7 @@ bool compose_snapshot(const Snap& cur, const ComposeRequest& rq) {
 bool v2_present_compose(V2PresentFrame* out) {
     v2_options_ensure_loaded();
     static uint8_t s_work[DS_SIZE], s_out[V2_FB_MAX_W * 240], s_hud[320 * 64];
+    static GameState s_work_state{s_work};   // the working copy of the snapshot's DS as the passes take it
     static V2DisplayBadge s_badges[3];
     static V2PresentLayers s_L;
     static int s_w = 320, s_rows = 0;
@@ -1114,7 +1116,7 @@ bool v2_present_compose(V2PresentFrame* out) {
         const double freq = (double)SDL_GetPerformanceFrequency();
         const double period = (double)(cur.t - prev.t) / freq;               // s between the two newest flips
         const bool pair = cur.tile_frame && prev.tile_frame && cur.fullscreen == prev.fullscreen && cur.w == prev.w && cur.gen == prev.gen &&
-                          ld16s(cur.ds + DS_LEVEL) == ld16s(prev.ds + DS_LEVEL) && period >= 0.006 && period <= 0.040;
+                          (int16_t)cur.state.word(DS_LEVEL) == (int16_t)prev.state.word(DS_LEVEL) && period >= 0.006 && period <= 0.040;
         if (pair) {
             t = (double)(SDL_GetPerformanceCounter() - cur.t) / freq / period;
             if (t < 0.0) t = 0.0;
@@ -1133,7 +1135,7 @@ bool v2_present_compose(V2PresentFrame* out) {
     if (!(s_have && !interp && !s_interp && cur.seq == s_seq && k == s_k && exact == s_exact && cam_mode == s_cam && !s_cam_moving)) {
         ComposeRequest rq;
         rq.prev = interp ? &prev : nullptr; rq.t = t; rq.interp = interp; rq.local = local;
-        rq.work = s_work; rq.out = s_out; rq.hud = s_hud; rq.badges = s_badges; rq.w = &s_w; rq.rows = &s_rows;
+        rq.work = &s_work_state; rq.out = s_out; rq.hud = s_hud; rq.badges = s_badges; rq.w = &s_w; rq.rows = &s_rows;
         rq.layers = k > 0 ? &s_L : nullptr; rq.k = k; rq.out_too = kx_test != 0; rq.exact = exact; rq.cam_smooth = cam_smooth;
         s_cam_moving = compose_snapshot(cur, rq);
         s_seq = cur.seq; s_interp = interp; s_have = true; s_k = k; s_exact = exact; s_cam = cam_mode;
@@ -1153,12 +1155,13 @@ bool v2_present_compose(V2PresentFrame* out) {
 // newest snapshot composed at t = 1 with the DS camera into the caller's buffers — the frame
 // the presenter shows for this flip, before any interpolation
 bool v2_flip_frame_for_dump(uint8_t* map, uint8_t* hud, V2DisplayBadge* badges, int* w, int* rows) {
-    static uint8_t work[DS_SIZE];
+    static uint8_t work_img[DS_SIZE];
+    static GameState work{work_img};
     int ci;
     { std::lock_guard<std::mutex> lock(g_mx); ci = g_cur_i; }
     if (ci < 0 || !g_pool[ci].valid) return false;
     ComposeRequest rq;   // as it starts: the engine's positions and camera, the flat frame — the oracle against the test build's page
-    rq.work = work; rq.out = map; rq.hud = hud; rq.badges = badges; rq.w = w; rq.rows = rows;
+    rq.work = &work; rq.out = map; rq.hud = hud; rq.badges = badges; rq.w = w; rq.rows = rows;
     compose_snapshot(g_pool[ci], rq);
     return true;
 }

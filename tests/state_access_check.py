@@ -47,7 +47,8 @@ MOVED = ['engine/camera', 'engine/hud', 'engine/input', 'engine/level', 'engine/
          'engine/vm_ops_sound', 'engine/vm_anim', 'debug/watch', 'debug/probes', 'debug/probes_frame',
          'debug/probes_video', 'debug/probes_vik', 'debug/probes_hud', 'debug/probes_camera', 'debug/probes_text',
          'debug/probes_ladder', 'debug/probes_load', 'debug/probes_input', 'debug/probes_level', 'debug/probes_vm',
-         'debug/invariants', 'v2_ail', 'engine/vm_ops_text', 'engine/memory', 'engine/vm_gen', 'engine/watch']
+         'debug/invariants', 'v2_ail', 'engine/vm_ops_text', 'engine/memory', 'engine/vm_gen', 'engine/watch',
+         'v2_render_funcs', 'compose']
 
 # (file, a piece of the line as it stands in the source): why this line may address the image
 EXCEPTIONS = [

@@ -6,6 +6,7 @@
 #include <mutex>
 #include <vector>
 #include <SDL2/SDL.h>
+#include "v2_gamestate.h"   // GameState
 
 // When defined, v2 renderer reads DS data (viewport, objects, flags, scroll)
 // from v2 VM's shadow DS instead of real DS. This makes rendering independent
@@ -87,11 +88,12 @@ extern bool v2_chunk_bg_valid;
 // The presenter's overrides
 // =====================================================================================================================
 // UX stage 9: presenter-side interpolation (compose.cpp). The render passes
-// read the DS/FS images and paint the buffer named by these thread-locals;
-// on the game thread they stay null (= the shadow DS / v2_render_buf), the
-// presenter thread points them at its interpolated snapshot and its own
-// composition buffer, so both threads can run the same passes at once.
-extern thread_local const uint8_t*  v2_tls_ds;
+// read the state and the FS image and paint the buffer named by these
+// thread-locals; on the game thread they stay null (= the game's state /
+// v2_render_buf), the presenter thread points them at the state over its
+// interpolated snapshot and at its own composition buffer, so both threads
+// can run the same passes at once.
+extern thread_local const GameState* v2_tls_state;
 // The map rows of the flip a presenter's pass composes (the snapshot's — compose.cpp sets it around its passes);
 // 0 on the game thread, where v2_view_rows() reads the running level.
 extern thread_local int v2_tls_view_rows;
@@ -105,8 +107,8 @@ extern thread_local const uint8_t*  v2_tls_tgfx;
 extern thread_local const uint8_t*  v2_tls_gsm;
 constexpr uint32_t V2_SNAP_TGFX_SIZE = 0x10000;   // a tile word's graphics offset is its top ten bits: any place of the 64 KB
 constexpr uint32_t V2_SNAP_GSM_SIZE  = 0x2000;    // its mask stands at the offset >> 3
-// The level's tile graphics and mask table as the passes take them, from the given DS (nullptr: no level's segments).
-void v2_tile_bases(const uint8_t* ds_base, const uint8_t** tgfx, const uint8_t** gs);
+// The level's tile graphics and mask table as the passes take them, from the given state (nullptr: no level's segments).
+void v2_tile_bases(const GameState& g, const uint8_t** tgfx, const uint8_t** gs);
 extern thread_local const uint32_t* v2_tls_par_acc;   // {acc_x, acc_y} of the parallax autoscroll
 // The parallax layer of the flip a presenter's pass composes (the snapshot's copy; nullptr on the game thread: the
 // layer of the level it runs, v2_parallax). The game thread loads the next level's layer while the presenter
@@ -234,7 +236,7 @@ void v2_raster_cmd_bitmap(const V2DrawCmd& c, const uint8_t* arena, uint8_t* px,
 void v2_cmd_extent_of(const V2DrawCmd& c, int* w, int* h);
 // v2_render_funcs.cpp: the shake fold of the DS's camera — x_eff - viewport per axis, the whole
 // pixels the sprite raster subtracts beyond the viewport (v2_draw_list: world - x_eff)
-void v2_camera_shake(const uint8_t* ds, int* dx, int* dy);
+void v2_camera_shake(const GameState& g, int* dx, int* dy);
 
 // =====================================================================================================================
 // The page lists and the background VGA
@@ -332,8 +334,8 @@ bool v2_page_lists_deserialize(const uint8_t* img, uint32_t len);
 extern uint8_t v2_vga_bg[65536 * 4];
 extern bool    v2_vga_bg_writer;                          // true while a background writer paints
 extern thread_local const uint8_t* v2_tls_vga_bg;         // the presenter's copy
-// the CRTC start + pel pan sub_16775 computes for the DS's camera (shadow-side formula)
-void v2_crtc_for_camera(const uint8_t* ds, uint32_t* crtc, uint8_t* pan);
+// the CRTC start + pel pan sub_16775 computes for the state's camera (shadow-side formula)
+void v2_crtc_for_camera(const GameState& g, uint32_t* crtc, uint8_t* pan);
 void v2_page_list_glyph(uint16_t page, int16_t x, int16_t y, uint16_t glyph_index);
 void v2_page_list_fgtile(uint16_t page, int16_t x, int16_t y, uint16_t tile_word);   // sub_1C8F1's repaint of a dirty flagged cell
 // the flagged tiles come from the page's V2_CMD_FGTILE commands: v2_draw_flagged_tiles paints only
@@ -380,7 +382,7 @@ bool v2_pl_trace_on(int slot);
 #define V2_STRIP_ARENA (64 * 4608)   // 64 records x a type-2 sprite of 128 strips (36 bytes each); a sprite it has no room for is not recorded
 struct V2StripList { int n; uint32_t used; V2DrawCmd cmd[V2_STRIP_MAX]; uint8_t arena[V2_STRIP_ARENA]; };
 extern V2StripList v2_frame_strip;                   // the game thread's, filled at the flip (v2_compose_page)
-void v2_strip_record(const uint8_t* ds);      // fill it from the DS: the active sprites within 64 px of the window
+void v2_strip_record(const GameState& g);      // fill it from the state: the active sprites within 64 px of the window
 
 // =====================================================================================================================
 // The shadow VGA and its DAC

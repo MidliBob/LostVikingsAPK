@@ -166,7 +166,7 @@ uint16_t v2_lvx_flags(uint16_t level) {
 // same source every v2 mirror renders from; 0 on canonical slots and before
 // the VM has a shadow at all, so canonical behavior never changes.
 int v2_scene_fullscreen(void) {
-    const uint8_t* img = v2_tls_ds ? v2_tls_ds : v2_vm_get_shadow_ds();   // UX stage 9: the presenter's snapshot on its thread
+    const uint8_t* img = v2_tls_state ? v2_tls_state->ds : v2_vm_get_shadow_ds();   // UX stage 9: the presenter's snapshot on its thread
     if (!img) return 0;
     return (v2_lvx_flags(v2gs(img).level()) & LVX_FULLSCREEN) ? 1 : 0;
 }

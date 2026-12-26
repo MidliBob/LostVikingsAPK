@@ -45,6 +45,3 @@ bool v2_locale_activate(int idx);
 void v2_text_item_add(GameState& g, uint16_t si, uint16_t di, uint16_t bx);
 uint16_t v2_text_item_row_after(const GameState& g, uint16_t row);
 uint16_t v2_text_item_cells(const V2TextItem& it);
-
-// The same for a caller that still holds the DS as a pointer; they go when those callers take a GameState.
-inline const uint8_t* v2_glyph_bytes(const uint8_t* s, uint16_t glyph_index) { const GameState g{const_cast<uint8_t*>(s)}; return v2_glyph_bytes(g, glyph_index); }
