@@ -95,7 +95,7 @@ void v2_vm_op_81_jl_imm(V2VM& vm) {
 
 // 0x1C (sub_1443d): If ds:[obj+0x1A35] != 0 → skip 2, else jump. 0 bytes.
 void v2_vm_op_1C_j_anim_timer_zero(V2VM& vm) {
-    if (vm.field_r(OBJ_ANIM_TIMER) != 0) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
+    if (vm.self().anim_timer() != 0) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
 }
 
 // 0xB2 (sub_14e37): sub_153ea (3 bytes bit test) + conditional.

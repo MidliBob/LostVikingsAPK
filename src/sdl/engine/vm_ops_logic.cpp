@@ -147,9 +147,9 @@ void v2_vm_op_1B_vel_obj0(V2VM& vm) {
 }
 
 // 0x61 (sub_147cb): AND [field_A + 0x14E5], acc. 1 byte.
-void v2_vm_op_61_and_partner(V2VM& vm) { uint16_t a = v2_field_addr_A(vm); vm.obj_at(a).w16(OBJ_FIELD_BASE, vm.obj_at(a).u16(OBJ_FIELD_BASE) & vm.acc); }
+void v2_vm_op_61_and_partner(V2VM& vm) { uint16_t a = (uint16_t)(v2_field_addr_A(vm) + OBJ_FIELD_BASE); vm.ds_write(a, vm.ds_read(a) & vm.acc); }
 // 0x65 (sub_14827): XOR [field_B + 0x14E5], acc. 1 byte.
-void v2_vm_op_65_xor_self(V2VM& vm) { uint16_t a = v2_field_addr_B(vm); vm.obj_at(a).w16(OBJ_FIELD_BASE, vm.obj_at(a).u16(OBJ_FIELD_BASE) ^ vm.acc); }
+void v2_vm_op_65_xor_self(V2VM& vm) { uint16_t a = (uint16_t)(v2_field_addr_B(vm) + OBJ_FIELD_BASE); vm.ds_write(a, vm.ds_read(a) ^ vm.acc); }
 
 // 0x15 (sub_150fc): Relative position to active viking → 2 sub_154bf writes. 1 byte.
 void v2_vm_op_15_delta_active_vik(V2VM& vm) {
@@ -261,7 +261,7 @@ void v2_vm_op_0C_vflip(V2VM& vm) {
 // 0x0D (sub_142dc): Clear bit in ds:[byte+0x356]. 0 bytes.
 void v2_vm_op_0D_unmark_anim_sub(V2VM& vm) {
     vm.si_track = vm.global_r(DS_CUR_OBJ);            // MOV si, ds:42h
-    int16_t val = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+    int16_t val = (int16_t)vm.self().anim_sub();
     vm.di_track = (uint16_t)val;                // MOV di, [si+16C5h]
     if (val < 0) return;                        // JS: di exits negative
     uint16_t bit = val & 7;
@@ -276,7 +276,7 @@ void v2_vm_op_0D_unmark_anim_sub(V2VM& vm) {
 // 0x0E (sub_142fc): Set bit in ds:[byte+0x356]. 0 bytes.
 void v2_vm_op_0E_mark_anim_sub(V2VM& vm) {
     vm.si_track = vm.global_r(DS_CUR_OBJ);            // MOV si, ds:42h
-    int16_t val = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+    int16_t val = (int16_t)vm.self().anim_sub();
     vm.di_track = (uint16_t)val;                // MOV di, [si+16C5h]
     if (val < 0) return;                        // JS: di exits negative
     uint16_t bit = val & 7;
@@ -1398,8 +1398,8 @@ void v2_vm_op_4B_set_flags_2000h(V2VM& vm) {
 // ax=es:[bx]; bx+=2; ds:[obj+0x1A0D]=ax; ds:[obj+0x1A35]=1
 void v2_vm_op_19_anim(V2VM& vm) {
     uint16_t val = vm.read_u16();
-    vm.field_w(OBJ_ANIM_PC, val);
-    vm.field_w(OBJ_ANIM_TIMER, 1);
+    vm.self().anim_pc(val);
+    vm.self().anim_timer(1);
 }
 
 void v2_vm_op_2F_anim_step(V2VM& vm) {
@@ -1409,7 +1409,7 @@ void v2_vm_op_2F_anim_step(V2VM& vm) {
 
 // 0x96 (sub_14675): Store acc to obj field 0x1995. 0 bytes.
 void v2_vm_op_96_set_partner(V2VM& vm) {
-    vm.field_w(OBJ_PARTNER, vm.acc);
+    vm.self().partner(vm.acc);
 }
 
 // 0x56 (sub_14686): Store acc to indexed field. 1 byte.
@@ -1469,11 +1469,11 @@ void v2_vm_op_67_xor_partner(V2VM& vm) {
 // 0x18 (sub_14409): Set velocity + parent ref. 2 bytes (two signed bytes).
 // ds:[obj+0x141D]=ds:[obj+0x1995]; vx=CBW(byte); ds:[obj+0x1945]=vx; vy=CBW(byte); ds:[obj+0x196D]=vy
 void v2_vm_op_18_vel_tbl_partner(V2VM& vm) {
-    vm.field_w(OBJ_ANIM_TABLE, vm.field_r(OBJ_PARTNER));
+    vm.self().anim_table(vm.self().partner());
     int8_t vx = (int8_t)vm.read_u8();
-    vm.field_w(OBJ_VEL_X, (uint16_t)sext8(vx));
+    vm.self().vel_x((uint16_t)sext8(vx));
     int8_t vy = (int8_t)vm.read_u8();
-    vm.field_w(OBJ_VEL_Y, (uint16_t)sext8(vy));
+    vm.self().vel_y((uint16_t)sext8(vy));
 }
 
 // 0x9A (sub_14b60→sub_15445): Bit test with indexed field + 0x1995. 2 bytes consumed. Sets acc.
@@ -1509,7 +1509,7 @@ void v2_vm_op_54_load_partner(V2VM& vm) {
     uint16_t di = vm.g.word(lookup_addr);
     uint16_t obj = vm.global_r(DS_CUR_OBJ);
     di += vm.g.obj_at(obj).partner();
-    vm.acc = vm.g.obj_at(di).u16(OBJ_FIELD_BASE);
+    vm.acc = vm.g.word((uint16_t)(di + OBJ_FIELD_BASE));
     vm.di_track = di;   // orig: slot address in DI
 }
 

@@ -265,7 +265,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 uint16_t dx = vm.ds_read(DS_ANIM_SUB_MASK);
                 do {
                     ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
-                    if (sub.spr_class() & dx) {   // 0x54D: sub-sprite class mask (unnamed)
+                    if (sub.spr_class() & dx) {   // 0x54D: sub-sprite class mask
                         sub.spr_x(sub.spr_x() + (uint16_t)off);
                         sub.spr_dirty(0x202);
                     }
@@ -295,7 +295,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 uint16_t dx = vm.ds_read(DS_ANIM_SUB_MASK);
                 do {
                     ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
-                    if (sub.spr_class() & dx) {   // 0x54D: sub-sprite class mask (unnamed)
+                    if (sub.spr_class() & dx) {   // 0x54D: sub-sprite class mask
                         sub.spr_y(sub.spr_y() + (uint16_t)off);
                         sub.spr_dirty(0x202);
                     }
@@ -343,7 +343,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             if (mask_val != 0) {
                 do {                                          // loc_130C1
                     ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
-                    if (sub.spr_class() & mask_val) {   // 0x54D: sub-sprite class mask (unnamed)
+                    if (sub.spr_class() & mask_val) {   // 0x54D: sub-sprite class mask
                         sub.spr_off(sub.spr_off() + offset);
                         sub.spr_dirty(0x202);
                     }
@@ -377,7 +377,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 uint16_t mdi = mask_val;
                 do {                                          // loc_13106
                     ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
-                    if (sub.spr_class() & mdi) {   // 0x54D: sub-sprite class mask (unnamed)
+                    if (sub.spr_class() & mdi) {   // 0x54D: sub-sprite class mask
                         uint8_t frm = vm.es[anim_bx++];
                         uint16_t offset = (uint16_t)(frm * 72);
                         sub.spr_off(cx + offset);
@@ -495,7 +495,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 uint16_t dx = vm.ds_read(DS_ANIM_SUB_MASK);
                 do {                                          // loc_13297
                     ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
-                    if (vm.obj_at(di_dispatch).spr_class() & dx) {   // 0x54D: sub-sprite class mask (unnamed, dispatch gate)
+                    if (vm.obj_at(di_dispatch).spr_class() & dx) {   // 0x54D: sub-sprite class mask (the dispatch gate)
                         uint8_t val = vm.es[anim_bx++];
                         uint16_t bits = ((uint16_t)val << 3) & 0x70;
                         sub.spr_flags((sub.spr_flags() & 0xFF8F) | bits);
@@ -546,15 +546,15 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 // Masked: only matching sub-sprites
                 do {                                          // loc_13316
                     ObjRef sub{vm, di_s};
-                    if (sub.spr_class() & mask_v) {   // 0x54D: class mask (unnamed)
+                    if (sub.spr_class() & mask_v) {   // 0x54D: class mask
                         sub.spr_strips(ax_height);
                         sub.spr_flags((sub.spr_flags() & 0xFFF8) | type_val);
                         sub.spr_dirty(0x202);
                         if (reset_data) {
-                            uint16_t d = sub.spr_src_base() + 1;   // 0x0A4D: sprite source base (unnamed)
+                            uint16_t d = sub.spr_src_base() + 1;   // 0x0A4D: sprite source base
                             sub.spr_off(d);
                             vm.ds_write(vm.global_r(DS_CUR_OBJ) + OBJ_SPRITE_BASE, d);  // cur_obj (global), not the sub
-                            sub.spr_seg(sub.spr_src_seg());   // 0x0B4D: sprite source seg (unnamed)
+                            sub.spr_seg(sub.spr_src_seg());   // 0x0B4D: sprite source seg
                         }
                     }
                     di_s += 2;
@@ -565,10 +565,10 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 do {                                          // loc_1335F
                     ObjRef sub{vm, di_s};
                     if (reset_data) {
-                        uint16_t d = sub.spr_src_base() + 1;   // 0x0A4D: sprite source base (unnamed)
+                        uint16_t d = sub.spr_src_base() + 1;   // 0x0A4D: sprite source base
                         sub.spr_off(d);
                         vm.ds_write(vm.global_r(DS_CUR_OBJ) + OBJ_SPRITE_BASE, d);  // cur_obj (global)
-                        sub.spr_seg(sub.spr_src_seg());   // 0x0B4D: sprite source seg (unnamed)
+                        sub.spr_seg(sub.spr_src_seg());   // 0x0B4D: sprite source seg
                     }
                     sub.spr_strips(ax_height);
                     sub.spr_flags((sub.spr_flags() & 0xFFF8) | type_val);
@@ -593,7 +593,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             if (mask_f != 0) {
                 do {                                          // loc_1349C
                     ObjRef sub{vm, si_f};
-                    if (sub.spr_class() & mask_f) {   // 0x54D: class mask (unnamed)
+                    if (sub.spr_class() & mask_f) {   // 0x54D: class mask
                         sub.spr_flags(sub.spr_flags() ^ xor_val);
                         sub.spr_dirty(0x202);
                     }
@@ -669,8 +669,8 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint16_t end_r = vm.ds_read(DS_ANIM_SLOT_END);
             do {                                              // loc_1358C
                 ObjRef sub{vm, si_r};
-                sub.spr_src_base(base_off);   // 0x0A4D: sprite source base (unnamed)
-                sub.spr_src_seg(base_seg);   // 0x0B4D: sprite source seg (unnamed)
+                sub.spr_src_base(base_off);   // 0x0A4D: sprite source base
+                sub.spr_src_seg(base_seg);   // 0x0B4D: sprite source seg
                 sub.spr_seg(sprite_seg);
                 // Data ptr: bp = ds:[(si-0x30)-0x78E4] — a word of the DS at a computed address
                 uint16_t bp_addr = (uint16_t)((si_r - 0x30) - 0x78E4);
@@ -679,7 +679,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 uint16_t data_ptr = vm.g.word(bp_addr);
                 sub.spr_off(data_ptr);
                 sub.spr_flags(sub.spr_flags() | 0x0A);
-                vm.ds_write_b(si_r + OBJ_DIRTY_MODE, 2);
+                sub.spr_dirty_lob(2);
                 si_r += 2;
             } while ((int16_t)si_r < (int16_t)end_r);
             // After loop: reset sprite dedup index
@@ -698,9 +698,9 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             if (mask_o != 0) {
                 do {                                          // loc_133AE
                     ObjRef sub{vm, si_o};
-                    if (sub.spr_class() & mask_o) {   // 0x54D: class mask (unnamed)
+                    if (sub.spr_class() & mask_o) {   // 0x54D: class mask
                         sub.spr_flags(sub.spr_flags() | 0x4000);
-                        vm.ds_write_b(si_o + OBJ_DIRTY_CNT, 2);
+                        sub.spr_dirty_hib(2);
                     }
                     si_o += 2;
                 } while ((int16_t)si_o < (int16_t)end_o);
@@ -708,7 +708,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 do {                                          // loc_133C9
                     ObjRef sub{vm, si_o};
                     sub.spr_flags(sub.spr_flags() | 0x4000);
-                    vm.ds_write_b(si_o + OBJ_DIRTY_CNT, 2);
+                    sub.spr_dirty_hib(2);
                     si_o += 2;
                 } while ((int16_t)si_o < (int16_t)end_o);
             }
@@ -724,7 +724,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             if (mask_a != 0) {
                 do {                                          // loc_133ED
                     ObjRef sub{vm, si_a};
-                    if (sub.spr_class() & mask_a) {   // 0x54D: class mask (unnamed)
+                    if (sub.spr_class() & mask_a) {   // 0x54D: class mask
                         sub.spr_flags(sub.spr_flags() & 0x9FFF);
                         sub.spr_dirty(2);
                     }

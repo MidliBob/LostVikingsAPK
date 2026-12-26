@@ -964,7 +964,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x1450;
         G_PRE(0x1450, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x1451;
         G_POST(0x1450, 0x96);
         continue;
@@ -2003,7 +2003,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         G_PRE(0x15C2, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -2261,7 +2261,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x160D;
         G_PRE(0x160D, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x160E;
         G_POST(0x160D, 0x96);
         continue;
@@ -2302,7 +2302,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x1618;
         G_PRE(0x1618, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x1619;
         G_POST(0x1618, 0x96);
         continue;
@@ -2514,8 +2514,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x1655;
         G_PRE(0x1655, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1722
-        vm.field_w(OBJ_ANIM_PC, 0x1722);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1722);
+        vm.self().anim_timer(1);
         vm.pc = 0x1658;
         G_POST(0x1655, 0x19);
         continue;
@@ -2874,7 +2874,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x16B5;
         G_PRE(0x16B5, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x16B8 : 0x16BB; }
         G_POST(0x16B5, 0x1C);
         continue;
@@ -2963,7 +2963,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x16D1;
         G_PRE(0x16D1, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x16D2;
         G_POST(0x16D1, 0x96);
         continue;
@@ -3049,7 +3049,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x16EC;
         G_PRE(0x16EC, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x16ED;
         G_POST(0x16EC, 0x96);
         continue;
@@ -3217,8 +3217,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x172B;
         G_PRE(0x172B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1948
-        vm.field_w(OBJ_ANIM_PC, 0x1948);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1948);
+        vm.self().anim_timer(1);
         vm.pc = 0x172E;
         G_POST(0x172B, 0x19);
         continue;
@@ -3352,8 +3352,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x1756;
         G_PRE(0x1756, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1948
-        vm.field_w(OBJ_ANIM_PC, 0x1948);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1948);
+        vm.self().anim_timer(1);
         vm.pc = 0x1759;
         G_POST(0x1756, 0x19);
         continue;
@@ -3475,8 +3475,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x177B;
         G_PRE(0x177B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1951
-        vm.field_w(OBJ_ANIM_PC, 0x1951);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1951);
+        vm.self().anim_timer(1);
         vm.pc = 0x177E;
         G_POST(0x177B, 0x19);
         continue;
@@ -3816,8 +3816,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x17DF;
         G_PRE(0x17DF, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1964
-        vm.field_w(OBJ_ANIM_PC, 0x1964);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1964);
+        vm.self().anim_timer(1);
         vm.pc = 0x17E2;
         G_POST(0x17DF, 0x19);
         continue;
@@ -4038,7 +4038,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x1827;
         G_PRE(0x1827, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x182A : 0x184D; }
         G_POST(0x1827, 0x1C);
         continue;
@@ -4356,8 +4356,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x1889;
         G_PRE(0x1889, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1951
-        vm.field_w(OBJ_ANIM_PC, 0x1951);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1951);
+        vm.self().anim_timer(1);
         vm.pc = 0x188C;
         G_POST(0x1889, 0x19);
         continue;
@@ -4732,8 +4732,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x1906;
         G_PRE(0x1906, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1964
-        vm.field_w(OBJ_ANIM_PC, 0x1964);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1964);
+        vm.self().anim_timer(1);
         vm.pc = 0x1909;
         G_POST(0x1906, 0x19);
         continue;
@@ -4833,8 +4833,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x1921;
         G_PRE(0x1921, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1951
-        vm.field_w(OBJ_ANIM_PC, 0x1951);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1951);
+        vm.self().anim_timer(1);
         vm.pc = 0x1924;
         G_POST(0x1921, 0x19);
         continue;
@@ -4943,8 +4943,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x193D;
         G_PRE(0x193D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1951
-        vm.field_w(OBJ_ANIM_PC, 0x1951);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1951);
+        vm.self().anim_timer(1);
         vm.pc = 0x1940;
         G_POST(0x193D, 0x19);
         continue;
@@ -4980,8 +4980,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x198E;
         G_PRE(0x198E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1D75
-        vm.field_w(OBJ_ANIM_PC, 0x1D75);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1D75);
+        vm.self().anim_timer(1);
         vm.pc = 0x1991;
         G_POST(0x198E, 0x19);
         continue;
@@ -5111,8 +5111,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x19BA;
         G_PRE(0x19BA, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1D7F
-        vm.field_w(OBJ_ANIM_PC, 0x1D7F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1D7F);
+        vm.self().anim_timer(1);
         vm.pc = 0x19BD;
         G_POST(0x19BA, 0x19);
         continue;
@@ -5382,7 +5382,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p0(V2VM& vm) {
         g_last_pc = 0x1A02;
         G_PRE(0x1A02, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x1A03;
         G_POST(0x1A02, 0x96);
         continue;
@@ -6830,8 +6830,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1B21;
         G_PRE(0x1B21, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1D92
-        vm.field_w(OBJ_ANIM_PC, 0x1D92);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1D92);
+        vm.self().anim_timer(1);
         vm.pc = 0x1B24;
         G_POST(0x1B21, 0x19);
         continue;
@@ -7150,8 +7150,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1B80;
         G_PRE(0x1B80, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1DB1
-        vm.field_w(OBJ_ANIM_PC, 0x1DB1);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1DB1);
+        vm.self().anim_timer(1);
         vm.pc = 0x1B83;
         G_POST(0x1B80, 0x19);
         continue;
@@ -7352,7 +7352,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1BC1;
         G_PRE(0x1BC1, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x1BC4 : 0x1BE3; }
         G_POST(0x1BC1, 0x1C);
         continue;
@@ -7687,8 +7687,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1C26;
         G_PRE(0x1C26, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1D7F
-        vm.field_w(OBJ_ANIM_PC, 0x1D7F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1D7F);
+        vm.self().anim_timer(1);
         vm.pc = 0x1C29;
         G_POST(0x1C26, 0x19);
         continue;
@@ -8079,8 +8079,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1CA8;
         G_PRE(0x1CA8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1DB1
-        vm.field_w(OBJ_ANIM_PC, 0x1DB1);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1DB1);
+        vm.self().anim_timer(1);
         vm.pc = 0x1CAB;
         G_POST(0x1CA8, 0x19);
         continue;
@@ -8210,8 +8210,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1CCD;
         G_PRE(0x1CCD, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1D92
-        vm.field_w(OBJ_ANIM_PC, 0x1D92);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1D92);
+        vm.self().anim_timer(1);
         vm.pc = 0x1CD0;
         G_POST(0x1CCD, 0x19);
         continue;
@@ -8320,8 +8320,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1CE9;
         G_PRE(0x1CE9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1D92
-        vm.field_w(OBJ_ANIM_PC, 0x1D92);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1D92);
+        vm.self().anim_timer(1);
         vm.pc = 0x1CEC;
         G_POST(0x1CE9, 0x19);
         continue;
@@ -8405,8 +8405,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1CFF;
         G_PRE(0x1CFF, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1D6F
-        vm.field_w(OBJ_ANIM_PC, 0x1D6F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1D6F);
+        vm.self().anim_timer(1);
         vm.pc = 0x1D02;
         G_POST(0x1CFF, 0x19);
         continue;
@@ -8455,8 +8455,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1D0D;
         G_PRE(0x1D0D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1D7F
-        vm.field_w(OBJ_ANIM_PC, 0x1D7F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1D7F);
+        vm.self().anim_timer(1);
         vm.pc = 0x1D10;
         G_POST(0x1D0D, 0x19);
         continue;
@@ -8624,8 +8624,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1D38;
         G_PRE(0x1D38, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x1D92
-        vm.field_w(OBJ_ANIM_PC, 0x1D92);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x1D92);
+        vm.self().anim_timer(1);
         vm.pc = 0x1D3B;
         G_POST(0x1D38, 0x19);
         continue;
@@ -8840,8 +8840,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1DDC;
         G_PRE(0x1DDC, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x207E
-        vm.field_w(OBJ_ANIM_PC, 0x207E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x207E);
+        vm.self().anim_timer(1);
         vm.pc = 0x1DDF;
         G_POST(0x1DDC, 0x19);
         continue;
@@ -8929,8 +8929,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1DF8;
         G_PRE(0x1DF8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2085
-        vm.field_w(OBJ_ANIM_PC, 0x2085);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2085);
+        vm.self().anim_timer(1);
         vm.pc = 0x1DFB;
         G_POST(0x1DF8, 0x19);
         continue;
@@ -9405,8 +9405,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1E76;
         G_PRE(0x1E76, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x209A
-        vm.field_w(OBJ_ANIM_PC, 0x209A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x209A);
+        vm.self().anim_timer(1);
         vm.pc = 0x1E79;
         G_POST(0x1E76, 0x19);
         continue;
@@ -9491,7 +9491,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1E8D;
         G_PRE(0x1E8D, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x1E90 : 0x1ECB; }
         G_POST(0x1E8D, 0x1C);
         continue;
@@ -9842,8 +9842,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1F00;
         G_PRE(0x1F00, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x20C0
-        vm.field_w(OBJ_ANIM_PC, 0x20C0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x20C0);
+        vm.self().anim_timer(1);
         vm.pc = 0x1F03;
         G_POST(0x1F00, 0x19);
         continue;
@@ -9947,7 +9947,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1F16;
         G_PRE(0x1F16, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x1F19 : 0x1F1C; }
         G_POST(0x1F16, 0x1C);
         continue;
@@ -10020,7 +10020,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1F2F;
         G_PRE(0x1F2F, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x1F30;
         G_POST(0x1F2F, 0x96);
         continue;
@@ -10106,7 +10106,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1F4A;
         G_PRE(0x1F4A, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x1F4B;
         G_POST(0x1F4A, 0x96);
         continue;
@@ -10619,8 +10619,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x1FF2;
         G_PRE(0x1FF2, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x209A
-        vm.field_w(OBJ_ANIM_PC, 0x209A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x209A);
+        vm.self().anim_timer(1);
         vm.pc = 0x1FF5;
         G_POST(0x1FF2, 0x19);
         continue;
@@ -10705,7 +10705,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x2009;
         G_PRE(0x2009, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x200C : 0x2047; }
         G_POST(0x2009, 0x1C);
         continue;
@@ -10903,8 +10903,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p1(V2VM& vm) {
         g_last_pc = 0x204C;
         G_PRE(0x204C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2085
-        vm.field_w(OBJ_ANIM_PC, 0x2085);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2085);
+        vm.self().anim_timer(1);
         vm.pc = 0x204F;
         G_POST(0x204C, 0x19);
         continue;
@@ -11536,8 +11536,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2068;
         G_PRE(0x2068, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2085
-        vm.field_w(OBJ_ANIM_PC, 0x2085);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2085);
+        vm.self().anim_timer(1);
         vm.pc = 0x206B;
         G_POST(0x2068, 0x19);
         continue;
@@ -11627,8 +11627,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x20CC;
         G_PRE(0x20CC, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2135
-        vm.field_w(OBJ_ANIM_PC, 0x2135);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2135);
+        vm.self().anim_timer(1);
         vm.pc = 0x20CF;
         G_POST(0x20CC, 0x19);
         continue;
@@ -11784,8 +11784,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x20FB;
         G_PRE(0x20FB, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x214F
-        vm.field_w(OBJ_ANIM_PC, 0x214F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x214F);
+        vm.self().anim_timer(1);
         vm.pc = 0x20FE;
         G_POST(0x20FB, 0x19);
         continue;
@@ -11831,7 +11831,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2106;
         G_PRE(0x2106, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2109 : 0x13EF; }
         G_POST(0x2106, 0x1C);
         continue;
@@ -12018,8 +12018,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2165;
         G_PRE(0x2165, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x222F
-        vm.field_w(OBJ_ANIM_PC, 0x222F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x222F);
+        vm.self().anim_timer(1);
         vm.pc = 0x2168;
         G_POST(0x2165, 0x19);
         continue;
@@ -12460,7 +12460,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x224D;
         G_PRE(0x224D, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x224E;
         G_POST(0x224D, 0x96);
         continue;
@@ -12483,7 +12483,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2254;
         G_PRE(0x2254, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x2255;
         G_POST(0x2254, 0x96);
         continue;
@@ -12506,7 +12506,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x225B;
         G_PRE(0x225B, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x225C;
         G_POST(0x225B, 0x96);
         continue;
@@ -12863,8 +12863,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x22D5;
         G_PRE(0x22D5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x23D5
-        vm.field_w(OBJ_ANIM_PC, 0x23D5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x23D5);
+        vm.self().anim_timer(1);
         vm.pc = 0x22D8;
         G_POST(0x22D5, 0x19);
         continue;
@@ -12924,7 +12924,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x22E7;
         G_PRE(0x22E7, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x22E8;
         G_POST(0x22E7, 0x96);
         continue;
@@ -12994,7 +12994,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x22FB;
         G_PRE(0x22FB, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x22FC;
         G_POST(0x22FB, 0x96);
         continue;
@@ -13064,7 +13064,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x230F;
         G_PRE(0x230F, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x2310;
         G_POST(0x230F, 0x96);
         continue;
@@ -13226,8 +13226,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x234A;
         G_PRE(0x234A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x23D5
-        vm.field_w(OBJ_ANIM_PC, 0x23D5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x23D5);
+        vm.self().anim_timer(1);
         vm.pc = 0x234D;
         G_POST(0x234A, 0x19);
         continue;
@@ -13431,7 +13431,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         G_PRE(0x2384, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -13673,8 +13673,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x23BE;
         G_PRE(0x23BE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x23F1
-        vm.field_w(OBJ_ANIM_PC, 0x23F1);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x23F1);
+        vm.self().anim_timer(1);
         vm.pc = 0x23C1;
         G_POST(0x23BE, 0x19);
         continue;
@@ -13718,7 +13718,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x23CA;
         G_PRE(0x23CA, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x23CD : 0x13EF; }
         G_POST(0x23CA, 0x1C);
         continue;
@@ -13752,8 +13752,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2407;
         G_PRE(0x2407, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2471
-        vm.field_w(OBJ_ANIM_PC, 0x2471);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2471);
+        vm.self().anim_timer(1);
         vm.pc = 0x240A;
         G_POST(0x2407, 0x19);
         continue;
@@ -13820,8 +13820,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x241F;
         G_PRE(0x241F, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2488
-        vm.field_w(OBJ_ANIM_PC, 0x2488);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2488);
+        vm.self().anim_timer(1);
         vm.pc = 0x2422;
         G_POST(0x241F, 0x19);
         continue;
@@ -14227,7 +14227,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         G_PRE(0x24CB, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -14479,8 +14479,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x251E;
         G_PRE(0x251E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2535
-        vm.field_w(OBJ_ANIM_PC, 0x2535);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2535);
+        vm.self().anim_timer(1);
         vm.pc = 0x2521;
         G_POST(0x251E, 0x19);
         continue;
@@ -14611,8 +14611,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2566;
         G_PRE(0x2566, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x257D
-        vm.field_w(OBJ_ANIM_PC, 0x257D);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x257D);
+        vm.self().anim_timer(1);
         vm.pc = 0x2569;
         G_POST(0x2566, 0x19);
         continue;
@@ -14743,8 +14743,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x25AE;
         G_PRE(0x25AE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x25C5
-        vm.field_w(OBJ_ANIM_PC, 0x25C5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x25C5);
+        vm.self().anim_timer(1);
         vm.pc = 0x25B1;
         G_POST(0x25AE, 0x19);
         continue;
@@ -14903,8 +14903,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2606;
         G_PRE(0x2606, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x264F
-        vm.field_w(OBJ_ANIM_PC, 0x264F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x264F);
+        vm.self().anim_timer(1);
         vm.pc = 0x2609;
         G_POST(0x2606, 0x19);
         continue;
@@ -15001,8 +15001,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2626;
         G_PRE(0x2626, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2656
-        vm.field_w(OBJ_ANIM_PC, 0x2656);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2656);
+        vm.self().anim_timer(1);
         vm.pc = 0x2629;
         G_POST(0x2626, 0x19);
         continue;
@@ -15016,8 +15016,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x262C;
         G_PRE(0x262C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x265A
-        vm.field_w(OBJ_ANIM_PC, 0x265A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x265A);
+        vm.self().anim_timer(1);
         vm.pc = 0x262F;
         G_POST(0x262C, 0x19);
         continue;
@@ -15031,8 +15031,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2632;
         G_PRE(0x2632, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x265E
-        vm.field_w(OBJ_ANIM_PC, 0x265E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x265E);
+        vm.self().anim_timer(1);
         vm.pc = 0x2635;
         G_POST(0x2632, 0x19);
         continue;
@@ -15046,8 +15046,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2638;
         G_PRE(0x2638, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2662
-        vm.field_w(OBJ_ANIM_PC, 0x2662);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2662);
+        vm.self().anim_timer(1);
         vm.pc = 0x263B;
         G_POST(0x2638, 0x19);
         continue;
@@ -15096,8 +15096,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2646;
         G_PRE(0x2646, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2666
-        vm.field_w(OBJ_ANIM_PC, 0x2666);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2666);
+        vm.self().anim_timer(1);
         vm.pc = 0x2649;
         G_POST(0x2646, 0x19);
         continue;
@@ -15139,8 +15139,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
         g_last_pc = 0x2680;
         G_PRE(0x2680, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2974
-        vm.field_w(OBJ_ANIM_PC, 0x2974);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2974);
+        vm.self().anim_timer(1);
         vm.pc = 0x2683;
         G_POST(0x2680, 0x19);
         continue;
@@ -16934,8 +16934,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2849;
         G_PRE(0x2849, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x297B
-        vm.field_w(OBJ_ANIM_PC, 0x297B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x297B);
+        vm.self().anim_timer(1);
         vm.pc = 0x284C;
         G_POST(0x2849, 0x19);
         continue;
@@ -16965,7 +16965,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x284F;
         G_PRE(0x284F, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2852 : 0x2855; }
         G_POST(0x284F, 0x1C);
         continue;
@@ -16995,8 +16995,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x285B;
         G_PRE(0x285B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x299E
-        vm.field_w(OBJ_ANIM_PC, 0x299E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x299E);
+        vm.self().anim_timer(1);
         vm.pc = 0x285E;
         G_POST(0x285B, 0x19);
         continue;
@@ -17026,7 +17026,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2861;
         G_PRE(0x2861, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2864 : 0x2867; }
         G_POST(0x2861, 0x1C);
         continue;
@@ -17046,8 +17046,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x286A;
         G_PRE(0x286A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x29A7
-        vm.field_w(OBJ_ANIM_PC, 0x29A7);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x29A7);
+        vm.self().anim_timer(1);
         vm.pc = 0x286D;
         G_POST(0x286A, 0x19);
         continue;
@@ -17077,7 +17077,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2870;
         G_PRE(0x2870, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2873 : 0x2876; }
         G_POST(0x2870, 0x1C);
         continue;
@@ -17107,8 +17107,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x287C;
         G_PRE(0x287C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x29CA
-        vm.field_w(OBJ_ANIM_PC, 0x29CA);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x29CA);
+        vm.self().anim_timer(1);
         vm.pc = 0x287F;
         G_POST(0x287C, 0x19);
         continue;
@@ -17138,7 +17138,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2882;
         G_PRE(0x2882, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2885 : 0x2888; }
         G_POST(0x2882, 0x1C);
         continue;
@@ -17158,8 +17158,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x288B;
         G_PRE(0x288B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x29D3
-        vm.field_w(OBJ_ANIM_PC, 0x29D3);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x29D3);
+        vm.self().anim_timer(1);
         vm.pc = 0x288E;
         G_POST(0x288B, 0x19);
         continue;
@@ -17189,7 +17189,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2891;
         G_PRE(0x2891, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2894 : 0x2897; }
         G_POST(0x2891, 0x1C);
         continue;
@@ -17219,8 +17219,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x289D;
         G_PRE(0x289D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x29F7
-        vm.field_w(OBJ_ANIM_PC, 0x29F7);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x29F7);
+        vm.self().anim_timer(1);
         vm.pc = 0x28A0;
         G_POST(0x289D, 0x19);
         continue;
@@ -17250,7 +17250,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x28A3;
         G_PRE(0x28A3, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x28A6 : 0x28A9; }
         G_POST(0x28A3, 0x1C);
         continue;
@@ -17876,8 +17876,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2A03;
         G_PRE(0x2A03, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2A8B
-        vm.field_w(OBJ_ANIM_PC, 0x2A8B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2A8B);
+        vm.self().anim_timer(1);
         vm.pc = 0x2A06;
         G_POST(0x2A03, 0x19);
         continue;
@@ -17980,8 +17980,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2A24;
         G_PRE(0x2A24, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2A92
-        vm.field_w(OBJ_ANIM_PC, 0x2A92);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2A92);
+        vm.self().anim_timer(1);
         vm.pc = 0x2A27;
         G_POST(0x2A24, 0x19);
         continue;
@@ -17995,8 +17995,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2A2A;
         G_PRE(0x2A2A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2A9A
-        vm.field_w(OBJ_ANIM_PC, 0x2A9A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2A9A);
+        vm.self().anim_timer(1);
         vm.pc = 0x2A2D;
         G_POST(0x2A2A, 0x19);
         continue;
@@ -18010,8 +18010,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2A30;
         G_PRE(0x2A30, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2AA2
-        vm.field_w(OBJ_ANIM_PC, 0x2AA2);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2AA2);
+        vm.self().anim_timer(1);
         vm.pc = 0x2A33;
         G_POST(0x2A30, 0x19);
         continue;
@@ -18025,8 +18025,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2A36;
         G_PRE(0x2A36, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x2AAA
-        vm.field_w(OBJ_ANIM_PC, 0x2AAA);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x2AAA);
+        vm.self().anim_timer(1);
         vm.pc = 0x2A39;
         G_POST(0x2A36, 0x19);
         continue;
@@ -18345,8 +18345,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2AC3;
         G_PRE(0x2AC3, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x32A0
-        vm.field_w(OBJ_ANIM_PC, 0x32A0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x32A0);
+        vm.self().anim_timer(1);
         vm.pc = 0x2AC6;
         G_POST(0x2AC3, 0x19);
         continue;
@@ -18436,8 +18436,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2ADC;
         G_PRE(0x2ADC, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x34BE
-        vm.field_w(OBJ_ANIM_PC, 0x34BE);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x34BE);
+        vm.self().anim_timer(1);
         vm.pc = 0x2ADF;
         G_POST(0x2ADC, 0x19);
         continue;
@@ -18451,8 +18451,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2AE2;
         G_PRE(0x2AE2, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x32A0
-        vm.field_w(OBJ_ANIM_PC, 0x32A0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x32A0);
+        vm.self().anim_timer(1);
         vm.pc = 0x2AE5;
         G_POST(0x2AE2, 0x19);
         continue;
@@ -19127,8 +19127,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2BC7;
         G_PRE(0x2BC7, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x32AC
-        vm.field_w(OBJ_ANIM_PC, 0x32AC);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x32AC);
+        vm.self().anim_timer(1);
         vm.pc = 0x2BCA;
         G_POST(0x2BC7, 0x19);
         continue;
@@ -19297,8 +19297,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2C00;
         G_PRE(0x2C00, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x32AC
-        vm.field_w(OBJ_ANIM_PC, 0x32AC);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x32AC);
+        vm.self().anim_timer(1);
         vm.pc = 0x2C03;
         G_POST(0x2C00, 0x19);
         continue;
@@ -19348,8 +19348,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2C12;
         G_PRE(0x2C12, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x32D5
-        vm.field_w(OBJ_ANIM_PC, 0x32D5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x32D5);
+        vm.self().anim_timer(1);
         vm.pc = 0x2C15;
         G_POST(0x2C12, 0x19);
         continue;
@@ -19379,7 +19379,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2C1D;
         G_PRE(0x2C1D, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2C20 : 0x2C23; }
         G_POST(0x2C1D, 0x1C);
         continue;
@@ -19426,8 +19426,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2C2F;
         G_PRE(0x2C2F, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3300
-        vm.field_w(OBJ_ANIM_PC, 0x3300);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3300);
+        vm.self().anim_timer(1);
         vm.pc = 0x2C32;
         G_POST(0x2C2F, 0x19);
         continue;
@@ -19441,8 +19441,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2C35;
         G_PRE(0x2C35, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x334B
-        vm.field_w(OBJ_ANIM_PC, 0x334B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x334B);
+        vm.self().anim_timer(1);
         vm.pc = 0x2C38;
         G_POST(0x2C35, 0x19);
         continue;
@@ -19732,8 +19732,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2C94;
         G_PRE(0x2C94, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3484
-        vm.field_w(OBJ_ANIM_PC, 0x3484);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3484);
+        vm.self().anim_timer(1);
         vm.pc = 0x2C97;
         G_POST(0x2C94, 0x19);
         continue;
@@ -19831,8 +19831,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2CB5;
         G_PRE(0x2CB5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3484
-        vm.field_w(OBJ_ANIM_PC, 0x3484);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3484);
+        vm.self().anim_timer(1);
         vm.pc = 0x2CB8;
         G_POST(0x2CB5, 0x19);
         continue;
@@ -19892,8 +19892,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2CCB;
         G_PRE(0x2CCB, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x34BE
-        vm.field_w(OBJ_ANIM_PC, 0x34BE);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x34BE);
+        vm.self().anim_timer(1);
         vm.pc = 0x2CCE;
         G_POST(0x2CCB, 0x19);
         continue;
@@ -20543,8 +20543,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2D9C;
         G_PRE(0x2D9C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3395
-        vm.field_w(OBJ_ANIM_PC, 0x3395);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3395);
+        vm.self().anim_timer(1);
         vm.pc = 0x2D9F;
         G_POST(0x2D9C, 0x19);
         continue;
@@ -20705,7 +20705,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2DC7;
         G_PRE(0x2DC7, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2DCA : 0x2DCD; }
         G_POST(0x2DC7, 0x1C);
         continue;
@@ -20856,8 +20856,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2DF4;
         G_PRE(0x2DF4, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x33B6
-        vm.field_w(OBJ_ANIM_PC, 0x33B6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x33B6);
+        vm.self().anim_timer(1);
         vm.pc = 0x2DF7;
         G_POST(0x2DF4, 0x19);
         continue;
@@ -21068,7 +21068,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2E31;
         G_PRE(0x2E31, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2E34 : 0x2E37; }
         G_POST(0x2E31, 0x1C);
         continue;
@@ -21082,8 +21082,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2E37;
         G_PRE(0x2E37, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x32D5
-        vm.field_w(OBJ_ANIM_PC, 0x32D5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x32D5);
+        vm.self().anim_timer(1);
         vm.pc = 0x2E3A;
         G_POST(0x2E37, 0x19);
         continue;
@@ -21097,8 +21097,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2E3D;
         G_PRE(0x2E3D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x335C
-        vm.field_w(OBJ_ANIM_PC, 0x335C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x335C);
+        vm.self().anim_timer(1);
         vm.pc = 0x2E40;
         G_POST(0x2E3D, 0x19);
         continue;
@@ -21290,7 +21290,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2E72;
         G_PRE(0x2E72, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2E75 : 0x2E78; }
         G_POST(0x2E72, 0x1C);
         continue;
@@ -21304,8 +21304,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2E78;
         G_PRE(0x2E78, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x336B
-        vm.field_w(OBJ_ANIM_PC, 0x336B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x336B);
+        vm.self().anim_timer(1);
         vm.pc = 0x2E7B;
         G_POST(0x2E78, 0x19);
         continue;
@@ -21394,7 +21394,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2E8D;
         G_PRE(0x2E8D, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2E90 : 0x2E93; }
         G_POST(0x2E8D, 0x1C);
         continue;
@@ -21414,8 +21414,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2E96;
         G_PRE(0x2E96, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3377
-        vm.field_w(OBJ_ANIM_PC, 0x3377);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3377);
+        vm.self().anim_timer(1);
         vm.pc = 0x2E99;
         G_POST(0x2E96, 0x19);
         continue;
@@ -21598,7 +21598,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2EC9;
         G_PRE(0x2EC9, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2ECC : 0x2ECF; }
         G_POST(0x2EC9, 0x1C);
         continue;
@@ -21612,8 +21612,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2ECF;
         G_PRE(0x2ECF, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3389
-        vm.field_w(OBJ_ANIM_PC, 0x3389);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3389);
+        vm.self().anim_timer(1);
         vm.pc = 0x2ED2;
         G_POST(0x2ECF, 0x19);
         continue;
@@ -21702,7 +21702,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p3(V2VM& vm) {
         g_last_pc = 0x2EE4;
         G_PRE(0x2EE4, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2EE7 : 0x2E93; }
         G_POST(0x2EE4, 0x1C);
         continue;
@@ -22482,8 +22482,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x2F45;
         G_PRE(0x2F45, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x33D1
-        vm.field_w(OBJ_ANIM_PC, 0x33D1);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x33D1);
+        vm.self().anim_timer(1);
         vm.pc = 0x2F48;
         G_POST(0x2F45, 0x19);
         continue;
@@ -22702,8 +22702,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x2F96;
         G_PRE(0x2F96, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x345A
-        vm.field_w(OBJ_ANIM_PC, 0x345A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x345A);
+        vm.self().anim_timer(1);
         vm.pc = 0x2F99;
         G_POST(0x2F96, 0x19);
         continue;
@@ -22839,7 +22839,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x2FC3;
         G_PRE(0x2FC3, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x2FC6 : 0x2FC9; }
         G_POST(0x2FC3, 0x1C);
         continue;
@@ -23375,8 +23375,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3087;
         G_PRE(0x3087, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3465
-        vm.field_w(OBJ_ANIM_PC, 0x3465);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3465);
+        vm.self().anim_timer(1);
         vm.pc = 0x308A;
         G_POST(0x3087, 0x19);
         continue;
@@ -23390,8 +23390,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x308D;
         G_PRE(0x308D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3476
-        vm.field_w(OBJ_ANIM_PC, 0x3476);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3476);
+        vm.self().anim_timer(1);
         vm.pc = 0x3090;
         G_POST(0x308D, 0x19);
         continue;
@@ -23405,8 +23405,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3093;
         G_PRE(0x3093, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3406
-        vm.field_w(OBJ_ANIM_PC, 0x3406);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3406);
+        vm.self().anim_timer(1);
         vm.pc = 0x3096;
         G_POST(0x3093, 0x19);
         continue;
@@ -23420,8 +23420,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3099;
         G_PRE(0x3099, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3414
-        vm.field_w(OBJ_ANIM_PC, 0x3414);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3414);
+        vm.self().anim_timer(1);
         vm.pc = 0x309C;
         G_POST(0x3099, 0x19);
         continue;
@@ -23435,8 +23435,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x309F;
         G_PRE(0x309F, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x341F
-        vm.field_w(OBJ_ANIM_PC, 0x341F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x341F);
+        vm.self().anim_timer(1);
         vm.pc = 0x30A2;
         G_POST(0x309F, 0x19);
         continue;
@@ -23450,8 +23450,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x30A5;
         G_PRE(0x30A5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x342A
-        vm.field_w(OBJ_ANIM_PC, 0x342A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x342A);
+        vm.self().anim_timer(1);
         vm.pc = 0x30A8;
         G_POST(0x30A5, 0x19);
         continue;
@@ -23652,8 +23652,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x30F1;
         G_PRE(0x30F1, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x33D4
-        vm.field_w(OBJ_ANIM_PC, 0x33D4);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x33D4);
+        vm.self().anim_timer(1);
         vm.pc = 0x30F4;
         G_POST(0x30F1, 0x19);
         continue;
@@ -23667,8 +23667,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x30F7;
         G_PRE(0x30F7, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x33E5
-        vm.field_w(OBJ_ANIM_PC, 0x33E5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x33E5);
+        vm.self().anim_timer(1);
         vm.pc = 0x30FA;
         G_POST(0x30F7, 0x19);
         continue;
@@ -23682,8 +23682,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x30FD;
         G_PRE(0x30FD, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x33F0
-        vm.field_w(OBJ_ANIM_PC, 0x33F0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x33F0);
+        vm.self().anim_timer(1);
         vm.pc = 0x3100;
         G_POST(0x30FD, 0x19);
         continue;
@@ -23697,8 +23697,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3103;
         G_PRE(0x3103, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x33FB
-        vm.field_w(OBJ_ANIM_PC, 0x33FB);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x33FB);
+        vm.self().anim_timer(1);
         vm.pc = 0x3106;
         G_POST(0x3103, 0x19);
         continue;
@@ -23752,8 +23752,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3117;
         G_PRE(0x3117, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3435
-        vm.field_w(OBJ_ANIM_PC, 0x3435);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3435);
+        vm.self().anim_timer(1);
         vm.pc = 0x311A;
         G_POST(0x3117, 0x19);
         continue;
@@ -23767,8 +23767,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x311D;
         G_PRE(0x311D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3446
-        vm.field_w(OBJ_ANIM_PC, 0x3446);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3446);
+        vm.self().anim_timer(1);
         vm.pc = 0x3120;
         G_POST(0x311D, 0x19);
         continue;
@@ -23798,8 +23798,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3128;
         G_PRE(0x3128, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3457
-        vm.field_w(OBJ_ANIM_PC, 0x3457);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3457);
+        vm.self().anim_timer(1);
         vm.pc = 0x312B;
         G_POST(0x3128, 0x19);
         continue;
@@ -23833,8 +23833,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3135;
         G_PRE(0x3135, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3495
-        vm.field_w(OBJ_ANIM_PC, 0x3495);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3495);
+        vm.self().anim_timer(1);
         vm.pc = 0x3138;
         G_POST(0x3135, 0x19);
         continue;
@@ -24261,8 +24261,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x31CD;
         G_PRE(0x31CD, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x32D5
-        vm.field_w(OBJ_ANIM_PC, 0x32D5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x32D5);
+        vm.self().anim_timer(1);
         vm.pc = 0x31D0;
         G_POST(0x31CD, 0x19);
         continue;
@@ -24790,8 +24790,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3280;
         G_PRE(0x3280, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x34AE
-        vm.field_w(OBJ_ANIM_PC, 0x34AE);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x34AE);
+        vm.self().anim_timer(1);
         vm.pc = 0x3283;
         G_POST(0x3280, 0x19);
         continue;
@@ -24916,8 +24916,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x34DC;
         G_PRE(0x34DC, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3EE3
-        vm.field_w(OBJ_ANIM_PC, 0x3EE3);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3EE3);
+        vm.self().anim_timer(1);
         vm.pc = 0x34DF;
         G_POST(0x34DC, 0x19);
         continue;
@@ -24994,8 +24994,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x34F3;
         G_PRE(0x34F3, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4114
-        vm.field_w(OBJ_ANIM_PC, 0x4114);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4114);
+        vm.self().anim_timer(1);
         vm.pc = 0x34F6;
         G_POST(0x34F3, 0x19);
         continue;
@@ -25030,8 +25030,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x34FE;
         G_PRE(0x34FE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3EE3
-        vm.field_w(OBJ_ANIM_PC, 0x3EE3);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3EE3);
+        vm.self().anim_timer(1);
         vm.pc = 0x3501;
         G_POST(0x34FE, 0x19);
         continue;
@@ -25237,8 +25237,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x353E;
         G_PRE(0x353E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3F85
-        vm.field_w(OBJ_ANIM_PC, 0x3F85);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3F85);
+        vm.self().anim_timer(1);
         vm.pc = 0x3541;
         G_POST(0x353E, 0x19);
         continue;
@@ -25799,8 +25799,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x35FE;
         G_PRE(0x35FE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3EEF
-        vm.field_w(OBJ_ANIM_PC, 0x3EEF);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3EEF);
+        vm.self().anim_timer(1);
         vm.pc = 0x3601;
         G_POST(0x35FE, 0x19);
         continue;
@@ -25969,8 +25969,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3637;
         G_PRE(0x3637, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3EEF
-        vm.field_w(OBJ_ANIM_PC, 0x3EEF);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3EEF);
+        vm.self().anim_timer(1);
         vm.pc = 0x363A;
         G_POST(0x3637, 0x19);
         continue;
@@ -26040,8 +26040,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3650;
         G_PRE(0x3650, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3F42
-        vm.field_w(OBJ_ANIM_PC, 0x3F42);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3F42);
+        vm.self().anim_timer(1);
         vm.pc = 0x3653;
         G_POST(0x3650, 0x19);
         continue;
@@ -26055,8 +26055,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3656;
         G_PRE(0x3656, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3F18
-        vm.field_w(OBJ_ANIM_PC, 0x3F18);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3F18);
+        vm.self().anim_timer(1);
         vm.pc = 0x3659;
         G_POST(0x3656, 0x19);
         continue;
@@ -26148,8 +26148,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3677;
         G_PRE(0x3677, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3FA6
-        vm.field_w(OBJ_ANIM_PC, 0x3FA6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3FA6);
+        vm.self().anim_timer(1);
         vm.pc = 0x367A;
         G_POST(0x3677, 0x19);
         continue;
@@ -26343,7 +26343,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x36B1;
         G_PRE(0x36B1, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x36B4 : 0x38E5; }
         G_POST(0x36B1, 0x1C);
         continue;
@@ -26774,8 +26774,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3746;
         G_PRE(0x3746, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3FDB
-        vm.field_w(OBJ_ANIM_PC, 0x3FDB);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3FDB);
+        vm.self().anim_timer(1);
         vm.pc = 0x3749;
         G_POST(0x3746, 0x19);
         continue;
@@ -26932,7 +26932,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x3778;
         G_PRE(0x3778, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x377B : 0x377E; }
         G_POST(0x3778, 0x1C);
         continue;
@@ -26946,8 +26946,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x377E;
         G_PRE(0x377E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3FE5
-        vm.field_w(OBJ_ANIM_PC, 0x3FE5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3FE5);
+        vm.self().anim_timer(1);
         vm.pc = 0x3781;
         G_POST(0x377E, 0x19);
         continue;
@@ -27382,8 +27382,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p4(V2VM& vm) {
         g_last_pc = 0x380C;
         G_PRE(0x380C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3FF6
-        vm.field_w(OBJ_ANIM_PC, 0x3FF6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3FF6);
+        vm.self().anim_timer(1);
         vm.pc = 0x380F;
         G_POST(0x380C, 0x19);
         continue;
@@ -28337,8 +28337,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x389A;
         G_PRE(0x389A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3FFD
-        vm.field_w(OBJ_ANIM_PC, 0x3FFD);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3FFD);
+        vm.self().anim_timer(1);
         vm.pc = 0x389D;
         G_POST(0x389A, 0x19);
         continue;
@@ -28506,7 +28506,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x38C5;
         G_PRE(0x38C5, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x38C8 : 0x38E2; }
         G_POST(0x38C5, 0x1C);
         continue;
@@ -28596,8 +28596,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x38EA;
         G_PRE(0x38EA, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x402C
-        vm.field_w(OBJ_ANIM_PC, 0x402C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x402C);
+        vm.self().anim_timer(1);
         vm.pc = 0x38ED;
         G_POST(0x38EA, 0x19);
         continue;
@@ -28709,7 +28709,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3904;
         G_PRE(0x3904, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x3907 : 0x3518; }
         G_POST(0x3904, 0x1C);
         continue;
@@ -29248,8 +29248,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x39BB;
         G_PRE(0x39BB, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3F90
-        vm.field_w(OBJ_ANIM_PC, 0x3F90);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3F90);
+        vm.self().anim_timer(1);
         vm.pc = 0x39BE;
         G_POST(0x39BB, 0x19);
         continue;
@@ -29333,8 +29333,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x39D8;
         G_PRE(0x39D8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4114
-        vm.field_w(OBJ_ANIM_PC, 0x4114);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4114);
+        vm.self().anim_timer(1);
         vm.pc = 0x39DB;
         G_POST(0x39D8, 0x19);
         continue;
@@ -29372,8 +29372,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x39E5;
         G_PRE(0x39E5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3F85
-        vm.field_w(OBJ_ANIM_PC, 0x3F85);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3F85);
+        vm.self().anim_timer(1);
         vm.pc = 0x39E8;
         G_POST(0x39E5, 0x19);
         continue;
@@ -29457,8 +29457,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3A02;
         G_PRE(0x3A02, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3F98
-        vm.field_w(OBJ_ANIM_PC, 0x3F98);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3F98);
+        vm.self().anim_timer(1);
         vm.pc = 0x3A05;
         G_POST(0x3A02, 0x19);
         continue;
@@ -30387,8 +30387,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3B3F;
         G_PRE(0x3B3F, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x403B
-        vm.field_w(OBJ_ANIM_PC, 0x403B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x403B);
+        vm.self().anim_timer(1);
         vm.pc = 0x3B42;
         G_POST(0x3B3F, 0x19);
         continue;
@@ -30607,8 +30607,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3B90;
         G_PRE(0x3B90, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x40C1
-        vm.field_w(OBJ_ANIM_PC, 0x40C1);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x40C1);
+        vm.self().anim_timer(1);
         vm.pc = 0x3B93;
         G_POST(0x3B90, 0x19);
         continue;
@@ -30744,7 +30744,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3BBD;
         G_PRE(0x3BBD, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x3BC0 : 0x3BC3; }
         G_POST(0x3BBD, 0x1C);
         continue;
@@ -31302,8 +31302,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3C8B;
         G_PRE(0x3C8B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x40CC
-        vm.field_w(OBJ_ANIM_PC, 0x40CC);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x40CC);
+        vm.self().anim_timer(1);
         vm.pc = 0x3C8E;
         G_POST(0x3C8B, 0x19);
         continue;
@@ -31317,8 +31317,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3C91;
         G_PRE(0x3C91, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x40DA
-        vm.field_w(OBJ_ANIM_PC, 0x40DA);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x40DA);
+        vm.self().anim_timer(1);
         vm.pc = 0x3C94;
         G_POST(0x3C91, 0x19);
         continue;
@@ -31332,8 +31332,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3C97;
         G_PRE(0x3C97, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4070
-        vm.field_w(OBJ_ANIM_PC, 0x4070);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4070);
+        vm.self().anim_timer(1);
         vm.pc = 0x3C9A;
         G_POST(0x3C97, 0x19);
         continue;
@@ -31347,8 +31347,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3C9D;
         G_PRE(0x3C9D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x407E
-        vm.field_w(OBJ_ANIM_PC, 0x407E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x407E);
+        vm.self().anim_timer(1);
         vm.pc = 0x3CA0;
         G_POST(0x3C9D, 0x19);
         continue;
@@ -31362,8 +31362,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3CA3;
         G_PRE(0x3CA3, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4089
-        vm.field_w(OBJ_ANIM_PC, 0x4089);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4089);
+        vm.self().anim_timer(1);
         vm.pc = 0x3CA6;
         G_POST(0x3CA3, 0x19);
         continue;
@@ -31377,8 +31377,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3CA9;
         G_PRE(0x3CA9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4094
-        vm.field_w(OBJ_ANIM_PC, 0x4094);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4094);
+        vm.self().anim_timer(1);
         vm.pc = 0x3CAC;
         G_POST(0x3CA9, 0x19);
         continue;
@@ -31579,8 +31579,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3CF5;
         G_PRE(0x3CF5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x403E
-        vm.field_w(OBJ_ANIM_PC, 0x403E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x403E);
+        vm.self().anim_timer(1);
         vm.pc = 0x3CF8;
         G_POST(0x3CF5, 0x19);
         continue;
@@ -31594,8 +31594,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3CFB;
         G_PRE(0x3CFB, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x404F
-        vm.field_w(OBJ_ANIM_PC, 0x404F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x404F);
+        vm.self().anim_timer(1);
         vm.pc = 0x3CFE;
         G_POST(0x3CFB, 0x19);
         continue;
@@ -31609,8 +31609,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3D01;
         G_PRE(0x3D01, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x405A
-        vm.field_w(OBJ_ANIM_PC, 0x405A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x405A);
+        vm.self().anim_timer(1);
         vm.pc = 0x3D04;
         G_POST(0x3D01, 0x19);
         continue;
@@ -31624,8 +31624,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3D07;
         G_PRE(0x3D07, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4065
-        vm.field_w(OBJ_ANIM_PC, 0x4065);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4065);
+        vm.self().anim_timer(1);
         vm.pc = 0x3D0A;
         G_POST(0x3D07, 0x19);
         continue;
@@ -31679,8 +31679,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3D1B;
         G_PRE(0x3D1B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x409F
-        vm.field_w(OBJ_ANIM_PC, 0x409F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x409F);
+        vm.self().anim_timer(1);
         vm.pc = 0x3D1E;
         G_POST(0x3D1B, 0x19);
         continue;
@@ -31694,8 +31694,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3D21;
         G_PRE(0x3D21, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x40B0
-        vm.field_w(OBJ_ANIM_PC, 0x40B0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x40B0);
+        vm.self().anim_timer(1);
         vm.pc = 0x3D24;
         G_POST(0x3D21, 0x19);
         continue;
@@ -31725,8 +31725,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3D2C;
         G_PRE(0x3D2C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x40BE
-        vm.field_w(OBJ_ANIM_PC, 0x40BE);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x40BE);
+        vm.self().anim_timer(1);
         vm.pc = 0x3D2F;
         G_POST(0x3D2C, 0x19);
         continue;
@@ -31760,8 +31760,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3D39;
         G_PRE(0x3D39, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x40FB
-        vm.field_w(OBJ_ANIM_PC, 0x40FB);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x40FB);
+        vm.self().anim_timer(1);
         vm.pc = 0x3D3C;
         G_POST(0x3D39, 0x19);
         continue;
@@ -32428,8 +32428,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3E25;
         G_PRE(0x3E25, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x3F42
-        vm.field_w(OBJ_ANIM_PC, 0x3F42);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x3F42);
+        vm.self().anim_timer(1);
         vm.pc = 0x3E28;
         G_POST(0x3E25, 0x19);
         continue;
@@ -32957,8 +32957,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x3ED8;
         G_PRE(0x3ED8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x40EB
-        vm.field_w(OBJ_ANIM_PC, 0x40EB);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x40EB);
+        vm.self().anim_timer(1);
         vm.pc = 0x3EDB;
         G_POST(0x3ED8, 0x19);
         continue;
@@ -33109,8 +33109,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p5(V2VM& vm) {
         g_last_pc = 0x4145;
         G_PRE(0x4145, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4AE3
-        vm.field_w(OBJ_ANIM_PC, 0x4AE3);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4AE3);
+        vm.self().anim_timer(1);
         vm.pc = 0x4148;
         G_POST(0x4145, 0x19);
         continue;
@@ -33704,8 +33704,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4156;
         G_PRE(0x4156, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4D0C
-        vm.field_w(OBJ_ANIM_PC, 0x4D0C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4D0C);
+        vm.self().anim_timer(1);
         vm.pc = 0x4159;
         G_POST(0x4156, 0x19);
         continue;
@@ -33741,8 +33741,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4165;
         G_PRE(0x4165, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4AE3
-        vm.field_w(OBJ_ANIM_PC, 0x4AE3);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4AE3);
+        vm.self().anim_timer(1);
         vm.pc = 0x4168;
         G_POST(0x4165, 0x19);
         continue;
@@ -33756,8 +33756,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x416B;
         G_PRE(0x416B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4AEB
-        vm.field_w(OBJ_ANIM_PC, 0x4AEB);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4AEB);
+        vm.self().anim_timer(1);
         vm.pc = 0x416E;
         G_POST(0x416B, 0x19);
         continue;
@@ -34439,8 +34439,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x424E;
         G_PRE(0x424E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B95
-        vm.field_w(OBJ_ANIM_PC, 0x4B95);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B95);
+        vm.self().anim_timer(1);
         vm.pc = 0x4251;
         G_POST(0x424E, 0x19);
         continue;
@@ -34454,8 +34454,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4254;
         G_PRE(0x4254, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4AF7
-        vm.field_w(OBJ_ANIM_PC, 0x4AF7);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4AF7);
+        vm.self().anim_timer(1);
         vm.pc = 0x4257;
         G_POST(0x4254, 0x19);
         continue;
@@ -34670,8 +34670,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x429D;
         G_PRE(0x429D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B95
-        vm.field_w(OBJ_ANIM_PC, 0x4B95);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B95);
+        vm.self().anim_timer(1);
         vm.pc = 0x42A0;
         G_POST(0x429D, 0x19);
         continue;
@@ -34685,8 +34685,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x42A3;
         G_PRE(0x42A3, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4AF7
-        vm.field_w(OBJ_ANIM_PC, 0x4AF7);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4AF7);
+        vm.self().anim_timer(1);
         vm.pc = 0x42A6;
         G_POST(0x42A3, 0x19);
         continue;
@@ -34798,8 +34798,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x42CA;
         G_PRE(0x42CA, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4BE5
-        vm.field_w(OBJ_ANIM_PC, 0x4BE5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4BE5);
+        vm.self().anim_timer(1);
         vm.pc = 0x42CD;
         G_POST(0x42CA, 0x19);
         continue;
@@ -34829,8 +34829,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x42D5;
         G_PRE(0x42D5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B4A
-        vm.field_w(OBJ_ANIM_PC, 0x4B4A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B4A);
+        vm.self().anim_timer(1);
         vm.pc = 0x42D8;
         G_POST(0x42D5, 0x19);
         continue;
@@ -35326,8 +35326,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4384;
         G_PRE(0x4384, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B4A
-        vm.field_w(OBJ_ANIM_PC, 0x4B4A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B4A);
+        vm.self().anim_timer(1);
         vm.pc = 0x4387;
         G_POST(0x4384, 0x19);
         continue;
@@ -35341,8 +35341,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x438A;
         G_PRE(0x438A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4AF7
-        vm.field_w(OBJ_ANIM_PC, 0x4AF7);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4AF7);
+        vm.self().anim_timer(1);
         vm.pc = 0x438D;
         G_POST(0x438A, 0x19);
         continue;
@@ -35356,8 +35356,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4390;
         G_PRE(0x4390, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B01
-        vm.field_w(OBJ_ANIM_PC, 0x4B01);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B01);
+        vm.self().anim_timer(1);
         vm.pc = 0x4393;
         G_POST(0x4390, 0x19);
         continue;
@@ -35371,8 +35371,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4396;
         G_PRE(0x4396, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B0B
-        vm.field_w(OBJ_ANIM_PC, 0x4B0B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B0B);
+        vm.self().anim_timer(1);
         vm.pc = 0x4399;
         G_POST(0x4396, 0x19);
         continue;
@@ -35386,8 +35386,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x439C;
         G_PRE(0x439C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B15
-        vm.field_w(OBJ_ANIM_PC, 0x4B15);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B15);
+        vm.self().anim_timer(1);
         vm.pc = 0x439F;
         G_POST(0x439C, 0x19);
         continue;
@@ -35401,8 +35401,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43A2;
         G_PRE(0x43A2, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B1F
-        vm.field_w(OBJ_ANIM_PC, 0x4B1F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B1F);
+        vm.self().anim_timer(1);
         vm.pc = 0x43A5;
         G_POST(0x43A2, 0x19);
         continue;
@@ -35416,8 +35416,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43A8;
         G_PRE(0x43A8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B29
-        vm.field_w(OBJ_ANIM_PC, 0x4B29);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B29);
+        vm.self().anim_timer(1);
         vm.pc = 0x43AB;
         G_POST(0x43A8, 0x19);
         continue;
@@ -35431,8 +35431,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43AE;
         G_PRE(0x43AE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B33
-        vm.field_w(OBJ_ANIM_PC, 0x4B33);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B33);
+        vm.self().anim_timer(1);
         vm.pc = 0x43B1;
         G_POST(0x43AE, 0x19);
         continue;
@@ -35446,8 +35446,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43B4;
         G_PRE(0x43B4, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B3D
-        vm.field_w(OBJ_ANIM_PC, 0x4B3D);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B3D);
+        vm.self().anim_timer(1);
         vm.pc = 0x43B7;
         G_POST(0x43B4, 0x19);
         continue;
@@ -35461,8 +35461,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43BA;
         G_PRE(0x43BA, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4BE5
-        vm.field_w(OBJ_ANIM_PC, 0x4BE5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4BE5);
+        vm.self().anim_timer(1);
         vm.pc = 0x43BD;
         G_POST(0x43BA, 0x19);
         continue;
@@ -35476,8 +35476,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43C0;
         G_PRE(0x43C0, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B95
-        vm.field_w(OBJ_ANIM_PC, 0x4B95);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B95);
+        vm.self().anim_timer(1);
         vm.pc = 0x43C3;
         G_POST(0x43C0, 0x19);
         continue;
@@ -35491,8 +35491,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43C6;
         G_PRE(0x43C6, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B9C
-        vm.field_w(OBJ_ANIM_PC, 0x4B9C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B9C);
+        vm.self().anim_timer(1);
         vm.pc = 0x43C9;
         G_POST(0x43C6, 0x19);
         continue;
@@ -35506,8 +35506,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43CC;
         G_PRE(0x43CC, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4BA6
-        vm.field_w(OBJ_ANIM_PC, 0x4BA6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4BA6);
+        vm.self().anim_timer(1);
         vm.pc = 0x43CF;
         G_POST(0x43CC, 0x19);
         continue;
@@ -35521,8 +35521,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43D2;
         G_PRE(0x43D2, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4BB0
-        vm.field_w(OBJ_ANIM_PC, 0x4BB0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4BB0);
+        vm.self().anim_timer(1);
         vm.pc = 0x43D5;
         G_POST(0x43D2, 0x19);
         continue;
@@ -35536,8 +35536,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43D8;
         G_PRE(0x43D8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4BBA
-        vm.field_w(OBJ_ANIM_PC, 0x4BBA);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4BBA);
+        vm.self().anim_timer(1);
         vm.pc = 0x43DB;
         G_POST(0x43D8, 0x19);
         continue;
@@ -35551,8 +35551,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43DE;
         G_PRE(0x43DE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4BC4
-        vm.field_w(OBJ_ANIM_PC, 0x4BC4);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4BC4);
+        vm.self().anim_timer(1);
         vm.pc = 0x43E1;
         G_POST(0x43DE, 0x19);
         continue;
@@ -35566,8 +35566,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43E4;
         G_PRE(0x43E4, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4BCE
-        vm.field_w(OBJ_ANIM_PC, 0x4BCE);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4BCE);
+        vm.self().anim_timer(1);
         vm.pc = 0x43E7;
         G_POST(0x43E4, 0x19);
         continue;
@@ -35581,8 +35581,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x43EA;
         G_PRE(0x43EA, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4BD8
-        vm.field_w(OBJ_ANIM_PC, 0x4BD8);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4BD8);
+        vm.self().anim_timer(1);
         vm.pc = 0x43ED;
         G_POST(0x43EA, 0x19);
         continue;
@@ -35990,8 +35990,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x446C;
         G_PRE(0x446C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CD5
-        vm.field_w(OBJ_ANIM_PC, 0x4CD5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CD5);
+        vm.self().anim_timer(1);
         vm.pc = 0x446F;
         G_POST(0x446C, 0x19);
         continue;
@@ -36005,8 +36005,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4472;
         G_PRE(0x4472, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CC4
-        vm.field_w(OBJ_ANIM_PC, 0x4CC4);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CC4);
+        vm.self().anim_timer(1);
         vm.pc = 0x4475;
         G_POST(0x4472, 0x19);
         continue;
@@ -36124,8 +36124,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x44A1;
         G_PRE(0x44A1, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CD5
-        vm.field_w(OBJ_ANIM_PC, 0x4CD5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CD5);
+        vm.self().anim_timer(1);
         vm.pc = 0x44A4;
         G_POST(0x44A1, 0x19);
         continue;
@@ -36207,8 +36207,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x44BC;
         G_PRE(0x44BC, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CC4
-        vm.field_w(OBJ_ANIM_PC, 0x4CC4);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CC4);
+        vm.self().anim_timer(1);
         vm.pc = 0x44BF;
         G_POST(0x44BC, 0x19);
         continue;
@@ -36246,8 +36246,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x44C9;
         G_PRE(0x44C9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CB3
-        vm.field_w(OBJ_ANIM_PC, 0x4CB3);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CB3);
+        vm.self().anim_timer(1);
         vm.pc = 0x44CC;
         G_POST(0x44C9, 0x19);
         continue;
@@ -36632,8 +36632,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4553;
         G_PRE(0x4553, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CC4
-        vm.field_w(OBJ_ANIM_PC, 0x4CC4);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CC4);
+        vm.self().anim_timer(1);
         vm.pc = 0x4556;
         G_POST(0x4553, 0x19);
         continue;
@@ -36693,8 +36693,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4569;
         G_PRE(0x4569, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CB3
-        vm.field_w(OBJ_ANIM_PC, 0x4CB3);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CB3);
+        vm.self().anim_timer(1);
         vm.pc = 0x456C;
         G_POST(0x4569, 0x19);
         continue;
@@ -36774,8 +36774,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4586;
         G_PRE(0x4586, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CD5
-        vm.field_w(OBJ_ANIM_PC, 0x4CD5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CD5);
+        vm.self().anim_timer(1);
         vm.pc = 0x4589;
         G_POST(0x4586, 0x19);
         continue;
@@ -36835,8 +36835,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x459C;
         G_PRE(0x459C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4D0C
-        vm.field_w(OBJ_ANIM_PC, 0x4D0C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4D0C);
+        vm.self().anim_timer(1);
         vm.pc = 0x459F;
         G_POST(0x459C, 0x19);
         continue;
@@ -37444,8 +37444,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4666;
         G_PRE(0x4666, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C01
-        vm.field_w(OBJ_ANIM_PC, 0x4C01);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C01);
+        vm.self().anim_timer(1);
         vm.pc = 0x4669;
         G_POST(0x4666, 0x19);
         continue;
@@ -37710,8 +37710,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x46C7;
         G_PRE(0x46C7, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C87
-        vm.field_w(OBJ_ANIM_PC, 0x4C87);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C87);
+        vm.self().anim_timer(1);
         vm.pc = 0x46CA;
         G_POST(0x46C7, 0x19);
         continue;
@@ -37725,8 +37725,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x46CD;
         G_PRE(0x46CD, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C87
-        vm.field_w(OBJ_ANIM_PC, 0x4C87);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C87);
+        vm.self().anim_timer(1);
         vm.pc = 0x46D0;
         G_POST(0x46CD, 0x19);
         continue;
@@ -37862,7 +37862,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x46FA;
         G_PRE(0x46FA, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x46FD : 0x4700; }
         G_POST(0x46FA, 0x1C);
         continue;
@@ -38398,8 +38398,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x47BE;
         G_PRE(0x47BE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C94
-        vm.field_w(OBJ_ANIM_PC, 0x4C94);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C94);
+        vm.self().anim_timer(1);
         vm.pc = 0x47C1;
         G_POST(0x47BE, 0x19);
         continue;
@@ -38435,8 +38435,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x47CD;
         G_PRE(0x47CD, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CA2
-        vm.field_w(OBJ_ANIM_PC, 0x4CA2);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CA2);
+        vm.self().anim_timer(1);
         vm.pc = 0x47D0;
         G_POST(0x47CD, 0x19);
         continue;
@@ -38450,8 +38450,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x47D3;
         G_PRE(0x47D3, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CA2
-        vm.field_w(OBJ_ANIM_PC, 0x4CA2);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CA2);
+        vm.self().anim_timer(1);
         vm.pc = 0x47D6;
         G_POST(0x47D3, 0x19);
         continue;
@@ -38465,8 +38465,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x47D9;
         G_PRE(0x47D9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C33
-        vm.field_w(OBJ_ANIM_PC, 0x4C33);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C33);
+        vm.self().anim_timer(1);
         vm.pc = 0x47DC;
         G_POST(0x47D9, 0x19);
         continue;
@@ -38480,8 +38480,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x47DF;
         G_PRE(0x47DF, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C41
-        vm.field_w(OBJ_ANIM_PC, 0x4C41);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C41);
+        vm.self().anim_timer(1);
         vm.pc = 0x47E2;
         G_POST(0x47DF, 0x19);
         continue;
@@ -38495,8 +38495,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x47E5;
         G_PRE(0x47E5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C4C
-        vm.field_w(OBJ_ANIM_PC, 0x4C4C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C4C);
+        vm.self().anim_timer(1);
         vm.pc = 0x47E8;
         G_POST(0x47E5, 0x19);
         continue;
@@ -38510,8 +38510,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x47EB;
         G_PRE(0x47EB, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C57
-        vm.field_w(OBJ_ANIM_PC, 0x4C57);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C57);
+        vm.self().anim_timer(1);
         vm.pc = 0x47EE;
         G_POST(0x47EB, 0x19);
         continue;
@@ -38712,8 +38712,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4837;
         G_PRE(0x4837, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C01
-        vm.field_w(OBJ_ANIM_PC, 0x4C01);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C01);
+        vm.self().anim_timer(1);
         vm.pc = 0x483A;
         G_POST(0x4837, 0x19);
         continue;
@@ -38727,8 +38727,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x483D;
         G_PRE(0x483D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C12
-        vm.field_w(OBJ_ANIM_PC, 0x4C12);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C12);
+        vm.self().anim_timer(1);
         vm.pc = 0x4840;
         G_POST(0x483D, 0x19);
         continue;
@@ -38742,8 +38742,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p6(V2VM& vm) {
         g_last_pc = 0x4843;
         G_PRE(0x4843, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C1D
-        vm.field_w(OBJ_ANIM_PC, 0x4C1D);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C1D);
+        vm.self().anim_timer(1);
         vm.pc = 0x4846;
         G_POST(0x4843, 0x19);
         continue;
@@ -39280,8 +39280,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4849;
         G_PRE(0x4849, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C28
-        vm.field_w(OBJ_ANIM_PC, 0x4C28);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C28);
+        vm.self().anim_timer(1);
         vm.pc = 0x484C;
         G_POST(0x4849, 0x19);
         continue;
@@ -39357,8 +39357,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4866;
         G_PRE(0x4866, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C62
-        vm.field_w(OBJ_ANIM_PC, 0x4C62);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C62);
+        vm.self().anim_timer(1);
         vm.pc = 0x4869;
         G_POST(0x4866, 0x19);
         continue;
@@ -39372,8 +39372,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x486C;
         G_PRE(0x486C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C62
-        vm.field_w(OBJ_ANIM_PC, 0x4C62);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C62);
+        vm.self().anim_timer(1);
         vm.pc = 0x486F;
         G_POST(0x486C, 0x19);
         continue;
@@ -39409,8 +39409,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x487B;
         G_PRE(0x487B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C73
-        vm.field_w(OBJ_ANIM_PC, 0x4C73);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C73);
+        vm.self().anim_timer(1);
         vm.pc = 0x487E;
         G_POST(0x487B, 0x19);
         continue;
@@ -39424,8 +39424,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4881;
         G_PRE(0x4881, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C73
-        vm.field_w(OBJ_ANIM_PC, 0x4C73);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C73);
+        vm.self().anim_timer(1);
         vm.pc = 0x4884;
         G_POST(0x4881, 0x19);
         continue;
@@ -39477,8 +39477,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4895;
         G_PRE(0x4895, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C81
-        vm.field_w(OBJ_ANIM_PC, 0x4C81);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C81);
+        vm.self().anim_timer(1);
         vm.pc = 0x4898;
         G_POST(0x4895, 0x19);
         continue;
@@ -39492,8 +39492,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x489B;
         G_PRE(0x489B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4C84
-        vm.field_w(OBJ_ANIM_PC, 0x4C84);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4C84);
+        vm.self().anim_timer(1);
         vm.pc = 0x489E;
         G_POST(0x489B, 0x19);
         continue;
@@ -39527,8 +39527,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x48A8;
         G_PRE(0x48A8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CE6
-        vm.field_w(OBJ_ANIM_PC, 0x4CE6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CE6);
+        vm.self().anim_timer(1);
         vm.pc = 0x48AB;
         G_POST(0x48A8, 0x19);
         continue;
@@ -39621,8 +39621,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x48C7;
         G_PRE(0x48C7, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CC4
-        vm.field_w(OBJ_ANIM_PC, 0x4CC4);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CC4);
+        vm.self().anim_timer(1);
         vm.pc = 0x48CA;
         G_POST(0x48C7, 0x19);
         continue;
@@ -40330,8 +40330,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x49C5;
         G_PRE(0x49C5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4B4A
-        vm.field_w(OBJ_ANIM_PC, 0x4B4A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4B4A);
+        vm.self().anim_timer(1);
         vm.pc = 0x49C8;
         G_POST(0x49C5, 0x19);
         continue;
@@ -41100,8 +41100,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4AC2;
         G_PRE(0x4AC2, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CFF
-        vm.field_w(OBJ_ANIM_PC, 0x4CFF);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CFF);
+        vm.self().anim_timer(1);
         vm.pc = 0x4AC5;
         G_POST(0x4AC2, 0x19);
         continue;
@@ -41115,8 +41115,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4AC8;
         G_PRE(0x4AC8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x4CFF
-        vm.field_w(OBJ_ANIM_PC, 0x4CFF);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x4CFF);
+        vm.self().anim_timer(1);
         vm.pc = 0x4ACB;
         G_POST(0x4AC8, 0x19);
         continue;
@@ -41247,7 +41247,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4D2E;
         G_PRE(0x4D2E, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x4D2F;
         G_POST(0x4D2E, 0x96);
         continue;
@@ -41275,9 +41275,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4D36;
         G_PRE(0x4D36, 0x18);
         // inlined v2_vm_op_18_vel_tbl_partner: anim_tbl=partner; vel 0,0
-        vm.field_w(OBJ_ANIM_TABLE, vm.field_r(OBJ_PARTNER));
-        vm.field_w(OBJ_VEL_X, (uint16_t)(int16_t)0);
-        vm.field_w(OBJ_VEL_Y, (uint16_t)(int16_t)0);
+        vm.self().anim_table(vm.self().partner());
+        vm.self().vel_x((uint16_t)(int16_t)0);
+        vm.self().vel_y((uint16_t)(int16_t)0);
         vm.pc = 0x4D39;
         G_POST(0x4D36, 0x18);
         continue;
@@ -41606,7 +41606,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4DAF;
         G_PRE(0x4DAF, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x4DB0;
         G_POST(0x4DAF, 0x96);
         continue;
@@ -41648,7 +41648,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4DBA;
         G_PRE(0x4DBA, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x4DBB;
         G_POST(0x4DBA, 0x96);
         continue;
@@ -41690,7 +41690,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4DC5;
         G_PRE(0x4DC5, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x4DC6;
         G_POST(0x4DC5, 0x96);
         continue;
@@ -42860,7 +42860,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4F2B;
         G_PRE(0x4F2B, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x4F2E : 0x4F34; }
         G_POST(0x4F2B, 0x1C);
         continue;
@@ -43320,8 +43320,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4FBE;
         G_PRE(0x4FBE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5C66
-        vm.field_w(OBJ_ANIM_PC, 0x5C66);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5C66);
+        vm.self().anim_timer(1);
         vm.pc = 0x4FC1;
         G_POST(0x4FBE, 0x19);
         continue;
@@ -43497,8 +43497,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
         g_last_pc = 0x4FEF;
         G_PRE(0x4FEF, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5C66
-        vm.field_w(OBJ_ANIM_PC, 0x5C66);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5C66);
+        vm.self().anim_timer(1);
         vm.pc = 0x4FF2;
         G_POST(0x4FEF, 0x19);
         continue;
@@ -45021,7 +45021,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x510F;
         G_PRE(0x510F, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x5112 : 0x514C; }
         G_POST(0x510F, 0x1C);
         continue;
@@ -45183,7 +45183,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5146;
         G_PRE(0x5146, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x5149 : 0x514C; }
         G_POST(0x5146, 0x1C);
         continue;
@@ -45701,8 +45701,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x51F2;
         G_PRE(0x51F2, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5BCD
-        vm.field_w(OBJ_ANIM_PC, 0x5BCD);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5BCD);
+        vm.self().anim_timer(1);
         vm.pc = 0x51F5;
         G_POST(0x51F2, 0x19);
         continue;
@@ -45716,8 +45716,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x51F8;
         G_PRE(0x51F8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5C11
-        vm.field_w(OBJ_ANIM_PC, 0x5C11);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5C11);
+        vm.self().anim_timer(1);
         vm.pc = 0x51FB;
         G_POST(0x51F8, 0x19);
         continue;
@@ -45731,8 +45731,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x51FE;
         G_PRE(0x51FE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5C47
-        vm.field_w(OBJ_ANIM_PC, 0x5C47);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5C47);
+        vm.self().anim_timer(1);
         vm.pc = 0x5201;
         G_POST(0x51FE, 0x19);
         continue;
@@ -45914,7 +45914,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5234;
         G_PRE(0x5234, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x5237 : 0x52B7; }
         G_POST(0x5234, 0x1C);
         continue;
@@ -46126,7 +46126,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x527A;
         G_PRE(0x527A, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x527D : 0x52B7; }
         G_POST(0x527A, 0x1C);
         continue;
@@ -46285,7 +46285,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x52B1;
         G_PRE(0x52B1, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x52B4 : 0x52B7; }
         G_POST(0x52B1, 0x1C);
         continue;
@@ -46878,8 +46878,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5379;
         G_PRE(0x5379, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5B75
-        vm.field_w(OBJ_ANIM_PC, 0x5B75);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5B75);
+        vm.self().anim_timer(1);
         vm.pc = 0x537C;
         G_POST(0x5379, 0x19);
         continue;
@@ -46893,8 +46893,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x537F;
         G_PRE(0x537F, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5B85
-        vm.field_w(OBJ_ANIM_PC, 0x5B85);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5B85);
+        vm.self().anim_timer(1);
         vm.pc = 0x5382;
         G_POST(0x537F, 0x19);
         continue;
@@ -46908,8 +46908,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5385;
         G_PRE(0x5385, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5B95
-        vm.field_w(OBJ_ANIM_PC, 0x5B95);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5B95);
+        vm.self().anim_timer(1);
         vm.pc = 0x5388;
         G_POST(0x5385, 0x19);
         continue;
@@ -47068,8 +47068,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x53B9;
         G_PRE(0x53B9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5938
-        vm.field_w(OBJ_ANIM_PC, 0x5938);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5938);
+        vm.self().anim_timer(1);
         vm.pc = 0x53BC;
         G_POST(0x53B9, 0x19);
         continue;
@@ -47083,8 +47083,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x53BF;
         G_PRE(0x53BF, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5950
-        vm.field_w(OBJ_ANIM_PC, 0x5950);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5950);
+        vm.self().anim_timer(1);
         vm.pc = 0x53C2;
         G_POST(0x53BF, 0x19);
         continue;
@@ -47098,8 +47098,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x53C5;
         G_PRE(0x53C5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5968
-        vm.field_w(OBJ_ANIM_PC, 0x5968);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5968);
+        vm.self().anim_timer(1);
         vm.pc = 0x53C8;
         G_POST(0x53C5, 0x19);
         continue;
@@ -47153,8 +47153,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x53D9;
         G_PRE(0x53D9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x58F0
-        vm.field_w(OBJ_ANIM_PC, 0x58F0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x58F0);
+        vm.self().anim_timer(1);
         vm.pc = 0x53DC;
         G_POST(0x53D9, 0x19);
         continue;
@@ -47168,8 +47168,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x53DF;
         G_PRE(0x53DF, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5908
-        vm.field_w(OBJ_ANIM_PC, 0x5908);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5908);
+        vm.self().anim_timer(1);
         vm.pc = 0x53E2;
         G_POST(0x53DF, 0x19);
         continue;
@@ -47183,8 +47183,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x53E5;
         G_PRE(0x53E5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5920
-        vm.field_w(OBJ_ANIM_PC, 0x5920);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5920);
+        vm.self().anim_timer(1);
         vm.pc = 0x53E8;
         G_POST(0x53E5, 0x19);
         continue;
@@ -47637,8 +47637,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5475;
         G_PRE(0x5475, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x598A
-        vm.field_w(OBJ_ANIM_PC, 0x598A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x598A);
+        vm.self().anim_timer(1);
         vm.pc = 0x5478;
         G_POST(0x5475, 0x19);
         continue;
@@ -47652,8 +47652,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x547B;
         G_PRE(0x547B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x59A5
-        vm.field_w(OBJ_ANIM_PC, 0x59A5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x59A5);
+        vm.self().anim_timer(1);
         vm.pc = 0x547E;
         G_POST(0x547B, 0x19);
         continue;
@@ -47667,8 +47667,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5481;
         G_PRE(0x5481, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x59C0
-        vm.field_w(OBJ_ANIM_PC, 0x59C0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x59C0);
+        vm.self().anim_timer(1);
         vm.pc = 0x5484;
         G_POST(0x5481, 0x19);
         continue;
@@ -47754,7 +47754,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5497;
         G_PRE(0x5497, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x549A : 0x549D; }
         G_POST(0x5497, 0x1C);
         continue;
@@ -47790,7 +47790,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x54A0;
         G_PRE(0x54A0, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x54A3 : 0x54A6; }
         G_POST(0x54A0, 0x1C);
         continue;
@@ -47826,7 +47826,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x54A9;
         G_PRE(0x54A9, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x54AC : 0x54AF; }
         G_POST(0x54A9, 0x1C);
         continue;
@@ -47862,7 +47862,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x54B2;
         G_PRE(0x54B2, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x54B5 : 0x585E; }
         G_POST(0x54B2, 0x1C);
         continue;
@@ -47947,8 +47947,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x54D1;
         G_PRE(0x54D1, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5A3D
-        vm.field_w(OBJ_ANIM_PC, 0x5A3D);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5A3D);
+        vm.self().anim_timer(1);
         vm.pc = 0x54D4;
         G_POST(0x54D1, 0x19);
         continue;
@@ -47962,8 +47962,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x54D7;
         G_PRE(0x54D7, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5A6E
-        vm.field_w(OBJ_ANIM_PC, 0x5A6E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5A6E);
+        vm.self().anim_timer(1);
         vm.pc = 0x54DA;
         G_POST(0x54D7, 0x19);
         continue;
@@ -47977,8 +47977,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x54DD;
         G_PRE(0x54DD, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5A9F
-        vm.field_w(OBJ_ANIM_PC, 0x5A9F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5A9F);
+        vm.self().anim_timer(1);
         vm.pc = 0x54E0;
         G_POST(0x54DD, 0x19);
         continue;
@@ -48640,8 +48640,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x55A7;
         G_PRE(0x55A7, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5895
-        vm.field_w(OBJ_ANIM_PC, 0x5895);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5895);
+        vm.self().anim_timer(1);
         vm.pc = 0x55AA;
         G_POST(0x55A7, 0x19);
         continue;
@@ -48655,8 +48655,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x55AD;
         G_PRE(0x55AD, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x58B1
-        vm.field_w(OBJ_ANIM_PC, 0x58B1);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x58B1);
+        vm.self().anim_timer(1);
         vm.pc = 0x55B0;
         G_POST(0x55AD, 0x19);
         continue;
@@ -48670,8 +48670,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x55B3;
         G_PRE(0x55B3, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x58CD
-        vm.field_w(OBJ_ANIM_PC, 0x58CD);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x58CD);
+        vm.self().anim_timer(1);
         vm.pc = 0x55B6;
         G_POST(0x55B3, 0x19);
         continue;
@@ -48796,8 +48796,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x55DE;
         G_PRE(0x55DE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x59E2
-        vm.field_w(OBJ_ANIM_PC, 0x59E2);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x59E2);
+        vm.self().anim_timer(1);
         vm.pc = 0x55E1;
         G_POST(0x55DE, 0x19);
         continue;
@@ -48811,8 +48811,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x55E4;
         G_PRE(0x55E4, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x59F6
-        vm.field_w(OBJ_ANIM_PC, 0x59F6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x59F6);
+        vm.self().anim_timer(1);
         vm.pc = 0x55E7;
         G_POST(0x55E4, 0x19);
         continue;
@@ -48826,8 +48826,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x55EA;
         G_PRE(0x55EA, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5A0C
-        vm.field_w(OBJ_ANIM_PC, 0x5A0C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5A0C);
+        vm.self().anim_timer(1);
         vm.pc = 0x55ED;
         G_POST(0x55EA, 0x19);
         continue;
@@ -48952,8 +48952,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5615;
         G_PRE(0x5615, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x59E2
-        vm.field_w(OBJ_ANIM_PC, 0x59E2);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x59E2);
+        vm.self().anim_timer(1);
         vm.pc = 0x5618;
         G_POST(0x5615, 0x19);
         continue;
@@ -48967,8 +48967,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x561B;
         G_PRE(0x561B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x59F6
-        vm.field_w(OBJ_ANIM_PC, 0x59F6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x59F6);
+        vm.self().anim_timer(1);
         vm.pc = 0x561E;
         G_POST(0x561B, 0x19);
         continue;
@@ -48982,8 +48982,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5621;
         G_PRE(0x5621, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5A0C
-        vm.field_w(OBJ_ANIM_PC, 0x5A0C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5A0C);
+        vm.self().anim_timer(1);
         vm.pc = 0x5624;
         G_POST(0x5621, 0x19);
         continue;
@@ -49124,8 +49124,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5651;
         G_PRE(0x5651, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5AD0
-        vm.field_w(OBJ_ANIM_PC, 0x5AD0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5AD0);
+        vm.self().anim_timer(1);
         vm.pc = 0x5654;
         G_POST(0x5651, 0x19);
         continue;
@@ -49139,8 +49139,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5657;
         G_PRE(0x5657, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5AEE
-        vm.field_w(OBJ_ANIM_PC, 0x5AEE);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5AEE);
+        vm.self().anim_timer(1);
         vm.pc = 0x565A;
         G_POST(0x5657, 0x19);
         continue;
@@ -49154,8 +49154,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x565D;
         G_PRE(0x565D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5B09
-        vm.field_w(OBJ_ANIM_PC, 0x5B09);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5B09);
+        vm.self().anim_timer(1);
         vm.pc = 0x5660;
         G_POST(0x565D, 0x19);
         continue;
@@ -49296,8 +49296,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x568D;
         G_PRE(0x568D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5B24
-        vm.field_w(OBJ_ANIM_PC, 0x5B24);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5B24);
+        vm.self().anim_timer(1);
         vm.pc = 0x5690;
         G_POST(0x568D, 0x19);
         continue;
@@ -49311,8 +49311,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5693;
         G_PRE(0x5693, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5B3F
-        vm.field_w(OBJ_ANIM_PC, 0x5B3F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5B3F);
+        vm.self().anim_timer(1);
         vm.pc = 0x5696;
         G_POST(0x5693, 0x19);
         continue;
@@ -49326,8 +49326,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p8(V2VM& vm) {
         g_last_pc = 0x5699;
         G_PRE(0x5699, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5B5A
-        vm.field_w(OBJ_ANIM_PC, 0x5B5A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5B5A);
+        vm.self().anim_timer(1);
         vm.pc = 0x569C;
         G_POST(0x5699, 0x19);
         continue;
@@ -50944,7 +50944,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
         g_last_pc = 0x5814;
         G_PRE(0x5814, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x5817 : 0x585E; }
         G_POST(0x5814, 0x1C);
         continue;
@@ -50980,7 +50980,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
         g_last_pc = 0x581D;
         G_PRE(0x581D, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x5820 : 0x585E; }
         G_POST(0x581D, 0x1C);
         continue;
@@ -51062,7 +51062,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
         g_last_pc = 0x5831;
         G_PRE(0x5831, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x5834 : 0x585E; }
         G_POST(0x5831, 0x1C);
         continue;
@@ -51306,7 +51306,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
         g_last_pc = 0x5877;
         G_PRE(0x5877, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x5878;
         G_POST(0x5877, 0x96);
         continue;
@@ -51350,7 +51350,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
         g_last_pc = 0x5884;
         G_PRE(0x5884, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x5885;
         G_POST(0x5884, 0x96);
         continue;
@@ -51436,8 +51436,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
         g_last_pc = 0x5C72;
         G_PRE(0x5C72, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5D76
-        vm.field_w(OBJ_ANIM_PC, 0x5D76);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5D76);
+        vm.self().anim_timer(1);
         vm.pc = 0x5C75;
         G_POST(0x5C72, 0x19);
         continue;
@@ -51523,8 +51523,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
         g_last_pc = 0x5C8C;
         G_PRE(0x5C8C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5D87
-        vm.field_w(OBJ_ANIM_PC, 0x5D87);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5D87);
+        vm.self().anim_timer(1);
         vm.pc = 0x5C8F;
         G_POST(0x5C8C, 0x19);
         continue;
@@ -51538,8 +51538,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
         g_last_pc = 0x5C92;
         G_PRE(0x5C92, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5DB6
-        vm.field_w(OBJ_ANIM_PC, 0x5DB6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5DB6);
+        vm.self().anim_timer(1);
         vm.pc = 0x5C95;
         G_POST(0x5C92, 0x19);
         continue;
@@ -52094,8 +52094,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
         g_last_pc = 0x5D33;
         G_PRE(0x5D33, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x5DA3
-        vm.field_w(OBJ_ANIM_PC, 0x5DA3);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x5DA3);
+        vm.self().anim_timer(1);
         vm.pc = 0x5D36;
         G_POST(0x5D33, 0x19);
         continue;
@@ -57852,8 +57852,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x64BB;
         G_PRE(0x64BB, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x66D2
-        vm.field_w(OBJ_ANIM_PC, 0x66D2);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x66D2);
+        vm.self().anim_timer(1);
         vm.pc = 0x64BE;
         G_POST(0x64BB, 0x19);
         continue;
@@ -57994,8 +57994,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x64E4;
         G_PRE(0x64E4, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6709
-        vm.field_w(OBJ_ANIM_PC, 0x6709);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6709);
+        vm.self().anim_timer(1);
         vm.pc = 0x64E7;
         G_POST(0x64E4, 0x19);
         continue;
@@ -58018,8 +58018,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x64EB;
         G_PRE(0x64EB, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x671E
-        vm.field_w(OBJ_ANIM_PC, 0x671E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x671E);
+        vm.self().anim_timer(1);
         vm.pc = 0x64EE;
         G_POST(0x64EB, 0x19);
         continue;
@@ -58244,8 +58244,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x653A;
         G_PRE(0x653A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x66DC
-        vm.field_w(OBJ_ANIM_PC, 0x66DC);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x66DC);
+        vm.self().anim_timer(1);
         vm.pc = 0x653D;
         G_POST(0x653A, 0x19);
         continue;
@@ -58275,7 +58275,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x6540;
         G_PRE(0x6540, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x6543 : 0x658B; }
         G_POST(0x6540, 0x1C);
         continue;
@@ -58700,7 +58700,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         G_PRE(0x65E0, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -59526,8 +59526,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x677A;
         G_PRE(0x677A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x679D
-        vm.field_w(OBJ_ANIM_PC, 0x679D);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x679D);
+        vm.self().anim_timer(1);
         vm.pc = 0x677D;
         G_POST(0x677A, 0x19);
         continue;
@@ -59541,8 +59541,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x6780;
         G_PRE(0x6780, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x678C
-        vm.field_w(OBJ_ANIM_PC, 0x678C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x678C);
+        vm.self().anim_timer(1);
         vm.pc = 0x6783;
         G_POST(0x6780, 0x19);
         continue;
@@ -59572,7 +59572,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x6786;
         G_PRE(0x6786, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x6789 : 0x4EED; }
         G_POST(0x6786, 0x1C);
         continue;
@@ -59700,8 +59700,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x67D2;
         G_PRE(0x67D2, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x67E9
-        vm.field_w(OBJ_ANIM_PC, 0x67E9);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x67E9);
+        vm.self().anim_timer(1);
         vm.pc = 0x67D5;
         G_POST(0x67D2, 0x19);
         continue;
@@ -59724,8 +59724,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x67D9;
         G_PRE(0x67D9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x683C
-        vm.field_w(OBJ_ANIM_PC, 0x683C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x683C);
+        vm.self().anim_timer(1);
         vm.pc = 0x67DC;
         G_POST(0x67D9, 0x19);
         continue;
@@ -59770,7 +59770,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x67E3;
         G_PRE(0x67E3, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x67E6 : 0x4EED; }
         G_POST(0x67E3, 0x1C);
         continue;
@@ -59864,8 +59864,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x687C;
         G_PRE(0x687C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6937
-        vm.field_w(OBJ_ANIM_PC, 0x6937);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6937);
+        vm.self().anim_timer(1);
         vm.pc = 0x687F;
         G_POST(0x687C, 0x19);
         continue;
@@ -59879,8 +59879,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x6882;
         G_PRE(0x6882, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6952
-        vm.field_w(OBJ_ANIM_PC, 0x6952);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6952);
+        vm.self().anim_timer(1);
         vm.pc = 0x6885;
         G_POST(0x6882, 0x19);
         continue;
@@ -59947,8 +59947,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x6899;
         G_PRE(0x6899, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x692A
-        vm.field_w(OBJ_ANIM_PC, 0x692A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x692A);
+        vm.self().anim_timer(1);
         vm.pc = 0x689C;
         G_POST(0x6899, 0x19);
         continue;
@@ -59962,8 +59962,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x689F;
         G_PRE(0x689F, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6944
-        vm.field_w(OBJ_ANIM_PC, 0x6944);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6944);
+        vm.self().anim_timer(1);
         vm.pc = 0x68A2;
         G_POST(0x689F, 0x19);
         continue;
@@ -60118,8 +60118,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x68CF;
         G_PRE(0x68CF, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6932
-        vm.field_w(OBJ_ANIM_PC, 0x6932);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6932);
+        vm.self().anim_timer(1);
         vm.pc = 0x68D2;
         G_POST(0x68CF, 0x19);
         continue;
@@ -60133,8 +60133,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x68D5;
         G_PRE(0x68D5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6944
-        vm.field_w(OBJ_ANIM_PC, 0x6944);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6944);
+        vm.self().anim_timer(1);
         vm.pc = 0x68D8;
         G_POST(0x68D5, 0x19);
         continue;
@@ -60184,8 +60184,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x68E7;
         G_PRE(0x68E7, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x693F
-        vm.field_w(OBJ_ANIM_PC, 0x693F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x693F);
+        vm.self().anim_timer(1);
         vm.pc = 0x68EA;
         G_POST(0x68E7, 0x19);
         continue;
@@ -60199,8 +60199,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p10(V2VM& vm) {
         g_last_pc = 0x68ED;
         G_PRE(0x68ED, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6952
-        vm.field_w(OBJ_ANIM_PC, 0x6952);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6952);
+        vm.self().anim_timer(1);
         vm.pc = 0x68F0;
         G_POST(0x68ED, 0x19);
         continue;
@@ -60949,8 +60949,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6969;
         G_PRE(0x6969, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6A2A
-        vm.field_w(OBJ_ANIM_PC, 0x6A2A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6A2A);
+        vm.self().anim_timer(1);
         vm.pc = 0x696C;
         G_POST(0x6969, 0x19);
         continue;
@@ -61107,8 +61107,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6999;
         G_PRE(0x6999, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6A37
-        vm.field_w(OBJ_ANIM_PC, 0x6A37);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6A37);
+        vm.self().anim_timer(1);
         vm.pc = 0x699C;
         G_POST(0x6999, 0x19);
         continue;
@@ -61178,7 +61178,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x69A7;
         G_PRE(0x69A7, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x69AA : 0x69AD; }
         G_POST(0x69A7, 0x1C);
         continue;
@@ -61200,8 +61200,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x69B0;
         G_PRE(0x69B0, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6A32
-        vm.field_w(OBJ_ANIM_PC, 0x6A32);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6A32);
+        vm.self().anim_timer(1);
         vm.pc = 0x69B3;
         G_POST(0x69B0, 0x19);
         continue;
@@ -61263,8 +61263,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x69C4;
         G_PRE(0x69C4, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6A37
-        vm.field_w(OBJ_ANIM_PC, 0x6A37);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6A37);
+        vm.self().anim_timer(1);
         vm.pc = 0x69C7;
         G_POST(0x69C4, 0x19);
         continue;
@@ -61382,8 +61382,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x69E5;
         G_PRE(0x69E5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6A37
-        vm.field_w(OBJ_ANIM_PC, 0x6A37);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6A37);
+        vm.self().anim_timer(1);
         vm.pc = 0x69E8;
         G_POST(0x69E5, 0x19);
         continue;
@@ -61413,7 +61413,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x69EB;
         G_PRE(0x69EB, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x69EE : 0x69F1; }
         G_POST(0x69EB, 0x1C);
         continue;
@@ -61542,8 +61542,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6A12;
         G_PRE(0x6A12, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6A32
-        vm.field_w(OBJ_ANIM_PC, 0x6A32);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6A32);
+        vm.self().anim_timer(1);
         vm.pc = 0x6A15;
         G_POST(0x6A12, 0x19);
         continue;
@@ -61633,8 +61633,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6A47;
         G_PRE(0x6A47, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6A9B
-        vm.field_w(OBJ_ANIM_PC, 0x6A9B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6A9B);
+        vm.self().anim_timer(1);
         vm.pc = 0x6A4A;
         G_POST(0x6A47, 0x19);
         continue;
@@ -61651,8 +61651,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6A4B;
         G_PRE(0x6A4B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6AA6
-        vm.field_w(OBJ_ANIM_PC, 0x6AA6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6AA6);
+        vm.self().anim_timer(1);
         vm.pc = 0x6A4E;
         G_POST(0x6A4B, 0x19);
         continue;
@@ -61697,8 +61697,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6A5A;
         G_PRE(0x6A5A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6A9B
-        vm.field_w(OBJ_ANIM_PC, 0x6A9B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6A9B);
+        vm.self().anim_timer(1);
         vm.pc = 0x6A5D;
         G_POST(0x6A5A, 0x19);
         continue;
@@ -61715,8 +61715,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6A5E;
         G_PRE(0x6A5E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6AAB
-        vm.field_w(OBJ_ANIM_PC, 0x6AAB);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6AAB);
+        vm.self().anim_timer(1);
         vm.pc = 0x6A61;
         G_POST(0x6A5E, 0x19);
         continue;
@@ -61761,8 +61761,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6A6D;
         G_PRE(0x6A6D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6A9B
-        vm.field_w(OBJ_ANIM_PC, 0x6A9B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6A9B);
+        vm.self().anim_timer(1);
         vm.pc = 0x6A70;
         G_POST(0x6A6D, 0x19);
         continue;
@@ -61779,8 +61779,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6A71;
         G_PRE(0x6A71, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6AB0
-        vm.field_w(OBJ_ANIM_PC, 0x6AB0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6AB0);
+        vm.self().anim_timer(1);
         vm.pc = 0x6A74;
         G_POST(0x6A71, 0x19);
         continue;
@@ -61872,7 +61872,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         G_PRE(0x6A8C, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -61944,8 +61944,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6ABC;
         G_PRE(0x6ABC, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6B5A
-        vm.field_w(OBJ_ANIM_PC, 0x6B5A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6B5A);
+        vm.self().anim_timer(1);
         vm.pc = 0x6ABF;
         G_POST(0x6ABC, 0x19);
         continue;
@@ -62018,8 +62018,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6AD2;
         G_PRE(0x6AD2, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6B85
-        vm.field_w(OBJ_ANIM_PC, 0x6B85);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6B85);
+        vm.self().anim_timer(1);
         vm.pc = 0x6AD5;
         G_POST(0x6AD2, 0x19);
         continue;
@@ -62033,8 +62033,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6AD8;
         G_PRE(0x6AD8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6B9A
-        vm.field_w(OBJ_ANIM_PC, 0x6B9A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6B9A);
+        vm.self().anim_timer(1);
         vm.pc = 0x6ADB;
         G_POST(0x6AD8, 0x19);
         continue;
@@ -62056,8 +62056,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6AE1;
         G_PRE(0x6AE1, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6B79
-        vm.field_w(OBJ_ANIM_PC, 0x6B79);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6B79);
+        vm.self().anim_timer(1);
         vm.pc = 0x6AE4;
         G_POST(0x6AE1, 0x19);
         continue;
@@ -62209,8 +62209,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6B0F;
         G_PRE(0x6B0F, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6B91
-        vm.field_w(OBJ_ANIM_PC, 0x6B91);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6B91);
+        vm.self().anim_timer(1);
         vm.pc = 0x6B12;
         G_POST(0x6B0F, 0x19);
         continue;
@@ -62356,8 +62356,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6B3C;
         G_PRE(0x6B3C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6B5A
-        vm.field_w(OBJ_ANIM_PC, 0x6B5A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6B5A);
+        vm.self().anim_timer(1);
         vm.pc = 0x6B3F;
         G_POST(0x6B3C, 0x19);
         continue;
@@ -62578,8 +62578,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6BD6;
         G_PRE(0x6BD6, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6C8E
-        vm.field_w(OBJ_ANIM_PC, 0x6C8E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6C8E);
+        vm.self().anim_timer(1);
         vm.pc = 0x6BD9;
         G_POST(0x6BD6, 0x19);
         continue;
@@ -62620,8 +62620,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6BE1;
         G_PRE(0x6BE1, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6C99
-        vm.field_w(OBJ_ANIM_PC, 0x6C99);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6C99);
+        vm.self().anim_timer(1);
         vm.pc = 0x6BE4;
         G_POST(0x6BE1, 0x19);
         continue;
@@ -62673,7 +62673,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6BEA;
         G_PRE(0x6BEA, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x6BED : 0x6BF0; }
         G_POST(0x6BEA, 0x1C);
         continue;
@@ -63291,8 +63291,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6CC9;
         G_PRE(0x6CC9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6D83
-        vm.field_w(OBJ_ANIM_PC, 0x6D83);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6D83);
+        vm.self().anim_timer(1);
         vm.pc = 0x6CCC;
         G_POST(0x6CC9, 0x19);
         continue;
@@ -63743,7 +63743,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         G_PRE(0x6D4F, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -63963,8 +63963,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6D98;
         G_PRE(0x6D98, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x6E48
-        vm.field_w(OBJ_ANIM_PC, 0x6E48);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x6E48);
+        vm.self().anim_timer(1);
         vm.pc = 0x6D9B;
         G_POST(0x6D98, 0x19);
         continue;
@@ -64423,7 +64423,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         G_PRE(0x6E21, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -64605,8 +64605,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6E5C;
         G_PRE(0x6E5C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7237
-        vm.field_w(OBJ_ANIM_PC, 0x7237);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7237);
+        vm.self().anim_timer(1);
         vm.pc = 0x6E5F;
         G_POST(0x6E5C, 0x19);
         continue;
@@ -64684,8 +64684,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6E73;
         G_PRE(0x6E73, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x722C
-        vm.field_w(OBJ_ANIM_PC, 0x722C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x722C);
+        vm.self().anim_timer(1);
         vm.pc = 0x6E76;
         G_POST(0x6E73, 0x19);
         continue;
@@ -65068,8 +65068,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6EF6;
         G_PRE(0x6EF6, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7245
-        vm.field_w(OBJ_ANIM_PC, 0x7245);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7245);
+        vm.self().anim_timer(1);
         vm.pc = 0x6EF9;
         G_POST(0x6EF6, 0x19);
         continue;
@@ -65083,8 +65083,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6EFC;
         G_PRE(0x6EFC, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7268
-        vm.field_w(OBJ_ANIM_PC, 0x7268);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7268);
+        vm.self().anim_timer(1);
         vm.pc = 0x6EFF;
         G_POST(0x6EFC, 0x19);
         continue;
@@ -65098,8 +65098,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F02;
         G_PRE(0x6F02, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x724A
-        vm.field_w(OBJ_ANIM_PC, 0x724A);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x724A);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F05;
         G_POST(0x6F02, 0x19);
         continue;
@@ -65113,8 +65113,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F08;
         G_PRE(0x6F08, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x726D
-        vm.field_w(OBJ_ANIM_PC, 0x726D);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x726D);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F0B;
         G_POST(0x6F08, 0x19);
         continue;
@@ -65128,8 +65128,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F0E;
         G_PRE(0x6F0E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x724F
-        vm.field_w(OBJ_ANIM_PC, 0x724F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x724F);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F11;
         G_POST(0x6F0E, 0x19);
         continue;
@@ -65143,8 +65143,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F14;
         G_PRE(0x6F14, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7259
-        vm.field_w(OBJ_ANIM_PC, 0x7259);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7259);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F17;
         G_POST(0x6F14, 0x19);
         continue;
@@ -65158,8 +65158,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F1A;
         G_PRE(0x6F1A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7272
-        vm.field_w(OBJ_ANIM_PC, 0x7272);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7272);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F1D;
         G_POST(0x6F1A, 0x19);
         continue;
@@ -65173,8 +65173,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F20;
         G_PRE(0x6F20, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7254
-        vm.field_w(OBJ_ANIM_PC, 0x7254);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7254);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F23;
         G_POST(0x6F20, 0x19);
         continue;
@@ -65188,8 +65188,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F26;
         G_PRE(0x6F26, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7240
-        vm.field_w(OBJ_ANIM_PC, 0x7240);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7240);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F29;
         G_POST(0x6F26, 0x19);
         continue;
@@ -65203,8 +65203,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F2C;
         G_PRE(0x6F2C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x727C
-        vm.field_w(OBJ_ANIM_PC, 0x727C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x727C);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F2F;
         G_POST(0x6F2C, 0x19);
         continue;
@@ -65218,8 +65218,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F32;
         G_PRE(0x6F32, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7263
-        vm.field_w(OBJ_ANIM_PC, 0x7263);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7263);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F35;
         G_POST(0x6F32, 0x19);
         continue;
@@ -65233,8 +65233,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F38;
         G_PRE(0x6F38, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x725E
-        vm.field_w(OBJ_ANIM_PC, 0x725E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x725E);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F3B;
         G_POST(0x6F38, 0x19);
         continue;
@@ -65248,8 +65248,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F3E;
         G_PRE(0x6F3E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7277
-        vm.field_w(OBJ_ANIM_PC, 0x7277);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7277);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F41;
         G_POST(0x6F3E, 0x19);
         continue;
@@ -65263,8 +65263,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F44;
         G_PRE(0x6F44, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7281
-        vm.field_w(OBJ_ANIM_PC, 0x7281);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7281);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F47;
         G_POST(0x6F44, 0x19);
         continue;
@@ -65278,8 +65278,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F4A;
         G_PRE(0x6F4A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7286
-        vm.field_w(OBJ_ANIM_PC, 0x7286);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7286);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F4D;
         G_POST(0x6F4A, 0x19);
         continue;
@@ -65293,8 +65293,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F50;
         G_PRE(0x6F50, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x728B
-        vm.field_w(OBJ_ANIM_PC, 0x728B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x728B);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F53;
         G_POST(0x6F50, 0x19);
         continue;
@@ -65308,8 +65308,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F56;
         G_PRE(0x6F56, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7290
-        vm.field_w(OBJ_ANIM_PC, 0x7290);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7290);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F59;
         G_POST(0x6F56, 0x19);
         continue;
@@ -65323,8 +65323,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p11(V2VM& vm) {
         g_last_pc = 0x6F5C;
         G_PRE(0x6F5C, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7295
-        vm.field_w(OBJ_ANIM_PC, 0x7295);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7295);
+        vm.self().anim_timer(1);
         vm.pc = 0x6F5F;
         G_POST(0x6F5C, 0x19);
         continue;
@@ -66975,7 +66975,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x70D3;
         G_PRE(0x70D3, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x70D4;
         G_POST(0x70D3, 0x96);
         continue;
@@ -67091,7 +67091,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x70F2;
         G_PRE(0x70F2, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x70F3;
         G_POST(0x70F2, 0x96);
         continue;
@@ -67954,7 +67954,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         G_PRE(0x722A, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -67984,8 +67984,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x729E;
         G_PRE(0x729E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7441
-        vm.field_w(OBJ_ANIM_PC, 0x7441);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7441);
+        vm.self().anim_timer(1);
         vm.pc = 0x72A1;
         G_POST(0x729E, 0x19);
         continue;
@@ -68721,8 +68721,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x737D;
         G_PRE(0x737D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x744C
-        vm.field_w(OBJ_ANIM_PC, 0x744C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x744C);
+        vm.self().anim_timer(1);
         vm.pc = 0x7380;
         G_POST(0x737D, 0x19);
         continue;
@@ -68752,7 +68752,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x7383;
         G_PRE(0x7383, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x7386 : 0x4EED; }
         G_POST(0x7383, 0x1C);
         continue;
@@ -68893,8 +68893,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x73AC;
         G_PRE(0x73AC, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7472
-        vm.field_w(OBJ_ANIM_PC, 0x7472);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7472);
+        vm.self().anim_timer(1);
         vm.pc = 0x73AF;
         G_POST(0x73AC, 0x19);
         continue;
@@ -69098,8 +69098,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x73E9;
         G_PRE(0x73E9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x747F
-        vm.field_w(OBJ_ANIM_PC, 0x747F);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x747F);
+        vm.self().anim_timer(1);
         vm.pc = 0x73EC;
         G_POST(0x73E9, 0x19);
         continue;
@@ -69129,7 +69129,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x73EF;
         G_PRE(0x73EF, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x73F2 : 0x4EED; }
         G_POST(0x73EF, 0x1C);
         continue;
@@ -69149,8 +69149,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x73F8;
         G_PRE(0x73F8, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x74A5
-        vm.field_w(OBJ_ANIM_PC, 0x74A5);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x74A5);
+        vm.self().anim_timer(1);
         vm.pc = 0x73FB;
         G_POST(0x73F8, 0x19);
         continue;
@@ -69354,8 +69354,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x7435;
         G_PRE(0x7435, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x74B0
-        vm.field_w(OBJ_ANIM_PC, 0x74B0);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x74B0);
+        vm.self().anim_timer(1);
         vm.pc = 0x7438;
         G_POST(0x7435, 0x19);
         continue;
@@ -69385,7 +69385,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x743B;
         G_PRE(0x743B, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x743E : 0x4EED; }
         G_POST(0x743B, 0x1C);
         continue;
@@ -69405,8 +69405,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x74D9;
         G_PRE(0x74D9, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x750E
-        vm.field_w(OBJ_ANIM_PC, 0x750E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x750E);
+        vm.self().anim_timer(1);
         vm.pc = 0x74DC;
         G_POST(0x74D9, 0x19);
         continue;
@@ -69538,8 +69538,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x7501;
         G_PRE(0x7501, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7550
-        vm.field_w(OBJ_ANIM_PC, 0x7550);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7550);
+        vm.self().anim_timer(1);
         vm.pc = 0x7504;
         G_POST(0x7501, 0x19);
         continue;
@@ -69548,7 +69548,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         G_PRE(0x7504, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -69588,7 +69588,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x7508;
         G_PRE(0x7508, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x750B : 0x4EED; }
         G_POST(0x7508, 0x1C);
         continue;
@@ -70457,7 +70457,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         G_PRE(0x76B9, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -70487,8 +70487,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x76BE;
         G_PRE(0x76BE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x773B
-        vm.field_w(OBJ_ANIM_PC, 0x773B);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x773B);
+        vm.self().anim_timer(1);
         vm.pc = 0x76C1;
         G_POST(0x76BE, 0x19);
         continue;
@@ -70697,8 +70697,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p12(V2VM& vm) {
         g_last_pc = 0x76FE;
         G_PRE(0x76FE, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x774E
-        vm.field_w(OBJ_ANIM_PC, 0x774E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x774E);
+        vm.self().anim_timer(1);
         vm.pc = 0x7701;
         G_POST(0x76FE, 0x19);
         continue;
@@ -71267,7 +71267,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7709;
         G_PRE(0x7709, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x770C : 0x4EED; }
         G_POST(0x7709, 0x1C);
         continue;
@@ -71281,8 +71281,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x770F;
         G_PRE(0x770F, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7759
-        vm.field_w(OBJ_ANIM_PC, 0x7759);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7759);
+        vm.self().anim_timer(1);
         vm.pc = 0x7712;
         G_POST(0x770F, 0x19);
         continue;
@@ -71451,8 +71451,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7767;
         G_PRE(0x7767, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x783E
-        vm.field_w(OBJ_ANIM_PC, 0x783E);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x783E);
+        vm.self().anim_timer(1);
         vm.pc = 0x776A;
         G_POST(0x7767, 0x19);
         continue;
@@ -71899,8 +71899,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x77F5;
         G_PRE(0x77F5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7851
-        vm.field_w(OBJ_ANIM_PC, 0x7851);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7851);
+        vm.self().anim_timer(1);
         vm.pc = 0x77F8;
         G_POST(0x77F5, 0x19);
         continue;
@@ -71986,7 +71986,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x780C;
         G_PRE(0x780C, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x780F : 0x4EED; }
         G_POST(0x780C, 0x1C);
         continue;
@@ -72000,8 +72000,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7812;
         G_PRE(0x7812, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x785C
-        vm.field_w(OBJ_ANIM_PC, 0x785C);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x785C);
+        vm.self().anim_timer(1);
         vm.pc = 0x7815;
         G_POST(0x7812, 0x19);
         continue;
@@ -72170,8 +72170,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x786A;
         G_PRE(0x786A, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x78D8
-        vm.field_w(OBJ_ANIM_PC, 0x78D8);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x78D8);
+        vm.self().anim_timer(1);
         vm.pc = 0x786D;
         G_POST(0x786A, 0x19);
         continue;
@@ -72312,8 +72312,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7894;
         G_PRE(0x7894, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x78EB
-        vm.field_w(OBJ_ANIM_PC, 0x78EB);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x78EB);
+        vm.self().anim_timer(1);
         vm.pc = 0x7897;
         G_POST(0x7894, 0x19);
         continue;
@@ -72359,7 +72359,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x789F;
         G_PRE(0x789F, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x78A2 : 0x4EED; }
         G_POST(0x789F, 0x1C);
         continue;
@@ -72568,8 +72568,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7906;
         G_PRE(0x7906, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x79CA
-        vm.field_w(OBJ_ANIM_PC, 0x79CA);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x79CA);
+        vm.self().anim_timer(1);
         vm.pc = 0x7909;
         G_POST(0x7906, 0x19);
         continue;
@@ -72654,8 +72654,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x791D;
         G_PRE(0x791D, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x79D6
-        vm.field_w(OBJ_ANIM_PC, 0x79D6);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x79D6);
+        vm.self().anim_timer(1);
         vm.pc = 0x7920;
         G_POST(0x791D, 0x19);
         continue;
@@ -73117,8 +73117,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x79F7;
         G_PRE(0x79F7, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7C37
-        vm.field_w(OBJ_ANIM_PC, 0x7C37);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7C37);
+        vm.self().anim_timer(1);
         vm.pc = 0x79FA;
         G_POST(0x79F7, 0x19);
         continue;
@@ -73346,7 +73346,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7A3F;
         G_PRE(0x7A3F, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x7A40;
         G_POST(0x7A3F, 0x96);
         continue;
@@ -73707,7 +73707,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7A91;
         G_PRE(0x7A91, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x7A92;
         G_POST(0x7A91, 0x96);
         continue;
@@ -75782,7 +75782,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7C21;
         G_PRE(0x7C21, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x7C22;
         G_POST(0x7C21, 0x96);
         continue;
@@ -75926,8 +75926,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7C65;
         G_PRE(0x7C65, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7E4D
-        vm.field_w(OBJ_ANIM_PC, 0x7E4D);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7E4D);
+        vm.self().anim_timer(1);
         vm.pc = 0x7C68;
         G_POST(0x7C65, 0x19);
         continue;
@@ -76211,7 +76211,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p13(V2VM& vm) {
         g_last_pc = 0x7CBF;
         G_PRE(0x7CBF, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x7CC0;
         G_POST(0x7CBF, 0x96);
         continue;
@@ -78565,7 +78565,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x7E37;
         G_PRE(0x7E37, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x7E38;
         G_POST(0x7E37, 0x96);
         continue;
@@ -78641,8 +78641,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x7E61;
         G_PRE(0x7E61, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7EC7
-        vm.field_w(OBJ_ANIM_PC, 0x7EC7);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7EC7);
+        vm.self().anim_timer(1);
         vm.pc = 0x7E64;
         G_POST(0x7E61, 0x19);
         continue;
@@ -78720,7 +78720,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         G_PRE(0x7E76, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -78953,8 +78953,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x7EBD;
         G_PRE(0x7EBD, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7ED9
-        vm.field_w(OBJ_ANIM_PC, 0x7ED9);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7ED9);
+        vm.self().anim_timer(1);
         vm.pc = 0x7EC0;
         G_POST(0x7EBD, 0x19);
         continue;
@@ -78977,8 +78977,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x7EC2;
         G_PRE(0x7EC2, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7ED4
-        vm.field_w(OBJ_ANIM_PC, 0x7ED4);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7ED4);
+        vm.self().anim_timer(1);
         vm.pc = 0x7EC5;
         G_POST(0x7EC2, 0x19);
         continue;
@@ -79007,8 +79007,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x7EE5;
         G_PRE(0x7EE5, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7F44
-        vm.field_w(OBJ_ANIM_PC, 0x7F44);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7F44);
+        vm.self().anim_timer(1);
         vm.pc = 0x7EE8;
         G_POST(0x7EE5, 0x19);
         continue;
@@ -79133,8 +79133,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x7F09;
         G_PRE(0x7F09, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7FAB
-        vm.field_w(OBJ_ANIM_PC, 0x7FAB);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7FAB);
+        vm.self().anim_timer(1);
         vm.pc = 0x7F0C;
         G_POST(0x7F09, 0x19);
         continue;
@@ -79234,8 +79234,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x7F27;
         G_PRE(0x7F27, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x7FC7
-        vm.field_w(OBJ_ANIM_PC, 0x7FC7);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x7FC7);
+        vm.self().anim_timer(1);
         vm.pc = 0x7F2A;
         G_POST(0x7F27, 0x19);
         continue;
@@ -79265,7 +79265,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x7F2D;
         G_PRE(0x7F2D, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x7F30 : 0x7F33; }
         G_POST(0x7F2D, 0x1C);
         continue;
@@ -79303,8 +79303,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x7F3B;
         G_PRE(0x7F3B, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x8018
-        vm.field_w(OBJ_ANIM_PC, 0x8018);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x8018);
+        vm.self().anim_timer(1);
         vm.pc = 0x7F3E;
         G_POST(0x7F3B, 0x19);
         continue;
@@ -79346,8 +79346,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8038;
         G_PRE(0x8038, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x8261
-        vm.field_w(OBJ_ANIM_PC, 0x8261);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x8261);
+        vm.self().anim_timer(1);
         vm.pc = 0x803B;
         G_POST(0x8038, 0x19);
         continue;
@@ -79706,8 +79706,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x809E;
         G_PRE(0x809E, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x8277
-        vm.field_w(OBJ_ANIM_PC, 0x8277);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x8277);
+        vm.self().anim_timer(1);
         vm.pc = 0x80A1;
         G_POST(0x809E, 0x19);
         continue;
@@ -79959,7 +79959,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x80EB;
         G_PRE(0x80EB, 0x1C);
         // inlined v2_vm_op_1C_j_anim_timer_zero: when self.anim_timer == 0
-        { uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);
+        { uint16_t _t = vm.self().anim_timer();
           vm.pc = (_t != 0) ? 0x80EE : 0x8249; }
         G_POST(0x80EB, 0x1C);
         continue;
@@ -80011,7 +80011,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x80FD;
         G_PRE(0x80FD, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x80FE;
         G_POST(0x80FD, 0x96);
         continue;
@@ -80034,7 +80034,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8104;
         G_PRE(0x8104, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8105;
         G_POST(0x8104, 0x96);
         continue;
@@ -80057,7 +80057,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x810B;
         G_PRE(0x810B, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x810C;
         G_POST(0x810B, 0x96);
         continue;
@@ -81088,7 +81088,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8252;
         G_PRE(0x8252, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8253;
         G_POST(0x8252, 0x96);
         continue;
@@ -81475,7 +81475,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x82DD;
         G_PRE(0x82DD, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x82DE;
         G_POST(0x82DD, 0x96);
         continue;
@@ -81639,8 +81639,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8307;
         G_PRE(0x8307, 0x19);
         // inlined v2_vm_op_19_anim: anim 0x8405
-        vm.field_w(OBJ_ANIM_PC, 0x8405);
-        vm.field_w(OBJ_ANIM_TIMER, 1);
+        vm.self().anim_pc(0x8405);
+        vm.self().anim_timer(1);
         vm.pc = 0x830A;
         G_POST(0x8307, 0x19);
         continue;
@@ -81678,7 +81678,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8310;
         G_PRE(0x8310, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8311;
         G_POST(0x8310, 0x96);
         continue;
@@ -81701,7 +81701,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8317;
         G_PRE(0x8317, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8318;
         G_POST(0x8317, 0x96);
         continue;
@@ -81724,7 +81724,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x831E;
         G_PRE(0x831E, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x831F;
         G_POST(0x831E, 0x96);
         continue;
@@ -81964,7 +81964,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8374;
         G_PRE(0x8374, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8375;
         G_POST(0x8374, 0x96);
         continue;
@@ -82127,7 +82127,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8394;
         G_PRE(0x8394, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8395;
         G_POST(0x8394, 0x96);
         continue;
@@ -82290,7 +82290,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x83B4;
         G_PRE(0x83B4, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x83B5;
         G_POST(0x83B4, 0x96);
         continue;
@@ -82453,7 +82453,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x83D4;
         G_PRE(0x83D4, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x83D5;
         G_POST(0x83D4, 0x96);
         continue;
@@ -82778,7 +82778,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8446;
         G_PRE(0x8446, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8447;
         G_POST(0x8446, 0x96);
         continue;
@@ -82812,7 +82812,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x844F;
         G_PRE(0x844F, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8450;
         G_POST(0x844F, 0x96);
         continue;
@@ -82846,7 +82846,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8458;
         G_PRE(0x8458, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8459;
         G_POST(0x8458, 0x96);
         continue;
@@ -83049,7 +83049,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8498;
         G_PRE(0x8498, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8499;
         G_POST(0x8498, 0x96);
         continue;
@@ -83072,7 +83072,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x849F;
         G_PRE(0x849F, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x84A0;
         G_POST(0x849F, 0x96);
         continue;
@@ -83095,7 +83095,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x84A6;
         G_PRE(0x84A6, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x84A7;
         G_POST(0x84A6, 0x96);
         continue;
@@ -83430,7 +83430,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8524;
         G_PRE(0x8524, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8525;
         G_POST(0x8524, 0x96);
         continue;
@@ -83593,7 +83593,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8544;
         G_PRE(0x8544, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8545;
         G_POST(0x8544, 0x96);
         continue;
@@ -83756,7 +83756,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p14(V2VM& vm) {
         g_last_pc = 0x8564;
         G_PRE(0x8564, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8565;
         G_POST(0x8564, 0x96);
         continue;
@@ -84463,7 +84463,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x858D;
         G_PRE(0x858D, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x858E;
         G_POST(0x858D, 0x96);
         continue;
@@ -84626,7 +84626,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x85AD;
         G_PRE(0x85AD, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x85AE;
         G_POST(0x85AD, 0x96);
         continue;
@@ -84789,7 +84789,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x85CD;
         G_PRE(0x85CD, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x85CE;
         G_POST(0x85CD, 0x96);
         continue;
@@ -84973,7 +84973,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x85F6;
         G_PRE(0x85F6, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x85F7;
         G_POST(0x85F6, 0x96);
         continue;
@@ -85136,7 +85136,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8616;
         G_PRE(0x8616, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8617;
         G_POST(0x8616, 0x96);
         continue;
@@ -85299,7 +85299,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8636;
         G_PRE(0x8636, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8637;
         G_POST(0x8636, 0x96);
         continue;
@@ -85462,7 +85462,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8656;
         G_PRE(0x8656, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8657;
         G_POST(0x8656, 0x96);
         continue;
@@ -85646,7 +85646,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x867F;
         G_PRE(0x867F, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8680;
         G_POST(0x867F, 0x96);
         continue;
@@ -85809,7 +85809,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x869F;
         G_PRE(0x869F, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x86A0;
         G_POST(0x869F, 0x96);
         continue;
@@ -85972,7 +85972,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x86BF;
         G_PRE(0x86BF, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x86C0;
         G_POST(0x86BF, 0x96);
         continue;
@@ -86156,7 +86156,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x86E8;
         G_PRE(0x86E8, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x86E9;
         G_POST(0x86E8, 0x96);
         continue;
@@ -86319,7 +86319,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8708;
         G_PRE(0x8708, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8709;
         G_POST(0x8708, 0x96);
         continue;
@@ -86482,7 +86482,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8728;
         G_PRE(0x8728, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8729;
         G_POST(0x8728, 0x96);
         continue;
@@ -86666,7 +86666,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8751;
         G_PRE(0x8751, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8752;
         G_POST(0x8751, 0x96);
         continue;
@@ -86829,7 +86829,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8771;
         G_PRE(0x8771, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8772;
         G_POST(0x8771, 0x96);
         continue;
@@ -86992,7 +86992,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8791;
         G_PRE(0x8791, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8792;
         G_POST(0x8791, 0x96);
         continue;
@@ -87155,7 +87155,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x87B1;
         G_PRE(0x87B1, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x87B2;
         G_POST(0x87B1, 0x96);
         continue;
@@ -87873,7 +87873,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x88A0;
         G_PRE(0x88A0, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x88A1;
         G_POST(0x88A0, 0x96);
         continue;
@@ -87907,7 +87907,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x88A9;
         G_PRE(0x88A9, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x88AA;
         G_POST(0x88A9, 0x96);
         continue;
@@ -87941,7 +87941,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x88B2;
         G_PRE(0x88B2, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x88B3;
         G_POST(0x88B2, 0x96);
         continue;
@@ -88872,7 +88872,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8A07;
         G_PRE(0x8A07, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8A08;
         G_POST(0x8A07, 0x96);
         continue;
@@ -89030,7 +89030,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8A27;
         G_PRE(0x8A27, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8A28;
         G_POST(0x8A27, 0x96);
         continue;
@@ -89188,7 +89188,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8A47;
         G_PRE(0x8A47, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8A48;
         G_POST(0x8A47, 0x96);
         continue;
@@ -89345,7 +89345,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         G_PRE(0x8A67, 0x0E);
         // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);
+          int16_t _v = (int16_t)vm.self().anim_sub();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -89539,7 +89539,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8AAE;
         G_PRE(0x8AAE, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8AAF;
         G_POST(0x8AAE, 0x96);
         continue;
@@ -89702,7 +89702,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8ACE;
         G_PRE(0x8ACE, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8ACF;
         G_POST(0x8ACE, 0x96);
         continue;
@@ -89961,7 +89961,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8AF9;
         G_PRE(0x8AF9, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8AFA;
         G_POST(0x8AF9, 0x96);
         continue;
@@ -90132,7 +90132,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8B1B;
         G_PRE(0x8B1B, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8B1C;
         G_POST(0x8B1B, 0x96);
         continue;
@@ -90295,7 +90295,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8B3B;
         G_PRE(0x8B3B, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8B3C;
         G_POST(0x8B3B, 0x96);
         continue;
@@ -90460,7 +90460,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8B5A;
         G_PRE(0x8B5A, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8B5B;
         G_POST(0x8B5A, 0x96);
         continue;
@@ -90631,7 +90631,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8B7C;
         G_PRE(0x8B7C, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8B7D;
         G_POST(0x8B7C, 0x96);
         continue;
@@ -90796,7 +90796,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8B9B;
         G_PRE(0x8B9B, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8B9C;
         G_POST(0x8B9B, 0x96);
         continue;
@@ -90961,7 +90961,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8BBA;
         G_PRE(0x8BBA, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8BBB;
         G_POST(0x8BBA, 0x96);
         continue;
@@ -91124,7 +91124,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8BDA;
         G_PRE(0x8BDA, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8BDB;
         G_POST(0x8BDA, 0x96);
         continue;
@@ -91295,7 +91295,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8BFC;
         G_PRE(0x8BFC, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8BFD;
         G_POST(0x8BFC, 0x96);
         continue;
@@ -91458,7 +91458,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8C1C;
         G_PRE(0x8C1C, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8C1D;
         G_POST(0x8C1C, 0x96);
         continue;
@@ -91623,7 +91623,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p15(V2VM& vm) {
         g_last_pc = 0x8C3B;
         G_PRE(0x8C3B, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8C3C;
         G_POST(0x8C3B, 0x96);
         continue;
@@ -92311,7 +92311,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8C5A;
         G_PRE(0x8C5A, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8C5B;
         G_POST(0x8C5A, 0x96);
         continue;
@@ -92480,7 +92480,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8C7D;
         G_PRE(0x8C7D, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8C7E;
         G_POST(0x8C7D, 0x96);
         continue;
@@ -92645,7 +92645,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8C9C;
         G_PRE(0x8C9C, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8C9D;
         G_POST(0x8C9C, 0x96);
         continue;
@@ -92808,7 +92808,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8CBC;
         G_PRE(0x8CBC, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8CBD;
         G_POST(0x8CBC, 0x96);
         continue;
@@ -92979,7 +92979,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8CDE;
         G_PRE(0x8CDE, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8CDF;
         G_POST(0x8CDE, 0x96);
         continue;
@@ -93144,7 +93144,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8CFD;
         G_PRE(0x8CFD, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8CFE;
         G_POST(0x8CFD, 0x96);
         continue;
@@ -93307,7 +93307,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8D1D;
         G_PRE(0x8D1D, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8D1E;
         G_POST(0x8D1D, 0x96);
         continue;
@@ -93478,7 +93478,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8D3F;
         G_PRE(0x8D3F, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8D40;
         G_POST(0x8D3F, 0x96);
         continue;
@@ -93641,7 +93641,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8D5F;
         G_PRE(0x8D5F, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8D60;
         G_POST(0x8D5F, 0x96);
         continue;
@@ -93812,7 +93812,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8D81;
         G_PRE(0x8D81, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8D82;
         G_POST(0x8D81, 0x96);
         continue;
@@ -93975,7 +93975,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8DA1;
         G_PRE(0x8DA1, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8DA2;
         G_POST(0x8DA1, 0x96);
         continue;
@@ -94140,7 +94140,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8DC0;
         G_PRE(0x8DC0, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8DC1;
         G_POST(0x8DC0, 0x96);
         continue;
@@ -94378,7 +94378,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8DFC;
         G_PRE(0x8DFC, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8DFD;
         G_POST(0x8DFC, 0x96);
         continue;
@@ -94541,7 +94541,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8E1C;
         G_PRE(0x8E1C, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8E1D;
         G_POST(0x8E1C, 0x96);
         continue;
@@ -94706,7 +94706,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8E3B;
         G_PRE(0x8E3B, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8E3C;
         G_POST(0x8E3B, 0x96);
         continue;
@@ -94877,7 +94877,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8E5D;
         G_PRE(0x8E5D, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8E5E;
         G_POST(0x8E5D, 0x96);
         continue;
@@ -95040,7 +95040,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8E7D;
         G_PRE(0x8E7D, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8E7E;
         G_POST(0x8E7D, 0x96);
         continue;
@@ -95205,7 +95205,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8E9C;
         G_PRE(0x8E9C, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8E9D;
         G_POST(0x8E9C, 0x96);
         continue;
@@ -95368,7 +95368,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8EBC;
         G_PRE(0x8EBC, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8EBD;
         G_POST(0x8EBC, 0x96);
         continue;
@@ -95533,7 +95533,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8EDB;
         G_PRE(0x8EDB, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8EDC;
         G_POST(0x8EDB, 0x96);
         continue;
@@ -95702,7 +95702,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8EFE;
         G_PRE(0x8EFE, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8EFF;
         G_POST(0x8EFE, 0x96);
         continue;
@@ -95867,7 +95867,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8F1D;
         G_PRE(0x8F1D, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8F1E;
         G_POST(0x8F1D, 0x96);
         continue;
@@ -96032,7 +96032,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8F3C;
         G_PRE(0x8F3C, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8F3D;
         G_POST(0x8F3C, 0x96);
         continue;
@@ -96195,7 +96195,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8F5C;
         G_PRE(0x8F5C, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8F5D;
         G_POST(0x8F5C, 0x96);
         continue;
@@ -96414,7 +96414,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8F90;
         G_PRE(0x8F90, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8F91;
         G_POST(0x8F90, 0x96);
         continue;
@@ -96579,7 +96579,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8FAF;
         G_PRE(0x8FAF, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8FB0;
         G_POST(0x8FAF, 0x96);
         continue;
@@ -96744,7 +96744,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8FCE;
         G_PRE(0x8FCE, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8FCF;
         G_POST(0x8FCE, 0x96);
         continue;
@@ -96999,7 +96999,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x8FFB;
         G_PRE(0x8FFB, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x8FFC;
         G_POST(0x8FFB, 0x96);
         continue;
@@ -97170,7 +97170,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x901D;
         G_PRE(0x901D, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x901E;
         G_POST(0x901D, 0x96);
         continue;
@@ -97335,7 +97335,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x903C;
         G_PRE(0x903C, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x903D;
         G_POST(0x903C, 0x96);
         continue;
@@ -97498,7 +97498,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x905C;
         G_PRE(0x905C, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x905D;
         G_POST(0x905C, 0x96);
         continue;
@@ -97663,7 +97663,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x907B;
         G_PRE(0x907B, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x907C;
         G_POST(0x907B, 0x96);
         continue;
@@ -97977,7 +97977,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x90C1;
         G_PRE(0x90C1, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x90C2;
         G_POST(0x90C1, 0x96);
         continue;
@@ -98140,7 +98140,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x90E1;
         G_PRE(0x90E1, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x90E2;
         G_POST(0x90E1, 0x96);
         continue;
@@ -98376,7 +98376,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x9110;
         G_PRE(0x9110, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x9111;
         G_POST(0x9110, 0x96);
         continue;
@@ -98610,7 +98610,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x9140;
         G_PRE(0x9140, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x9141;
         G_POST(0x9140, 0x96);
         continue;
@@ -98867,7 +98867,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x9178;
         G_PRE(0x9178, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x9179;
         G_POST(0x9178, 0x96);
         continue;
@@ -99032,7 +99032,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x9197;
         G_PRE(0x9197, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x9198;
         G_POST(0x9197, 0x96);
         continue;
@@ -99291,7 +99291,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x91C2;
         G_PRE(0x91C2, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x91C3;
         G_POST(0x91C2, 0x96);
         continue;
@@ -99546,7 +99546,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x91EF;
         G_PRE(0x91EF, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x91F0;
         G_POST(0x91EF, 0x96);
         continue;
@@ -99711,7 +99711,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x920E;
         G_PRE(0x920E, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x920F;
         G_POST(0x920E, 0x96);
         continue;
@@ -99895,7 +99895,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x9237;
         G_PRE(0x9237, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x9238;
         G_POST(0x9237, 0x96);
         continue;
@@ -100058,7 +100058,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x9257;
         G_PRE(0x9257, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x9258;
         G_POST(0x9257, 0x96);
         continue;
@@ -100223,7 +100223,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x9276;
         G_PRE(0x9276, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x9277;
         G_POST(0x9276, 0x96);
         continue;
@@ -100394,7 +100394,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p16(V2VM& vm) {
         g_last_pc = 0x9298;
         G_PRE(0x9298, 0x96);
         // inlined v2_vm_op_96_set_partner: self.partner = acc
-        vm.field_w(OBJ_PARTNER, vm.acc);
+        vm.self().partner(vm.acc);
         vm.pc = 0x9299;
         G_POST(0x9298, 0x96);
         continue;

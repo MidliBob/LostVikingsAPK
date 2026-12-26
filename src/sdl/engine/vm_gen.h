@@ -21,7 +21,7 @@
 #include "v2_render_funcs.h"  // v2_m2c_base
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"     // GameState: the state a VM runs on
-#include "v2_obj_view.h"      // ObjRef (its u16/w16 are defined in engine/vm_core.cpp)
+#include "v2_obj_view.h"      // ObjRef (its u16 / w16 / w8 are defined in engine/vm_core.cpp)
 #include "engine/loop.h"      // v2_dbg_pre_vm_iter (the game-frame counter)
 #include "engine/watch.h"     // the instruction's two watch points of the macros below
 #include "debug/probes.h"     // v2_probe_obj_trace of G_POST
@@ -135,8 +135,9 @@ struct V2VM {
     uint16_t field_r(uint16_t offset) { return ds_read(obj + offset); }
     void     field_w(uint16_t offset, uint16_t val) { ds_write(obj + offset, val); }
     // An object's columns by name (v2_obj_view.h), read and stored through ds_read / ds_write like the two above:
-    // the object at a slot — vm.obj_at(di).world_x().
+    // the object at a slot — vm.obj_at(di).world_x() — and the one this VM runs — vm.self().partner(vm.acc).
     ObjRef   obj_at(uint16_t slot_) { return ObjRef{*this, slot_}; }
+    ObjRef   self() { return ObjRef{*this, obj}; }
 
     // Global access
     uint16_t global_r(uint16_t offset) { return ds_read(offset); }

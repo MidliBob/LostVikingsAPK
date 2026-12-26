@@ -420,7 +420,7 @@ _CMPBR = {
 
 def inline_wave2(op, body, tgt, nxt):
     if op == 0x1C:   # sub_1443d: [cur+OBJ_ANIM_TIMER] != 0 ? skip : jump
-        return ['{ uint16_t _t = vm.field_r(OBJ_ANIM_TIMER);',
+        return ['{ uint16_t _t = vm.self().anim_timer();',
                 f'  vm.pc = (_t != 0) ? 0x{nxt:04X} : 0x{tgt:04X}; }}']
     e = _CMPBR.get(op)
     if e is None:
@@ -565,19 +565,19 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
                 '  vm.obj_at(_o).flags((uint16_t)(vm.obj_at(_o).flags() | 0x2000)); }',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x96:
-        return ['vm.field_w(OBJ_PARTNER, vm.acc);',
+        return ['vm.self().partner(vm.acc);',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x19:
         imm = _imm16(body)
-        return [f'vm.field_w(OBJ_ANIM_PC, 0x{imm:04X});',
-                'vm.field_w(OBJ_ANIM_TIMER, 1);',
+        return [f'vm.self().anim_pc(0x{imm:04X});',
+                'vm.self().anim_timer(1);',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x18:   # anim_tbl=partner; vel = two signed bytes
         vx = body[0] - 256 if body[0] >= 128 else body[0]
         vy = body[1] - 256 if body[1] >= 128 else body[1]
-        return ['vm.field_w(OBJ_ANIM_TABLE, vm.field_r(OBJ_PARTNER));',
-                f'vm.field_w(OBJ_VEL_X, (uint16_t)(int16_t){vx});',
-                f'vm.field_w(OBJ_VEL_Y, (uint16_t)(int16_t){vy});',
+        return ['vm.self().anim_table(vm.self().partner());',
+                f'vm.self().vel_x((uint16_t)(int16_t){vx});',
+                f'vm.self().vel_y((uint16_t)(int16_t){vy});',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x17:   # anim_tbl=0; vel
         vx = body[0] - 256 if body[0] >= 128 else body[0]
@@ -1113,7 +1113,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         return L
     if op == 0x0E:
         return ['{ vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h',
-                '  int16_t _v = (int16_t)vm.field_r(OBJ_ANIM_SUB);',
+                '  int16_t _v = (int16_t)vm.self().anim_sub();',
                 '  vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]',
                 '  if (_v >= 0) {',
                 '      uint16_t _bit = (uint16_t)(_v & 7);',

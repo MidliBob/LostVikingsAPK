@@ -47,8 +47,7 @@
     uint8_t  spr_dirty_hib() const { return u8(OBJ_DIRTY_CNT); } \
     uint8_t  frac_x_lob()    const { return u8(OBJ_FRAC_X); } \
     uint8_t  frac_y_lob()    const { return u8(OBJ_FRAC_Y); }
-#define V2_OBJ_BYTES \
-    V2_OBJ_BYTES_READ \
+#define V2_OBJ_BYTES_STORE \
     void     spr_dirty_lob(uint8_t v) const { w8(OBJ_DIRTY_MODE, v); } \
     void     spr_dirty_hib(uint8_t v) const { w8(OBJ_DIRTY_CNT, v); } \
     void     frac_x_lob(uint8_t v)    const { w8(OBJ_FRAC_X, v); } \
@@ -60,14 +59,15 @@ struct ObjMem {
     ObjMem(uint8_t* s_, uint16_t slot_) : st(s_), slot(slot_) {}
     ObjMem(GameState& g, uint16_t slot_) : st(g), slot(slot_) {}
 
+    // a column by its address: the word, or the byte — the original's `mov al, [si+col]`, `mov byte ptr [di+col], v`
     uint16_t u16(uint16_t col) const { return st.word((uint16_t)(slot + col)); }
     void     w16(uint16_t col, uint16_t v) const { V2StateView(st).word((uint16_t)(slot + col), v); }
-    // a column's byte: the original's `mov al, [si+col]`, `mov byte ptr [di+col], v`
     uint8_t  u8(uint16_t col) const { return st.byte((uint16_t)(slot + col)); }
     void     w8(uint16_t col, uint8_t v) const { V2StateView(st).byte((uint16_t)(slot + col), v); }
 
     V2_OBJ_COLUMNS
-    V2_OBJ_BYTES
+    V2_OBJ_BYTES_READ
+    V2_OBJ_BYTES_STORE
 };
 
 // The columns of an object of a state that is only read: ObjMem's reads, at the same 16-bit addresses.
@@ -93,15 +93,17 @@ struct ObjRef {
 
     uint16_t u16(uint16_t col) const;                // vm.ds_read(slot + col)
     void     w16(uint16_t col, uint16_t v) const;    // vm.ds_write(slot + col, v)
+    void     w8(uint16_t col, uint8_t v) const;      // vm.ds_write_b(slot + col, v)
 
     V2_OBJ_COLUMNS
+    V2_OBJ_BYTES_STORE
 };
 
 // The views of a state's slot (declared in v2_gamestate.h's GameState).
 inline ObjMem  GameState::obj_at(uint16_t slot)       { return ObjMem{*this, slot}; }
 inline ObjView GameState::obj_at(uint16_t slot) const { return ObjView{*this, slot}; }
 
-#undef V2_OBJ_BYTES
+#undef V2_OBJ_BYTES_STORE
 #undef V2_OBJ_BYTES_READ
 #undef V2_OBJ_COLUMNS
 #undef V2_OBJ_COLUMNS_READ

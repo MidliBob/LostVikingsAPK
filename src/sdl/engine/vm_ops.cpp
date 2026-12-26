@@ -284,7 +284,7 @@ uint16_t v2_vm_read_indexed_field_1995(V2VM& vm) {
     di += vm.obj_at(si).partner();
     vm.si_track = si;               // orig ch3: MOV si,ds:42h stays in SI
     vm.di_track = di;               // orig leaves the field address in DI
-    return vm.obj_at(di).u16(OBJ_FIELD_BASE);
+    return vm.ds_read((uint16_t)(di + OBJ_FIELD_BASE));
 }
 
 // sub_12312: pseudo-random number generator, consumes 0 bytes

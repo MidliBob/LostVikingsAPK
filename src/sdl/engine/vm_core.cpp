@@ -171,9 +171,10 @@ void v2_vm_reset_frame_state(uint8_t* real_ds) {
 // ============================================================================
 
 // ObjRef backend (declared in v2_obj_view.h): forwards through the VM
-// accessors (shadow bounds check + single write path).
+// accessors (the VM's one read path and its one store path, with their hooks).
 uint16_t ObjRef::u16(uint16_t col) const { return vm.ds_read((uint16_t)(slot + col)); }
 void     ObjRef::w16(uint16_t col, uint16_t v) const { vm.ds_write((uint16_t)(slot + col), v); }
+void     ObjRef::w8(uint16_t col, uint8_t v) const { vm.ds_write_b((uint16_t)(slot + col), v); }
 
 // ============================================================================
 // Opcode table (216 entries)
