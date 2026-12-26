@@ -69,3 +69,12 @@ frame each — effects off (3810), on (3900), music off (4000), on (4100: sub_17
 again), effects off (4200). sub_108c8's two XORs, the stop of the occupied slots and the restart
 run in both worlds; no other replay presses these keys, and the function's unit is skipped (its
 oracle was the removed SDL channel). The end state carries ds:0304h = 1.
+
+## synth_sound_keys_held (4400 frames, scripted)
+The same two hotkeys held down, with the keyboard's typematic repeat (`KR`) and a key that is down
+before ALT. sub_108c8 clears the key's byte after it has switched and the keyboard interrupt sets it
+again only at the next make code: S held for 40 frames switches the effects once (3810), S held with
+one repeat twice (3900, 3920), M held without ALT does nothing (4010) and switches the music once
+when ALT comes for a frame (4050). The port's keyboard used to fill the byte from the key's state
+before every read — a held key switched at every frame. The end state carries ds:0304h = 1 and
+ds:0302h = 1.

@@ -1,0 +1,68 @@
+# Synthetic scenario (coverage): the original's sound hotkeys held down — ALT+S, ALT+M on the first level.
+# Built as synth_sound_keys: the level1.inp prefix (frames <3580) and the two SPACEs that dismiss the
+# level's opening box. sub_108c8 clears the key's byte once it has switched (MOV byte_3166B, 0 /
+# MOV byte_3167E, 0), and the keyboard interrupt sets it again at the key's next make code only: the
+# press, and each typematic repeat while the key is held (KR). A key that is down before ALT keeps
+# its byte set — nothing clears it without ALT — and switches once when ALT comes.
+#   3800        ALT down
+#   3810..3850  S held for 40 frames: one switch — effects muted
+#   3900..3940  S held, one typematic repeat at 3920: two switches — effects on, then muted again
+#   4000        ALT up
+#   4010..4100  M held, no ALT: nothing
+#   4050..4051  ALT for one frame while M is down: one switch — music muted
+# The end state carries ds:0304h = 1 and ds:0302h = 1.
+17 KD SPACE
+19 KU SPACE
+23 KD SPACE
+24 KU SPACE
+34 KD SPACE
+35 KU SPACE
+53 KD SPACE
+54 KU SPACE
+111 KU Y
+113 KU S
+113 KU S
+113 KU Q
+113 KU N
+114 KU F
+114 KU E
+114 KU D
+114 KU A
+2839 KU R
+2839 KU R
+2839 KU M
+2839 KU D
+3511 KU DEL
+3511 KU Y
+3511 KU Y
+3511 KU X
+3511 KU X
+3511 KU X
+3512 KU S
+3512 KU S
+3512 KU R
+3512 KU R
+3512 KU Q
+3512 KU N
+3512 KU M
+3512 KU F
+3512 KU E
+3560 KU E
+3560 KU N
+3560 KU Q
+3561 KU Y
+3580 KD SPACE
+3600 KU SPACE
+3660 KD SPACE
+3680 KU SPACE
+3800 KD LALT
+3810 KD S
+3850 KU S
+3900 KD S
+3920 KR S
+3940 KU S
+4000 KU LALT
+4010 KD M
+4050 KD LALT
+4051 KU LALT
+4100 KU M
