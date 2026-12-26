@@ -366,8 +366,8 @@ bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx, int& max) {
     { static bool _logged = false;
       if (!_logged) { _logged = true;
           v2_log(Log::Vm, "V2-GEN: anim dispatch active (chunk 0x%X, bx=%04X)\n",
-                  v2gs(vm.shadow).template_chunk(), anim_bx); } }
-    switch (v2gs(vm.shadow).template_chunk()) {
+                  vm.g.template_chunk(), anim_bx); } }
+    switch (vm.g.template_chunk()) {
     case 0x1C1: return v2_gen_anim_1c1_entry(vm, anim_bx, max);
     case 0x1C2: return v2_gen_anim_1c2_entry(vm, anim_bx, max);
     case 0x1C3: return v2_gen_anim_1c3_entry(vm, anim_bx, max);
