@@ -14,8 +14,10 @@ extern uint16_t v2_fntest_ds_seg_override;
 extern uint8_t* v2_fntest_ds_seg_ptr;
 
 int v2_fntest_set_data_file_v2(const char* path);
-uint32_t v2_fntest_call_raw_chunk(uint16_t chunk_id, uint8_t* dest, uint8_t* hdr10_out);
-uint32_t v2_fntest_call_read_chunk(uint16_t chunk_id, uint8_t* dest, uint8_t* ring_out, uint8_t* hdr10_out);
+// The chunk readers on a unit's world, at the original's addresses: the chunk decompressed to es:di (the bytes
+// stored), the raw chunk read into the segment the world's ds:2E77h names (the plane size stands in ds:2BBCh).
+uint32_t v2_fntest_call_read_chunk_at(uint8_t* world, uint16_t chunk_id, uint16_t es, uint16_t di);
+void v2_fntest_call_raw_chunk_at(uint8_t* world, uint16_t chunk_id);
 void v2_fntest_set_current_ds(uint16_t v);
 void v2_fntest_call_12352_iter(uint8_t* shadow);
 void v2_fntest_call_music_dispatch(uint8_t* shadow, uint16_t off);
