@@ -8,8 +8,11 @@
 #   --help            exit 0, the usage on stdout with the keys every build has;
 #   --debug-vars      exit 0, the table of the environment variables (src/sdl/debug/vars.cpp);
 #   --log-channels    exit 0, the channels of the log (src/sdl/app/log.cpp);
+#                     — each with nothing on stderr;
 #   an unknown key, a bare word, a key without the value it takes, a key with a value it does not take:
-#                     exit 2, the complaint and the usage on stderr, nothing on stdout.
+#                     exit 2, the complaint and the usage on stderr and nothing else, nothing on stdout.
+# A start of these kinds has run nothing: the test builds' exit reports (the PSNAP summary, the judge's counts)
+# are not part of what it prints.
 #
 #   bash tests/cli_check.sh
 set -u
@@ -35,10 +38,12 @@ run vars --debug-vars
 [ "$(cat "$D/vars.rc")" = 0 ] || fail "--debug-vars ended with $(cat "$D/vars.rc")"
 grep -q '^The environment variables of this build' "$D/vars.out" || fail "--debug-vars printed no table"
 grep -q '^V2_DUMP_DIR=<dir>$' "$D/vars.out" || fail "--debug-vars does not list V2_DUMP_DIR"
+[ ! -s "$D/vars.err" ] || fail "--debug-vars wrote to stderr"
 
 run chans --log-channels
 [ "$(cat "$D/chans.rc")" = 0 ] || fail "--log-channels ended with $(cat "$D/chans.rc")"
 grep -q '^present ' "$D/chans.out" || fail "--log-channels does not list the presenter's channel"
+[ ! -s "$D/chans.err" ] || fail "--log-channels wrote to stderr"
 
 refused() {   # refused <name> <what the complaint says> <args...>
     local name=$1 says=$2; shift 2
@@ -46,6 +51,8 @@ refused() {   # refused <name> <what the complaint says> <args...>
     [ "$(cat "$D/$name.rc")" = 2 ] || fail "$* ended with $(cat "$D/$name.rc"), not 2"
     grep -q -- "$says" "$D/$name.err" || fail "$*: the complaint does not say '$says'"
     grep -q '^Usage: ' "$D/$name.err" || fail "$*: no usage after the complaint"
+    # the complaint and the usage are all of it: a start that ran nothing has nothing else to report
+    [ -z "$(grep -v -e "$says" -e '^Usage: ' -e '^  ' "$D/$name.err")" ] || fail "$*: stderr has more than the complaint and the usage"
     [ ! -s "$D/$name.out" ] || fail "$*: something started (stdout is not empty)"
 }
 refused unknown 'unknown argument --replay$' --replay tests/replays/level1.inp
