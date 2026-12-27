@@ -33,6 +33,9 @@ extern "C" void __gcov_dump(void);   // libgcov: flush counters before _exit
 #include "../debug/probes.h"
 #include "../engine/loop.h"
 #include "../engine/watch.h"
+#ifndef V2_ONLY
+#include "../verify/sfx_audit.h"   // v2_exit_reports_off: the test build's exit reports
+#endif
 
 // (direction V) golden end-state snapshot: the named-field text dump of the
 // final shadow DS. Called from EVERY clean exit path — the max-frames exit
@@ -69,12 +72,22 @@ const int k_n_keys = (int)(sizeof k_keys / sizeof k_keys[0]);
 }
 
 void headless_init(int argc, char* argv[]) {
+    // A start that ends here has run nothing: the usage — with the complaint, if there is one — is all it prints,
+    // the exit reports of a test-mode run are not written (verify/sfx_audit.h).
     const CliResult parsed = cli_parse(argc, argv, k_keys, k_n_keys);
-    if (parsed != CLI_OK) exit(parsed == CLI_HELP ? 0 : 2);
+    if (parsed != CLI_OK) {
+#ifndef V2_ONLY
+        v2_exit_reports_off();
+#endif
+        exit(parsed == CLI_HELP ? 0 : 2);
+    }
 
     if (!g_headless_replay_input) {
         fprintf(stderr, "HEADLESS: --replay-input=<file> is REQUIRED\n");
         cli_usage(stderr, k_keys, k_n_keys, "vikings_headless");
+#ifndef V2_ONLY
+        v2_exit_reports_off();
+#endif
         exit(2);
     }
 

@@ -677,9 +677,10 @@ int main(int argc, char *argv[]) {
     // debug line falls out of every grep; a line is now written whole at its newline.
     setvbuf(stdout, nullptr, _IOLBF, 1 << 16);
 
-    // --debug-vars: the environment variables this build reads (debug/vars.cpp) — and nothing else is done
-    if (dbg::list_if_asked(argc, argv)) return 0;
-    if (v2_log_list_if_asked(argc, argv)) return 0;   // --log-channels: the log's channels (app/log.cpp)
+    // --debug-vars: the environment variables this build reads (debug/vars.cpp) — and nothing else is done: the
+    // exit reports of a run are not written either (verify/sfx_audit.h)
+    if (dbg::list_if_asked(argc, argv)) { v2_exit_reports_off(); return 0; }
+    if (v2_log_list_if_asked(argc, argv)) { v2_exit_reports_off(); return 0; }   // --log-channels: the log's channels (app/log.cpp)
 
     // FN-TEST synthetic-diff selftest (SYNTHETIC_DIFF_ANALYSIS.md): env
     // FNSELFTEST=<fn|all> runs isolated orig<->v2 differential tests on
@@ -723,7 +724,7 @@ int main(int argc, char *argv[]) {
             cli_seen("--log-channels", "print the channels of the log (V2_LOG), and exit"),
         };
         const CliResult parsed = cli_parse(argc, argv, keys, (int)(sizeof keys / sizeof keys[0]));
-        if (parsed != CLI_OK) return parsed == CLI_HELP ? 0 : 2;
+        if (parsed != CLI_OK) { v2_exit_reports_off(); return parsed == CLI_HELP ? 0 : 2; }   // the usage is all this start prints
     }
 #endif
     if (g_debug_mode) fprintf(stderr, "[main] --debug enabled: F4 (INT 3), F5 (prev level), F6 (next level) cheats active\n");

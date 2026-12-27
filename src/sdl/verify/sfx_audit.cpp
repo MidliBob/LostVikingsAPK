@@ -329,12 +329,21 @@ void v2_audit_periodic() {
     }
 }
 
+// The exit reports of a test-mode run — the PSNAP summary with the judge's counts, the opcode coverage and this
+// audit's dump, in the order they have come since each was registered for itself (the one registered last runs
+// first) — are written when the process ends. A start that only prints what it was asked for — --help, a
+// listing, a command line it refuses — has run nothing to report on and turns them off (v2_exit_reports_off).
+static bool g_exit_reports = true;
+void v2_exit_reports_off() { g_exit_reports = false; }
+static void v2_exit_reports() {
+    if (!g_exit_reports) return;
+    v2_dump_psnap_summary();
+    v2_dump_opcode_coverage();
+    v2_audit_dump_final();
+}
+
 // One-time atexit registration.
 struct V2AuditAtexitInit {
-    V2AuditAtexitInit() {
-        atexit(v2_audit_dump_final);
-        atexit(v2_dump_opcode_coverage);
-        atexit(v2_dump_psnap_summary);
-    }
+    V2AuditAtexitInit() { atexit(v2_exit_reports); }
 };
 static V2AuditAtexitInit g_v2_audit_init;
