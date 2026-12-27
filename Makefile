@@ -643,12 +643,15 @@ state-access-check:
 compdb:
 	python3 tools/dev/compdb.py $(if $(TEST),TEST=$(TEST)) $(if $(HEADLESS),HEADLESS=$(HEADLESS)) $(if $(filter 1,$(RELEASE)),RELEASE=1) $(if $(filter 1,$(WIN)),WIN=1) CXX=$(CXX) CC=$(CC)
 
-# Standalone keymap editor — links ONLY against SDL2 + v2_keymap.cpp. No m2c,
-# no adlmidi, no game logic. Independent of HEADLESS / TEST toggles.
-KEYMAP_EDITOR_OBJDIR := .obj-keymap-editor
+# Standalone keymap editor — links ONLY against SDL2, v2_keymap.cpp and the log's
+# channels, which the keymap's lines go through (app/log.cpp). No m2c, no adlmidi,
+# no game logic. Independent of HEADLESS / TEST toggles. Its objects have a
+# directory of their own for each toolchain: a native build and a mingw one in
+# one tree do not take each other's.
+KEYMAP_EDITOR_OBJDIR := .obj-keymap-editor$(if $(filter 1,$(WIN)),-win,)
 KEYMAP_EDITOR_SRCS := \
   src/sdl/v2_keymap.cpp \
-  src/sdl/v2_coop.cpp \
+  src/sdl/app/log.cpp \
   src/sdl/keymap_editor/editor.cpp
 KEYMAP_EDITOR_OBJS := $(patsubst %.cpp, $(KEYMAP_EDITOR_OBJDIR)/%.o, $(KEYMAP_EDITOR_SRCS))
 
@@ -661,9 +664,10 @@ keymap_editor: $(KEYMAP_EDITOR_EXE)
 $(KEYMAP_EDITOR_EXE): $(KEYMAP_EDITOR_OBJS)
 	$(CXX) $(DBG) $(PLATFORM_LDFLAGS) -o $@ $^ $(SDL) $(PLATFORM_LIBS)
 
+# (-I ./src/sdl: the port's sources name their headers from that directory)
 $(KEYMAP_EDITOR_OBJDIR)/%.o: %.cpp
 	@mkdir -p $(dir $@)
-	$(CXX) -c $(STD_CXX) $(SDL_CFLAGS) $(DBG) $(PLATFORM_DEFINES) $(WARN) -MMD -MP -o $@ $<
+	$(CXX) -c $(STD_CXX) $(SDL_CFLAGS) $(DBG) -I ./src/sdl $(PLATFORM_DEFINES) $(WARN) -MMD -MP -o $@ $<
 
 -include $(KEYMAP_EDITOR_OBJS:.o=.d)
 
