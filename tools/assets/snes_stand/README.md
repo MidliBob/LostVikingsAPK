@@ -1,3 +1,5 @@
+**English** | [Русский](README.ru.md)
+
 # SNES DE stand (Mesen 2.1.1 headless) — parallax measurements
 
 `parallax_probe.lua` runs under `Mesen --testRunner LostVikingsDE.sfc parallax_probe.lua`

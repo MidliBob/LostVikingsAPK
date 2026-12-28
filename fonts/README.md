@@ -1,3 +1,5 @@
+**English** | [Русский](README.ru.md)
+
 # Fonts of the localisation (UX stage 6)
 
 - `PressStart2P-Regular.ttf` — Press Start 2P (Cody "CodeMan38" Boisclair), SIL Open

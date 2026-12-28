@@ -19,6 +19,7 @@
 #include "net/wire.h"
 #include "v2_coop.h"
 #include "v2_ui.h"
+#include "app/ui_text.h"   // the overlay's own EN/RU strings (the status line, the toasts)
 #include <SDL2/SDL.h>
 #include <atomic>
 #include <chrono>
@@ -520,13 +521,13 @@ bool v2_net_join_async(const char* host_port) {
         std::string err;
         if (!connect_and_hello(addr.c_str(), err)) {
             v2_log(Log::Net, "V2-NET: %s\n", err.c_str());
-            v2_ui_toast("JOIN FAILED");
+            v2_ui_toast(uitext::str(uitext::S_T_JOIN_FAILED, v2_options.ui_language.load()));
             return;
         }
         if (!g_late) {
             // a lobby host starts everybody at read 1 — this game is already running; only a running game can be joined from the menu
             v2_log(Log::Net, "V2-NET: the host is still in its lobby — join it with --join at start\n");
-            v2_ui_toast("HOST IN LOBBY: USE --JOIN");
+            v2_ui_toast(uitext::str(uitext::S_T_HOST_LOBBY, v2_options.ui_language.load()));
             for (Peer* p : peers_snapshot()) { p->alive = false; sock_shutdown(p->s); }
             return;
         }
@@ -534,7 +535,7 @@ bool v2_net_join_async(const char* host_port) {
         g_session_pending = true;
         g_active = true;
         v2_input_recorder_net(g_local, 0);     // the game thread adopts the session and waits for the image at its next main read
-        v2_ui_toast("CONNECTED - SYNCING");
+        v2_ui_toast(uitext::str(uitext::S_T_CONNECTED, v2_options.ui_language.load()));
     }).detach();
     return true;
 }
@@ -555,17 +556,18 @@ bool v2_net_is_host() { return g_host; }
 int  v2_net_rtt_ms() { return g_rtt_ms.load(); }
 
 const char* v2_net_status() {
-    static char buf[96];
-    if (!g_active) { snprintf(buf, sizeof buf, "NET: OFF"); return buf; }
+    static char buf[256];   // the RU lines are longer than the EN ones
+    const int lang = v2_options.ui_language.load();
+    if (!g_active) { snprintf(buf, sizeof buf, "%s", uitext::str(uitext::S_N_OFF, lang)); return buf; }
     int live = 0;
     std::vector<Peer*> peers = peers_snapshot();
     for (Peer* p : peers) if (p->alive) live++;
-    if (g_host) snprintf(buf, sizeof buf, "NET: HOST PORT %d  %d/%d PLAYERS  DELAY %d", g_port, live + 1, g_players, g_delay);
-    else if (peers.empty()) snprintf(buf, sizeof buf, "NET: SOLO LOCKSTEP  DELAY %d", g_delay);
+    if (g_host) snprintf(buf, sizeof buf, uitext::str(uitext::S_N_HOST, lang), g_port, live + 1, g_players, g_delay);
+    else if (peers.empty()) snprintf(buf, sizeof buf, uitext::str(uitext::S_N_SOLO, lang), g_delay);
     else {
         int rtt = g_rtt_ms.load();
-        if (rtt >= 0) snprintf(buf, sizeof buf, "NET: PLAYER %d OF %d  %s  PING %d MS", g_local + 1, g_players, live ? "ON" : "HOST LOST", rtt);
-        else          snprintf(buf, sizeof buf, "NET: PLAYER %d OF %d  %s", g_local + 1, g_players, live ? "ON" : "HOST LOST");
+        if (rtt >= 0) snprintf(buf, sizeof buf, uitext::str(uitext::S_N_PLAYER_RTT, lang), g_local + 1, g_players, uitext::str(live ? uitext::S_N_ON : uitext::S_N_HOST_LOST, lang), rtt);
+        else          snprintf(buf, sizeof buf, uitext::str(uitext::S_N_PLAYER, lang), g_local + 1, g_players, uitext::str(live ? uitext::S_N_ON : uitext::S_N_HOST_LOST, lang));
     }
     return buf;
 }

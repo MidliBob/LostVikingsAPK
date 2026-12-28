@@ -1,3 +1,5 @@
+**English** | [Русский](README.ru.md)
+
 # Quarantined replays
 
 Scenarios that reproduce known infrastructure bugs; kept OUT of

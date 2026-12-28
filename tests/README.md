@@ -1,3 +1,5 @@
+**English** | [Русский](README.ru.md)
+
 # HEADLESS Test Infrastructure
 
 Automated correctness testing for Lost Vikings v2 port via headless build that

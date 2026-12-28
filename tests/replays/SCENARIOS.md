@@ -1,3 +1,5 @@
+**English** | [Русский](SCENARIOS.ru.md)
+
 # Curated gameplay scenarios
 
 Each scenario is a recorded `.inp` replay that exercises a specific code path.

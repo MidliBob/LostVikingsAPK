@@ -26,6 +26,7 @@
 #include "v2_sc55.h"   // UX stage 11: the SC-55 option (v2_ui_service)
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
 #include "v2_ui.h"
+#include "app/ui_text.h"   // the overlay's own EN/RU strings (the toasts below)
 #include "engine/words.h"
 
 namespace {
@@ -73,16 +74,18 @@ void v2_ui_service(GameState& g) {
     { int port;
       if ((port = v2_ui_req_net_host.exchange(-1)) > 0) {
           const int np = v2_ui_net_players.load(), nd = v2_ui_net_delay.load();
+          const int lang = v2_options.ui_language.load();
           if (v2_net_listen(port, np, nd)) {
               v2_coop_set_players(np);
               g_v2_local_player = 0;
               v2_input_recorder_net(0, 1);
-              v2_ui_toast("HOSTING - PLAYERS MAY JOIN");
-          } else v2_ui_toast("HOST FAILED");
+              v2_ui_toast(uitext::str(uitext::S_T_HOSTING, lang));
+          } else v2_ui_toast(uitext::str(uitext::S_T_HOST_FAILED, lang));
       }
       if (v2_ui_req_net_join.exchange(false)) {
-          if (v2_net_join_async(v2_ui_net_addr)) v2_ui_toast("CONNECTING...");
-          else v2_ui_toast("JOIN FAILED");
+          const int lang = v2_options.ui_language.load();
+          if (v2_net_join_async(v2_ui_net_addr)) v2_ui_toast(uitext::str(uitext::S_T_CONNECTING, lang));
+          else v2_ui_toast(uitext::str(uitext::S_T_JOIN_FAILED, lang));
       } }
     // UX stage 11: the SC-55 option boots the module when chosen (a second of
     // firmware start-up; the ROMs are the user's — no ROMs: a toast, the OPL stays)
@@ -179,14 +182,15 @@ void v2_ui_service(GameState& g) {
         // a finished scene takes (v2_level_desc_init_116e3 resets the mode).
         if (!v2_options.scenes.load() && v2_lvx_demo_cid(lv)) {
             g.frame_flags(g.frame_flags() | 1);
-            v2_ui_toast("SCENE SKIPPED");
+            v2_ui_toast(uitext::str(uitext::S_T_SCENE_SKIPPED, v2_options.ui_language.load()));
         }
     });
     if (!g_debug_mode) return;
+    const int lang = v2_options.ui_language.load();
     int k;
     if ((k = v2_ui_req_save.exchange(-1)) >= 0) {
         char p[64]; snprintf(p, sizeof p, "v2_save_%d.state", k);
-        v2_ui_toast(v2_state_save(p) == 0 ? "STATE SAVED" : "SAVE FAILED");
+        v2_ui_toast(uitext::str(v2_state_save(p) == 0 ? uitext::S_T_STATE_SAVED : uitext::S_T_SAVE_FAILED, lang));
     }
     const bool net_game = v2_net_active() && v2_net_peer_count() > 0;   // UX stage 8 tails: peers share this state
     if ((k = v2_ui_req_load.exchange(-1)) >= 0) {
@@ -194,18 +198,18 @@ void v2_ui_service(GameState& g) {
         if (net_game) {
             // a network game: the host's image goes to every peer and is applied by all at the same read; a client cannot load
             std::vector<uint8_t> img;
-            if (!v2_net_is_host()) v2_ui_toast("ONLY THE HOST LOADS");
-            else if (v2_file_read_all(p, img)) { v2_net_send_image(g_sub12352_seq + 1, img, true); v2_ui_toast("STATE SENT TO ALL"); }
-            else v2_ui_toast("LOAD FAILED");
-        } else if (v2_state_load(p) == 0) v2_ui_toast("STATE LOADED");
-        else v2_ui_toast("LOAD FAILED");
+            if (!v2_net_is_host()) v2_ui_toast(uitext::str(uitext::S_T_ONLY_HOST, lang));
+            else if (v2_file_read_all(p, img)) { v2_net_send_image(g_sub12352_seq + 1, img, true); v2_ui_toast(uitext::str(uitext::S_T_STATE_SENT, lang)); }
+            else v2_ui_toast(uitext::str(uitext::S_T_LOAD_FAILED, lang));
+        } else if (v2_state_load(p) == 0) v2_ui_toast(uitext::str(uitext::S_T_STATE_LOADED, lang));
+        else v2_ui_toast(uitext::str(uitext::S_T_LOAD_FAILED, lang));
     }
     if ((k = v2_ui_req_level.exchange(-1)) >= 0) {
-        if (net_game) v2_ui_toast("NOT IN A NETWORK GAME");
+        if (net_game) v2_ui_toast(uitext::str(uitext::S_T_NOT_NET, lang));
         else {
             g.level_load((uint16_t)k);
             g.frame_flags(g.frame_flags() | 1);   // sub_102ad's arming, as V2_START_LEVEL
-            v2_ui_toast("LEVEL JUMP");
+            v2_ui_toast(uitext::str(uitext::S_T_LEVEL_JUMP, lang));
         }
     }
     // rewind: a snapshot every 8 ticks; while F8 is held, step back one
@@ -223,9 +227,9 @@ void v2_ui_service(GameState& g) {
     { static int ts = -2, tss = 1; if (ts == -2) { const char* e = dbg::var("V2_UI_TESTSAVE"); ts = -1; if (e && *e && sscanf(e, "%d:%d", &ts, &tss) < 1) ts = -1; }
       if (ts > 0 && tick == ts) v2_ui_req_save = tss; }
     if (v2_ui_rewind_hold.load() && net_game) {
-        if ((tick & 31) == 0) v2_ui_toast("NOT IN A NETWORK GAME");
+        if ((tick & 31) == 0) v2_ui_toast(uitext::str(uitext::S_T_NOT_NET, lang));
     } else if (v2_ui_rewind_hold.load()) {
-        if ((tick & 3) == 0) { if (!v2_rw_restore(g)) v2_ui_toast("REWIND: EMPTY"); }
+        if ((tick & 3) == 0) { if (!v2_rw_restore(g)) v2_ui_toast(uitext::str(uitext::S_T_REWIND_EMPTY, lang)); }
     } else if ((tick & 7) == 0) {
         v2_rw_capture();
     }

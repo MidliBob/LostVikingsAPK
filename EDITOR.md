@@ -1,3 +1,5 @@
+**English** | [Русский](EDITOR.ru.md)
+
 # Level editor, logic editor and mods
 
 This is the guide for people who want to change the game: move a platform,

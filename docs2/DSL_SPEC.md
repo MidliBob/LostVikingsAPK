@@ -1,3 +1,5 @@
+**English** | [Русский](DSL_SPEC.ru.md)
+
 # .lvs — Lost Vikings Script DSL (draft v0)
 
 The single source of truth for game behavior (user decision 2026-08).

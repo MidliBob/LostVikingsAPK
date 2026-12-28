@@ -3,6 +3,7 @@
 #include "app/log.h"
 #include "debug/vars.h"
 #include "v2_ui.h"
+#include "app/ui_text.h"   // the overlay's own EN/RU strings (the status line)
 #include <SDL2/SDL.h>
 #include <atomic>
 #include <cstdio>
@@ -33,7 +34,7 @@ uint32_t g_t0 = 0;                // SDL ticks at start
 bool trace_on() { static const bool on = dbg::has_value("V2_SC55_TRACE"); return on; }   // V2_SC55_TRACE=1: boot / UART / ring diagnostics on stderr
 std::mutex g_mix_mtx;             // start/stop (game thread) vs mix (audio thread): the ring lives only while running
 bool g_loaded = false;
-char g_status[160] = "SC-55: off";
+char g_status[160] = "SC-55: off";   // the language comes from the ui_lang line (the cfg loads before any status is drawn; a status written after the switch is localized)
 }  // namespace
 
 bool v2_sc55_enabled() { return v2_options.sound_mode.load() == SoundMode::Sc55; }
@@ -113,7 +114,7 @@ bool v2_sc55_start() {
         v2_options_ensure_loaded();
         const char* dir = v2_options_sc55_roms[0] ? v2_options_sc55_roms : "roms/sc55";
         if (!nsc55_load(dir)) {
-            snprintf(g_status, sizeof g_status, "SC-55: %s", nsc55_last_error());
+            snprintf(g_status, sizeof g_status, uitext::str(uitext::S_SC55_ERR, v2_options.ui_language.load()), nsc55_last_error());
             v2_log(Log::Sc55, "V2-SC55: %s\n", g_status);
             return false;
         }
@@ -123,7 +124,7 @@ bool v2_sc55_start() {
     {
         std::lock_guard<std::mutex> lk(g_mix_mtx);
         if (!nsc55_start(8192)) {           // the standalone's default ring: 8192 frames = 124 ms of latency
-            snprintf(g_status, sizeof g_status, "SC-55: %s", nsc55_last_error());
+            snprintf(g_status, sizeof g_status, uitext::str(uitext::S_SC55_ERR, v2_options.ui_language.load()), nsc55_last_error());
             v2_log(Log::Sc55, "V2-SC55: %s\n", g_status);
             return false;
         }
@@ -132,7 +133,7 @@ bool v2_sc55_start() {
     // and a GS reset sysex sent while the SC-55mk2 boots stalls it for ~5 s of
     // silence (boot probe 2026-09-10: with it the first sounded note came at
     // 5.0 s, without it at 0 ms). The channel state follows at v2_sc55_service.
-    snprintf(g_status, sizeof g_status, "SC-55: %s running", nsc55_model_name());
+    snprintf(g_status, sizeof g_status, uitext::str(uitext::S_SC55_RUNNING, v2_options.ui_language.load()), nsc55_model_name());
     g_t0 = SDL_GetTicks();
     g_fifo_wr = g_fifo_rd = 0; g_fifo_overflow = false;
     g_ready.store(false, std::memory_order_release);
@@ -146,7 +147,7 @@ void v2_sc55_stop() {
     g_on.store(false, std::memory_order_release);
     g_ready.store(false, std::memory_order_release);
     { std::lock_guard<std::mutex> lk(g_mix_mtx); nsc55_stop(); }   // no callback inside nsc55_read while the ring goes away
-    snprintf(g_status, sizeof g_status, "SC-55: off");
+    snprintf(g_status, sizeof g_status, "%s", uitext::str(uitext::S_SC55_OFF, v2_options.ui_language.load()));
     v2_log(Log::Sc55, "V2-SC55: stopped\n");
 }
 

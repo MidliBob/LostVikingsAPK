@@ -1,3 +1,5 @@
+**English** | [Русский](LVD_LANGUAGE.ru.md)
+
 # .lvd — the logic language of the world scripts (level C, minimum)
 
 `.lvd` is what the logic editor shows for a world script (`/logic/<cid>?lang=lvd`

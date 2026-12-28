@@ -1,3 +1,5 @@
+**English** | [Русский](README.ru.md)
+
 # Lost Vikings
 
 A native Linux / Windows port of the 1992 DOS game **The Lost Vikings**
@@ -369,7 +371,8 @@ make -j$(nproc)
 directory; the start-up log says `console content pack content`. The
 F1 menu then switches the features: PARALLAX, SCENES and
 FINALE are on by default, SNES BALANCE is off, LANGUAGE and SOUND (PC /
-SNES / SC55 / MT32) as you like.
+SNES / SC55 / MT32) as you like, and INTERFACE switches the overlay's own
+text between EN and RU (`ui_lang=0/1` in `v2_options.cfg`).
 
 The pack is judged as it is built: `build_content.py` ends with
 `tools/assets/content_check.py`, which derives every level's needs from
@@ -419,7 +422,12 @@ vsync wait, and the display follows the game's 60 Hz. AUDIO BUF < 256 |
 the present interval, sub-frames per game frame with dropped and
 repeated ones, the game frame's wall time and work, and the audio
 buffer with its underruns — the numbers to quote when motion or sound
-misbehaves. MUSIC VOL and SFX VOL (`music_volume=` / `sfx_volume=`,
+misbehaves. INTERFACE < EN | RU > (`ui_lang=0/1`) switches the overlay's
+own text — the menu lines, the toasts, the network and sound status lines
+— between English and Russian; it is only the overlay's language (default
+EN), it never touches the simulation's options (`sim_string`), a
+recording, a replay or a network game, and the change redraws at once.
+MUSIC VOL and SFX VOL (`music_volume=` / `sfx_volume=`,
 0..100 in steps of 10) scale the music and the effects separately in
 every sound mode — through the game's own driver (the sequence volume
 of the AIL player, which the SC-55 and the MT-32 inherit) and through
@@ -477,7 +485,8 @@ tools and the guide in `content-tools/`.
 ## Sound options
 
 F1 → SOUND < PC | SNES | SC55 | MT32 > (saved as `sound=0..3` in
-`v2_options.cfg`). What each one needs:
+`v2_options.cfg`). The mode names are identifiers and stay as they are in
+both interface languages. What each one needs:
 
 - **PC** — the original: the game's Sound Blaster Pro / AdLib driver
   running in the interpreter, its OPL3 register stream rendered by the

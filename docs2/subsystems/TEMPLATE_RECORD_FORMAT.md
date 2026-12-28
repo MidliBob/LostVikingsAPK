@@ -1,3 +1,5 @@
+**English** | [Русский](TEMPLATE_RECORD_FORMAT.ru.md)
+
 # Template record format (0x15 bytes) — the object/anim descriptor
 
 Source of truth: `v2_obj_template_init_13e52` (spawn-side reader, byte

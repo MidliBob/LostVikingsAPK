@@ -1,3 +1,5 @@
+**English** | [Русский](PHASE_D_GAMESTATE.ru.md)
+
 # Phase D — Typed GameState & the Carrier Endgame
 
 Status 2026-08-05: **DS typing 100.0%** (65536/65536 bytes owned by exactly

@@ -2,6 +2,7 @@
 #include "v2_mt32.h"
 #include "app/log.h"
 #include "v2_ui.h"
+#include "app/ui_text.h"   // the overlay's own EN/RU strings (the status line)
 #include "v2_sc55.h"
 #include "v2_timing.h"   // the AIL tick: two per refresh (v2_ail_tick_hz)
 #include <atomic>
@@ -117,7 +118,7 @@ int16_t  g_hmap[256];            // FM-world handle -> instance handle (-1 = unk
 uint16_t g_off[0x100];           // fn code -> handler offset in the MT-32 blob
 uint64_t g_calls = 0, g_skipped = 0;
 bool trace_on() { static const bool on = dbg::has_value("V2_MT32_TRACE"); return on; }
-char g_status[160] = "MT-32: off";
+char g_status[160] = "MT-32: off";   // the language comes from the ui_lang line (a status written after the switch is localized)
 
 
 // ---------------------------------------------------------------------------
@@ -244,7 +245,7 @@ void munt_close() {
 bool munt_open(uint32_t rate) {
     const char* dir = v2_options_mt32_roms[0] ? v2_options_mt32_roms : "roms/mt32";
     DIR* d = opendir(dir);
-    if (!d) { snprintf(g_status, sizeof g_status, "MT-32: no ROM dir %s (MT32_CONTROL.ROM + MT32_PCM.ROM)", dir); return false; }
+    if (!d) { snprintf(g_status, sizeof g_status, uitext::str(uitext::S_MT32_NODIR, v2_options.ui_language.load()), dir); return false; }
     std::vector<std::string> names; struct dirent* e;
     while ((e = readdir(d)) != nullptr) { if (e->d_name[0] != '.') names.push_back(std::string(dir) + "/" + e->d_name); }
     closedir(d);
@@ -267,15 +268,15 @@ bool munt_open(uint32_t rate) {
         } else { MT32Emu::ROMImage::freeROMImage(img); delete fs; }
     }
     if (!g_rom_ctrl || !g_rom_pcm) {
-        snprintf(g_status, sizeof g_status, "MT-32: %s missing in %s", !g_rom_ctrl ? "control ROM" : "PCM ROM", dir);
+        snprintf(g_status, sizeof g_status, uitext::str(uitext::S_MT32_MISSING, v2_options.ui_language.load()), !g_rom_ctrl ? "control ROM" : "PCM ROM", dir);
         munt_close(); return false;
     }
     g_synth = new MT32Emu::Synth(&g_reporter);
-    if (!g_synth->open(*g_rom_ctrl, *g_rom_pcm)) { snprintf(g_status, sizeof g_status, "MT-32: synth open failed"); munt_close(); return false; }
+    if (!g_synth->open(*g_rom_ctrl, *g_rom_pcm)) { snprintf(g_status, sizeof g_status, "%s", uitext::str(uitext::S_MT32_SYNTHFAIL, v2_options.ui_language.load())); munt_close(); return false; }
     g_synth_open = true;
     g_src = new MT32Emu::SampleRateConverter(*g_synth, (double)rate, MT32Emu::SamplerateConversionQuality_GOOD);
     v2_log(Log::Mt32, "V2-MT32: Munt up — %s / %s, %u -> %u Hz\n", ctrl_name.c_str(), pcm_name.c_str(), g_synth->getStereoOutputSampleRate(), rate);
-    snprintf(g_status, sizeof g_status, "MT-32: %s", ctrl_name.c_str());
+    snprintf(g_status, sizeof g_status, uitext::str(uitext::S_MT32_NAME, v2_options.ui_language.load()), ctrl_name.c_str());
     return true;
 }
 
@@ -315,7 +316,7 @@ void preload() {
         uint16_t off = 0;
         if (!scan_bank(bank, patch, &off)) {     // sub_17512's miss: the game's fatal exit (2CE7h) — this world's end
             missing++;
-            snprintf(g_status, sizeof g_status, "MT-32: timbre %02X/%02X is not in the bank", bank, patch);
+            snprintf(g_status, sizeof g_status, uitext::str(uitext::S_MT32_TIMBRE_NOT, v2_options.ui_language.load()), bank, patch);
             v2_log(Log::Mt32, "V2-MT32: preload: timbre bank=%02X patch=%02X not in chunk 0x20F — the game with an MT-32 stops here (sub_17512: fatal 2CE7h); the world gives up\n", bank, patch);
             g_dead = true; g_failed.store(true, std::memory_order_release);
             return;
@@ -429,7 +430,7 @@ void run_call(const Ent& e) {
             if (e.code == 0x9B && r != 0xFFFF) {
                 // a timbre request after the preload: sub_176BD does not serve it ([A378] = 1, 76F8 test / 76FE jnz
                 // loc_176DE) and asks again, interrupts off — the game with an MT-32 goes no further
-                snprintf(g_status, sizeof g_status, "MT-32: timbre %02X/%02X asked for after the preload", r >> 8, r & 0xFF);
+                snprintf(g_status, sizeof g_status, uitext::str(uitext::S_MT32_TIMBRE_AFTER, v2_options.ui_language.load()), r >> 8, r & 0xFF);
                 v2_log(Log::Mt32, "V2-MT32: fn9B handle %04X -> %04X (FM world %04X): a timbre request after the preload (bank %02X patch %02X) — the game with an MT-32 loops on it for ever (sub_176BD, [A378] = 1); the world gives up\n", fm, r, e.ret, r >> 8, r & 0xFF);
                 g_dead = true; g_failed.store(true, std::memory_order_release);
             }
@@ -460,7 +461,7 @@ void build(uint32_t rate) {
     if (!g_dump.on) { const char* p = dbg::var("V2_MT32_DUMP"); if (p && *p) { g_dump.on = true; g_dump.path = p; } }
     g_munt_mode = munt_mode();
     if (g_munt_mode && !g_synth_open) g_toast.store(munt_open(rate) ? 1 : 2, std::memory_order_release);   // without ROMs the driver still runs (the dump); the mix falls through to the OPL. Already open: v2_mt32_prepare did it before the game booted
-    else { snprintf(g_status, sizeof g_status, "MT-32 world -> SC-55"); g_toast.store(0, std::memory_order_release); }
+    else { snprintf(g_status, sizeof g_status, "%s", uitext::str(uitext::S_MT32_WORLD_SC55, v2_options.ui_language.load())); g_toast.store(0, std::memory_order_release); }
     // the boot chain: the transcript, always. The audible driver of this build boots
     // lazily, inside the first music play (v2_music_play_176bd_v2 -> v2_ail_boot), so a
     // ring armed from the start (v2_mt32_prepare) holds the first scene's stop-all and
@@ -483,7 +484,7 @@ void teardown() {
     munt_close();
     g_built = false;
     g_rd.store(g_wr.load(std::memory_order_acquire), std::memory_order_release);   // drop what was queued
-    snprintf(g_status, sizeof g_status, "MT-32: off");
+    snprintf(g_status, sizeof g_status, "%s", uitext::str(uitext::S_MT32_OFF, v2_options.ui_language.load()));
     v2_log(Log::Mt32, "V2-MT32: instance down (%llu calls, %llu skipped, %llu MIDI bytes, %llu sysex)\n",
             (unsigned long long)g_calls, (unsigned long long)g_skipped, (unsigned long long)g_bytes_out, (unsigned long long)g_sysex_out);
 }
@@ -496,7 +497,7 @@ bool load_data() {
     g_sfx_len  = v2_chunk_read_private(0x20A, g_sfx, sizeof g_sfx);
     g_pre_len  = v2_chunk_read_private(0x215, g_pre, sizeof g_pre);
     g_data_ok = g_blob_len && g_bank_len && g_sfx_len && g_pre_len;
-    if (!g_data_ok) { snprintf(g_status, sizeof g_status, "MT-32: chunks unavailable (1CF:%u 20F:%u 20A:%u 215:%u)", g_blob_len, g_bank_len, g_sfx_len, g_pre_len); v2_log(Log::Mt32, "V2-MT32: %s\n", g_status); }
+    if (!g_data_ok) { snprintf(g_status, sizeof g_status, uitext::str(uitext::S_MT32_CHUNKS, v2_options.ui_language.load()), g_blob_len, g_bank_len, g_sfx_len, g_pre_len); v2_log(Log::Mt32, "V2-MT32: %s\n", g_status); }
     else if (trace_on()) v2_log(Log::Mt32, "V2-MT32: data 1CF:%u 20F:%u 20A:%u 215:%u\n", g_blob_len, g_bank_len, g_sfx_len, g_pre_len);
     return g_data_ok;
 }
@@ -616,7 +617,7 @@ void v2_mt32_service() {
     if (on) {
         v2_options_ensure_loaded();
         if (!load_data()) { v2_ui_toast(g_status); v2_options.sound_mode = SoundMode::Pc; g_service_last = 0; return; }
-        snprintf(g_status, sizeof g_status, munt_mode() ? "MT-32: starting" : "MT-32 world -> SC-55: starting");
+        snprintf(g_status, sizeof g_status, "%s", munt_mode() ? uitext::str(uitext::S_MT32_STARTING, v2_options.ui_language.load()) : uitext::str(uitext::S_MT32_WORLD_STARTING, v2_options.ui_language.load()));
         g_armed.store(true, std::memory_order_release);
         // the music memo: the sequence playing now was registered and started before the
         // world listened — stage its track and queue the two calls ahead of everything else

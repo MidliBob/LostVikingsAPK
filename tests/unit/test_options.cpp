@@ -69,3 +69,25 @@ UNIT_TEST(options_a_step_goes_around) {
     CHECK(v2_option_step(SoundMode::Mt32, 1, 4) == SoundMode::Pc);
     CHECK(v2_option_step(Border::Black, -1, 2) == Border::Glow);
 }
+
+UNIT_TEST(options_the_ui_language) {
+    v2_options_apply_line("ui_lang=1\n");          CHECK_EQ((int)v2_options.ui_language.load(), 1);
+    v2_options_apply_line("ui_lang=0\n");          CHECK_EQ((int)v2_options.ui_language.load(), 0);
+    v2_options_apply_line("ui_lang = 1\n");        CHECK_EQ((int)v2_options.ui_language.load(), 1);
+    v2_options_apply_line("ui_lang=7\n");          CHECK_EQ((int)v2_options.ui_language.load(), 0);   // out of range: EN
+    v2_options_apply_line("ui_lang=-1\n");         CHECK_EQ((int)v2_options.ui_language.load(), 0);
+    v2_options_apply_line("ui_lang=0\n");
+}
+
+UNIT_TEST(options_the_ui_language_is_not_the_sim_string) {
+    v2_options_apply_line("ui_lang=0\n");
+    char sim[128];
+    v2_options_sim_string(sim, sizeof sim);        // ui_lang is not part of the simulation's options
+    CHECK(!strstr(sim, "ui_lang"));
+    CHECK(!strstr(sim, "ui_language"));
+    v2_options_sim_apply("snes_balance=1 ui_lang=1");   // a sim string carries no ui_lang: sim_apply ignores it
+    CHECK_EQ((int)v2_options.ui_language.load(), 0);    // ... the overlay's language stayed EN
+    CHECK(v2_options.snes_balance.load());               // the sim string's own option did apply
+    v2_options_apply_line("snes_balance=0\n");          // restore what the test touched
+    v2_options_apply_line("ui_lang=0\n");
+}

@@ -1,3 +1,5 @@
+**English** | [Русский](V2_FUNCTION_NAMES.ru.md)
+
 # V2 function naming map (phase B, task #38)
 
 Scheme: `v2_<meaning>_<orig-hex-addr>[_<variant>]` — the address suffix keeps

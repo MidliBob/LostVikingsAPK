@@ -1,6 +1,7 @@
 // UX stage 3: options menu + debug tools overlay. See v2_ui.h.
 #include "v2_ui.h"
 #include "app/log.h"
+#include "app/ui_text.h"   // the overlay's own EN/RU strings and font
 #include "v2_net.h"        // UX stage 8 tails: the lobby items and the status line
 #include "v2_stats.h"      // 2026-09-11: the STATS overlay's figures
 #include <cstdio>
@@ -66,6 +67,7 @@ void v2_options_apply_line(const char* line) {
         else if (!strcmp(key, "stats")) v2_options.stats = val != 0;
         else if (!strcmp(key, "music_volume")) v2_options.music_volume = (val >= 0 && val <= 100) ? val : 100;
         else if (!strcmp(key, "sfx_volume")) v2_options.sfx_volume = (val >= 0 && val <= 100) ? val : 100;
+        else if (!strcmp(key, "ui_lang")) v2_options.ui_language = (val == 1) ? uitext::Ru : uitext::En;   // the overlay's language; out of range: EN
     }
 }
 void v2_options_ensure_loaded() {
@@ -96,80 +98,29 @@ void v2_options_save() {
     fprintf(f, "music_volume=%d\nsfx_volume=%d\n", v2_options.music_volume.load(), v2_options.sfx_volume.load());
     fprintf(f, "subpixel=%d\nmotion=%d\ncamera=%d\nframe_delay=%d\n", (int)v2_options.subpixel.load(), (int)v2_options.motion.load(), (int)v2_options.camera.load(), (int)v2_options.frame_delay.load());
     fprintf(f, "viking_keys=%d\n", (int)v2_options.viking_keys.load());
+    fprintf(f, "ui_lang=%d\n", (int)v2_options.ui_language.load());
     if (v2_options_sc55_roms[0]) fprintf(f, "sc55_roms=%s\n", v2_options_sc55_roms);
     if (v2_options_mt32_roms[0]) fprintf(f, "mt32_roms=%s\n", v2_options_mt32_roms);
     fclose(f);
 }
 
 // ------------------------------------------------------------------- font --
-// 5x7 glyphs, one string per row, '#' = pixel.
-struct Glyph { char ch; const char* rows[7]; };
+// The font and put_text come from app/ui_text.h (the EN/RU table): glyphs are
+// indexed by code point and the text is UTF-8 (each glyph 6 px wide, 5 + 1 gap).
 namespace {
-const Glyph FONT[] = {
-    {'A', {" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"}},
-    {'B', {"#### ", "#   #", "#   #", "#### ", "#   #", "#   #", "#### "}},
-    {'C', {" ####", "#    ", "#    ", "#    ", "#    ", "#    ", " ####"}},
-    {'D', {"#### ", "#   #", "#   #", "#   #", "#   #", "#   #", "#### "}},
-    {'E', {"#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#####"}},
-    {'F', {"#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#    "}},
-    {'G', {" ####", "#    ", "#    ", "# ###", "#   #", "#   #", " ####"}},
-    {'H', {"#   #", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"}},
-    {'I', {"#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "#####"}},
-    {'J', {"    #", "    #", "    #", "    #", "    #", "#   #", " ### "}},
-    {'K', {"#   #", "#  # ", "# #  ", "##   ", "# #  ", "#  # ", "#   #"}},
-    {'L', {"#    ", "#    ", "#    ", "#    ", "#    ", "#    ", "#####"}},
-    {'M', {"#   #", "## ##", "# # #", "# # #", "#   #", "#   #", "#   #"}},
-    {'N', {"#   #", "##  #", "# # #", "#  ##", "#   #", "#   #", "#   #"}},
-    {'O', {" ### ", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "}},
-    {'P', {"#### ", "#   #", "#   #", "#### ", "#    ", "#    ", "#    "}},
-    {'Q', {" ### ", "#   #", "#   #", "#   #", "# # #", "#  # ", " ## #"}},
-    {'R', {"#### ", "#   #", "#   #", "#### ", "# #  ", "#  # ", "#   #"}},
-    {'S', {" ####", "#    ", "#    ", " ### ", "    #", "    #", "#### "}},
-    {'T', {"#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  "}},
-    {'U', {"#   #", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "}},
-    {'V', {"#   #", "#   #", "#   #", "#   #", "#   #", " # # ", "  #  "}},
-    {'W', {"#   #", "#   #", "#   #", "# # #", "# # #", "## ##", "#   #"}},
-    {'X', {"#   #", "#   #", " # # ", "  #  ", " # # ", "#   #", "#   #"}},
-    {'Y', {"#   #", "#   #", " # # ", "  #  ", "  #  ", "  #  ", "  #  "}},
-    {'Z', {"#####", "    #", "   # ", "  #  ", " #   ", "#    ", "#####"}},
-    {'0', {" ### ", "#   #", "#  ##", "# # #", "##  #", "#   #", " ### "}},
-    {'1', {"  #  ", " ##  ", "  #  ", "  #  ", "  #  ", "  #  ", " ### "}},
-    {'2', {" ### ", "#   #", "    #", "   # ", "  #  ", " #   ", "#####"}},
-    {'3', {"#####", "   # ", "  #  ", "   # ", "    #", "#   #", " ### "}},
-    {'4', {"   # ", "  ## ", " # # ", "#  # ", "#####", "   # ", "   # "}},
-    {'5', {"#####", "#    ", "#### ", "    #", "    #", "#   #", " ### "}},
-    {'6', {"  ## ", " #   ", "#    ", "#### ", "#   #", "#   #", " ### "}},
-    {'7', {"#####", "    #", "   # ", "  #  ", " #   ", " #   ", " #   "}},
-    {'8', {" ### ", "#   #", "#   #", " ### ", "#   #", "#   #", " ### "}},
-    {'9', {" ### ", "#   #", "#   #", " ####", "    #", "   # ", " ##  "}},
-    {' ', {"     ", "     ", "     ", "     ", "     ", "     ", "     "}},
-    {':', {"     ", "  #  ", "  #  ", "     ", "  #  ", "  #  ", "     "}},
-    {'-', {"     ", "     ", "     ", "#####", "     ", "     ", "     "}},
-    {'[', {" ### ", " #   ", " #   ", " #   ", " #   ", " #   ", " ### "}},
-    {']', {" ### ", "   # ", "   # ", "   # ", "   # ", "   # ", " ### "}},
-    {'<', {"   # ", "  #  ", " #   ", "#    ", " #   ", "  #  ", "   # "}},
-    {'>', {" #   ", "  #  ", "   # ", "    #", "   # ", "  #  ", " #   "}},
-    {'=', {"     ", "     ", "#####", "     ", "#####", "     ", "     "}},
-    {'(', {"   # ", "  #  ", " #   ", " #   ", " #   ", "  #  ", "   # "}},
-    {')', {" #   ", "  #  ", "   # ", "   # ", "   # ", "  #  ", " #   "}},
-    {'.', {"     ", "     ", "     ", "     ", "     ", " ##  ", " ##  "}},
-    {'/', {"    #", "    #", "   # ", "  #  ", " #   ", "#    ", "#    "}},
-};
-const Glyph* glyph(char c) {
-    if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
-    for (const Glyph& g : FONT) if (g.ch == c) return &g;
-    return nullptr;
-}
 void put_text(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x, int y, const char* s, uint32_t color) {
-    for (; *s; s++, x += 6) {
-        const Glyph* g = glyph(*s);
-        if (!g) continue;
-        for (int r = 0; r < 7; r++)
-            for (int c = 0; c < 5; c++)
-                if (g->rows[r][c] == '#') {
-                    int px = x + c, py = y + r;
-                    if (px >= 0 && px < w && py >= 0 && py < h) rgba[py * w + px] = color;
-                }
+    for (const char* c = s; *c;) {
+        const uint32_t cp = uitext::utf8_next(c);
+        const uitext::UiGlyph* g = uitext::glyph(cp);
+        if (g) {
+            for (int r = 0; r < 7; r++)
+                for (int col = 0; col < 5; col++)
+                    if (g->rows[r][col] == '#') {
+                        int px = x + col, py = y + r;
+                        if (px >= 0 && px < w && py >= 0 && py < h) rgba[py * w + px] = color;
+                    }
+        }
+        x += 6;
     }
 }
 bool g_ui_transparent = false;   // v2_ui_draw(transparent): the buffer is an overlay blended over the picture on the GPU
@@ -189,7 +140,7 @@ void darken_box(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, int x0, int 
 // ------------------------------------------------------------------- menu --
 enum Item { IT_PARALLAX, IT_SCENES, IT_BALANCE,
             IT_VIKKEYS,                                                    // 2026-10-06: KEYS 123 [ON/OFF] — direct viking selection by 1 / 2 / 3 (not in the DOS game; the host's in a network game)
-            IT_LANG, IT_SMOOTH, IT_FINALE, IT_FILTER,
+            IT_LANG, IT_UILANG, IT_SMOOTH, IT_FINALE, IT_FILTER,           // IT_UILANG (2026-10-12): the overlay's own EN/RU — app/ui_text.h; never the sim string, recording, replay or network
             IT_SUBPIXEL,                                                   // 2026-09-15: SUBPIXEL [ON/OFF] — the layers on the GPU at 1/k (compose.h V2PresentLayers)
             IT_MOTION,                                                     // 2026-09-15: MOTION < ORIGINAL | EXACT > — the sprites on their objects' exact trajectories
             IT_CAMERA,                                                     // 2026-09-15: CAMERA < ORIGINAL | SMOOTH > — the presenter's own camera (needs SUBPIXEL)
@@ -202,13 +153,11 @@ enum Item { IT_PARALLAX, IT_SCENES, IT_BALANCE,
             IT_LEVEL, IT_SAVE, IT_LOAD, IT_COUNT };
 namespace {
 // cfg codes: 0 NEAREST, 1 SHARP, 2 LINEAR (stage 9), 3 XBRZ, 4 HQX, 5 NONE (stage 11 tail); the menu walks NONE..HQX
-const char* const FILTER_NAMES[6] = { "NEAREST", "SHARP  ", "LINEAR ", "XBRZ   ", "HQX    ", "NONE   " };
 const Filter FILTER_ORDER[6] = { Filter::None, Filter::Nearest, Filter::Sharp, Filter::Linear, Filter::Xbrz, Filter::Hqx };
 Filter filter_step(Filter code, int d) {
     int i = 0; for (int k = 0; k < 6; k++) if (FILTER_ORDER[k] == code) i = k;
     return FILTER_ORDER[(i + d + 6) % 6];
 }
-const char* const BORDER_NAMES[2] = { "BLACK", "GLOW " };
 int cursor = 0, sel_slot = 1, sel_level_idx = 0, net_port = 7420;
 bool editing_addr = false;           // the JOIN line takes the address from the keyboard
 std::string toast_text; uint32_t toast_until = 0;
@@ -222,7 +171,7 @@ int n_items() { return g_debug_mode ? IT_COUNT : IT_LEVEL; }
 // split the worlds at the next level
 bool net_locked() {
     if (!v2_net_active() || v2_net_peer_count() == 0) return false;
-    v2_ui_toast("NOT IN A NETWORK GAME");
+    v2_ui_toast(uitext::str(uitext::S_T_NOT_NET, v2_options.ui_language.load()));
     return true;
 }
 // 2026-10-06: the same options are fixed while a recording or a replay runs — a recording
@@ -230,7 +179,7 @@ bool net_locked() {
 bool sim_locked() {
     if (net_locked()) return true;
     const int m = v2_input_recorder_mode();
-    if (m) { v2_ui_toast(m == 1 ? "NOT WHILE RECORDING" : "NOT WHILE REPLAYING"); return true; }
+    if (m) { v2_ui_toast(uitext::str(m == 1 ? uitext::S_T_NOT_REC : uitext::S_T_NOT_REPLAY, v2_options.ui_language.load())); return true; }
     return false;
 }
 }  // namespace
@@ -260,33 +209,35 @@ void v2_options_sim_apply(const char* opts) {
 }
 namespace {
 void activate() {
+    const int lang = v2_options.ui_language.load();
     switch (cursor) {
     case IT_PARALLAX: v2_options.parallax = !v2_options.parallax.load(); v2_options_save(); break;
     case IT_SCENES:   if (sim_locked()) break; v2_options.scenes = !v2_options.scenes.load(); v2_options_save(); break;
-    case IT_BALANCE:  if (sim_locked()) break; v2_options.snes_balance = !v2_options.snes_balance.load(); v2_options_save(); v2_ui_toast("SNES BALANCE: NEXT LEVEL"); break;
+    case IT_BALANCE:  if (sim_locked()) break; v2_options.snes_balance = !v2_options.snes_balance.load(); v2_options_save(); v2_ui_toast(uitext::str(uitext::S_T_BALANCE, lang)); break;
     case IT_VIKKEYS:  if (sim_locked()) break; v2_options.viking_keys = !v2_options.viking_keys.load(); v2_options_save(); break;
     case IT_LANG:     { if (sim_locked()) break; int n = v2_locale_count(); if (n > 1) { v2_options.language = (v2_options.language.load() + 1) % n; v2_options_save(); } break; }
+    case IT_UILANG:   v2_options.ui_language = (v2_options.ui_language.load() == uitext::Ru) ? uitext::En : uitext::Ru; v2_options_save(); break;   // the overlay's own language; the menu redraws at once
     case IT_SMOOTH:   v2_options.smooth = v2_option_step(v2_options.smooth.load(), 1, 3); v2_options_save(); break;
-    case IT_FINALE:   if (sim_locked()) break; v2_options.console_finale = !v2_options.console_finale.load(); v2_options_save(); v2_ui_toast("FINALE: NEXT LOAD"); break;
+    case IT_FINALE:   if (sim_locked()) break; v2_options.console_finale = !v2_options.console_finale.load(); v2_options_save(); v2_ui_toast(uitext::str(uitext::S_T_FINALE, lang)); break;
     case IT_FILTER:   v2_options.filter = filter_step(v2_options.filter.load(), 1); v2_options_save(); break;
     case IT_SUBPIXEL: v2_options.subpixel = !v2_options.subpixel.load(); v2_options_save(); break;
     case IT_MOTION:   v2_options.motion = v2_option_step(v2_options.motion.load(), 1, 2); v2_options_save(); break;
     case IT_CAMERA:   v2_options.camera = v2_option_step(v2_options.camera.load(), 1, 2); v2_options_save(); break;
     case IT_INTEGER:  v2_options.integer_scale = !v2_options.integer_scale.load(); v2_options_save(); break;
     case IT_BORDER:   v2_options.border = v2_option_step(v2_options.border.load(), 1, 2); v2_options_save(); break;
-    case IT_WIDE:     if (sim_locked()) break; v2_options.wide = v2_option_step(v2_options.wide.load(), 1, 3); v2_options_save(); v2_ui_toast("WIDE: NEXT LEVEL"); break;
-    case IT_SOUND:    v2_options.sound_mode = v2_option_step(v2_options.sound_mode.load(), 1, 4); v2_options_save(); { const SoundMode m = v2_options.sound_mode.load(); v2_ui_toast(m == SoundMode::Snes ? "SOUND: SNES (NEXT LEVEL)" : m == SoundMode::Sc55 ? "SOUND: SC-55" : m == SoundMode::Mt32 ? "SOUND: MT-32" : "SOUND: PC"); } break;
+    case IT_WIDE:     if (sim_locked()) break; v2_options.wide = v2_option_step(v2_options.wide.load(), 1, 3); v2_options_save(); v2_ui_toast(uitext::str(uitext::S_T_WIDE, lang)); break;
+    case IT_SOUND:    v2_options.sound_mode = v2_option_step(v2_options.sound_mode.load(), 1, 4); v2_options_save(); { const SoundMode m = v2_options.sound_mode.load(); v2_ui_toast(uitext::str(m == SoundMode::Snes ? uitext::S_T_SOUND_SNES : m == SoundMode::Sc55 ? uitext::S_T_SOUND_SC55 : m == SoundMode::Mt32 ? uitext::S_T_SOUND_MT32 : uitext::S_T_SOUND_PC, lang)); } break;
     case IT_MUSICVOL: v2_options.music_volume = (v2_options.music_volume.load() + 10) % 110; v2_options_save(); break;
     case IT_SFXVOL:   v2_options.sfx_volume = (v2_options.sfx_volume.load() + 10) % 110; v2_options_save(); break;
-    case IT_AUDIOBUF: { const int b = v2_options.audio_buffer.load(); v2_options.audio_buffer = (b == 256) ? 512 : (b == 512) ? 1024 : 256; v2_options_save(); v2_ui_toast("AUDIO BUF: NEXT START"); break; }
+    case IT_AUDIOBUF: { const int b = v2_options.audio_buffer.load(); v2_options.audio_buffer = (b == 256) ? 512 : (b == 512) ? 1024 : 256; v2_options_save(); v2_ui_toast(uitext::str(uitext::S_T_AUDIOBUF, lang)); break; }
     case IT_PACING:   v2_options.pacing = v2_option_step(v2_options.pacing.load(), 1, 2); v2_options_save(); break;
     case IT_FRAMEDLY: v2_options.frame_delay = !v2_options.frame_delay.load(); v2_options_save(); break;
     case IT_STATS:    v2_options.stats = !v2_options.stats.load(); v2_options_save(); break;
     case IT_NET_PLAYERS: v2_ui_net_players = (v2_ui_net_players.load() == 3) ? 2 : 3; break;
     case IT_NET_DELAY:   v2_ui_net_delay = v2_ui_net_delay.load() % 8 + 1; break;
-    case IT_NET_HOST:    if (v2_net_active()) { v2_ui_toast("ALREADY IN A NETWORK GAME"); break; }
+    case IT_NET_HOST:    if (v2_net_active()) { v2_ui_toast(uitext::str(uitext::S_T_ALREADY_NET, lang)); break; }
                          v2_ui_req_net_host = net_port; v2_ui_menu_open = false; break;
-    case IT_NET_JOIN:    if (v2_net_active()) { v2_ui_toast("ALREADY IN A NETWORK GAME"); break; }
+    case IT_NET_JOIN:    if (v2_net_active()) { v2_ui_toast(uitext::str(uitext::S_T_ALREADY_NET, lang)); break; }
                          editing_addr = true; break;
     case IT_LEVEL:    if (v2_ui_nlevels.load() > 0) { v2_ui_req_level = v2_ui_levels[sel_level_idx].slot; v2_ui_menu_open = false; } break;
     case IT_SAVE:     v2_ui_req_save = sel_slot; v2_ui_menu_open = false; break;
@@ -294,17 +245,19 @@ void activate() {
     }
 }
 void adjust(int d) {
+    const int lang = v2_options.ui_language.load();
     switch (cursor) {
     case IT_PARALLAX: case IT_SCENES: case IT_BALANCE: case IT_VIKKEYS: case IT_FINALE: case IT_SUBPIXEL: case IT_MOTION: case IT_CAMERA: case IT_INTEGER: activate(); break;
     case IT_SMOOTH:   v2_options.smooth = v2_option_step(v2_options.smooth.load(), d, 3); v2_options_save(); break;
     case IT_SOUND:    v2_options.sound_mode = v2_option_step(v2_options.sound_mode.load(), d, 4); v2_options_save(); break;
     case IT_FILTER:   v2_options.filter = filter_step(v2_options.filter.load(), d); v2_options_save(); break;
     case IT_BORDER:   v2_options.border = v2_option_step(v2_options.border.load(), d, 2); v2_options_save(); break;
-    case IT_WIDE:     if (sim_locked()) break; v2_options.wide = v2_option_step(v2_options.wide.load(), d, 3); v2_options_save(); v2_ui_toast("WIDE: NEXT LEVEL"); break;
+    case IT_WIDE:     if (sim_locked()) break; v2_options.wide = v2_option_step(v2_options.wide.load(), d, 3); v2_options_save(); v2_ui_toast(uitext::str(uitext::S_T_WIDE, lang)); break;
     case IT_LANG: { if (sim_locked()) break; int n = v2_locale_count(); if (n > 1) { v2_options.language = (v2_options.language.load() + d + n) % n; v2_options_save(); } break; }
+    case IT_UILANG:   v2_options.ui_language = uitext::lang_step(v2_options.ui_language.load(), d); v2_options_save(); break;   // the overlay's own language; the menu redraws at once
     case IT_MUSICVOL: { int v = v2_options.music_volume.load() + 10 * d; v2_options.music_volume = v < 0 ? 0 : v > 100 ? 100 : v; v2_options_save(); break; }
     case IT_SFXVOL:   { int v = v2_options.sfx_volume.load() + 10 * d; v2_options.sfx_volume = v < 0 ? 0 : v > 100 ? 100 : v; v2_options_save(); break; }
-    case IT_AUDIOBUF: { const int b = v2_options.audio_buffer.load(); v2_options.audio_buffer = d > 0 ? ((b == 256) ? 512 : (b == 512) ? 1024 : 256) : ((b == 1024) ? 512 : (b == 512) ? 256 : 1024); v2_options_save(); v2_ui_toast("AUDIO BUF: NEXT START"); break; }
+    case IT_AUDIOBUF: { const int b = v2_options.audio_buffer.load(); v2_options.audio_buffer = d > 0 ? ((b == 256) ? 512 : (b == 512) ? 1024 : 256) : ((b == 1024) ? 512 : (b == 512) ? 256 : 1024); v2_options_save(); v2_ui_toast(uitext::str(uitext::S_T_AUDIOBUF, lang)); break; }
     case IT_PACING: case IT_FRAMEDLY: case IT_STATS: activate(); break;
     case IT_NET_PLAYERS: activate(); break;
     case IT_NET_DELAY:   v2_ui_net_delay = (v2_ui_net_delay.load() - 1 + d + 8) % 8 + 1; break;
@@ -491,22 +444,25 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
     // STATS overlay (2026-09-11): the pacing, the sub-frame delivery and the audio health, top
     // right — painted first, so the options menu below draws over it when both are up
     if (v2_options.stats.load()) {
-        char st[8][48]; int m = 0;
-        static const char* const SMOOTH_NAMES[3] = { "NONE", "AUTO", "ON" };
+        const int lang = v2_options.ui_language.load();
+        char st[8][192]; int m = 0;
         // MEAS = the refresh measured over the long window (presenter.cpp; -- until it settles)
         if (v2_stats.vsync_locked.load()) {
             const int mh = v2_stats.measured_hz_x100.load();
-            if (mh) snprintf(st[m++], 48, "LOCK ON %.2f HZ  MEAS %.2f HZ  PRESENT %.2f MS", v2_stats.display_hz_x100.load() / 100.0, mh / 100.0, v2_stats.present_ms_x100.load() / 100.0);
-            else snprintf(st[m++], 48, "LOCK ON %.2f HZ  MEAS --  PRESENT %.2f MS", v2_stats.display_hz_x100.load() / 100.0, v2_stats.present_ms_x100.load() / 100.0);
+            if (mh) snprintf(st[m++], 192, uitext::str(uitext::S_LOCK, lang), v2_stats.display_hz_x100.load() / 100.0, mh / 100.0, v2_stats.present_ms_x100.load() / 100.0);
+            else snprintf(st[m++], 192, uitext::str(uitext::S_LOCK_NOMEAS, lang), v2_stats.display_hz_x100.load() / 100.0, v2_stats.present_ms_x100.load() / 100.0);
         }
-        else snprintf(st[m++], 48, "NO VSYNC LOCK  TIMER 60 HZ  PRESENT %.2f MS", v2_stats.present_ms_x100.load() / 100.0);
-        snprintf(st[m++], 48, "PACING %s  SMOOTH %s %s  KX %d", v2_options.pacing.load() == Pacing::Vrr ? "VRR" : "VSYNC", SMOOTH_NAMES[(int)v2_options.smooth.load() % 3], v2_smooth_effective() ? "ON" : "OFF", v2_stats.kx.load());   // KX = the sub-pixel presentation's k (0 = the flat frame)
-        snprintf(st[m++], 48, "SUBFRAMES %d/FRAME  DROPS %u  DOUBLES %u  LATE %u", v2_stats.subframes_per_frame.load(), (unsigned)v2_stats.flip_drops.load(), (unsigned)v2_stats.flip_doubles.load(), (unsigned)v2_stats.present_late.load());
-        snprintf(st[m++], 48, "FRAME %.1f MS  WORK %.1f MS  SLOW %u", v2_stats.frame_ms_x100.load() / 100.0, v2_stats.work_ms_x100.load() / 100.0, (unsigned)v2_stats.slow_frames.load());
-        snprintf(st[m++], 48, "PRESENTER %.2f MS AFTER LATCH", v2_stats.presenter_ms_x100.load() / 100.0);   // its own work before the present (sizes the latch margin)
-        if (v2_options.frame_delay.load()) snprintf(st[m++], 48, "FRAME DELAY %.1f MS  LATE %u", v2_stats.frame_delay_ms_x100.load() / 100.0, (unsigned)v2_stats.frame_delay_late.load());   // the game's late frame start (v2_timing.h)
-        snprintf(st[m++], 48, "AUDIO %d @ %d  UNDERRUNS %u  CLIP %u  CB OVER %u", v2_stats.audio_samples.load(), v2_stats.audio_rate.load(), (unsigned)v2_stats.audio_underruns.load(), (unsigned)v2_stats.audio_clips.load(), (unsigned)v2_stats.audio_cb_overruns.load());
-        int maxlen = 0; for (int i = 0; i < m; i++) maxlen = maxlen > (int)strlen(st[i]) ? maxlen : (int)strlen(st[i]);
+        else snprintf(st[m++], 192, uitext::str(uitext::S_NOLOCK, lang), v2_stats.present_ms_x100.load() / 100.0);
+        { const int smi = (int)v2_options.smooth.load() % 3;
+          const int sm_name = smi == 0 ? uitext::V_SS_NONE : smi == 1 ? uitext::V_SS_AUTO : uitext::V_SS_ON;
+          snprintf(st[m++], 192, uitext::str(uitext::S_PACING_STATS, lang), v2_options.pacing.load() == Pacing::Vrr ? "VRR" : "VSYNC",
+                   uitext::str(sm_name, lang), v2_smooth_effective() ? uitext::str(uitext::V_SS_ON, lang) : uitext::str(uitext::V_OFF, lang), v2_stats.kx.load()); }   // KX = the sub-pixel presentation's k (0 = the flat frame)
+        snprintf(st[m++], 192, uitext::str(uitext::S_SUBFRAMES, lang), v2_stats.subframes_per_frame.load(), (unsigned)v2_stats.flip_drops.load(), (unsigned)v2_stats.flip_doubles.load(), (unsigned)v2_stats.present_late.load());
+        snprintf(st[m++], 192, uitext::str(uitext::S_FRAME, lang), v2_stats.frame_ms_x100.load() / 100.0, v2_stats.work_ms_x100.load() / 100.0, (unsigned)v2_stats.slow_frames.load());
+        snprintf(st[m++], 192, uitext::str(uitext::S_PRESENTER, lang), v2_stats.presenter_ms_x100.load() / 100.0);   // its own work before the present (sizes the latch margin)
+        if (v2_options.frame_delay.load()) snprintf(st[m++], 192, uitext::str(uitext::S_FRAMEDELAY, lang), v2_stats.frame_delay_ms_x100.load() / 100.0, (unsigned)v2_stats.frame_delay_late.load());   // the game's late frame start (v2_timing.h)
+        snprintf(st[m++], 192, uitext::str(uitext::S_AUDIO, lang), v2_stats.audio_samples.load(), v2_stats.audio_rate.load(), (unsigned)v2_stats.audio_underruns.load(), (unsigned)v2_stats.audio_clips.load(), (unsigned)v2_stats.audio_cb_overruns.load());
+        int maxlen = 0; for (int i = 0; i < m; i++) maxlen = maxlen > uitext::utf8_width(st[i]) ? maxlen : uitext::utf8_width(st[i]);
         const int bw = maxlen * 6 + 10, bh = m * 9 + 6, y0 = 4;
         int x0 = v2_present_w - bw - 4; if (x0 < 0) x0 = 0;
         darken_box(rgba, w, h, fmt, x0, y0, bw, bh);
@@ -516,80 +472,84 @@ bool v2_ui_draw(uint32_t* rgba, int w, int h, SDL_PixelFormat* fmt, bool transpa
     if (v2_ui_menu_open.load()) {
         // the title, every item of the enum (IT_COUNT in debug mode, IT_LEVEL otherwise), the
         // REWIND hint of debug mode and the network status — sized from the enum so a new item
-        // grows the buffer: a fixed 28 (written for 22 items) overflowed by three rows in debug
-        // mode once the items reached 28 (2026-10-07: a SIGSEGV at F1 on an ARM build)
+        // grows the buffer (2026-10-12: the rows step 8 so the EN/RU menu fits the 240-px overlay)
+        const int lang = v2_options.ui_language.load();
         enum { MENU_LINES = 1 + IT_COUNT + 1 + 1 };
-        char lines[MENU_LINES][48]; int n = 0;
-        snprintf(lines[n++], 40, "OPTIONS  (F1/ESC CLOSE)");
-        snprintf(lines[n++], 40, "PARALLAX  [%s]", v2_options.parallax.load() ? "ON " : "OFF");
-        snprintf(lines[n++], 40, "SCENES    [%s]", v2_options.scenes.load() ? "ON " : "OFF");
-        snprintf(lines[n++], 40, "SNES BAL. [%s]", v2_options.snes_balance.load() ? "ON " : "OFF");
-        snprintf(lines[n++], 40, "KEYS 123  [%s]", v2_options.viking_keys.load() ? "ON " : "OFF");   // the labels are 10 columns wide
+        char lines[MENU_LINES][192]; int n = 0;
+        snprintf(lines[n++], 192, "%s", uitext::str(uitext::S_TITLE, lang));
+        snprintf(lines[n++], 192, uitext::str(uitext::S_PARALLAX, lang), uitext::str(v2_options.parallax.load() ? uitext::V_ON : uitext::V_OFF, lang));
+        snprintf(lines[n++], 192, uitext::str(uitext::S_SCENES, lang), uitext::str(v2_options.scenes.load() ? uitext::V_ON : uitext::V_OFF, lang));
+        snprintf(lines[n++], 192, uitext::str(uitext::S_BALANCE, lang), uitext::str(v2_options.snes_balance.load() ? uitext::V_ON : uitext::V_OFF, lang));
+        snprintf(lines[n++], 192, uitext::str(uitext::S_VIKKEYS, lang), uitext::str(v2_options.viking_keys.load() ? uitext::V_ON : uitext::V_OFF, lang));   // the labels are 10 columns wide
         { char lc[8]; snprintf(lc, sizeof lc, "%s", v2_locale_code_at(v2_options.language.load()));
           for (char* c = lc; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32;
-          snprintf(lines[n++], 40, "LANGUAGE  < %s >", lc); }
-        { static const char* const SMOOTH_NAMES[3] = { "NONE", "AUTO", "ON  " };
-          const Smooth sm = v2_options.smooth.load();
-          const char* const name = SMOOTH_NAMES[(int)sm % 3];
+          snprintf(lines[n++], 192, uitext::str(uitext::S_LANG, lang), lc); }
+        snprintf(lines[n++], 192, uitext::str(uitext::S_UILANG, lang), uitext::lang_code(v2_options.ui_language.load()));
+        { const Smooth sm = v2_options.smooth.load();
+          const int smi = (int)sm % 3;
+          const int sm_name = smi == 0 ? uitext::V_SM_NONE : smi == 1 ? uitext::V_SM_AUTO : uitext::V_SM_ON;
           // AUTO shows what it decided for this display; the refresh the game's vsync is locked to follows
-          if (v2_vsync_locked()) snprintf(lines[n++], 44, "SMOOTH    < %s >%s %.0f HZ", name, sm == Smooth::Auto ? (v2_smooth_effective() ? " ON " : " OFF") : "", v2_vsync_display_hz());
-          else snprintf(lines[n++], 44, "SMOOTH    < %s >%s NO VSYNC", name, sm == Smooth::Auto ? " OFF" : ""); }
-        snprintf(lines[n++], 40, "FINALE    [%s]", v2_options.console_finale.load() ? "SNES" : "PC ");
+          if (v2_vsync_locked()) snprintf(lines[n++], 192, uitext::str(uitext::S_SMOOTH_HZ, lang), uitext::str(sm_name, lang), sm == Smooth::Auto ? uitext::str(v2_smooth_effective() ? uitext::V_ON_SP : uitext::V_OFF_SP, lang) : "", v2_vsync_display_hz());
+          else snprintf(lines[n++], 192, uitext::str(uitext::S_SMOOTH_NOVSYNC, lang), uitext::str(sm_name, lang), sm == Smooth::Auto ? uitext::str(uitext::V_OFF_SP, lang) : ""); }
+        snprintf(lines[n++], 192, uitext::str(uitext::S_FINALE, lang), v2_options.console_finale.load() ? "SNES" : "PC ");
         { // under SUBPIXEL the picture is the k x target: LINEAR, XBRZ and HQX (they want the 1x frame) show as SHARP does
           const Filter fl = v2_options.filter.load();
           const bool wants_1x = fl == Filter::Linear || fl == Filter::Xbrz || fl == Filter::Hqx;
-          snprintf(lines[n++], 44, "FILTER    < %s >%s", FILTER_NAMES[(int)fl % 6], (v2_options.subpixel.load() && wants_1x) ? "  (SUBPIXEL: SHARP)" : ""); }
+          static const int F_IDS[6] = { uitext::V_F_NEAREST, uitext::V_F_SHARP, uitext::V_F_LINEAR, uitext::V_F_XBRZ, uitext::V_F_HQX, uitext::V_F_NONE };
+          snprintf(lines[n++], 192, uitext::str(uitext::S_FILTER, lang), uitext::str(F_IDS[(int)fl % 6], lang), (v2_options.subpixel.load() && wants_1x) ? uitext::str(uitext::S_FILTER_SUB, lang) : ""); }
         // the k of the frame shown (0 while a chunk screen — the title, the menus — is up: those are the flat page)
         { const int kx = v2_stats.kx.load();
-          if (v2_options.subpixel.load() && kx) snprintf(lines[n++], 40, "SUBPIXEL  [ON ]  K=%d", kx);
-          else snprintf(lines[n++], 40, "SUBPIXEL  [%s]", v2_options.subpixel.load() ? "ON " : "OFF"); }
-        snprintf(lines[n++], 40, "MOTION    < %s >", v2_options.motion.load() == Motion::Exact ? "EXACT   " : "ORIGINAL");
-        snprintf(lines[n++], 44, "CAMERA    < %s >%s", v2_options.camera.load() == Camera::Smooth ? "SMOOTH  " : "ORIGINAL",
-                 (v2_options.camera.load() == Camera::Smooth && !v2_options.subpixel.load()) ? "  (NEEDS SUBPIXEL)" : "");
-        snprintf(lines[n++], 40, "INT.SCALE [%s]", v2_options.integer_scale.load() ? "ON " : "OFF");
-        snprintf(lines[n++], 40, "BORDER    < %s >", BORDER_NAMES[(int)v2_options.border.load() % 2]);
-        { static const char* const WIDE_NAMES[3] = { "OFF  ", "16:10", "16:9 " };
-          snprintf(lines[n++], 40, "WIDE      < %s >", WIDE_NAMES[(int)v2_options.wide.load() % 3]); }
-        { static const char* const SOUND_NAMES[4] = { "PC  ", "SNES", "SC55", "MT32" };
-          snprintf(lines[n++], 40, "SOUND     < %s >", SOUND_NAMES[(int)v2_options.sound_mode.load() % 4]); }
-        snprintf(lines[n++], 40, "MUSIC VOL < %3d%% >", v2_options.music_volume.load());
-        snprintf(lines[n++], 40, "SFX VOL   < %3d%% >", v2_options.sfx_volume.load());
-        snprintf(lines[n++], 40, "AUDIO BUF < %d >%s", v2_options.audio_buffer.load(),
-                 v2_stats.audio_samples.load() && v2_stats.audio_samples.load() != v2_options.audio_buffer.load() ? " (NEXT START)" : "");
-        snprintf(lines[n++], 40, "PACING    < %s >", v2_options.pacing.load() == Pacing::Vrr ? "VRR  " : "VSYNC");
+          if (v2_options.subpixel.load() && kx) snprintf(lines[n++], 192, uitext::str(uitext::S_SUBPIXEL_K, lang), kx);
+          else snprintf(lines[n++], 192, uitext::str(uitext::S_SUBPIXEL, lang), uitext::str(v2_options.subpixel.load() ? uitext::V_ON : uitext::V_OFF, lang)); }
+        snprintf(lines[n++], 192, uitext::str(uitext::S_MOTION, lang), uitext::str(v2_options.motion.load() == Motion::Exact ? uitext::V_M_EXACT : uitext::V_M_ORIGINAL, lang));
+        snprintf(lines[n++], 192, uitext::str(uitext::S_CAMERA, lang), uitext::str(v2_options.camera.load() == Camera::Smooth ? uitext::V_C_SMOOTH : uitext::V_C_ORIGINAL, lang),
+                 (v2_options.camera.load() == Camera::Smooth && !v2_options.subpixel.load()) ? uitext::str(uitext::S_CAMERA_NEEDS, lang) : "");
+        snprintf(lines[n++], 192, uitext::str(uitext::S_INTEGER, lang), uitext::str(v2_options.integer_scale.load() ? uitext::V_ON : uitext::V_OFF, lang));
+        snprintf(lines[n++], 192, uitext::str(uitext::S_BORDER, lang), uitext::str(v2_options.border.load() == Border::Black ? uitext::V_B_BLACK : uitext::V_B_GLOW, lang));
+        { const int wid = (int)v2_options.wide.load() % 3;
+          const char* wname = wid == 0 ? uitext::str(uitext::V_W_OFF, lang) : wid == 1 ? "16:10" : "16:9 ";
+          snprintf(lines[n++], 192, uitext::str(uitext::S_WIDE, lang), wname); }
+        { const int smode = (int)v2_options.sound_mode.load() % 4;
+          const char* sname = smode == 1 ? "SNES" : smode == 2 ? "SC55" : smode == 3 ? "MT32" : "PC  ";
+          snprintf(lines[n++], 192, uitext::str(uitext::S_SOUND, lang), sname); }
+        snprintf(lines[n++], 192, uitext::str(uitext::S_MUSICVOL, lang), v2_options.music_volume.load());
+        snprintf(lines[n++], 192, uitext::str(uitext::S_SFXVOL, lang), v2_options.sfx_volume.load());
+        snprintf(lines[n++], 192, uitext::str(uitext::S_AUDIOBUF, lang), v2_options.audio_buffer.load(),
+                 v2_stats.audio_samples.load() && v2_stats.audio_samples.load() != v2_options.audio_buffer.load() ? uitext::str(uitext::S_AUDIOBUF_NEXT, lang) : "");
+        snprintf(lines[n++], 192, uitext::str(uitext::S_PACING, lang), v2_options.pacing.load() == Pacing::Vrr ? "VRR  " : "VSYNC");
         { const int fd = v2_stats.frame_delay_ms_x100.load();   // the last frame's delay (0 = none: no lock, or the work fills the refresh)
-          if (v2_options.frame_delay.load() && fd) snprintf(lines[n++], 40, "FRAME DLY [ON ]  %.1f MS", fd / 100.0);
-          else snprintf(lines[n++], 40, "FRAME DLY [%s]", v2_options.frame_delay.load() ? "ON " : "OFF"); }
-        snprintf(lines[n++], 40, "STATS     [%s]", v2_options.stats.load() ? "ON " : "OFF");
+          if (v2_options.frame_delay.load() && fd) snprintf(lines[n++], 192, uitext::str(uitext::S_FRAMEDLY_ON, lang), fd / 100.0);
+          else snprintf(lines[n++], 192, uitext::str(uitext::S_FRAMEDLY, lang), uitext::str(v2_options.frame_delay.load() ? uitext::V_ON : uitext::V_OFF, lang)); }
+        snprintf(lines[n++], 192, uitext::str(uitext::S_STATS, lang), uitext::str(v2_options.stats.load() ? uitext::V_ON : uitext::V_OFF, lang));
         // UX stage 8 tails: the co-op lobby
-        snprintf(lines[n++], 40, "CO-OP     < %d PLAYERS >", v2_ui_net_players.load());
-        snprintf(lines[n++], 40, "DELAY     < %d READS >", v2_ui_net_delay.load());
-        snprintf(lines[n++], 40, "HOST GAME < PORT %d >  ENTER", net_port);
-        if (editing_addr) snprintf(lines[n++], 40, "JOIN      %s_", v2_ui_net_addr);
-        else              snprintf(lines[n++], 40, "JOIN      %s  ENTER", v2_ui_net_addr);
+        snprintf(lines[n++], 192, uitext::str(uitext::S_COOP, lang), v2_ui_net_players.load());
+        snprintf(lines[n++], 192, uitext::str(uitext::S_DELAY, lang), v2_ui_net_delay.load());
+        snprintf(lines[n++], 192, uitext::str(uitext::S_HOST, lang), net_port);
+        if (editing_addr) snprintf(lines[n++], 192, uitext::str(uitext::S_JOIN_EDIT, lang), v2_ui_net_addr);
+        else              snprintf(lines[n++], 192, uitext::str(uitext::S_JOIN, lang), v2_ui_net_addr);
         if (g_debug_mode) {
             int nl = v2_ui_nlevels.load();
             if (nl > 0 && sel_level_idx < nl)
-                snprintf(lines[n++], 40, "LEVEL     < %02d %s >  ENTER=GO", v2_ui_levels[sel_level_idx].slot, v2_ui_levels[sel_level_idx].pw);
-            else snprintf(lines[n++], 40, "LEVEL     (NOT READY)");
-            snprintf(lines[n++], 40, "SAVE SLOT < %d >  ENTER (F2)", sel_slot);
-            snprintf(lines[n++], 40, "LOAD SLOT < %d >  ENTER (F3)", sel_slot);
-            snprintf(lines[n++], 40, "REWIND: HOLD F8");
+                snprintf(lines[n++], 192, uitext::str(uitext::S_LEVEL, lang), v2_ui_levels[sel_level_idx].slot, v2_ui_levels[sel_level_idx].pw);
+            else snprintf(lines[n++], 192, "%s", uitext::str(uitext::S_LEVEL_NOREADY, lang));
+            snprintf(lines[n++], 192, uitext::str(uitext::S_SAVE, lang), sel_slot);
+            snprintf(lines[n++], 192, uitext::str(uitext::S_LOAD, lang), sel_slot);
+            snprintf(lines[n++], 192, "%s", uitext::str(uitext::S_REWIND, lang));
         }
         // the network status under the items (not selectable)
-        snprintf(lines[n++], 40, "%.39s", v2_net_status());
-        int maxlen = 0; for (int i = 0; i < n; i++) maxlen = maxlen > (int)strlen(lines[i]) ? maxlen : (int)strlen(lines[i]);
-        const int x0 = 8, y0 = 8, bw = maxlen * 6 + 14, bh = n * 9 + 8;
+        snprintf(lines[n++], 192, "%s", v2_net_status());
+        int maxlen = 0; for (int i = 0; i < n; i++) maxlen = maxlen > uitext::utf8_width(lines[i]) ? maxlen : uitext::utf8_width(lines[i]);
+        const int x0 = 8, y0 = 8, bw = maxlen * 6 + 14, bh = n * 8 + 8;
         darken_box(rgba, w, h, fmt, x0, y0, bw, bh);
         for (int i = 0; i < n; i++) {
             bool cur = (i >= 1 && i - 1 == cursor && i - 1 < n_items());
-            if (cur) put_text(rgba, w, h, fmt, x0 + 3, y0 + 4 + i * 9, ">", YELLOW);
-            put_text(rgba, w, h, fmt, x0 + 10, y0 + 4 + i * 9, lines[i], (i == 0 || i == n - 1) ? GREY : (cur ? YELLOW : WHITE));
+            if (cur) put_text(rgba, w, h, fmt, x0 + 3, y0 + 4 + i * 8, ">", YELLOW);
+            put_text(rgba, w, h, fmt, x0 + 10, y0 + 4 + i * 8, lines[i], (i == 0 || i == n - 1) ? GREY : (cur ? YELLOW : WHITE));
         }
         drew = true;
     }
     if (!toast_text.empty() && SDL_GetTicks() < toast_until) {
-        int len = (int)toast_text.size();
+        int len = uitext::utf8_width(toast_text.c_str());
         darken_box(rgba, w, h, fmt, 8, h - 20, len * 6 + 8, 13);
         put_text(rgba, w, h, fmt, 12, h - 17, toast_text.c_str(), YELLOW);
         drew = true;
