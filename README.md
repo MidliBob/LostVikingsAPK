@@ -479,6 +479,21 @@ V2_EXE_STATIC=<dir>/exe_static.bin` point at a pack elsewhere (the
 level editor's scratch tree has the same layout:
 `tools/assets/edit_server.py --scratch <dir>`).
 
+The port also carries its own Russian translation of the game's PC texts, built
+into the binary: `locale/ru.json` (GPL-3.0-or-later, written from the English
+strings of `exe_static.bin` and cross-checked against a local official Russian
+reference) is compiled into `src/sdl/app/locale_builtin.inc`, and the engine
+registers it as `ru(builtin)` when no external bank carries the same code. F1 →
+LANGUAGE → RU therefore works with no content pack, no BAC and no ROMs; the
+twelve Blizzard languages remain optional external banks, and an external bank
+of the same code takes precedence over the built-in one. The built-in Russian
+covers the 390 PC texts, not the Genesis interlude lines (those need the console
+content); regeneration is `make locale-bank`, the currency check
+`make locale-check` (CI runs it), and the optional local audit `make locale-audit`
+compares against `content/bac_lv_locale.json` (the reference stays local; the
+report goes to `content/`, which is git-ignored, and neither is committed). The
+full guide is [locale/README.md](locale/README.md).
+
 The game's release bundles carry the builder as `content-tools/` (the
 scripts and their inputs from the repo — no game data, no console
 data): `python3 content-tools/tools/assets/build_content.py` in the
@@ -791,6 +806,12 @@ build alone has — the translations, the MT-32 world, the wide view, the
 presenter's compositions and camera, the three threads; they do not run
 in CI.
 
+The translation has checks of its own that need no game data and run in CI:
+`make locale-check` (the built-in bank `.inc` is what the generator renders),
+`make locale-audit` (the optional local audit against `content/bac_lv_locale.json`)
+and `python3 tests/test_locale_translation.py` / `tests/test_locale_builtin.py` /
+`tests/test_locale_audit.py`.
+
 More detail: `tests/README.md` and `HEADLESS_MODE_ANALYSIS.md`.
 
 ---
@@ -912,7 +933,9 @@ infrastructure is the work of this project. The m2c output under
 `src/vikings.exe*.cpp` and `src/_data.cpp` is mechanically derived from
 the original 1992 Lost Vikings executable, which remains the property of
 Blizzard Entertainment (formerly Silicon & Synapse). The `DATA.DAT`
-asset file is also Blizzard's property and is not redistributed.
+asset file is also Blizzard's property and is not redistributed. The
+translations in `locale/*.json` are this project's own work and are
+distributed under GPL-3.0-or-later.
 
 The `src/adlmidi/` submodule keeps its upstream license
 (see [libADLMIDI](https://github.com/Wohlstand/libADLMIDI)).

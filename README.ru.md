@@ -466,6 +466,21 @@ SC-55 и MT-32) и через громкости треков консольно
 чернового дерева редактора та же раскладка:
 `tools/assets/edit_server.py --scratch <dir>`).
 
+Порт также несёт собственный русский перевод PC-строк игры, встроенный в
+бинарник: `locale/ru.json` (GPL-3.0-or-later, написан с английских строк
+`exe_static.bin` и сверен с локальным официальным русским эталоном)
+компилируется в `src/sdl/app/locale_builtin.inc`, и движок регистрирует его как
+`ru(builtin)`, когда внешнего банка с тем же кодом нет. Поэтому F1 →
+LANGUAGE → RU работает без content pack, без BAC и без ROM; двенадцать языков
+Blizzard остаются опциональными внешними банками, и внешний банк того же кода
+приоритетнее встроенного. Встроенный русский покрывает 390 PC-строк, но не
+строки интерлюдий Genesis (они только с консольным контентом);
+перегенерация — `make locale-bank`, проверка актуальности — `make locale-check`
+(её запускает CI), необязательная локальная сверка — `make locale-audit` против
+`content/bac_lv_locale.json` (эталон остаётся локальным; отчёт идёт в
+`content/`, который игнорируется git, и ни то, другое не коммитится). Полное
+руководство — [locale/README.ru.md](locale/README.ru.md).
+
 Релизные бандлы игры несут билдер как `content-tools/` (скрипты и их входы из
 репозитория — без игровых данных, без консольных данных):
 `python3 content-tools/tools/assets/build_content.py` в каталоге бандла, с
@@ -769,6 +784,12 @@ bash tests/log_channels_check.sh              # the log's channels (make log-cha
 переводы, мир MT-32, wide view, композиции и камера presenter, три потока; они
 не запускаются в CI.
 
+У перевода есть свои проверки, которым не нужны игровые данные, и их
+запускает CI: `make locale-check` (встроенный банк `.inc` — тот, что рендерит
+генератор), `make locale-audit` (необязательная локальная сверка против
+`content/bac_lv_locale.json`) и `python3 tests/test_locale_translation.py` /
+`tests/test_locale_builtin.py` / `tests/test_locale_audit.py`.
+
 Подробнее: `tests/README.md` и `HEADLESS_MODE_ANALYSIS.md`.
 
 ---
@@ -889,7 +910,8 @@ m2c-декомпиляции; для повседневной работы их 
 механически произведён из оригинального исполняемого файла Lost Vikings 1992
 года, который остаётся собственностью Blizzard Entertainment (formerly Silicon &
 Synapse). Файл ассетов `DATA.DAT` также является собственностью Blizzard и не
-распространяется.
+распространяется. Переводы в `locale/*.json` — работа этого проекта и
+распространяются под GPL-3.0-or-later.
 
 Подмодуль `src/adlmidi/` сохраняет свою upstream license (см.
 [libADLMIDI](https://github.com/Wohlstand/libADLMIDI)).
