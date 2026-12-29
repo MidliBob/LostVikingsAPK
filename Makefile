@@ -572,7 +572,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check locale-bank locale-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check log-channels-check unit-tests debug-vars-check declarations-check opcode-names-check state-access-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check locale-bank locale-check locale-audit sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check log-channels-check unit-tests debug-vars-check declarations-check opcode-names-check state-access-check compdb
 
 all: $(EXE_NAME)
 
@@ -607,6 +607,12 @@ locale-bank:
 	python3 tools/assets/build_locale_builtin.py
 locale-check:
 	python3 tools/assets/build_locale_builtin.py --check
+# The local audit of the Russian translation: the structural rules against
+# exe_static.bin and the glyph cache, plus the reference comparison when
+# content/bac_lv_locale.json exists (tools/assets/locale_audit.py — read-only,
+# no BAC/ROM dependency; the report goes to content/locale_audit/ru.md).
+locale-audit:
+	python3 tools/assets/locale_audit.py --lang ru
 sound-header-check:
 	bash tests/sound_header_check.sh
 quit-chain-check:
