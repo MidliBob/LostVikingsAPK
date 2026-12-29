@@ -6,11 +6,12 @@ The first proof-of-concept scaffold of the port on Android: an SDL2
 android-project (Gradle wrapper 8.1.1, AGP 8.1.1) that builds the game's
 default (v2) build into `libmain.so` and launches it from
 `GameActivity`. This is a scaffold, not a finished port: the debug APK
-builds on the developer's machine, but it has not been exercised on a
-device yet. The project's existing hardware-keyboard and SDL-gamepad input
-path is carried over; touch controls, a launcher with SAF import, content
-pack / ROM selection and full lifecycle handling do not exist yet (they are
-the next stage).
+builds and has been launched on BlueStacks (Pie64, Android 9, x86_64); it
+has not been exercised on a physical device yet. The project's existing
+keyboard input path has been checked there (the F1 options menu opens); the
+SDL-gamepad path is carried over but not yet exercised on Android. Touch
+controls, a launcher with SAF import, content pack / ROM selection and full
+lifecycle handling do not exist yet (they are the next stage).
 
 ## Requirements
 
@@ -36,7 +37,17 @@ cd android
 
 The debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`
 (`android/app/build/outputs/apk/debug/` from the repo root). Install it
-with `adb install -r` on an arm64 device (ABI: `arm64-v8a` only for now).
+with `adb install -r` on an arm64 device or an x86_64 emulator such as
+BlueStacks (ABIs: `arm64-v8a`, `x86_64`).
+
+On BlueStacks, connect ADB to its emulator port (for example 5555 for
+`Pie64`) and install. BlueStacks may pick the arm64 libraries of a universal
+APK through ARM translation; force the native x86_64 libraries with:
+
+```sh
+adb push app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/lv.apk
+adb shell pm install -r --abi x86_64 /data/local/tmp/lv.apk
+```
 
 ## Layout
 
@@ -44,7 +55,7 @@ with `adb install -r` on an arm64 device (ABI: `arm64-v8a` only for now).
 android/
   build.gradle                        AGP 8.1.1
   gradle/wrapper/                     Gradle wrapper 8.1.1
-  app/build.gradle                    org.lostvikings.port, minSdk 24, compile/target SDK 34, NDK 27.2.12479018, arm64-v8a
+  app/build.gradle                    org.lostvikings.port, minSdk 24, compile/target SDK 34, NDK 27.2.12479018, arm64-v8a + x86_64
   app/jni/CMakeLists.txt              pulls in the SDL2 submodule (shared) and src/
   app/jni/src/CMakeLists.txt          the game's sources -> target `main` (libmain.so)
   app/jni/SDL/                        SDL2 2.30.10 (git submodule)
@@ -83,11 +94,13 @@ files/game/`). The assets route is the simple one.
 
 ## Current state
 
-The project's existing hardware-keyboard and SDL-gamepad path is carried
-over (gamepad R3 opens the F1 options menu), not yet exercised on a device;
-the built-in Russian (F1 → LANGUAGE) and PC sound (OPL3) are the defaults,
-with `language=ru`, `ui_lang=1`, `audio_buffer=1024` pre-seeded in
-`v2_options.cfg`.
+On BlueStacks (Pie64, Android 9, x86_64) the debug APK starts, renders the
+game, activates the built-in Russian bank and opens the F1 options menu
+from a keyboard key injected over ADB. The SDL-gamepad path is carried over
+but has not been exercised on Android yet; on a physical device the APK has
+not been run. The built-in Russian (F1 → LANGUAGE) and PC sound (OPL3) are
+the defaults, with `language=ru`, `ui_lang=1`, `audio_buffer=1024`
+pre-seeded in `v2_options.cfg`.
 
 Missing (deliberately, for the first scaffold): touch controls, a launcher
 with SAF import, content pack / ROM selection, real lifecycle handling.

@@ -187,7 +187,8 @@ winpthread. Редактор раскладки собирается с тем �
 
 `android/` содержит первый proof-of-concept каркас APK: android-project
 SDL2 2.30.10 (Gradle wrapper 8.1.1, AGP 8.1.1), `org.lostvikings.port`,
-minSdk 24, compile/target SDK 34, только `arm64-v8a`. Нужны JDK 17, Android
+minSdk 24, compile/target SDK 34, `arm64-v8a` и `x86_64` (последний — для
+эмуляторов вроде BlueStacks). Нужны JDK 17, Android
 SDK platform 34, NDK `27.2.12479018`; SDL2 подтягивается через
 `git submodule update --init --recursive`, свой `DATA.DAT` (в репозитории
 не входит) кладётся в `android/app/src/main/assets/game/`, затем пересборка:
@@ -197,8 +198,10 @@ cd android && ./gradlew assembleDebug   # Windows: gradlew.bat
 ```
 
 Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`. Это первый
-каркас, не сборка, проверенная на устройстве: штатный ввод с клавиатуры и
-геймпада подключён, тач-управления и лаунчера пока нет. Полное руководство:
+каркас, не сборка, проверенная на физическом устройстве: x86_64-отладочная
+сборка запускается на BlueStacks (Android 9), ввод с клавиатуры (F1
+открывает меню настроек) там проверен; тач-управления и лаунчера пока нет.
+Полное руководство:
 [android/README.ru.md](android/README.ru.md).
 
 ### Справка по флагам сборки

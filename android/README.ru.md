@@ -5,11 +5,12 @@
 Первый proof-of-concept каркас порта на Android: android-project SDL2
 (Gradle wrapper 8.1.1, AGP 8.1.1), который собирает игровую (v2) сборку в
 `libmain.so` и запускает её из `GameActivity`. Это каркас, не готовый
-порт: debug-APK собирается на машине разработчика, но на устройстве ещё
-не проверялся. Штатный путь ввода порта (аппаратная клавиатура и
-SDL-геймпады) сохранён; тач-управления, лаунчера с SAF-импортом, выбора
-content pack / ROM-ов и полноценной обработки жизненного цикла пока нет —
-это следующий этап.
+порт: debug-APK собирается и запускался на BlueStacks (Pie64, Android 9,
+x86_64); на физическом устройстве он ещё не проверялся. Штатный ввод с
+клавиатуры там проверен (F1 открывает меню настроек); путь SDL-геймпадов
+сохранён, но на Android ещё не проверялся. Тач-управления, лаунчера с
+SAF-импортом, выбора content pack / ROM-ов и полноценной обработки
+жизненного цикла пока нет — это следующий этап.
 
 ## Требования
 
@@ -35,8 +36,18 @@ cd android
 
 Debug APK лежит в `app/build/outputs/apk/debug/app-debug.apk`
 (`android/app/build/outputs/apk/debug/` от корня репозитория). Ставьте его
-командой `adb install -r` на arm64-устройство (ABI пока только
-`arm64-v8a`).
+командой `adb install -r` на arm64-устройство или x86_64-эмулятор вроде
+BlueStacks (ABI: `arm64-v8a`, `x86_64`).
+
+В BlueStacks подключитесь к порту ADB (например, 5555 у экземпляра
+`Pie64`) и установите APK. Универсальный APK BlueStacks может поставить
+как arm64 через ARM-трансляцию; чтобы принудительно использовать нативные
+x86_64-библиотеки:
+
+```sh
+adb push app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/lv.apk
+adb shell pm install -r --abi x86_64 /data/local/tmp/lv.apk
+```
 
 ## Структура
 
@@ -44,7 +55,7 @@ Debug APK лежит в `app/build/outputs/apk/debug/app-debug.apk`
 android/
   build.gradle                        AGP 8.1.1
   gradle/wrapper/                     Gradle wrapper 8.1.1
-  app/build.gradle                    org.lostvikings.port, minSdk 24, compile/target SDK 34, NDK 27.2.12479018, arm64-v8a
+  app/build.gradle                    org.lostvikings.port, minSdk 24, compile/target SDK 34, NDK 27.2.12479018, arm64-v8a + x86_64
   app/jni/CMakeLists.txt              подключает подмодуль SDL2 (shared) и src/
   app/jni/src/CMakeLists.txt          исходники игры -> таргет `main` (libmain.so)
   app/jni/SDL/                        SDL2 2.30.10 (git-подмодуль)
@@ -83,9 +94,11 @@ files/game/`). Путь через assets — простой.
 
 ## Текущее состояние
 
-Штатный путь ввода порта — аппаратная клавиатура и SDL-геймпады (R3 на
-геймпаде открывает F1-меню опций) — сохранён, но на устройстве ещё не
-проверялся. Встроенный русский (F1 → LANGUAGE) и звук PC (OPL3) —
+На BlueStacks (Pie64, Android 9, x86_64) debug-APK запускается, рисует
+игру, включает встроенный русский банк и открывает F1-меню настроек по
+клавиатурной клавише, переданной через ADB. Путь SDL-геймпадов сохранён,
+но на Android ещё не проверялся; на физическом устройстве APK не
+запускался. Встроенный русский (F1 → LANGUAGE) и звук PC (OPL3) —
 значения по умолчанию, в `v2_options.cfg` заранее заданы `language=ru`,
 `ui_lang=1`, `audio_buffer=1024`.
 

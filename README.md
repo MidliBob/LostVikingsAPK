@@ -187,7 +187,8 @@ it is missing.)
 
 `android/` holds the first proof-of-concept APK scaffold: an SDL2 2.30.10
 android-project (Gradle wrapper 8.1.1, AGP 8.1.1), `org.lostvikings.port`,
-minSdk 24, compile/target SDK 34, `arm64-v8a` only. Needs JDK 17, Android
+minSdk 24, compile/target SDK 34, `arm64-v8a` and `x86_64` (the latter for
+emulators such as BlueStacks). Needs JDK 17, Android
 SDK platform 34, NDK `27.2.12479018`; fetch SDL2 with
 `git submodule update --init --recursive`, and put your own `DATA.DAT`
 (not in the repository) into `android/app/src/main/assets/game/`, then
@@ -198,8 +199,9 @@ cd android && ./gradlew assembleDebug   # gradlew.bat on Windows
 ```
 
 Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`. A first
-scaffold, not a device-tested release: the existing keyboard and gamepad
-input path is wired through, while touch controls and a launcher do not
+scaffold, not a physical-device-tested release: the x86_64 debug build
+starts on BlueStacks (Android 9), and the keyboard input path (F1 opens the
+options menu) has been checked there; touch controls and a launcher do not
 exist yet. Full guide:
 [android/README.md](android/README.md).
 
