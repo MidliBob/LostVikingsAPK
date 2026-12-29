@@ -154,6 +154,35 @@ execinfo, watchpoints `perf_event_open`, `dladdr`) вырезается под
 Переопределите triplet (например для i686) командой
 `make WIN=1 MINGW_TRIPLET=i686-w64-mingw32`.
 
+#### Автономный Windows-exe (без DLL рядом)
+
+Текущий пакет MSYS2 `mingw-w64-x86_64-sdl2` — это `sdl2-compat`, который во
+время запуска загружает `SDL3.dll`: динамической сборке нужны рядом с exe
+`SDL2.dll`, `SDL3.dll`, `libiconv-2.dll` и `libwinpthread-1.dll`. Релизные
+сборки этого избегают: они статически линкуют официальный mingw-пакет
+разработки SDL2 (тот же tarball 2.30.10, что использует CI), а `STATIC=1`
+на Windows добавляет `-static`, чтобы туда же попал и runtime MinGW. В
+терминале MSYS2 MINGW64:
+
+```sh
+mkdir -p /c/msys64/opt
+curl -L -o /tmp/SDL2-devel-2.30.10-mingw.tar.gz \
+  https://github.com/libsdl-org/SDL/releases/download/release-2.30.10/SDL2-devel-2.30.10-mingw.tar.gz
+tar -xzf /tmp/SDL2-devel-2.30.10-mingw.tar.gz -C /c/msys64/opt
+SDLP=C:/msys64/opt/SDL2-2.30.10/x86_64-w64-mingw32
+SDL="-I$SDLP/include -I$SDLP/include/SDL2 -L$SDLP/lib -lmingw32 -l:libSDL2.a -lm -ldinput8 -ldxguid -ldxerr8 -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 -lshell32 -lsetupapi -lversion -luuid"
+make clean
+make WIN=1 RELEASE=1 STATIC=1 SDL_STATIC=1 SDL="$SDL" -j8
+objdump -p vikings.exe | grep "DLL Name"
+```
+
+Последняя команда должна показать только системные DLL Windows (KERNEL32,
+USER32, GDI32, ... WINMM, WS2_32, msvcrt) — без SDL2, SDL3, iconv и
+winpthread. Редактор раскладки собирается с тем же `SDL`:
+`make keymap_editor WIN=1 RELEASE=1 STATIC=1 SDL_STATIC=1 SDL="$SDL"`.
+(`curl`/`tar` есть в MSYS2; если `curl` отсутствует —
+`pacman -S --needed curl`.)
+
 ### Справка по флагам сборки
 
 Все флаги комбинируются. Между сменами режимов делайте `make clean`.

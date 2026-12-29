@@ -154,6 +154,35 @@ but refuse to run it with an explicit message.
 
 Override the triplet (e.g. for i686) with `make WIN=1 MINGW_TRIPLET=i686-w64-mingw32`.
 
+#### Standalone Windows exe (no DLLs beside it)
+
+MSYS2's current `mingw-w64-x86_64-sdl2` package is `sdl2-compat`, which loads
+`SDL3.dll` at run time: a dynamically linked build needs `SDL2.dll`,
+`SDL3.dll`, `libiconv-2.dll` and `libwinpthread-1.dll` beside the exe. The
+release builds avoid that: they statically link the official SDL2 mingw
+development package (the same 2.30.10 tarball the CI uses), and `STATIC=1`
+adds `-static` on Windows so the MinGW runtime is linked in too. In the
+MSYS2 MINGW64 shell:
+
+```sh
+mkdir -p /c/msys64/opt
+curl -L -o /tmp/SDL2-devel-2.30.10-mingw.tar.gz \
+  https://github.com/libsdl-org/SDL/releases/download/release-2.30.10/SDL2-devel-2.30.10-mingw.tar.gz
+tar -xzf /tmp/SDL2-devel-2.30.10-mingw.tar.gz -C /c/msys64/opt
+SDLP=C:/msys64/opt/SDL2-2.30.10/x86_64-w64-mingw32
+SDL="-I$SDLP/include -I$SDLP/include/SDL2 -L$SDLP/lib -lmingw32 -l:libSDL2.a -lm -ldinput8 -ldxguid -ldxerr8 -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 -lshell32 -lsetupapi -lversion -luuid"
+make clean
+make WIN=1 RELEASE=1 STATIC=1 SDL_STATIC=1 SDL="$SDL" -j8
+objdump -p vikings.exe | grep "DLL Name"
+```
+
+The last command must list only Windows system DLLs (KERNEL32, USER32,
+GDI32, ... WINMM, WS2_32, msvcrt) — no SDL2, SDL3, iconv or winpthread.
+The keymap editor takes the same `SDL` value:
+`make keymap_editor WIN=1 RELEASE=1 STATIC=1 SDL_STATIC=1 SDL="$SDL"`.
+(`curl`/`tar` are in MSYS2; install `curl` with `pacman -S --needed curl` if
+it is missing.)
+
 ### Build flags reference
 
 All flags compose. `make clean` between mode changes.

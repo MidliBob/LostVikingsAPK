@@ -62,7 +62,14 @@ endif
 # includes the same flags).
 STATIC ?= 0
 ifeq ($(STATIC),1)
-  PLATFORM_LDFLAGS += -static-libgcc -static-libstdc++
+  ifeq ($(WIN),1)
+    # A full static link also takes the MinGW runtime DLLs: MSYS2's gcc uses
+    # the posix thread model, so -static-libgcc/-static-libstdc++ alone still
+    # leave libwinpthread-1.dll beside the exe.
+    PLATFORM_LDFLAGS += -static
+  else
+    PLATFORM_LDFLAGS += -static-libgcc -static-libstdc++
+  endif
 endif
 
 # SDL_STATIC=1: link SDL2 statically via `pkg-config --static` — binary no
