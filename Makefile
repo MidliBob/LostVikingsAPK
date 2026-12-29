@@ -572,7 +572,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check log-channels-check unit-tests debug-vars-check declarations-check opcode-names-check state-access-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check locale-bank locale-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check log-channels-check unit-tests debug-vars-check declarations-check opcode-names-check state-access-check compdb
 
 all: $(EXE_NAME)
 
@@ -599,6 +599,14 @@ content-regress:
 # DATA.DAT and the console images, as `make content` does).
 content-tools-check:
 	bash tests/content_tools_check.sh
+# The built-in language bank the game binary carries: locale/*.json +
+# exe_static.bin + the glyph caches -> src/sdl/app/locale_builtin.inc
+# (tools/assets/build_locale_builtin.py — no BAC table, no ROMs, no content
+# pack). locale-check is what CI runs; locale-bank regenerates the .inc.
+locale-bank:
+	python3 tools/assets/build_locale_builtin.py
+locale-check:
+	python3 tools/assets/build_locale_builtin.py --check
 sound-header-check:
 	bash tests/sound_header_check.sh
 quit-chain-check:
