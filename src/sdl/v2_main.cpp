@@ -4,17 +4,25 @@
 // (VI.4) Windows: SDL2 renames main to SDL_main and expects its own WinMain
 // bootstrap; the test-mode entry (asm.cpp) never includes SDL.h before
 // main so it dodges this — V2_ONLY must opt out explicitly.
+// Android is the exception: SDLActivity resolves the symbol SDL_main, which
+// SDL.h's main renaming provides only when SDL_MAIN_HANDLED is not defined.
+#ifndef __ANDROID__
 #define SDL_MAIN_HANDLED
+#endif
 #include "v2_midi.h"   // UX stage 11: V2_MIDI_DUMP is written before the _exit paths
 #include "v2_sc55.h"   // UX stage 11: the SC-55 module boots before the game thread starts
 #include "v2_mt32.h"   // UX stage 11: the MT-32 world (chunks, Munt) comes up before the game thread starts
 #include "v2_ui.h"     // v2_options
 #include <SDL2/SDL.h>
+#ifdef __ANDROID__
+#include <SDL2/SDL_system.h>   // SDL_AndroidGetInternalStoragePath
+#endif
 #include "v2_timing.h"
 #include <cstdio>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <cerrno>
 #include <string>
 #include <vector>
 #include "v2_input_recorder.h"
@@ -84,6 +92,27 @@ uint8_t v2_m2c_buf[0x100000] = {0};
 // lookup off — the A/B benches of tests/ run the canon content from the repo
 // root, where content/ may sit.
 std::string g_content_dir;
+
+#ifdef __ANDROID__
+// SDLActivity starts the native code with "/" as the working directory and
+// SDL_GetBasePath() is NULL on Android. GameActivity copies the shipped files
+// and the user's DATA.DAT into filesDir/game; enter that directory before the
+// first relative open (content, keymap, options).
+void v2_android_enter_game_dir() {
+    const char* base = SDL_AndroidGetInternalStoragePath();
+    if (!base || !*base) {
+        v2_log_out(Log::Main, "V2-ANDROID: SDL_AndroidGetInternalStoragePath() is unavailable\n");
+        return;
+    }
+    const std::string dir = std::string(base) + "/game";
+    if (chdir(dir.c_str()) == 0) {
+        v2_log_out(Log::Main, "V2-ANDROID: game directory %s\n", dir.c_str());
+        return;
+    }
+    v2_log_out(Log::Main, "V2-ANDROID: cannot enter game directory '%s' (%s)\n",
+               dir.c_str(), std::strerror(errno));
+}
+#endif
 
 bool v2_content_dir_ok(const std::string& dir) {
     FILE* a = fopen((dir + "/.compiled/0000.bin").c_str(), "rb");
@@ -170,6 +199,9 @@ void v2_only_clean_exit(const char* why) {
 }
 #endif
 
+#ifdef __ANDROID__
+extern "C"   // SDLActivity resolves SDL_main by name; SDL_main.h requires C linkage
+#endif
 int main(int argc, char* argv[]) {
 #ifdef _WIN32
     // The Windows game build is a console program (-mconsole: the Makefile's choice over SDL2main's WinMain),
@@ -250,9 +282,12 @@ int main(int argc, char* argv[]) {
     setvbuf(stdout, nullptr, _IOLBF, 1 << 16);
     v2_main_thread_id = SDL_ThreadID();
     v2_log_out(Log::Main, "V2_ONLY: starting standalone v2 build (no m2c)\n");
+#ifdef __ANDROID__
+    v2_android_enter_game_dir();   // before the first relative open
+#endif
     v2_find_content();   // before any chunk read: the store is settled at its first use
 
-    SDL_SetMainReady();   // pairs with SDL_MAIN_HANDLED above
+    SDL_SetMainReady();   // pairs with SDL_MAIN_HANDLED on desktop; harmless under SDLActivity
 
     // Load keymap before recorder init (recorder consults v2_keymap).
     v2_keymap_load(keymap_path);

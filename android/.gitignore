@@ -1,0 +1,14 @@
+# Gradle / Android Studio
+.gradle/
+build/
+app/build/
+app/.cxx/
+local.properties
+.idea/
+*.iml
+build_*.log
+
+# Game data that never goes into git (the user's own archive and unpacked content)
+app/src/main/assets/game/DATA.DAT
+app/src/main/assets/game/content/
+app/src/main/assets/game/roms/

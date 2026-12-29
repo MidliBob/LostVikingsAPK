@@ -42,7 +42,7 @@ jobs:
         run: python3 tools/data/gen_vm_decls.py --check
       - name: The disassembler's opcode table is current (tools/data/gen_optable.py --check)
         run: python3 tools/data/gen_optable.py --check
-      - name: Unit tests that need no game data (the call-order audit, the declarations of the sources, the table of the environment variables, the opcode handlers' names, the engine's access to the game's state, the function-by-function compare, the DATA.DAT diagnostics, the scenario runner, the content tools as the bundles ship them, the Russian locale against the glyph cache and the EXE texts, the built-in locale bank and its generated .inc, the locale audit tool and its reference comparison)
+      - name: Unit tests that need no game data (the call-order audit, the declarations of the sources, the table of the environment variables, the opcode handlers' names, the engine's access to the game's state, the function-by-function compare, the DATA.DAT diagnostics, the scenario runner, the content tools as the bundles ship them, the Russian locale against the glyph cache and the EXE texts, the built-in locale bank and its generated .inc, the locale audit tool and its reference comparison, the Android build's source lists against the Makefile's game lists)
         run: |
           python3 tests/test_call_order_audit.py
           python3 tests/test_declarations_check.py
@@ -57,6 +57,7 @@ jobs:
           python3 tests/test_locale_translation.py
           python3 tests/test_locale_builtin.py
           python3 tests/test_locale_audit.py
+          python3 tests/test_android_sources.py
       - name: Build the HEADLESS test-mode binary (the canon judge)
         # clang: the engine as one unit with the transpiled executors (stage 3A) needed
         # > 8 GB under gcc and died on the 16 GB runner; clang peaked at ~1.2 GB.

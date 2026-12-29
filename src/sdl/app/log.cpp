@@ -1,11 +1,25 @@
 // log.cpp — the port's log lines by channel (app/log.h): the table of the channels, the choice V2_LOG makes
 // among them, the three ways a line is written.
 #include <cstdio>
+#include <cstdarg>
 #include <cstring>
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 #include "app/log.h"
 #include "debug/vars.h"
 
 namespace {
+#ifdef __ANDROID__
+// The native app has no terminal: mirror the port's own log lines to logcat.
+// The engine's direct printf/fflush diagnostics stay on stdout/stderr.
+void android_log_line(const char* format, va_list args) {
+    char line[2048];
+    vsnprintf(line, sizeof line, format, args);
+    __android_log_print(ANDROID_LOG_INFO, "V2", "%s", line);
+}
+#endif
+
 struct Channel { const char* name; const char* what; };
 // In the order of the enumeration.
 const Channel k_channels[(int)Log::Count] = {
@@ -68,6 +82,12 @@ void v2_log(Log channel, const char* format, ...) {
     if (!v2_log_on(channel)) return;
     va_list args;
     va_start(args, format);
+#ifdef __ANDROID__
+    va_list aux;
+    va_copy(aux, args);
+    android_log_line(format, aux);
+    va_end(aux);
+#endif
     vfprintf(stderr, format, args);
     va_end(args);
 }
@@ -76,12 +96,24 @@ void v2_log_out(Log channel, const char* format, ...) {
     if (!v2_log_on(channel)) return;
     va_list args;
     va_start(args, format);
+#ifdef __ANDROID__
+    va_list aux;
+    va_copy(aux, args);
+    android_log_line(format, aux);
+    va_end(aux);
+#endif
     vprintf(format, args);
     va_end(args);
 }
 
 void v2_log_v(Log channel, const char* format, va_list args) {
     if (!v2_log_on(channel)) return;
+#ifdef __ANDROID__
+    va_list aux;
+    va_copy(aux, args);
+    android_log_line(format, aux);
+    va_end(aux);
+#endif
     vfprintf(stderr, format, args);
 }
 

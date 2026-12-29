@@ -526,8 +526,9 @@ int v2_gs_evac_check(const uint8_t* ds) {
 }
 
 // stage-4 diag: first desyncs seen AT READ TIME, with backtrace (glibc; the
-// message alone where the libc has no execinfo: mingw, musl, Emscripten).
-#if __has_include(<execinfo.h>)   // glibc, macOS — not mingw, musl, Emscripten
+// message alone where the libc has no usable execinfo: mingw, musl, Emscripten,
+// and Android below API 33 — the NDK header exists, the functions do not).
+#if __has_include(<execinfo.h>) && !defined(__ANDROID__)
 #include <execinfo.h>
 #define V2_GS_HAVE_BACKTRACE 1
 #endif

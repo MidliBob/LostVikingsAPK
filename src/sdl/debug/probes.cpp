@@ -118,10 +118,10 @@ void v2_dump_write_ring(const char* reason) {
 // ============================================================================
 // HW watchpoint via perf_event_open — catches ALL writes including memset/spillover
 // Linux-only: requires perf_event_open syscall + linux/perf_event ABI. On other
-// platforms (Windows mingw cross-build) the v2_hw_wp_* entry points become
-// no-op stubs so callers in vikings.exe_seg000.cpp / seg003.cpp still link.
+// platforms (Windows mingw cross-build, Android) the v2_hw_wp_* entry points
+// become no-op stubs so callers in vikings.exe_seg000.cpp / seg003.cpp still link.
 // ============================================================================
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
