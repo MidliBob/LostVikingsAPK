@@ -46,6 +46,33 @@ Debug APK лежит в `app/build/outputs/apk/debug/app-debug.apk`
 `.gitignore` игнорирует `/dist/`, поэтому тестовые APK не попадают в git.
 В тестовой копии может лежать ваш `DATA.DAT` — не распространяйте её.
 
+### Тестовая release-сборка
+
+Сборка без отладочного режима (`debuggable=false`, обе ABI):
+
+```sh
+cd android
+./gradlew assembleRelease
+```
+
+Она получается неподписанной: `app/build/outputs/apk/release/app-release-unsigned.apk`.
+Для локального теста подпишите её отладочным ключом — это тот же ключ, что у
+debug-сборки, поэтому APK ставится поверх неё без удаления данных:
+
+```sh
+zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk \
+  app/build/outputs/apk/release/app-release-aligned.apk
+apksigner sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+  --ks-pass pass:android --key-pass pass:android \
+  --out ../dist/android/LostVikings-release-test.apk \
+  app/build/outputs/apk/release/app-release-aligned.apk
+apksigner verify --verbose ../dist/android/LostVikings-release-test.apk
+```
+
+Готовый тестовый APK лежит в `dist/android/LostVikings-release-test.apk` (в git
+не входит). Это тестовая подпись debug-ключом: для распространения нужен
+собственный release-ключ.
+
 ### BlueStacks и ADB
 
 Основная тестовая площадка — ARM-версия BlueStacks `Pie64_1`, её ADB-порт
@@ -256,6 +283,9 @@ lockstep, фронт нажатия и удерживаемое слово). С�
 - иконка приложения из `ico.webp` видна на главном экране BlueStacks без
   обрезки логотипа, фон лаунчера из присланного скриншота отображается под
   элементами управления;
+- release-сборка без debug (88 770 321 байт, подписана тестовым debug-ключом,
+  `zipalign`/v2+v3 OK): установилась поверх debug-сборки без удаления данных,
+  загрузила сохранение и поставила паузу по Back;
 - пауза/продолжение/сохранение/выход: системный Back паркует игру
   (`V2-APP: game paused (frame boundary)`) и открывает лаунчер с активными
   «Продолжить»/«Сохранить»/«Выход»; «Продолжить» вернуло тот же процесс без

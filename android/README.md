@@ -46,6 +46,33 @@ finalizing `assembleDebug`). The root `.gitignore` ignores `/dist/`, so test
 APKs never go to git. The test copy may contain your `DATA.DAT` — do not
 redistribute it.
 
+### Test release build
+
+A build without the debug flag (`debuggable=false`, both ABIs):
+
+```sh
+cd android
+./gradlew assembleRelease
+```
+
+It is produced unsigned: `app/build/outputs/apk/release/app-release-unsigned.apk`.
+For local testing sign it with the debug key — the same key as the debug build,
+so the APK installs over it without clearing data:
+
+```sh
+zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk \
+  app/build/outputs/apk/release/app-release-aligned.apk
+apksigner sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+  --ks-pass pass:android --key-pass pass:android \
+  --out ../dist/android/LostVikings-release-test.apk \
+  app/build/outputs/apk/release/app-release-aligned.apk
+apksigner verify --verbose ../dist/android/LostVikings-release-test.apk
+```
+
+The ready test APK is `dist/android/LostVikings-release-test.apk` (not in git).
+This is a test signature with the debug key; distribution needs its own release
+key.
+
 ### BlueStacks and ADB
 
 The main test target is the ARM BlueStacks instance `Pie64_1`, ADB port
@@ -254,6 +281,9 @@ final debug build:
 - the app icon from `ico.webp` appears on the BlueStacks home screen without
   clipping the logo, and the launcher backdrop from the supplied screenshot
   shows behind the controls;
+- the release build without debug (88,770,321 bytes, test-signed with the debug
+  key, `zipalign`/v2+v3 OK) installed over the debug build without clearing
+  data, loaded the saved game and paused on Back;
 - pause/continue/save/exit: system Back parks the game
   (`V2-APP: game paused (frame boundary)`) and opens the launcher with active
   Continue/Save/Exit; Continue returned to the same process without a restart;
