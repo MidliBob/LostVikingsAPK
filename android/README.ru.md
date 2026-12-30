@@ -84,6 +84,10 @@ android/
   app/src/main/java/org/lostvikings/port/GameNative.java      JNI-мост паузы/сохранения/выхода
   app/src/main/res/values/strings.xml         русские строки лаунчера (по умолчанию)
   app/src/main/res/values-en/strings.xml      английские строки лаунчера
+  app/src/main/res/mipmap-*/ic_launcher.png   иконка приложения (из ico.webp, 5 плотностей)
+  app/src/main/res/mipmap-*/ic_launcher_background.png  фон adaptive-иконки (логотип в безопасной зоне)
+  app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml    adaptive-icon для Android 8+
+  app/src/main/res/drawable-nodpi/launcher_background.png  фон лаунчера (присланный скриншот, затемняется в UI)
   app/src/main/assets/game/           ds_static.bin, exe_static.bin, vikings_keymap.cfg, v2_options.cfg (+ ваш DATA.DAT)
 ```
 
@@ -96,6 +100,14 @@ verify и keymap editor);
 `GameActivity` — `exported=false` и запускается только лаунчером. Строки
 лаунчера по умолчанию русские (порт ориентирован на встроенный русский
 язык игры), для английской локали устройства есть `values-en`.
+
+Иконка приложения собрана из `ico.webp`: логотип вписан в квадрат на тёмно-синем
+фоне, для пяти плотностей есть legacy-PNG (`mipmap-*/ic_launcher.png`) и
+adaptive-иконка для Android 8+ (фон `mipmap-*/ic_launcher_background.png` с
+логотипом в безопасной зоне, foreground прозрачный). Фон лаунчера — присланный
+скриншот (`drawable-nodpi/launcher_background.png`), рисуется `ImageView` с
+`FIT_CENTER` и затемняется полупрозрачной подложкой, чтобы кнопки и текст
+оставались читаемыми.
 
 `GameActivity` (наследник `org.libsdl.app.SDLActivity`) готовит приватный
 игровой каталог до старта SDL: создаёт `filesDir/game`, всегда перезаписывает
@@ -241,6 +253,9 @@ lockstep, фронт нажатия и удерживаемое слово). С�
   компоновка и клавиатура помещаются, MENU/B и ABC/CLOSE работают;
 - в игре включается встроенный русский банк, F1-меню открывается и с
   физической клавиатуры;
+- иконка приложения из `ico.webp` видна на главном экране BlueStacks без
+  обрезки логотипа, фон лаунчера из присланного скриншота отображается под
+  элементами управления;
 - пауза/продолжение/сохранение/выход: системный Back паркует игру
   (`V2-APP: game paused (frame boundary)`) и открывает лаунчер с активными
   «Продолжить»/«Сохранить»/«Выход»; «Продолжить» вернуло тот же процесс без

@@ -11,6 +11,8 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -111,8 +113,21 @@ public class LauncherActivity extends Activity {
 
     /** Программная разметка: скролл + вертикальная колонка на тёмном фоне. */
     private View buildUi() {
+        // Full-screen backdrop from the title screenshot, dimmed so the controls stay readable.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF000000);
+        ImageView backdrop = new ImageView(this);
+        backdrop.setImageResource(R.drawable.launcher_background);
+        backdrop.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        root.addView(backdrop, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View scrim = new View(this);
+        scrim.setBackgroundColor(0x99000000);
+        root.addView(scrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(0xFF121417);
+        scroll.setBackgroundColor(0x00000000);
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -312,7 +327,9 @@ public class LauncherActivity extends Activity {
         column.addView(scaleHint);
 
         scroll.addView(column);
-        return scroll;
+        root.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        return root;
     }
 
     /** Обновляет статус DATA.DAT; доступность кнопок учитывает паузу игры. */

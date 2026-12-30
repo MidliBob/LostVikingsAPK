@@ -83,6 +83,10 @@ android/
   app/src/main/java/org/lostvikings/port/GameNative.java      JNI bridge for pause/save/exit
   app/src/main/res/values/strings.xml         Russian launcher strings (default)
   app/src/main/res/values-en/strings.xml      English launcher strings
+  app/src/main/res/mipmap-*/ic_launcher.png   app icon (from ico.webp, 5 densities)
+  app/src/main/res/mipmap-*/ic_launcher_background.png  adaptive-icon background (logo in the safe zone)
+  app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml    adaptive icon for Android 8+
+  app/src/main/res/drawable-nodpi/launcher_background.png  launcher backdrop (the supplied screenshot, dimmed in the UI)
   app/src/main/assets/game/           ds_static.bin, exe_static.bin, vikings_keymap.cfg, v2_options.cfg (+ your DATA.DAT)
 ```
 
@@ -95,6 +99,14 @@ that the CMake source lists stay in sync with the Makefile's.
 `GameActivity` is `exported=false` and is started only by the launcher. The
 launcher's default strings are Russian (the port targets the game's built-in
 Russian language); an English device locale gets `values-en`.
+
+The app icon is built from `ico.webp`: the logo sits on a dark blue square,
+with legacy PNGs for five densities (`mipmap-*/ic_launcher.png`) and an
+adaptive icon for Android 8+ (`mipmap-*/ic_launcher_background.png` with the
+logo in the safe zone, transparent foreground). The launcher backdrop is the
+supplied screenshot (`drawable-nodpi/launcher_background.png`), drawn by an
+`ImageView` with `FIT_CENTER` and dimmed with a translucent scrim so the
+buttons and text stay readable.
 
 `GameActivity` (extends `org.libsdl.app.SDLActivity`) prepares the private
 game directory before SDL starts: creates `filesDir/game`, always refreshes
@@ -239,6 +251,9 @@ final debug build:
   layout and keyboard fit and MENU/B and ABC/CLOSE work;
 - the built-in Russian bank is active and the F1 menu also opens from a
   physical keyboard key;
+- the app icon from `ico.webp` appears on the BlueStacks home screen without
+  clipping the logo, and the launcher backdrop from the supplied screenshot
+  shows behind the controls;
 - pause/continue/save/exit: system Back parks the game
   (`V2-APP: game paused (frame boundary)`) and opens the launcher with active
   Continue/Save/Exit; Continue returned to the same process without a restart;
