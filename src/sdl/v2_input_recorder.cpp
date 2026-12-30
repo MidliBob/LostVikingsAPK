@@ -445,6 +445,12 @@ int v2_replay_drain_impl(void) {
 
 } // namespace
 
+// A keyboard event produced inside the process (the touch overlay): in RECORD mode it is logged
+// like a live SDL keyboard event (the poll wrapper logs the real ones before the presenter).
+void v2_input_record_synthetic_key(const SDL_Event* e) {
+    if (g_mode == MODE_RECORD && e) log_keyboard_event(e);
+}
+
 // The bridge OUTSIDE the anonymous namespace: a function declared inside it has
 // internal linkage — the symbol never exports.
 int v2_replay_drain_to_state(void) { return v2_replay_drain_impl(); }

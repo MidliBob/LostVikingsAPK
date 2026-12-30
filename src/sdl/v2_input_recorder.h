@@ -38,6 +38,9 @@ void v2_input_net_capture(const SDL_Event* e);
 void v2_input_net_capture_bits(uint16_t bits, int down);   // this client's game controller: its bits as actions
 // RECORD mode: a game controller's bits (player 0 = the first pad; `ACTION@k` for the pads of players 2..3)
 void v2_input_record_bits(int player, uint16_t bits, int down);
+// A keyboard event produced inside the process (the touch overlay): in RECORD mode it is logged
+// the same way a live SDL keyboard event is; the lockstep capture stays with the caller.
+void v2_input_record_synthetic_key(const SDL_Event* e);
 
 // 2026-10-06: the KEYS 1/2/3 option (v2_ui.h viking_keys — the digits select a viking by the
 // bits 0x1 / 0x2 / 0x4 of the input word). Whether it is on for THIS world: the game build

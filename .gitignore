@@ -46,3 +46,6 @@ roms/
 
 # the compile database of the current configuration (make compdb)
 /compile_commands.json
+
+# test APKs and other local build artifacts handed to testers (dist/android, ...)
+/dist/

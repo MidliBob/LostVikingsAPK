@@ -183,27 +183,30 @@ The keymap editor takes the same `SDL` value:
 (`curl`/`tar` are in MSYS2; install `curl` with `pacman -S --needed curl` if
 it is missing.)
 
-### Android (first PoC)
+### Android (PoC: launcher, SAF import, touch controls)
 
-`android/` holds the first proof-of-concept APK scaffold: an SDL2 2.30.10
-android-project (Gradle wrapper 8.1.1, AGP 8.1.1), `org.lostvikings.port`,
-minSdk 24, compile/target SDK 34, `arm64-v8a` and `x86_64` (the latter for
-emulators such as BlueStacks). Needs JDK 17, Android
-SDK platform 34, NDK `27.2.12479018`; fetch SDL2 with
-`git submodule update --init --recursive`, and put your own `DATA.DAT`
-(not in the repository) into `android/app/src/main/assets/game/`, then
-rebuild:
+`android/` holds the PoC port: an SDL2 2.30.10 android-project (Gradle
+wrapper 8.1.1, AGP 8.1.1), `org.lostvikings.port`, minSdk 24,
+compile/target SDK 34, `arm64-v8a` and `x86_64`. The start screen
+`LauncherActivity` imports `DATA.DAT` through SAF and starts the game; the
+game has an on-screen gamepad and keyboard for the password. The main test
+target is the ARM BlueStacks instance `Pie64_1` (Android 9, `arm64-v8a`,
+ADB port 5565); the port has also run on `Pie64` (x86_64). It has not been
+tried on a physical device yet.
+
+Needs JDK 17, Android SDK platform 34, NDK `27.2.12479018`; fetch SDL2 with
+`git submodule update --init --recursive`. For a test build your own
+`DATA.DAT` (not in the repository) can go into
+`android/app/src/main/assets/game/`, or be imported in the launcher on the
+device. Build:
 
 ```sh
 cd android && ./gradlew assembleDebug   # gradlew.bat on Windows
 ```
 
-Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`. A first
-scaffold, not a physical-device-tested release: the x86_64 debug build
-starts on BlueStacks (Android 9), and the keyboard input path (F1 opens the
-options menu) has been checked there; touch controls and a launcher do not
-exist yet. Full guide:
-[android/README.md](android/README.md).
+Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`; every build
+also copies it to `dist/android/LostVikings-debug.apk` (`dist/` is
+git-ignored). Full guide: [android/README.md](android/README.md).
 
 ### Build flags reference
 

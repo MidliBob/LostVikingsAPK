@@ -75,3 +75,19 @@ android {
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
 }
+
+// Copy every debug APK to <repo>/dist/android/LostVikings-debug.apk for testers.
+// dist/ is git-ignored: the copy contains the developer's DATA.DAT and is
+// never committed.
+if (buildAsApplication) {
+    tasks.register('copyDebugApkToDist', Copy) {
+        from layout.buildDirectory.file('outputs/apk/debug/app-debug.apk')
+        into rootProject.file('../dist/android')
+        rename { 'LostVikings-debug.apk' }
+    }
+    tasks.configureEach {
+        if (name == 'assembleDebug') {
+            finalizedBy 'copyDebugApkToDist'
+        }
+    }
+}

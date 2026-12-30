@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">Lost Vikings</string>
+    <string name="launcher_subtitle">Android-порт классической игры</string>
+    <string name="play_button">Играть</string>
+    <string name="import_button">Выбрать DATA.DAT…</string>
+    <string name="status_found">DATA.DAT найден: %1$s</string>
+    <string name="status_asset">DATA.DAT встроен в APK и будет извлечён при первом запуске</string>
+    <string name="status_missing">DATA.DAT не найден. Чтобы играть, выберите файл DATA.DAT.</string>
+    <string name="toast_missing">Сначала выберите DATA.DAT</string>
+    <string name="import_success">DATA.DAT импортирован (%1$s)</string>
+    <string name="import_error">Не удалось импортировать DATA.DAT: %1$s</string>
+    <string name="import_no_support">На устройстве нет выбора файлов</string>
 </resources>

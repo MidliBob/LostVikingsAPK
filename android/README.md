@@ -1,17 +1,20 @@
 **English** | [Русский](README.ru.md)
 
-# Android port (`android/`) — first PoC scaffold
+# Android port (`android/`) — PoC scaffold with a launcher and touch controls
 
-The first proof-of-concept scaffold of the port on Android: an SDL2
-android-project (Gradle wrapper 8.1.1, AGP 8.1.1) that builds the game's
-default (v2) build into `libmain.so` and launches it from
-`GameActivity`. This is a scaffold, not a finished port: the debug APK
-builds and has been launched on BlueStacks (Pie64, Android 9, x86_64); it
-has not been exercised on a physical device yet. The project's existing
-keyboard input path has been checked there (the F1 options menu opens); the
-SDL-gamepad path is carried over but not yet exercised on Android. Touch
-controls, a launcher with SAF import, content pack / ROM selection and full
-lifecycle handling do not exist yet (they are the next stage).
+Android port based on SDL2 2.30.10 (android-project, Gradle wrapper 8.1.1,
+AGP 8.1.1): the game's (v2) build is compiled into `libmain.so`. The start
+screen `LauncherActivity` shows the state of `DATA.DAT`, imports it through
+SAF (no storage permissions, no APK rebuild) and launches `GameActivity`
+with SDL. The game has an on-screen virtual gamepad and an on-screen
+keyboard for the password.
+
+The debug build has been exercised on BlueStacks (Android 9): the main test
+target is the ARM instance `Pie64_1` (`primaryCpuAbi=arm64-v8a`, ADB port
+5565); the x86_64 instance `Pie64` (ADB port 5555) has also run the port.
+It has not been tried on a physical device yet. The built-in Russian bank
+and the F1 menu work; content pack / ROM selection and proper lifecycle
+handling are still missing.
 
 ## Requirements
 
@@ -36,17 +39,33 @@ cd android
 ```
 
 The debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`
-(`android/app/build/outputs/apk/debug/` from the repo root). Install it
-with `adb install -r` on an arm64 device or an x86_64 emulator such as
-BlueStacks (ABIs: `arm64-v8a`, `x86_64`).
+(`android/app/build/outputs/apk/debug/` from the repo root). Every
+`assembleDebug` run also copies it to `dist/android/LostVikings-debug.apk`
+(the `copyDebugApkToDist` task in [app/build.gradle](app/build.gradle),
+finalizing `assembleDebug`). The root `.gitignore` ignores `/dist/`, so test
+APKs never go to git. The test copy may contain your `DATA.DAT` — do not
+redistribute it.
 
-On BlueStacks, connect ADB to its emulator port (for example 5555 for
-`Pie64`) and install. BlueStacks may pick the arm64 libraries of a universal
-APK through ARM translation; force the native x86_64 libraries with:
+### BlueStacks and ADB
+
+The main test target is the ARM BlueStacks instance `Pie64_1`, ADB port
+5565; the x86_64 instance `Pie64` is port 5555. Use the Android SDK adb, not
+BlueStacks's `HD-Adb.exe`: their versions differ, and HD-Adb restarts the
+SDK server.
 
 ```sh
-adb push app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/lv.apk
-adb shell pm install -r --abi x86_64 /data/local/tmp/lv.apk
+adb connect 127.0.0.1:5565
+adb -s 127.0.0.1:5565 install -r dist/android/LostVikings-debug.apk
+adb -s 127.0.0.1:5565 shell dumpsys package org.lostvikings.port | grep primaryCpuAbi
+```
+
+`Pie64_1` installs the ARM build (`primaryCpuAbi=arm64-v8a`), `Pie64` the
+x86_64 one. BlueStacks may pick the arm64 libraries of a universal APK
+through ARM translation; to force the native x86_64 libraries on `Pie64`:
+
+```sh
+adb -s 127.0.0.1:5555 push dist/android/LostVikings-debug.apk /data/local/tmp/lv.apk
+adb -s 127.0.0.1:5555 shell pm install -r --abi x86_64 /data/local/tmp/lv.apk
 ```
 
 ## Layout
@@ -59,7 +78,10 @@ android/
   app/jni/CMakeLists.txt              pulls in the SDL2 submodule (shared) and src/
   app/jni/src/CMakeLists.txt          the game's sources -> target `main` (libmain.so)
   app/jni/SDL/                        SDL2 2.30.10 (git submodule)
+  app/src/main/java/org/lostvikings/port/LauncherActivity.java
   app/src/main/java/org/lostvikings/port/GameActivity.java
+  app/src/main/res/values/strings.xml         Russian launcher strings (default)
+  app/src/main/res/values-en/strings.xml      English launcher strings
   app/src/main/assets/game/           ds_static.bin, exe_static.bin, vikings_keymap.cfg, v2_options.cfg (+ your DATA.DAT)
 ```
 
@@ -68,6 +90,11 @@ verify layer, no keymap editor);
 [../tests/test_android_sources.py](../tests/test_android_sources.py) checks
 that the CMake source lists stay in sync with the Makefile's.
 
+`LauncherActivity` is the only MAIN/LAUNCHER entry point (exported);
+`GameActivity` is `exported=false` and is started only by the launcher. The
+launcher's default strings are Russian (the port targets the game's built-in
+Russian language); an English device locale gets `values-en`.
+
 `GameActivity` (extends `org.libsdl.app.SDLActivity`) prepares the private
 game directory before SDL starts: creates `filesDir/game`, always refreshes
 `ds_static.bin` and `exe_static.bin` from assets, copies
@@ -75,38 +102,99 @@ game directory before SDL starts: creates `filesDir/game`, always refreshes
 `TMPDIR`, then hands over to SDL. The game gets the same internal files
 directory from `SDL_AndroidGetInternalStoragePath()` and `chdir`s into its
 `game` subdirectory before the first relative open, so all files are found
-in the private directory.
+in the private directory. A `DATA.DAT` imported through SAF is already in
+that directory and is not overwritten by assets.
 
-## Your DATA.DAT
+## DATA.DAT
 
 `DATA.DAT` (levels, sprites, audio — Blizzard's copyrighted archive) is
 **not in the repository** and git-ignored by [../android/.gitignore](../android/.gitignore);
 the same goes for the console content pack (`content/`) and the sound module
-ROMs (`roms/`) under assets. For the PoC, put your own `DATA.DAT` into
-`app/src/main/assets/game/DATA.DAT` and rebuild — it is copied into the
-private game directory on start. Without it the game shows a Toast and logs
-a warning (logcat tag `LostVikingsPort`) and cannot start.
+ROMs (`roms/`) under assets.
 
-If you prefer not to rebuild: on a debug build you can copy the file into
-the app's private directory by hand (e.g. `adb push` to `/data/local/tmp`,
-then `adb shell run-as org.lostvikings.port cp /data/local/tmp/DATA.DAT
-files/game/`). The assets route is the simple one.
+Ways to install it:
+
+1. **In the launcher on the device (the normal route).** The "Choose
+   DATA.DAT…" button opens the system file picker (`ACTION_OPEN_DOCUMENT`,
+   SAF); storage permissions are not needed. The chosen file is copied into
+   the private `filesDir/game/DATA.DAT` through a temporary file in the same
+   directory and replaced by a rename. On an error the previous `DATA.DAT`
+   stays intact and the temporary file is removed. After the import the
+   status shows the size and "Play" becomes available. The file survives
+   restarts and APK updates.
+2. **In a test build.** Put your `DATA.DAT` into
+   `app/src/main/assets/game/DATA.DAT` and rebuild: it is bundled into the
+   test APK (never into git) and extracted into the private directory on the
+   first launch. Handy for local runs; for a device install use the launcher
+   import.
+
+Without `DATA.DAT` the "Play" button is disabled; `GameActivity` logs a
+warning to logcat (tag `LostVikingsPort`) and does not start the game.
+
+## Touch controls
+
+The overlay is drawn by `src/sdl/presenter.cpp` over the frame with
+`SDL_Renderer` in window coordinates. It is always on on Android; desktop
+builds compile the same code but do not show it. The buttons sit in the side
+bars of the 4:3 picture and do not cover the playfield on a wide screen.
+
+| Button | What it sends |
+| --- | --- |
+| D-pad | left `0x200`, right `0x100`, up `0x800`, down `0x400` |
+| A | action `0x8000` (SPACE/RETURN in the keymap) |
+| B | second action `0x4000` (D) |
+| X | use/talk `0x80` (S) |
+| Y | item `0x40` (E) |
+| LB / RB | previous / next viking `0x20` / `0x10` |
+| START | pause `0x1000` (ESC) |
+| SELECT | inventory/switch `0x2000` (TAB) |
+| MENU | the F1 key — the options menu |
+| YES / NO | the Y / N keys (spec bytes `0x9181` / `0x919D`) for dialogs |
+| ABC | open the on-screen keyboard |
+
+**F1 menu.** The MENU button sends F1. While the menu is open, the D-pad
+and A/B act as arrows, Enter and Escape; the other buttons are ignored. The
+menu can also be opened by the physical F1 key or gamepad R3 — the inputs
+held by fingers are dropped then, so nothing sticks under the menu.
+
+**On-screen keyboard.** ABC opens a panel with digits, letters A–Z, DEL,
+ENTER and CLOSE; the gamepad buttons are hidden while it is open. Its keys
+send SDL keyboard events through the same handler as a physical keyboard
+(keymap, menu, the INT9 password channel), so the password is typed into
+the DOS screen. The system IME is not used. Holding menu or keyboard buttons
+does not auto-repeat — tap again.
+
+Every finger is tracked by `fingerId`; held bits and keys are reference
+counted, so several fingers on one button and sliding between buttons leave
+no stuck presses. Action buttons go through `v2_presenter_apply_action` —
+the gamepad's route (input recording, lockstep, tap edge, held word).
+Synthetic keys go through the shared keyboard handler; in record mode they
+are logged by `v2_input_record_synthetic_key` just like live keys.
 
 ## Current state
 
-On BlueStacks (Pie64, Android 9, x86_64) the debug APK starts, renders the
-game, activates the built-in Russian bank and opens the F1 options menu
-from a keyboard key injected over ADB. The SDL-gamepad path is carried over
-but has not been exercised on Android yet; on a physical device the APK has
-not been run. The built-in Russian (F1 → LANGUAGE) and PC sound (OPL3) are
-the defaults, with `language=ru`, `ui_lang=1`, `audio_buffer=1024`
-pre-seeded in `v2_options.cfg`.
+Checked on BlueStacks `Pie64_1` (ARM mode, Android 9, 1920×1080) with the
+final debug build:
 
-Missing (deliberately, for the first scaffold): touch controls, a launcher
-with SAF import, content pack / ROM selection, real lifecycle handling.
+- the launcher starts and shows the `DATA.DAT` status (after a clean install
+  — "bundled in the APK…"); "Play" starts the game;
+- SAF import: choosing `DATA.DAT` from Downloads shows the Toast "DATA.DAT
+  imported (1.6 MB)" and the status "DATA.DAT found: 1.6 MB";
+- touch controls: MENU opens the F1 menu, the D-pad moves the cursor, B
+  closes it; the D-pad and A send action bits (confirmed by a debug-build
+  log), YES/NO send y/n, ABC opens and closes the keyboard, its letters and
+  ENTER/CLOSE work;
+- the built-in Russian bank is active and the F1 menu also opens from a
+  physical keyboard key.
 
-Logs: the port's log lines are mirrored into logcat under the tag `V2`
-(see below): `adb logcat -s V2`.
+Playing through levels with touch only and entering a password on the
+on-screen keyboard have not been exercised yet. The x86_64 instance `Pie64`
+ran the port in the previous build; the final build was not re-checked
+there. The APK has not run on a physical device; the SDL-gamepad path has
+not been exercised on Android yet.
+
+Logs: the port's log lines are mirrored into logcat under the tag `V2`:
+`adb logcat -s V2`.
 
 ## Native changes the scaffold carries
 
@@ -121,6 +209,14 @@ Logs: the port's log lines are mirrored into logcat under the tag `V2`
   in NDK r27 those functions need API 33, the project builds at minSdk 24.
 - `src/sdl/app/log.cpp` — `v2_log` / `v2_log_out` mirror into logcat under
   the tag `V2`.
+- `src/sdl/presenter.cpp` — the on-screen buttons (SDL_Renderer over the
+  frame, the `app/ui_text.h` font), `SDL_FINGERDOWN/MOTION/UP` handling by
+  `fingerId`, and the shared `v2_presenter_key_event` /
+  `v2_presenter_apply_action` for physical input and touch. On Android the
+  synthetic mouse events from touches are disabled
+  (`SDL_HINT_TOUCH_MOUSE_EVENTS`).
+- `src/sdl/v2_input_recorder.h` / `.cpp` — `v2_input_record_synthetic_key`:
+  records the on-screen keyboard's synthetic keys in `RECORD` mode.
 
 ## License
 
@@ -134,5 +230,9 @@ distributed under the GPL, as the desktop builds are (see
 
 ## Next stage
 
-A launcher with SAF import (pick `DATA.DAT` / content / ROMs without
-assets and rebuilds), touch controls, and proper lifecycle handling.
+- content pack (`content/`) and ROM (`roms/`) selection through SAF in the
+  launcher;
+- lifecycle: pause/resume, audio focus, texture recreation on
+  `SDL_RENDER_DEVICE_RESET`, clean exit without `_exit`;
+- auto-repeat for held on-screen menu and keyboard buttons;
+- checking on a physical device and the final build on the x86_64 instance.

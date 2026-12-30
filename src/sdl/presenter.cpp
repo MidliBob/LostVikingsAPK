@@ -16,6 +16,9 @@ extern "C" { void hqxInit(void); void hq2x_32(const uint32_t*, uint32_t*, int, i
 #include "v2_keymap.h"
 #include "v2_coop.h"          // UX stage 8: co-op key sets and game controllers
 #include "v2_net.h"           // UX stage 8 step 3: the lockstep captures the keys instead
+#include <string>
+#include <unordered_map>
+#include "app/ui_text.h"      // the overlay's 5x7 font, reused for the on-screen control labels
 #include <unistd.h>  // _exit
 
 // ============================================================================
@@ -313,6 +316,16 @@ SDL_Renderer* myRenderer_v2 = NULL;
 SDL_Texture* myTexture_v2 = NULL;
 SDL_PixelFormat *myFormat_v2 = NULL;
 
+// On-screen touch controls (Android): the presenter draws the virtual pad over the picture and
+// feeds the fingers through the game's input path. The definitions are further down; the
+// desktop builds keep the code compiled but disabled.
+namespace {
+bool v2_touch_enabled(void);
+void v2_touch_draw(SDL_Renderer* renderer);
+void v2_touch_handle_event(const SDL_Event* event);
+void v2_touch_tick(void);
+}
+
 
 namespace {
 // UX stage 9, step 3 — the presenter's own layout (no SDL logical size):
@@ -508,6 +521,7 @@ void v2_present_frame(int H) {
         if (v2_present_hq(filter, PW, H, s, &k)) { SDL_RenderCopy(myRenderer_v2, g_hq_tex, NULL, &dst); drawn = true; }
     }
     if (!drawn) SDL_RenderCopy(myRenderer_v2, myTexture_v2, &src, &dst);
+    v2_touch_draw(myRenderer_v2);
     v2_present_shot(dst, filter, integer, border, H, 0);
     v2_present_end();
 }
@@ -803,6 +817,7 @@ void v2_present_layers(const V2PresentLayers& layers) {
             SDL_RenderCopy(myRenderer_v2, g_kx_overlay, &osrc, &dst);
         }
     }
+    v2_touch_draw(myRenderer_v2);
     v2_present_shot(dst, filter, integer, border, RENDER_HEIGHT_V2, k);
     v2_present_end();
 }
@@ -899,6 +914,566 @@ void updateDraw_v2()
   v2_present_frame(SCREEN_HEIGHT_V2);   // TRIAL (not committed): constant 240-row canvas, content unstretched
 }
 
+namespace {
+
+// ============================================================================
+// Экранное управление (Android): виртуальный геймпад и экранная клавиатура
+// рисуются поверх кадра средствами SDL_Renderer. Каждый палец ведётся по
+// fingerId; кнопки действий идут тем же путём, что и геймпад (биты действий:
+// запись/повтор, lockstep, фронт нажатия и удерживаемое слово), а Menu (F1),
+// YES/NO и клавиши пароля синтезируют события клавиатуры и проходят через
+// тот же обработчик, что и настоящие клавиши. При открытом меню F1 стрелки
+// и A/B работают как навигация меню; экранная клавиатура при этом закрыта.
+// ============================================================================
+
+// Одно событие клавиатуры после того, как меню настроек получило свой шанс:
+// запись ввода, lockstep, карта клавиш и INT9 видят синтетическую клавишу
+// ровно так же, как настоящую. Настоящий цикл событий зовёт это для каждого
+// опрошенного нажатия/отпускания; экранное управление — из touch_emit_key.
+void v2_presenter_key_event(const SDL_Event& event) {
+    // F11 = переключение полноэкранного режима (до карты клавиш).
+    if (event.type == SDL_KEYDOWN && !event.key.repeat && event.key.keysym.sym == SDLK_F11) {
+        Uint32 wf = SDL_GetWindowFlags(myWindow_v2);
+        SDL_SetWindowFullscreen(myWindow_v2,
+            (wf & SDL_WINDOW_FULLSCREEN_DESKTOP) ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+        return;
+    }
+    if (v2_net_active()) { v2_input_net_capture(&event); return; }
+    uint16_t key_val = 0, spec_off = 0;
+    v2_keymap_lookup_sdl(event.key.keysym.sym, &key_val, &spec_off);
+    key_val = v2_input_bits_mask(key_val);
+    if (event.type == SDL_KEYDOWN) {
+        sdl_int9_note_keydown(event.key.keysym.scancode);
+        if (key_val && !event.key.repeat)
+            sdl_input_press_edges.fetch_or(key_val, std::memory_order_relaxed);
+        input_keys |= key_val; input_keys_v2 |= key_val;
+    } else {
+        input_keys &= (uint16_t)~key_val; input_keys_v2 &= (uint16_t)~key_val;
+    }
+    if (spec_off) sdl_spec_key_event(spec_off, event.type == SDL_KEYDOWN);
+}
+
+// Биты игровых действий с экранного геймпада: тот же путь, которым идут кнопки
+// настоящего контроллера (токены записи, захват lockstep, фронт нажатия и
+// удерживаемое слово). Геймпады игроков 2..3 остаются в ветке контроллеров.
+void v2_presenter_apply_action(uint16_t bits, bool down) {
+    if (!bits) return;
+    v2_input_record_bits(0, bits, down ? 1 : 0);
+    if (v2_net_active()) { v2_input_net_capture_bits(bits, down ? 1 : 0); return; }
+    if (down) {
+        sdl_input_press_edges.fetch_or(bits, std::memory_order_relaxed);
+        input_keys |= bits; input_keys_v2 |= bits;
+    } else {
+        input_keys &= (uint16_t)~bits; input_keys_v2 &= (uint16_t)~bits;
+    }
+}
+
+enum TouchKind { TK_NONE = 0, TK_BITS, TK_KEY, TK_TOGGLE_KB };
+enum TouchStyle { TS_NEUTRAL = 0, TS_DPAD, TS_A, TS_B, TS_X, TS_Y, TS_KB, TS_KB_SPECIAL, TS_YES, TS_NO, TS_MENU, TS_SMALL, TS_PANEL };
+
+struct TouchControl {
+    SDL_Rect r;
+    int kind;
+    uint16_t bits;        // TK_BITS: биты игрового действия
+    SDL_Keycode sym;      // TK_KEY: синтезируемая клавиша
+    SDL_Keycode nav_sym;  // при открытом меню: клавиша навигации (0 — ничего)
+    const char* label;
+    int style;
+};
+
+struct TouchFinger {
+    SDL_FingerID id;
+    bool active;
+    bool suppressed;      // игнорируется до отпускания (меню/клавиатура сменились или палец вне кнопок)
+    int control;
+    uint16_t held_bits;
+    SDL_Keycode held_sym;
+};
+
+const int TOUCH_MAX_FINGERS = 10;
+const int TOUCH_MAX_CONTROLS = 64;
+TouchFinger g_touch_fingers[TOUCH_MAX_FINGERS];
+int g_touch_bit_ref[16];
+std::unordered_map<int, int> g_touch_key_ref;
+bool g_touch_kb_open = false;
+bool g_touch_prev_menu = false;
+bool g_touch_started = false;
+
+const char* const kTouchLetters[26] = {
+    "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+    "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"
+};
+const char* const kTouchDigits[10] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+
+// На Android управление включено всегда; настольные сборки компилируют тот же код, но не
+// показывают его (у них нет сенсорного ввода).
+bool v2_touch_enabled(void) {
+#ifdef __ANDROID__
+    return true;
+#else
+    return false;
+#endif
+}
+
+float touch_unit(int W, int H) {
+    float u = (float)W / 1920.0f, uh = (float)H / 1080.0f;
+    if (uh < u) u = uh;
+    if (u < 0.6f) u = 0.6f;
+    if (u > 2.0f) u = 2.0f;
+    return u;
+}
+
+SDL_Rect touch_rect(float x, float y, float w, float h, float u) {
+    SDL_Rect r;
+    r.x = (int)(x * u + 0.5f); r.y = (int)(y * u + 0.5f);
+    r.w = (int)(w * u + 0.5f); r.h = (int)(h * u + 0.5f);
+    return r;
+}
+
+struct TouchSkin {
+    Uint8 r, g, b, a;       // заливка
+    Uint8 pr, pg, pb, pa;   // заливка нажатой кнопки
+    Uint8 br, bg, bb, ba;   // рамка
+    Uint8 tr, tg, tb;       // текст
+};
+
+TouchSkin touch_skin(int style, bool pressed) {
+    TouchSkin s;
+    switch (style) {
+    case TS_A:         s = {35,140,70,170, 70,210,110,235, 180,255,200,180, 255,255,255}; break;
+    case TS_B:         s = {170,45,45,170, 235,80,80,235, 255,190,190,180, 255,255,255}; break;
+    case TS_X:         s = {40,85,170,170, 80,140,230,235, 190,210,255,180, 255,255,255}; break;
+    case TS_Y:         s = {190,155,30,180, 245,210,60,240, 255,235,160,190, 15,15,15}; break;
+    case TS_KB:        s = {48,54,64,225, 95,140,205,245, 110,120,135,210, 255,255,255}; break;
+    case TS_KB_SPECIAL:s = {64,70,82,230, 110,150,210,245, 130,140,155,210, 255,255,255}; break;
+    case TS_YES:       s = {35,120,60,170, 70,190,100,235, 180,255,200,180, 255,255,255}; break;
+    case TS_NO:        s = {140,40,40,170, 210,70,70,235, 255,190,190,180, 255,255,255}; break;
+    case TS_MENU:      s = {75,65,120,180, 130,110,200,240, 190,180,255,190, 255,255,255}; break;
+    case TS_SMALL:     s = {44,48,58,170, 90,120,160,220, 180,190,205,170, 255,255,255}; break;
+    case TS_PANEL:     s = {8,10,14,215, 8,10,14,215, 90,100,115,220, 255,255,255}; break;
+    case TS_DPAD:
+    case TS_NEUTRAL:
+    default:           s = {28,32,40,150, 80,110,160,210, 200,210,225,170, 245,245,245}; break;
+    }
+    if (pressed) { s.r = s.pr; s.g = s.pg; s.b = s.pb; s.a = s.pa; }
+    return s;
+}
+
+// Глифы: 5x7 из общего шрифта интерфейса плюс две стрелки вверх/вниз (1/2) —
+// у шрифта есть только '<' и '>'. Каждый глиф 5 столбцов, шаг 6.
+bool touch_glyph(uint32_t cp, const char* rows[7]) {
+    if (cp == 1) {
+        static const char* const up[7] = { "  #  ", " ### ", "#####", "  #  ", "  #  ", "  #  ", "  #  " };
+        for (int i = 0; i < 7; ++i) rows[i] = up[i];
+        return true;
+    }
+    if (cp == 2) {
+        static const char* const dn[7] = { "  #  ", "  #  ", "  #  ", "  #  ", "#####", " ### ", "  #  " };
+        for (int i = 0; i < 7; ++i) rows[i] = dn[i];
+        return true;
+    }
+    const uitext::UiGlyph* g = uitext::glyph(cp);
+    if (!g) return false;
+    for (int i = 0; i < 7; ++i) rows[i] = g->rows[i];
+    return true;
+}
+
+struct TouchText {
+    std::string text;
+    int scale;
+    Uint32 rgba;
+    SDL_Texture* tex;
+    int w, h;
+};
+std::vector<TouchText> g_touch_texts;
+
+// Текст метки — маленькая RGBA-текстура, кэшируется по строке, масштабу и цвету.
+SDL_Texture* touch_text_texture(SDL_Renderer* r, const char* s, int scale, int cr, int cg, int cb,
+                                int* out_w, int* out_h) {
+    const Uint32 rgba = ((Uint32)cr << 24) | ((Uint32)cg << 16) | ((Uint32)cb << 8) | 0xFFu;
+    for (size_t i = 0; i < g_touch_texts.size(); ++i) {
+        const TouchText& t = g_touch_texts[i];
+        if (t.scale == scale && t.rgba == rgba && t.text == s) {
+            *out_w = t.w; *out_h = t.h;
+            return t.tex;
+        }
+    }
+    const int n = uitext::utf8_width(s);
+    const int tw = (n * 6 - 1) * scale, th = 7 * scale;
+    if (tw <= 0 || th <= 0) return nullptr;
+    std::vector<Uint32> px((size_t)tw * th, 0);
+    int penx = 0;
+    for (const char* p = s; *p;) {
+        const uint32_t cp = uitext::utf8_next(p);
+        const char* rows[7];
+        if (touch_glyph(cp, rows)) {
+            for (int gy = 0; gy < 7; ++gy)
+                for (int gx = 0; gx < 5; ++gx)
+                    if (rows[gy][gx] == '#')
+                        for (int sy = 0; sy < scale; ++sy)
+                            for (int sx = 0; sx < scale; ++sx)
+                                px[(size_t)(gy * scale + sy) * tw + penx + gx * scale + sx] = rgba;
+        }
+        penx += 6 * scale;
+    }
+    SDL_Texture* tex = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STATIC, tw, th);
+    if (!tex) return nullptr;
+    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+    SDL_UpdateTexture(tex, NULL, px.data(), tw * (int)sizeof(Uint32));
+    TouchText t;
+    t.text = s; t.scale = scale; t.rgba = rgba; t.tex = tex; t.w = tw; t.h = th;
+    g_touch_texts.push_back(t);
+    *out_w = tw; *out_h = th;
+    return tex;
+}
+
+int touch_fit_scale(const char* label, int w, int h, int pad, int cap) {
+    const int n = uitext::utf8_width(label);
+    const int uw = n * 6 - 1;
+    const int sx = (w - 2 * pad) / (uw > 0 ? uw : 1);
+    const int sy = (h - 2 * pad) / 7;
+    int s = sx < sy ? sx : sy;
+    if (s > cap) s = cap;
+    if (s < 1) s = 1;
+    return s;
+}
+
+// Раскладка в базовых единицах 1920x1080, привязанных к краям окна и умноженных на u.
+// Это позволяет кнопкам оставаться в боковых полях 4:3-картинки на широком экране.
+int touch_layout(int W, int H, bool kb_open, TouchControl* out, int cap) {
+    const float u = touch_unit(W, H);
+    const float bw = (float)W / u, bh = (float)H / u;
+    int n = 0;
+    auto add = [&](float x, float y, float w, float h, int kind, uint16_t bits,
+                   SDL_Keycode sym, SDL_Keycode nav, const char* label, int style) {
+        if (n >= cap) return;
+        TouchControl& c = out[n++];
+        c.r = touch_rect(x, y, w, h, u);
+        c.kind = kind; c.bits = bits; c.sym = sym; c.nav_sym = nav; c.label = label; c.style = style;
+    };
+
+    if (kb_open) {
+        const float x0 = (bw - 900.0f) * 0.5f, y0 = bh - 368.0f;
+        add(x0, y0, 900.0f, 352.0f, TK_NONE, 0, 0, 0, nullptr, TS_PANEL);
+        static const char* const digits = "1234567890";
+        for (int i = 0; i < 10; ++i) {
+            const char c = digits[i];
+            add(x0 + 23.0f + i * 86.0f, y0 + 20.0f, 80.0f, 56.0f, TK_KEY, 0,
+                (SDL_Keycode)c, 0, kTouchDigits[c - '0'], TS_KB);
+        }
+        static const char* const qrow = "QWERTYUIOP";
+        for (int i = 0; i < 10; ++i) {
+            const char c = qrow[i];
+            add(x0 + 23.0f + i * 86.0f, y0 + 84.0f, 80.0f, 56.0f, TK_KEY, 0,
+                (SDL_Keycode)(c - 'A' + 'a'), 0, kTouchLetters[c - 'A'], TS_KB);
+        }
+        static const char* const arow = "ASDFGHJKL";
+        for (int i = 0; i < 9; ++i) {
+            const char c = arow[i];
+            add(x0 + 66.0f + i * 86.0f, y0 + 148.0f, 80.0f, 56.0f, TK_KEY, 0,
+                (SDL_Keycode)(c - 'A' + 'a'), 0, kTouchLetters[c - 'A'], TS_KB);
+        }
+        static const char* const zrow = "ZXCVBNM";
+        for (int i = 0; i < 7; ++i) {
+            const char c = zrow[i];
+            add(x0 + 69.0f + i * 86.0f, y0 + 212.0f, 80.0f, 56.0f, TK_KEY, 0,
+                (SDL_Keycode)(c - 'A' + 'a'), 0, kTouchLetters[c - 'A'], TS_KB);
+        }
+        add(x0 + 671.0f, y0 + 212.0f, 160.0f, 56.0f, TK_KEY, 0, SDLK_BACKSPACE, 0, "DEL", TS_KB_SPECIAL);
+        add(x0 + 244.0f, y0 + 276.0f, 200.0f, 56.0f, TK_KEY, 0, SDLK_RETURN, 0, "ENTER", TS_KB_SPECIAL);
+        add(x0 + 456.0f, y0 + 276.0f, 200.0f, 56.0f, TK_TOGGLE_KB, 0, 0, 0, "CLOSE", TS_NO);
+        return n;
+    }
+
+    // Левая полоса: LB/RB сверху, D-pad снизу.
+    add(3.0f, 20.0f, 114.0f, 56.0f, TK_BITS, 0x20, 0, 0, "LB", TS_SMALL);
+    add(123.0f, 20.0f, 114.0f, 56.0f, TK_BITS, 0x10, 0, 0, "RB", TS_SMALL);
+    const float dx = 6.0f, dy = bh - 244.0f;
+    add(dx + 78.0f, dy, 72.0f, 72.0f, TK_BITS, 0x800, 0, SDLK_UP, "\x01", TS_DPAD);
+    add(dx, dy + 78.0f, 72.0f, 72.0f, TK_BITS, 0x200, 0, SDLK_LEFT, "<", TS_DPAD);
+    add(dx + 156.0f, dy + 78.0f, 72.0f, 72.0f, TK_BITS, 0x100, 0, SDLK_RIGHT, ">", TS_DPAD);
+    add(dx + 78.0f, dy + 156.0f, 72.0f, 72.0f, TK_BITS, 0x400, 0, SDLK_DOWN, "\x02", TS_DPAD);
+
+    // Правая полоса: START/SELECT, MENU/ABC, YES/NO и кластер A/B/X/Y.
+    const float rx = bw - 237.0f, rx2 = bw - 117.0f;
+    add(rx, 20.0f, 114.0f, 56.0f, TK_BITS, 0x1000, 0, 0, "START", TS_SMALL);
+    add(rx2, 20.0f, 114.0f, 56.0f, TK_BITS, 0x2000, 0, 0, "SELECT", TS_SMALL);
+    add(rx, 82.0f, 114.0f, 56.0f, TK_KEY, 0, SDLK_F1, 0, "MENU", TS_MENU);
+    add(rx2, 82.0f, 114.0f, 56.0f, TK_TOGGLE_KB, 0, 0, 0, "ABC", TS_SMALL);
+    add(rx, 144.0f, 114.0f, 56.0f, TK_KEY, 0, SDLK_y, 0, "YES", TS_YES);
+    add(rx2, 144.0f, 114.0f, 56.0f, TK_KEY, 0, SDLK_n, 0, "NO", TS_NO);
+    const float ax = bw - 240.0f, ay = bh - 276.0f;
+    add(ax + 78.0f, ay, 84.0f, 84.0f, TK_BITS, 0x40, 0, 0, "Y", TS_Y);
+    add(ax, ay + 88.0f, 84.0f, 84.0f, TK_BITS, 0x80, 0, 0, "X", TS_X);
+    add(ax + 156.0f, ay + 88.0f, 84.0f, 84.0f, TK_BITS, 0x4000, 0, SDLK_ESCAPE, "B", TS_B);
+    add(ax + 78.0f, ay + 176.0f, 84.0f, 84.0f, TK_BITS, 0x8000, 0, SDLK_RETURN, "A", TS_A);
+    return n;
+}
+
+int touch_hit(const TouchControl* c, int n, int x, int y) {
+    for (int i = n - 1; i >= 0; --i) {
+        if (c[i].kind == TK_NONE) continue;
+        if (x >= c[i].r.x && x < c[i].r.x + c[i].r.w && y >= c[i].r.y && y < c[i].r.y + c[i].r.h)
+            return i;
+    }
+    return -1;
+}
+
+void touch_emit_key(SDL_Keycode sym, bool down);
+void touch_emit_bits(uint16_t bits, bool down);
+
+void touch_bit_add(uint16_t bits) {
+    for (int b = 0; b < 16; ++b) {
+        const uint16_t bit = (uint16_t)(1u << b);
+        if (!(bits & bit)) continue;
+        if (g_touch_bit_ref[b]++ == 0) touch_emit_bits(bit, true);
+    }
+}
+
+void touch_bit_remove(uint16_t bits) {
+    for (int b = 0; b < 16; ++b) {
+        const uint16_t bit = (uint16_t)(1u << b);
+        if (!(bits & bit)) continue;
+        if (g_touch_bit_ref[b] <= 0) continue;
+        g_touch_bit_ref[b]--;
+        if (g_touch_bit_ref[b] == 0) touch_emit_bits(bit, false);
+    }
+}
+
+void touch_key_add(SDL_Keycode sym) {
+    int& refs = g_touch_key_ref[(int)sym];
+    if (refs++ == 0) touch_emit_key(sym, true);
+}
+
+void touch_key_remove(SDL_Keycode sym) {
+    std::unordered_map<int, int>::iterator it = g_touch_key_ref.find((int)sym);
+    if (it == g_touch_key_ref.end() || it->second <= 0) return;
+    if (--it->second == 0) {
+        g_touch_key_ref.erase(it);
+        touch_emit_key(sym, false);
+    }
+}
+
+void touch_emit_bits(uint16_t bits, bool down) {
+    v2_presenter_apply_action(bits, down);
+}
+
+// Синтетическая клавиша: запись ввода (если идёт запись), меню настроек, затем тот же путь,
+// что у настоящего события клавиатуры (включая захват lockstep внутри v2_presenter_key_event).
+void touch_emit_key(SDL_Keycode sym, bool down) {
+    SDL_Event ev;
+    SDL_zero(ev);
+    ev.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+    ev.key.timestamp = SDL_GetTicks();
+    ev.key.windowID = myWindow_v2 ? SDL_GetWindowID(myWindow_v2) : 0;
+    ev.key.state = down ? SDL_PRESSED : SDL_RELEASED;
+    ev.key.repeat = 0;
+    ev.key.keysym.scancode = SDL_GetScancodeFromKey(sym);
+    ev.key.keysym.sym = sym;
+    v2_input_record_synthetic_key(&ev);
+    if (v2_ui_handle_event(&ev)) {
+        if (v2_ui_menu_open.load()) { input_keys = 0; input_keys_v2 = 0; v2_coop_clear_held(); }
+        return;
+    }
+    v2_presenter_key_event(ev);
+}
+
+void touch_finger_release_effect(TouchFinger& f) {
+    if (f.held_bits) {
+        const uint16_t bits = f.held_bits;
+        f.held_bits = 0;
+        touch_bit_remove(bits);
+    }
+    if (f.held_sym) {
+        const SDL_Keycode sym = f.held_sym;
+        f.held_sym = 0;
+        touch_key_remove(sym);
+    }
+}
+
+void touch_cancel_all(void) {
+    for (int i = 0; i < TOUCH_MAX_FINGERS; ++i) {
+        TouchFinger& f = g_touch_fingers[i];
+        if (!f.active) continue;
+        touch_finger_release_effect(f);
+        f.suppressed = true;
+        f.control = -1;
+    }
+}
+
+TouchFinger* touch_find_finger(SDL_FingerID id, bool create) {
+    for (int i = 0; i < TOUCH_MAX_FINGERS; ++i)
+        if (g_touch_fingers[i].active && g_touch_fingers[i].id == id) return &g_touch_fingers[i];
+    if (!create) return nullptr;
+    for (int i = 0; i < TOUCH_MAX_FINGERS; ++i) {
+        if (g_touch_fingers[i].active) continue;
+        TouchFinger& f = g_touch_fingers[i];
+        f.id = id; f.active = true; f.suppressed = false; f.control = -1;
+        f.held_bits = 0; f.held_sym = 0;
+        return &f;
+    }
+    return nullptr;
+}
+
+void touch_finger_press(TouchFinger& f, const TouchControl& c, int index, bool allow_toggle) {
+    f.control = index;
+    if (f.suppressed) return;
+    const bool menu = v2_ui_menu_open.load();
+    if (c.kind == TK_BITS) {
+        if (menu) {
+            if (c.nav_sym) {
+                f.held_sym = c.nav_sym;
+                touch_key_add(c.nav_sym);
+            } else {
+                f.suppressed = true;
+                f.control = -1;
+            }
+        } else {
+            f.held_bits = c.bits;
+            touch_bit_add(c.bits);
+        }
+    } else if (c.kind == TK_KEY) {
+        if (menu && c.sym != SDLK_F1) {
+            f.suppressed = true;
+            f.control = -1;
+            return;
+        }
+        f.held_sym = c.sym;
+        touch_key_add(c.sym);
+    } else if (c.kind == TK_TOGGLE_KB) {
+        if (menu || !allow_toggle) {
+            f.suppressed = true;
+            f.control = -1;
+            return;
+        }
+        touch_cancel_all();
+        g_touch_kb_open = !g_touch_kb_open;
+        f.suppressed = true;
+        f.control = -1;
+    }
+}
+
+// Меню могло открыться/закрыться настоящей клавишей, геймпадом R3 или само; тогда все
+// удерживаемые пальцами воздействия снимаются, а пальцы ждут отпускания (ничего не залипает).
+void touch_sync_menu(void) {
+    const bool menu = v2_ui_menu_open.load();
+    if (!g_touch_started) {
+        g_touch_prev_menu = menu;
+        g_touch_started = true;
+        return;
+    }
+    if (menu == g_touch_prev_menu) return;
+    if (menu) g_touch_kb_open = false;
+    touch_cancel_all();
+    g_touch_prev_menu = menu;
+}
+
+void v2_touch_tick(void) {
+    if (!v2_touch_enabled()) return;
+    touch_sync_menu();
+}
+
+void v2_touch_handle_event(const SDL_Event* event) {
+    if (!v2_touch_enabled() || !event) return;
+    if (event->type != SDL_FINGERDOWN && event->type != SDL_FINGERMOTION && event->type != SDL_FINGERUP)
+        return;
+    if (!myRenderer_v2) return;
+    if (myWindow_v2 && event->tfinger.windowID != 0 &&
+        event->tfinger.windowID != SDL_GetWindowID(myWindow_v2)) return;
+    int W = 0, H = 0;
+    if (SDL_GetRendererOutputSize(myRenderer_v2, &W, &H) != 0 || W <= 0 || H <= 0) return;
+    touch_sync_menu();
+
+    const float fx = event->tfinger.x * (float)W, fy = event->tfinger.y * (float)H;
+    const int px = (int)fx, py = (int)fy;
+    const SDL_FingerID id = event->tfinger.fingerId;
+
+    if (event->type == SDL_FINGERDOWN) {
+        TouchFinger* f = touch_find_finger(id, true);
+        if (!f) return;
+        f->suppressed = false; f->control = -1; f->held_bits = 0; f->held_sym = 0;
+        TouchControl cs[TOUCH_MAX_CONTROLS];
+        const int n = touch_layout(W, H, g_touch_kb_open, cs, TOUCH_MAX_CONTROLS);
+        const int hit = touch_hit(cs, n, px, py);
+        if (hit >= 0) touch_finger_press(*f, cs[hit], hit, true);
+        else f->suppressed = true;
+    } else {
+        TouchFinger* f = touch_find_finger(id, false);
+        if (!f) return;
+        if (event->type == SDL_FINGERUP) {
+            touch_finger_release_effect(*f);
+            f->active = false; f->suppressed = false; f->control = -1;
+        } else if (!f->suppressed) {
+            TouchControl cs[TOUCH_MAX_CONTROLS];
+            const int n = touch_layout(W, H, g_touch_kb_open, cs, TOUCH_MAX_CONTROLS);
+            int hit = touch_hit(cs, n, px, py);
+            if (hit >= 0 && cs[hit].kind == TK_TOGGLE_KB) hit = -1;   // переключатель срабатывает только на касании
+            if (hit != f->control) {
+                touch_finger_release_effect(*f);
+                f->control = hit;
+                if (hit >= 0) touch_finger_press(*f, cs[hit], hit, false);
+            }
+        }
+    }
+    touch_sync_menu();
+}
+
+bool touch_control_down(int index) {
+    for (int i = 0; i < TOUCH_MAX_FINGERS; ++i) {
+        const TouchFinger& f = g_touch_fingers[i];
+        if (f.active && !f.suppressed && f.control == index && (f.held_bits || f.held_sym)) return true;
+    }
+    return false;
+}
+
+void touch_draw_label(SDL_Renderer* r, const SDL_Rect& box, const char* label, const TouchSkin& sk, float u) {
+    if (!label || !*label) return;
+    int pad = (int)(8.0f * u + 0.5f);
+    if (pad < 4) pad = 4;
+    const int scale = touch_fit_scale(label, box.w, box.h, pad, 8);
+    int tw = 0, th = 0;
+    SDL_Texture* tex = touch_text_texture(r, label, scale, sk.tr, sk.tg, sk.tb, &tw, &th);
+    if (!tex) return;
+    SDL_Rect dst = { box.x + (box.w - tw) / 2, box.y + (box.h - th) / 2, tw, th };
+    SDL_RenderCopy(r, tex, NULL, &dst);
+}
+
+void v2_touch_draw(SDL_Renderer* renderer) {
+    if (!v2_touch_enabled() || !renderer) return;
+    int W = 0, H = 0;
+    if (SDL_GetRendererOutputSize(renderer, &W, &H) != 0 || W <= 0 || H <= 0) return;
+    TouchControl cs[TOUCH_MAX_CONTROLS];
+    const int n = touch_layout(W, H, g_touch_kb_open, cs, TOUCH_MAX_CONTROLS);
+    const float u = touch_unit(W, H);
+    Uint8 pr = 0, pg = 0, pb = 0, pa = 255;
+    SDL_GetRenderDrawColor(renderer, &pr, &pg, &pb, &pa);
+    SDL_BlendMode prev_blend = SDL_BLENDMODE_NONE;
+    SDL_GetRenderDrawBlendMode(renderer, &prev_blend);
+    SDL_RenderSetClipRect(renderer, NULL);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    int border = (int)(2.0f * u + 0.5f);
+    if (border < 1) border = 1;
+    for (int i = 0; i < n; ++i) {
+        const TouchControl& c = cs[i];
+        const TouchSkin sk = touch_skin(c.style, touch_control_down(i));
+        SDL_SetRenderDrawColor(renderer, sk.r, sk.g, sk.b, sk.a);
+        SDL_RenderFillRect(renderer, &c.r);
+        if (c.style != TS_PANEL) {
+            SDL_SetRenderDrawColor(renderer, sk.br, sk.bg, sk.bb, sk.ba);
+            for (int k = 0; k < border; ++k) {
+                SDL_Rect b = { c.r.x + k, c.r.y + k, c.r.w - 2 * k, c.r.h - 2 * k };
+                if (b.w > 0 && b.h > 0) SDL_RenderDrawRect(renderer, &b);
+            }
+        }
+        if (c.label && c.label[0] && c.style != TS_PANEL)
+            touch_draw_label(renderer, c.r, c.label, sk, u);
+    }
+    SDL_SetRenderDrawColor(renderer, pr, pg, pb, pa);
+    SDL_SetRenderDrawBlendMode(renderer, prev_blend);
+}
+
+}  // namespace
+
 std::thread render_thread_v2;
 namespace {
 void* g_presenter_state = nullptr;   // the state handed to render_callback_v2 by every iteration
@@ -912,6 +1487,11 @@ void* g_presenter_state = nullptr;   // the state handed to render_callback_v2 b
 void v2_presenter_init(void* _state)
 {
   g_presenter_state = _state;
+  if (v2_touch_enabled()) {
+      // Android: fingers belong to the touch overlay — no synthetic mouse events from touches.
+      SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+      v2_log_out(Log::Input, "V2-TOUCH: on-screen controls enabled\n");
+  }
   // myDrawInfo_v2 is allocated in render_init_v2() on the game thread BEFORE this
   // detached thread starts. It doubles as the "v2 mirror enabled" gate
   // (`if (myDrawInfo_v2)` throughout seg000); calloc'ing it here raced both the
@@ -1098,6 +1678,12 @@ void v2_presenter_iteration(void)
       v2_pad_script_tick();        // debug: V2_UI_PAD_SCRIPT (a scripted virtual game controller)
       SDL_Event event;
       while (v2_input_poll_event(&event) > 0) {
+          // The touch overlay's fingers: handled here on the presenter's own thread, the same
+          // thread that polls the keyboard and the controllers (Android only; a no-op elsewhere).
+          if (event.type == SDL_FINGERDOWN || event.type == SDL_FINGERMOTION || event.type == SDL_FINGERUP) {
+              v2_touch_handle_event(&event);
+              continue;
+          }
           // UX stage 3: F1 options menu (every mode) + --debug tools; a
           // consumed key never reaches the game input, and an open menu
           // drops the held game keys so nothing sticks under it (the pads'
@@ -1115,53 +1701,9 @@ void v2_presenter_iteration(void)
               _exit(0);
               break;
           case SDL_KEYDOWN:
-          case SDL_KEYUP: {
-              // F11 = toggle desktop-fullscreen (handled before keymap so it
-              // never reaches game-input mapping).
-              if (event.type == SDL_KEYDOWN && !event.key.repeat &&
-                  event.key.keysym.sym == SDLK_F11) {
-                  Uint32 wf = SDL_GetWindowFlags(myWindow_v2);
-                  SDL_SetWindowFullscreen(myWindow_v2,
-                      (wf & SDL_WINDOW_FULLSCREEN_DESKTOP) ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
-                  break;
-              }
-              // UX stage 8 step 3: in a lockstep game the key is this client's
-              // event for a later read, applied then on every client — never
-              // straight into the words (the replay path applies it).
-              if (v2_net_active()) { v2_input_net_capture(&event); break; }
-              uint16_t key_val = 0;
-              uint16_t spec_off = 0;
-              v2_keymap_lookup_sdl(event.key.keysym.sym, &key_val, &spec_off);
-              key_val = v2_input_bits_mask(key_val);   // KEYS 1/2/3: the digits' bits only with the option on
-              if (event.type == SDL_KEYDOWN) {
-                  // The INT9 letter channel ([28C] = LUT[scancode]) was
-                  // fed ONLY by the default-window handler — in V2_ONLY the
-                  // password screen never received letters/Enter. Same shared
-                  // writer as render.cpp (typematic repeats included).
-                  sdl_int9_note_keydown(event.key.keysym.scancode);
-                  // Tap accumulator: without this V2_ONLY lost any
-                  // KEYDOWN+KEYUP shorter than one 12352 interval (the
-                  // default-window handler feeds it in render.cpp:794).
-                  if (key_val && !event.key.repeat) {
-                      sdl_input_press_edges.fetch_or(key_val, std::memory_order_relaxed);
-                  }
-                  input_keys |= key_val; input_keys_v2 |= key_val;
-              } else {
-                  input_keys &= ~key_val; input_keys_v2 &= ~key_val;
-              }
-              if (spec_off) {
-                  // EXACT orig INT9 replication: KEYDOWN scancode → byte_316XX=1,
-                  // KEYUP (release scancode) → byte_316XX=0, for ALL spec keys.
-                  // Matches render.cpp behavior. Without clear on KEYUP, F10/X/Q
-                  // etc. stay 1 forever → triggers re-fire every iter (e.g.,
-                  // F10 menu reopens immediately after N dismissal).
-                  // (A typematic repeat is a make code like the press: it stores 1 again — into a byte the
-                  // game has cleared after acting on the key, S and M with ALT, as much as into one that is
-                  // 1 already. render.cpp, sdl_spec_state.)
-                  sdl_spec_key_event(spec_off, event.type == SDL_KEYDOWN);
-              }
+          case SDL_KEYUP:
+              v2_presenter_key_event(event);
               break;
-          }
           // UX stage 8: game controllers — controller i is player i+1 (the first
           // one doubles the keyboard of player 1); buttons/sticks map to the
           // DOS action bits (v2_coop_pad_events). Player 1's bits take the
@@ -1191,18 +1733,13 @@ void v2_presenter_iteration(void)
                   break;
               }
               for (int i = 0; i < n; i++) {
-                  v2_input_record_bits(ev[i].player, ev[i].bits, ev[i].down ? 1 : 0);
-                  if (v2_net_active()) {
-                      if (ev[i].player == 0) v2_input_net_capture_bits(ev[i].bits, ev[i].down ? 1 : 0);
+                  if (ev[i].player == 0) {   // player 1's pad: the keyboard's bits (record, lockstep, tap edge)
+                      v2_presenter_apply_action(ev[i].bits, ev[i].down);
                       continue;
                   }
-                  if (ev[i].player > 0) { v2_coop_key(ev[i].player, ev[i].bits, ev[i].down, false); continue; }
-                  if (ev[i].down) {
-                      sdl_input_press_edges.fetch_or(ev[i].bits, std::memory_order_relaxed);
-                      input_keys |= ev[i].bits; input_keys_v2 |= ev[i].bits;
-                  } else {
-                      input_keys &= (uint16_t)~ev[i].bits; input_keys_v2 &= (uint16_t)~ev[i].bits;
-                  }
+                  v2_input_record_bits(ev[i].player, ev[i].bits, ev[i].down ? 1 : 0);
+                  if (v2_net_active()) continue;
+                  v2_coop_key(ev[i].player, ev[i].bits, ev[i].down, false);
               }
               break;
           }
@@ -1212,6 +1749,7 @@ void v2_presenter_iteration(void)
       // НЕ вызываем SDL_PollEvent (test mode) - события обрабатываются только в первом окне
       // Это избегает конфликтов с обработкой событий
 #ifdef V2_ONLY
+      v2_touch_tick();             // the menu opened/closed elsewhere: drop the fingers' held inputs
       v2_ui_pad_tick();            // the menu: a controller direction held repeats
 #endif
 
