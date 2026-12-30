@@ -970,6 +970,7 @@ void v2_presenter_apply_action(uint16_t bits, bool down) {
 
 enum TouchKind { TK_NONE = 0, TK_BITS, TK_KEY, TK_TOGGLE_KB };
 enum TouchStyle { TS_NEUTRAL = 0, TS_DPAD, TS_A, TS_B, TS_X, TS_Y, TS_KB, TS_KB_SPECIAL, TS_YES, TS_NO, TS_MENU, TS_SMALL, TS_PANEL };
+enum TouchShape { TSH_ROUND = 0, TSH_RECT, TSH_CHAMFER };
 
 struct TouchControl {
     SDL_Rect r;
@@ -979,6 +980,8 @@ struct TouchControl {
     SDL_Keycode nav_sym;  // при открытом меню: клавиша навигации (0 — ничего)
     const char* label;
     int style;
+    int shape;              // TSH_ROUND / TSH_RECT / TSH_CHAMFER
+    unsigned char chamfer;  // биты внешних углов крестовины: 1 TL, 2 TR, 4 BL, 8 BR
 };
 
 struct TouchFinger {
@@ -1015,11 +1018,40 @@ bool v2_touch_enabled(void) {
 #endif
 }
 
+// Пользовательский масштаб сенсорного интерфейса: лаунчер пишет его в
+// filesDir/game/touch_scale.cfg (игра уже работает в этом каталоге). Файл
+// перечитывается раз в полсекунды, поэтому новое значение применяется и к
+// уже запущенному процессу игры после возврата из лаунчера.
+float touch_scale_get(void) {
+    static float scale = -1.0f;
+    static Uint32 last = 0;
+    static bool init = false;
+    const Uint32 now = SDL_GetTicks();
+    if (!init || (Uint32)(now - last) >= 500) {
+        init = true;
+        last = now;
+        float v = 1.0f;
+        if (FILE* f = fopen("touch_scale.cfg", "r")) {
+            if (fscanf(f, "%f", &v) != 1) v = 1.0f;
+            fclose(f);
+        }
+        if (!(v >= 0.75f)) v = 0.75f;
+        if (v > 2.0f) v = 2.0f;
+        if (v != scale) {
+            v2_log(Log::Input, "V2-TOUCH: scale %.2f\n", v);
+            scale = v;
+        }
+    }
+    return scale < 0.0f ? 1.0f : scale;
+}
+
 float touch_unit(int W, int H) {
     float u = (float)W / 1920.0f, uh = (float)H / 1080.0f;
     if (uh < u) u = uh;
-    if (u < 0.6f) u = 0.6f;
-    if (u > 2.0f) u = 2.0f;
+    if (u < 0.2f) u = 0.2f;
+    u *= touch_scale_get();
+    if (u < 0.15f) u = 0.15f;
+    if (u > 6.0f) u = 6.0f;
     return u;
 }
 
@@ -1138,6 +1170,115 @@ int touch_fit_scale(const char* label, int w, int h, int pad, int cap) {
     return s;
 }
 
+struct TouchShapeTex {
+    int w, h, shape, radius, chamfer, mask, border, style;
+    bool pressed;
+    SDL_Texture* tex;
+};
+std::vector<TouchShapeTex> g_touch_shapes;
+
+// Точка внутри формы кнопки: скруглённый прямоугольник (radius > 0), срезанные
+// углы (mask != 0) или обычный прямоугольник. Координаты локальные, (0,0) — левый верх.
+bool touch_inside_shape(float x, float y, float w, float h, float radius, float chamfer, unsigned mask) {
+    if (x < 0.0f || y < 0.0f || x >= w || y >= h) return false;
+    if (radius > 0.0f) {
+        float qx = x - w * 0.5f; if (qx < 0.0f) qx = -qx; qx -= (w * 0.5f - radius); if (qx < 0.0f) qx = 0.0f;
+        float qy = y - h * 0.5f; if (qy < 0.0f) qy = -qy; qy -= (h * 0.5f - radius); if (qy < 0.0f) qy = 0.0f;
+        if (qx * qx + qy * qy > radius * radius) return false;
+    }
+    if (chamfer > 0.0f && mask) {
+        if ((mask & 1) && x + y < chamfer) return false;
+        if ((mask & 2) && (w - x) + y < chamfer) return false;
+        if ((mask & 4) && x + (h - y) < chamfer) return false;
+        if ((mask & 8) && (w - x) + (h - y) < chamfer) return false;
+    }
+    return true;
+}
+
+// Фон и рамка кнопки — маленькая RGBA-текстура: форма рисуется программно с 2×2
+// субпикселями на пиксель (сглаженные края), затем масштабируется 1:1 в окно.
+// Кэш ключуется размером, формой, стилем, нажатием и толщиной рамки.
+SDL_Texture* touch_shape_texture(SDL_Renderer* r, const TouchControl& c, bool pressed, float u) {
+    const int w = c.r.w, h = c.r.h;
+    if (w <= 0 || h <= 0) return nullptr;
+    const int minwh = w < h ? w : h;
+    int radius = 0, chamfer = 0, mask = 0;
+    if (c.shape == TSH_ROUND) {
+        radius = (int)(minwh * 0.22f + 0.5f);
+        if (radius < 1) radius = 1;
+        if (radius * 2 > minwh) radius = minwh / 2;
+    } else if (c.shape == TSH_CHAMFER) {
+        chamfer = (int)(minwh * 0.16f + 0.5f);
+        if (chamfer < 1) chamfer = 1;
+        mask = c.chamfer;
+    }
+    int border = (int)(2.0f * u + 0.5f);
+    if (border < 1) border = 1;
+    for (size_t i = 0; i < g_touch_shapes.size(); ++i) {
+        const TouchShapeTex& t = g_touch_shapes[i];
+        if (t.w == w && t.h == h && t.shape == c.shape && t.radius == radius && t.chamfer == chamfer &&
+            t.mask == mask && t.border == border && t.style == c.style && t.pressed == pressed)
+            return t.tex;
+    }
+    const TouchSkin sk = touch_skin(c.style, pressed);
+    std::vector<Uint32> px((size_t)w * h, 0);
+    const float fr = sk.r, fg = sk.g, fb = sk.b, fa = sk.a / 255.0f;
+    const float br = sk.br, bg = sk.bg, bb = sk.bb, ba = sk.ba / 255.0f;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            int out_n = 0, in_n = 0;
+            for (int sy = 0; sy < 2; ++sy) {
+                for (int sx = 0; sx < 2; ++sx) {
+                    const float px_ = (float)x + (sx ? 0.75f : 0.25f);
+                    const float py_ = (float)y + (sy ? 0.75f : 0.25f);
+                    if (touch_inside_shape(px_, py_, (float)w, (float)h, (float)radius, (float)chamfer, (unsigned)mask)) {
+                        out_n++;
+                        const float ir = radius > border ? (float)(radius - border) : 0.0f;
+                        const float ic = chamfer > border ? (float)(chamfer - border) : 0.0f;
+                        if (touch_inside_shape(px_ - border, py_ - border, (float)(w - 2 * border),
+                                               (float)(h - 2 * border), ir, ic, (unsigned)mask))
+                            in_n++;
+                    }
+                }
+            }
+            if (!out_n) continue;
+            const float oc = out_n * 0.25f, ic = in_n * 0.25f;
+            const float fa_c = fa * ic, ba_c = ba * (oc - ic);
+            const float a = fa_c + ba_c;
+            if (a <= 0.0f) continue;
+            const float rr = (fr * fa_c + br * ba_c) / a;
+            const float gg = (fg * fa_c + bg * ba_c) / a;
+            const float bl = (fb * fa_c + bb * ba_c) / a;
+            const Uint32 R = (Uint32)(rr + 0.5f), G = (Uint32)(gg + 0.5f), B = (Uint32)(bl + 0.5f);
+            const Uint32 A = (Uint32)(a * 255.0f + 0.5f);
+            px[(size_t)y * w + x] = (R << 24) | (G << 16) | (B << 8) | A;
+        }
+    }
+    SDL_Texture* tex = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_STATIC, w, h);
+    if (!tex) return nullptr;
+    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+    SDL_UpdateTexture(tex, NULL, px.data(), w * (int)sizeof(Uint32));
+    TouchShapeTex t;
+    t.w = w; t.h = h; t.shape = c.shape; t.radius = radius; t.chamfer = chamfer; t.mask = mask;
+    t.border = border; t.style = c.style; t.pressed = pressed; t.tex = tex;
+    g_touch_shapes.push_back(t);
+    return tex;
+}
+
+// Размер окна или масштаб изменились — старые текстуры форм и надписей больше не нужны.
+int g_touch_cache_w = -1, g_touch_cache_h = -1, g_touch_cache_scale = -1;
+void touch_cache_check(int W, int H) {
+    const int scale = (int)(touch_scale_get() * 100.0f + 0.5f);
+    if (W == g_touch_cache_w && H == g_touch_cache_h && scale == g_touch_cache_scale) return;
+    for (size_t i = 0; i < g_touch_shapes.size(); ++i)
+        if (g_touch_shapes[i].tex) SDL_DestroyTexture(g_touch_shapes[i].tex);
+    g_touch_shapes.clear();
+    for (size_t i = 0; i < g_touch_texts.size(); ++i)
+        if (g_touch_texts[i].tex) SDL_DestroyTexture(g_touch_texts[i].tex);
+    g_touch_texts.clear();
+    g_touch_cache_w = W; g_touch_cache_h = H; g_touch_cache_scale = scale;
+}
+
 // Раскладка в базовых единицах 1920x1080, привязанных к краям окна и умноженных на u.
 // Это позволяет кнопкам оставаться в боковых полях 4:3-картинки на широком экране.
 int touch_layout(int W, int H, bool kb_open, TouchControl* out, int cap) {
@@ -1145,11 +1286,14 @@ int touch_layout(int W, int H, bool kb_open, TouchControl* out, int cap) {
     const float bw = (float)W / u, bh = (float)H / u;
     int n = 0;
     auto add = [&](float x, float y, float w, float h, int kind, uint16_t bits,
-                   SDL_Keycode sym, SDL_Keycode nav, const char* label, int style) {
-        if (n >= cap) return;
-        TouchControl& c = out[n++];
+                   SDL_Keycode sym, SDL_Keycode nav, const char* label, int style) -> int {
+        if (n >= cap) return -1;
+        const int idx = n++;
+        TouchControl& c = out[idx];
         c.r = touch_rect(x, y, w, h, u);
         c.kind = kind; c.bits = bits; c.sym = sym; c.nav_sym = nav; c.label = label; c.style = style;
+        c.shape = TSH_ROUND; c.chamfer = 0;
+        return idx;
     };
 
     if (kb_open) {
@@ -1185,24 +1329,37 @@ int touch_layout(int W, int H, bool kb_open, TouchControl* out, int cap) {
         return n;
     }
 
-    // Левая полоса: LB/RB сверху, D-pad снизу.
-    add(3.0f, 20.0f, 114.0f, 56.0f, TK_BITS, 0x20, 0, 0, "LB", TS_SMALL);
-    add(123.0f, 20.0f, 114.0f, 56.0f, TK_BITS, 0x10, 0, 0, "RB", TS_SMALL);
     const float dx = 6.0f, dy = bh - 244.0f;
-    add(dx + 78.0f, dy, 72.0f, 72.0f, TK_BITS, 0x800, 0, SDLK_UP, "\x01", TS_DPAD);
-    add(dx, dy + 78.0f, 72.0f, 72.0f, TK_BITS, 0x200, 0, SDLK_LEFT, "<", TS_DPAD);
-    add(dx + 156.0f, dy + 78.0f, 72.0f, 72.0f, TK_BITS, 0x100, 0, SDLK_RIGHT, ">", TS_DPAD);
-    add(dx + 78.0f, dy + 156.0f, 72.0f, 72.0f, TK_BITS, 0x400, 0, SDLK_DOWN, "\x02", TS_DPAD);
-
-    // Правая полоса: START/SELECT, MENU/ABC, YES/NO и кластер A/B/X/Y.
-    const float rx = bw - 237.0f, rx2 = bw - 117.0f;
-    add(rx, 20.0f, 114.0f, 56.0f, TK_BITS, 0x1000, 0, 0, "START", TS_SMALL);
-    add(rx2, 20.0f, 114.0f, 56.0f, TK_BITS, 0x2000, 0, 0, "SELECT", TS_SMALL);
-    add(rx, 82.0f, 114.0f, 56.0f, TK_KEY, 0, SDLK_F1, 0, "MENU", TS_MENU);
-    add(rx2, 82.0f, 114.0f, 56.0f, TK_TOGGLE_KB, 0, 0, 0, "ABC", TS_SMALL);
-    add(rx, 144.0f, 114.0f, 56.0f, TK_KEY, 0, SDLK_y, 0, "YES", TS_YES);
-    add(rx2, 144.0f, 114.0f, 56.0f, TK_KEY, 0, SDLK_n, 0, "NO", TS_NO);
     const float ax = bw - 240.0f, ay = bh - 276.0f;
+    const float rx = bw - 237.0f, rx2 = bw - 117.0f;
+
+    // Левая полоса: LB/RB — прямо над крестовиной.
+    add(3.0f, dy - 64.0f, 114.0f, 56.0f, TK_BITS, 0x20, 0, 0, "LB", TS_SMALL);
+    add(123.0f, dy - 64.0f, 114.0f, 56.0f, TK_BITS, 0x10, 0, 0, "RB", TS_SMALL);
+    // Крестовина: у каждой кнопки срезаны её внешние углы, внутренние остаются квадратными.
+    int idx = add(dx + 78.0f, dy, 72.0f, 72.0f, TK_BITS, 0x800, 0, SDLK_UP, "\x01", TS_DPAD);
+    if (idx >= 0) { out[idx].shape = TSH_CHAMFER; out[idx].chamfer = 1 | 2; }
+    idx = add(dx, dy + 78.0f, 72.0f, 72.0f, TK_BITS, 0x200, 0, SDLK_LEFT, "<", TS_DPAD);
+    if (idx >= 0) { out[idx].shape = TSH_CHAMFER; out[idx].chamfer = 1 | 4; }
+    idx = add(dx + 156.0f, dy + 78.0f, 72.0f, 72.0f, TK_BITS, 0x100, 0, SDLK_RIGHT, ">", TS_DPAD);
+    if (idx >= 0) { out[idx].shape = TSH_CHAMFER; out[idx].chamfer = 2 | 8; }
+    idx = add(dx + 78.0f, dy + 156.0f, 72.0f, 72.0f, TK_BITS, 0x400, 0, SDLK_DOWN, "\x02", TS_DPAD);
+    if (idx >= 0) { out[idx].shape = TSH_CHAMFER; out[idx].chamfer = 4 | 8; }
+
+    // Верхний правый блок: START/SELECT и MENU/ABC — прямоугольные, высотой с кнопки действий (84).
+    idx = add(rx, 20.0f, 114.0f, 84.0f, TK_BITS, 0x1000, 0, 0, "START", TS_SMALL);
+    if (idx >= 0) out[idx].shape = TSH_RECT;
+    idx = add(rx2, 20.0f, 114.0f, 84.0f, TK_BITS, 0x2000, 0, 0, "SELECT", TS_SMALL);
+    if (idx >= 0) out[idx].shape = TSH_RECT;
+    idx = add(rx, 110.0f, 114.0f, 84.0f, TK_KEY, 0, SDLK_F1, 0, "MENU", TS_MENU);
+    if (idx >= 0) out[idx].shape = TSH_RECT;
+    idx = add(rx2, 110.0f, 114.0f, 84.0f, TK_TOGGLE_KB, 0, 0, 0, "ABC", TS_SMALL);
+    if (idx >= 0) out[idx].shape = TSH_RECT;
+
+    // YES/NO — прямо над кнопками действий.
+    add(rx, ay - 64.0f, 114.0f, 56.0f, TK_KEY, 0, SDLK_y, 0, "YES", TS_YES);
+    add(rx2, ay - 64.0f, 114.0f, 56.0f, TK_KEY, 0, SDLK_n, 0, "NO", TS_NO);
+    // A/B/X/Y скруглены, как и остальные кнопки вне верхнего правого блока.
     add(ax + 78.0f, ay, 84.0f, 84.0f, TK_BITS, 0x40, 0, 0, "Y", TS_Y);
     add(ax, ay + 88.0f, 84.0f, 84.0f, TK_BITS, 0x80, 0, 0, "X", TS_X);
     add(ax + 156.0f, ay + 88.0f, 84.0f, 84.0f, TK_BITS, 0x4000, 0, SDLK_ESCAPE, "B", TS_B);
@@ -1442,6 +1599,7 @@ void v2_touch_draw(SDL_Renderer* renderer) {
     if (!v2_touch_enabled() || !renderer) return;
     int W = 0, H = 0;
     if (SDL_GetRendererOutputSize(renderer, &W, &H) != 0 || W <= 0 || H <= 0) return;
+    touch_cache_check(W, H);
     TouchControl cs[TOUCH_MAX_CONTROLS];
     const int n = touch_layout(W, H, g_touch_kb_open, cs, TOUCH_MAX_CONTROLS);
     const float u = touch_unit(W, H);
@@ -1455,17 +1613,31 @@ void v2_touch_draw(SDL_Renderer* renderer) {
     if (border < 1) border = 1;
     for (int i = 0; i < n; ++i) {
         const TouchControl& c = cs[i];
-        const TouchSkin sk = touch_skin(c.style, touch_control_down(i));
-        SDL_SetRenderDrawColor(renderer, sk.r, sk.g, sk.b, sk.a);
-        SDL_RenderFillRect(renderer, &c.r);
-        if (c.style != TS_PANEL) {
+        const bool pressed = touch_control_down(i);
+        const TouchSkin sk = touch_skin(c.style, pressed);
+        if (c.style == TS_PANEL) {
+            SDL_SetRenderDrawColor(renderer, sk.r, sk.g, sk.b, sk.a);
+            SDL_RenderFillRect(renderer, &c.r);
+            SDL_SetRenderDrawColor(renderer, sk.br, sk.bg, sk.bb, sk.ba);
+            for (int k = 0; k < border; ++k) {
+                SDL_Rect b = { c.r.x + k, c.r.y + k, c.r.w - 2 * k, c.r.h - 2 * k };
+                if (b.w > 0 && b.h > 0) SDL_RenderDrawRect(renderer, &b);
+            }
+            continue;
+        }
+        SDL_Texture* shape = touch_shape_texture(renderer, c, pressed, u);
+        if (shape) {
+            SDL_RenderCopy(renderer, shape, NULL, &c.r);
+        } else {
+            SDL_SetRenderDrawColor(renderer, sk.r, sk.g, sk.b, sk.a);
+            SDL_RenderFillRect(renderer, &c.r);
             SDL_SetRenderDrawColor(renderer, sk.br, sk.bg, sk.bb, sk.ba);
             for (int k = 0; k < border; ++k) {
                 SDL_Rect b = { c.r.x + k, c.r.y + k, c.r.w - 2 * k, c.r.h - 2 * k };
                 if (b.w > 0 && b.h > 0) SDL_RenderDrawRect(renderer, &b);
             }
         }
-        if (c.label && c.label[0] && c.style != TS_PANEL)
+        if (c.label && c.label[0])
             touch_draw_label(renderer, c.r, c.label, sk, u);
     }
     SDL_SetRenderDrawColor(renderer, pr, pg, pb, pa);

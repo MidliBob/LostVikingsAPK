@@ -10,4 +10,7 @@
     <string name="import_success">DATA.DAT импортирован (%1$s)</string>
     <string name="import_error">Не удалось импортировать DATA.DAT: %1$s</string>
     <string name="import_no_support">На устройстве нет выбора файлов</string>
+    <string name="touch_scale_title">Масштаб сенсорного управления</string>
+    <string name="touch_scale_value">%1$d %%</string>
+    <string name="touch_scale_hint">Если на телефоне кнопки мелкие, увеличьте масштаб. Значение сохраняется и применяется в игре.</string>
 </resources>

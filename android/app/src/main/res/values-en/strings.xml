@@ -10,4 +10,7 @@
     <string name="import_success">DATA.DAT imported (%1$s)</string>
     <string name="import_error">Failed to import DATA.DAT: %1$s</string>
     <string name="import_no_support">No file picker available on this device</string>
+    <string name="touch_scale_title">Touch control scale</string>
+    <string name="touch_scale_value">%1$d %%</string>
+    <string name="touch_scale_hint">If the buttons feel small on a phone, increase the scale. The value is saved and applied in the game.</string>
 </resources>

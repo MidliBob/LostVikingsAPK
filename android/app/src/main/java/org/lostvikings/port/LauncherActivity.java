@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,19 +21,28 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Locale;
 
 /**
- * Стартовый экран порта: показывает статус DATA.DAT, запускает игру
- * и импортирует DATA.DAT через SAF (без разрешений на хранилище).
+ * Стартовый экран порта: показывает статус DATA.DAT, запускает игру,
+ * импортирует DATA.DAT через SAF (без разрешений на хранилище) и хранит
+ * настройку масштаба сенсорного управления.
  */
 public class LauncherActivity extends Activity {
     private static final String TAG = "LostVikingsPort";
     private static final int REQ_IMPORT = 1;
     private static final String DATA_NAME = "DATA.DAT";
+    private static final String TOUCH_SCALE_NAME = "touch_scale.cfg";
+    private static final float TOUCH_SCALE_MIN = 0.75f;
+    private static final float TOUCH_SCALE_MAX = 2.0f;
+    private static final float TOUCH_SCALE_STEP = 0.05f;
+    private static final float TOUCH_SCALE_DEFAULT = 1.0f;
 
     private TextView statusView;
     private Button playButton;
     private Button importButton;
+    private SeekBar touchScaleBar;
+    private TextView touchScaleValue;
     private boolean importing;
 
     @Override
@@ -120,6 +130,73 @@ public class LauncherActivity extends Activity {
         });
 
         column.addView(buttons);
+
+        // Масштаб экранного управления: лаунчер пишет значение в filesDir/game/touch_scale.cfg,
+        // его читает presenter.cpp (файл перечитывается на лету).
+        TextView scaleTitle = new TextView(this);
+        scaleTitle.setText(R.string.touch_scale_title);
+        scaleTitle.setTextSize(16f);
+        scaleTitle.setTextColor(0xFFF2F2F2);
+        LinearLayout.LayoutParams scaleTitleParams =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        scaleTitleParams.topMargin = dp(28);
+        scaleTitle.setLayoutParams(scaleTitleParams);
+        column.addView(scaleTitle);
+
+        touchScaleValue = new TextView(this);
+        touchScaleValue.setTextSize(15f);
+        touchScaleValue.setTextColor(0xFFCFD8DC);
+        LinearLayout.LayoutParams scaleValueParams =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        scaleValueParams.topMargin = dp(4);
+        touchScaleValue.setLayoutParams(scaleValueParams);
+        column.addView(touchScaleValue);
+
+        touchScaleBar = new SeekBar(this);
+        touchScaleBar.setMax(Math.round((TOUCH_SCALE_MAX - TOUCH_SCALE_MIN) / TOUCH_SCALE_STEP));
+        int progress = Math.round((readTouchScale() - TOUCH_SCALE_MIN) / TOUCH_SCALE_STEP);
+        if (progress < 0) progress = 0;
+        if (progress > touchScaleBar.getMax()) progress = touchScaleBar.getMax();
+        touchScaleBar.setProgress(progress);
+        updateTouchScaleLabel(scaleFromProgress(progress));
+        LinearLayout.LayoutParams scaleBarParams =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        scaleBarParams.topMargin = dp(8);
+        touchScaleBar.setLayoutParams(scaleBarParams);
+        touchScaleBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                float value = scaleFromProgress(progress);
+                updateTouchScaleLabel(value);
+                if (fromUser) {
+                    writeTouchScale(value);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        column.addView(touchScaleBar);
+
+        TextView scaleHint = new TextView(this);
+        scaleHint.setText(R.string.touch_scale_hint);
+        scaleHint.setTextSize(13f);
+        scaleHint.setTextColor(0xFF9AA0A6);
+        LinearLayout.LayoutParams scaleHintParams =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        scaleHintParams.topMargin = dp(2);
+        scaleHint.setLayoutParams(scaleHintParams);
+        column.addView(scaleHint);
+
         scroll.addView(column);
         return scroll;
     }
@@ -294,6 +371,92 @@ public class LauncherActivity extends Activity {
                 if (!tmp.delete()) {
                     Log.w(TAG, "Failed to remove temp file: " + tmp.getAbsolutePath());
                 }
+            }
+        }
+    }
+
+    private float scaleFromProgress(int progress) {
+        if (progress < 0) progress = 0;
+        return TOUCH_SCALE_MIN + progress * TOUCH_SCALE_STEP;
+    }
+
+    private void updateTouchScaleLabel(float value) {
+        touchScaleValue.setText(getString(R.string.touch_scale_value,
+                Math.round(value * 100.0f)));
+    }
+
+    private float clampTouchScale(float value) {
+        if (value < TOUCH_SCALE_MIN) return TOUCH_SCALE_MIN;
+        if (value > TOUCH_SCALE_MAX) return TOUCH_SCALE_MAX;
+        return value;
+    }
+
+    private File touchScaleFile() {
+        return new File(new File(getFilesDir(), "game"), TOUCH_SCALE_NAME);
+    }
+
+    /** Читает сохранённый масштаб (по умолчанию 100 %). */
+    private float readTouchScale() {
+        File file = touchScaleFile();
+        if (!file.isFile()) {
+            return TOUCH_SCALE_DEFAULT;
+        }
+        java.io.BufferedReader reader = null;
+        try {
+            reader = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    new java.io.FileInputStream(file), "US-ASCII"));
+            String line = reader.readLine();
+            if (line != null) {
+                float value = Float.parseFloat(line.trim());
+                if (!Float.isNaN(value)) {
+                    return clampTouchScale(value);
+                }
+            }
+        } catch (Exception e) {
+            Log.i(TAG, "touch_scale.cfg read failed: " + e.getMessage());
+        } finally {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+        return TOUCH_SCALE_DEFAULT;
+    }
+
+    /** Сохраняет масштаб атомарно, чтобы presenter не прочитал половину файла. */
+    private void writeTouchScale(float value) {
+        value = clampTouchScale(value);
+        File gameDir = new File(getFilesDir(), "game");
+        if (!gameDir.isDirectory() && !gameDir.mkdirs()) {
+            Log.w(TAG, "Cannot create game dir for touch_scale.cfg");
+            return;
+        }
+        File target = new File(gameDir, TOUCH_SCALE_NAME);
+        File tmp = new File(gameDir, TOUCH_SCALE_NAME + ".tmp");
+        FileOutputStream out = null;
+        try {
+            out = new FileOutputStream(tmp);
+            out.write(String.format(Locale.US, "%.2f\n", value).getBytes("US-ASCII"));
+            out.flush();
+            out.close();
+            out = null;
+            if (!tmp.renameTo(target)) {
+                if (!target.delete() || !tmp.renameTo(target)) {
+                    throw new IOException("Cannot replace touch_scale.cfg");
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "touch_scale.cfg write failed", e);
+            if (out != null) {
+                try {
+                    out.close();
+                } catch (IOException ignored) {
+                }
+            }
+            if (tmp.exists() && !tmp.delete()) {
+                Log.w(TAG, "Cannot remove " + tmp.getAbsolutePath());
             }
         }
     }

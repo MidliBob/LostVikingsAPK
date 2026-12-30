@@ -135,8 +135,16 @@ warning to logcat (tag `LostVikingsPort`) and does not start the game.
 
 The overlay is drawn by `src/sdl/presenter.cpp` over the frame with
 `SDL_Renderer` in window coordinates. It is always on on Android; desktop
-builds compile the same code but do not show it. The buttons sit in the side
-bars of the 4:3 picture and do not cover the playfield on a wide screen.
+builds compile the same code but do not show it. At 100 % the buttons sit in
+the side bars of the 4:3 picture and do not cover the playfield on a wide
+screen; a larger scale can reach into the picture.
+
+Layout: the D-pad is bottom-left with LB/RB directly above it; A/B/X/Y are
+bottom-right with YES/NO directly above them; the top-right block
+(START/SELECT and MENU/ABC) is rectangular and as tall as the action
+buttons. The D-pad's outer corners are cut (the inner corners stay square),
+the other buttons are rounded; the on-screen keyboard panel stays
+rectangular, its keys are rounded.
 
 | Button | What it sends |
 | --- | --- |
@@ -171,6 +179,15 @@ the gamepad's route (input recording, lockstep, tap edge, held word).
 Synthetic keys go through the shared keyboard handler; in record mode they
 are logged by `v2_input_record_synthetic_key` just like live keys.
 
+**Scale.** The launcher has a "Touch control scale" slider — 75–200 % in 5 %
+steps (100 % by default). The value is stored in
+`filesDir/game/touch_scale.cfg`; `presenter.cpp` rereads the file every
+0.5 s (`V2-TOUCH: scale …` in logcat), so it also applies to an already
+running process when you return from the launcher. The sizes and offsets of
+all on-screen buttons and keys scale. On a high-resolution phone 150–200 %
+is convenient; on a 16:9 screen at 200 % the buttons cover part of the 4:3
+picture.
+
 ## Current state
 
 Checked on BlueStacks `Pie64_1` (ARM mode, Android 9, 1920×1080) with the
@@ -184,6 +201,10 @@ final debug build:
   closes it; the D-pad and A send action bits (confirmed by a debug-build
   log), YES/NO send y/n, ABC opens and closes the keyboard, its letters and
   ENTER/CLOSE work;
+- the new layout and button shapes have been checked on screenshots; the
+  scale slider: 150 % and 200 % apply on the fly (`V2-TOUCH: scale
+  1.50/2.00`), the value survives a return to the launcher; at 200 % the
+  layout and keyboard fit and MENU/B and ABC/CLOSE work;
 - the built-in Russian bank is active and the F1 menu also opens from a
   physical keyboard key.
 
@@ -210,11 +231,12 @@ Logs: the port's log lines are mirrored into logcat under the tag `V2`:
 - `src/sdl/app/log.cpp` — `v2_log` / `v2_log_out` mirror into logcat under
   the tag `V2`.
 - `src/sdl/presenter.cpp` — the on-screen buttons (SDL_Renderer over the
-  frame, the `app/ui_text.h` font), `SDL_FINGERDOWN/MOTION/UP` handling by
-  `fingerId`, and the shared `v2_presenter_key_event` /
-  `v2_presenter_apply_action` for physical input and touch. On Android the
-  synthetic mouse events from touches are disabled
-  (`SDL_HINT_TOUCH_MOUSE_EVENTS`).
+  frame, the `app/ui_text.h` font), button shapes through cached RGBA
+  textures (rounded corners and the D-pad's cut outer corners), reading
+  `touch_scale.cfg`, `SDL_FINGERDOWN/MOTION/UP` handling by `fingerId`, and
+  the shared `v2_presenter_key_event` / `v2_presenter_apply_action` for
+  physical input and touch. On Android the synthetic mouse events from
+  touches are disabled (`SDL_HINT_TOUCH_MOUSE_EVENTS`).
 - `src/sdl/v2_input_recorder.h` / `.cpp` — `v2_input_record_synthetic_key`:
   records the on-screen keyboard's synthetic keys in `RECORD` mode.
 

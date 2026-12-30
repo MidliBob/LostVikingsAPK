@@ -189,7 +189,8 @@ it is missing.)
 wrapper 8.1.1, AGP 8.1.1), `org.lostvikings.port`, minSdk 24,
 compile/target SDK 34, `arm64-v8a` and `x86_64`. The start screen
 `LauncherActivity` imports `DATA.DAT` through SAF and starts the game; the
-game has an on-screen gamepad and keyboard for the password. The main test
+game has an on-screen gamepad and keyboard for the password, and the touch
+control scale (75–200 %) is set by a slider in the launcher. The main test
 target is the ARM BlueStacks instance `Pie64_1` (Android 9, `arm64-v8a`,
 ADB port 5565); the port has also run on `Pie64` (x86_64). It has not been
 tried on a physical device yet.
