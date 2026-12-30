@@ -16,6 +16,7 @@
 #include <SDL2/SDL.h>
 #ifdef __ANDROID__
 #include <SDL2/SDL_system.h>   // SDL_AndroidGetInternalStoragePath
+#include <jni.h>               // GameNative bridge
 #endif
 #include "v2_timing.h"
 #include <cstdio>
@@ -25,6 +26,10 @@
 #include <cerrno>
 #include <string>
 #include <vector>
+#include <atomic>
+#include <mutex>
+#include <condition_variable>
+#include <chrono>
 #include "v2_input_recorder.h"
 #include "v2_keymap.h"
 #include "v2_coop.h"          // UX stage 8: --coop=N
@@ -199,6 +204,140 @@ void v2_only_clean_exit(const char* why) {
 }
 #endif
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Android app lifecycle (GameNative JNI): the game thread pauses at a frame boundary (safe for a state
+// snapshot) or inside a blocking loop (paused, but not save-safe); the presenter parks as well. One save
+// request is served on the game thread while it is parked at a safe point. Resume/exit wake both gates.
+// ---------------------------------------------------------------------------------------------------------------------
+namespace {
+std::mutex g_app_mutex;
+std::condition_variable g_app_cv;
+std::atomic<bool> g_app_pause_requested{false};
+std::atomic<bool> g_app_paused{false};
+std::atomic<bool> g_app_paused_safe{false};
+std::atomic<bool> g_app_save_requested{false};
+std::atomic<bool> g_app_save_done{false};
+std::atomic<int>  g_app_save_result{-1};
+std::atomic<bool> g_app_main_active{false};
+const char* const kAndroidSaveName = "v2_android_save.state";
+
+int v2_android_save_state_file(void) {
+    const char* tmp = "v2_android_save.state.tmp";
+    const char* dst = kAndroidSaveName;
+    int r = v2_state_save(tmp);
+    if (r == 0) {
+        if (std::rename(tmp, dst) != 0) { std::remove(tmp); r = 1; }
+    } else {
+        std::remove(tmp);
+    }
+    if (r == 0) v2_log(Log::State, "V2-APP: state saved to %s\n", dst);
+    else v2_log(Log::State, "V2-APP: state save FAILED\n");
+    return r;
+}
+}  // namespace
+
+bool v2_app_pause_requested(void) {
+    return g_app_pause_requested.load(std::memory_order_acquire);
+}
+
+bool v2_app_is_paused(void) {
+    return g_app_paused.load(std::memory_order_acquire);
+}
+
+bool v2_app_is_paused_safe(void) {
+    return g_app_paused_safe.load(std::memory_order_acquire);
+}
+
+void v2_app_request_pause(void) {
+    g_app_pause_requested.store(true, std::memory_order_release);
+    g_app_cv.notify_all();
+}
+
+void v2_app_request_resume(void) {
+    g_app_save_requested.store(false, std::memory_order_release);
+    g_app_pause_requested.store(false, std::memory_order_release);
+    g_app_cv.notify_all();
+}
+
+bool v2_app_wait_paused(int timeout_ms) {
+    for (int i = 0; i < timeout_ms; ++i) {
+        if (g_app_paused.load(std::memory_order_acquire)) return true;
+        if (need_quit) return false;
+        SDL_Delay(1);
+    }
+    return g_app_paused.load(std::memory_order_acquire);
+}
+
+void v2_app_request_exit(void) {
+    need_quit = true;
+    g_app_save_requested.store(false, std::memory_order_release);
+    g_app_pause_requested.store(false, std::memory_order_release);
+    g_app_cv.notify_all();
+}
+
+void v2_app_pause_gate(bool game_thread, bool safe_point) {
+    if (!g_app_pause_requested.load(std::memory_order_acquire)) return;
+    std::unique_lock<std::mutex> lk(g_app_mutex);
+    if (!g_app_pause_requested.load(std::memory_order_acquire)) return;
+    if (!game_thread) {
+        // The presenter parks without touching the paused flags: only the game thread reports the state.
+        g_app_cv.wait(lk, [] {
+            return !g_app_pause_requested.load(std::memory_order_acquire) || need_quit;
+        });
+        return;
+    }
+    // A paused game must not keep a held key/touch action: drop the input words at the pause point.
+    input_keys = 0;
+    input_keys_v2 = 0;
+    sdl_input_press_edges = 0;
+    for (int i = 0; i < 256; ++i) {
+        sdl_spec_state[i].store(0, std::memory_order_relaxed);
+        sdl_spec_press_latch[i].store(0, std::memory_order_relaxed);
+    }
+    v2_coop_clear_held();
+    g_app_paused_safe.store(safe_point, std::memory_order_release);
+    if (!g_app_paused.exchange(true, std::memory_order_acq_rel)) {
+        sound_pause(1);
+        v2_log(Log::Main, "V2-APP: game paused (%s)\n", safe_point ? "frame boundary" : "blocking loop");
+    }
+    while (g_app_pause_requested.load(std::memory_order_acquire) && !need_quit) {
+        if (safe_point && g_app_save_requested.exchange(false, std::memory_order_acq_rel)) {
+            lk.unlock();
+            const int r = v2_android_save_state_file();
+            g_app_save_result.store(r, std::memory_order_release);
+            g_app_save_done.store(true, std::memory_order_release);
+            lk.lock();
+            g_app_cv.notify_all();
+        }
+        g_app_cv.wait_for(lk, std::chrono::milliseconds(100));
+    }
+    g_app_paused_safe.store(false, std::memory_order_release);
+    if (g_app_paused.exchange(false, std::memory_order_acq_rel)) {
+        sound_pause(0);
+        v2_log(Log::Main, "V2-APP: game resumed\n");
+    }
+}
+
+int v2_app_request_save(void) {
+    if (!g_app_paused.load(std::memory_order_acquire) ||
+        !g_app_paused_safe.load(std::memory_order_acquire)) return -2;
+    std::unique_lock<std::mutex> lk(g_app_mutex);
+    if (!g_app_paused.load(std::memory_order_acquire) ||
+        !g_app_paused_safe.load(std::memory_order_acquire)) return -2;
+    g_app_save_result.store(-1, std::memory_order_release);
+    g_app_save_done.store(false, std::memory_order_release);
+    g_app_save_requested.store(true, std::memory_order_release);
+    g_app_cv.notify_all();
+    const bool ok = g_app_cv.wait_for(lk, std::chrono::seconds(3), [] {
+        return g_app_save_done.load(std::memory_order_acquire);
+    });
+    if (!ok) {
+        g_app_save_requested.store(false, std::memory_order_release);
+        return -3;
+    }
+    return g_app_save_result.load(std::memory_order_acquire);
+}
+
 #ifdef __ANDROID__
 extern "C"   // SDLActivity resolves SDL_main by name; SDL_main.h requires C linkage
 #endif
@@ -281,6 +420,7 @@ int main(int argc, char* argv[]) {
     // out of every grep; a line is now written whole at its newline.
     setvbuf(stdout, nullptr, _IOLBF, 1 << 16);
     v2_main_thread_id = SDL_ThreadID();
+    g_app_main_active.store(true, std::memory_order_release);
     v2_log_out(Log::Main, "V2_ONLY: starting standalone v2 build (no m2c)\n");
 #ifdef __ANDROID__
     v2_android_enter_game_dir();   // before the first relative open
@@ -379,5 +519,35 @@ int main(int argc, char* argv[]) {
     // Golden end-state channel at the max-frames/window-close exit — same
     // idempotent dump the quit sites call (V2_GOLDEN_DUMP / V2_SAVE_STATE).
     headless_golden_dump();
+    g_app_main_active.store(false, std::memory_order_release);
     return 0;
 }
+
+#ifdef __ANDROID__
+// The Java bridge (org.lostvikings.port.GameNative): pause/resume the running game, query the pause state,
+// save a snapshot on the game thread and request a clean exit. Names follow the JNI convention.
+extern "C" {
+JNIEXPORT jboolean JNICALL Java_org_lostvikings_port_GameNative_pauseGame(JNIEnv*, jclass) {
+    v2_app_request_pause();
+    return v2_app_wait_paused(300) ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT void JNICALL Java_org_lostvikings_port_GameNative_resumeGame(JNIEnv*, jclass) {
+    v2_app_request_resume();
+}
+JNIEXPORT jboolean JNICALL Java_org_lostvikings_port_GameNative_isGameActive(JNIEnv*, jclass) {
+    return g_app_main_active.load(std::memory_order_acquire) ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT jboolean JNICALL Java_org_lostvikings_port_GameNative_isGamePaused(JNIEnv*, jclass) {
+    return v2_app_is_paused() ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT jboolean JNICALL Java_org_lostvikings_port_GameNative_isGamePausedSafe(JNIEnv*, jclass) {
+    return v2_app_is_paused_safe() ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT jint JNICALL Java_org_lostvikings_port_GameNative_saveGame(JNIEnv*, jclass) {
+    return (jint)v2_app_request_save();
+}
+JNIEXPORT void JNICALL Java_org_lostvikings_port_GameNative_exitGame(JNIEnv*, jclass) {
+    v2_app_request_exit();
+}
+}
+#endif

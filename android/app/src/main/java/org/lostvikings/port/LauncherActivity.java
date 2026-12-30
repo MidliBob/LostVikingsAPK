@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.format.Formatter;
 import android.util.Log;
 import android.view.View;
@@ -30,6 +31,7 @@ import java.util.Locale;
  */
 public class LauncherActivity extends Activity {
     private static final String TAG = "LostVikingsPort";
+    public static final String EXTRA_GAME_PAUSED = "org.lostvikings.port.GAME_PAUSED";
     private static final int REQ_IMPORT = 1;
     private static final String DATA_NAME = "DATA.DAT";
     private static final String TOUCH_SCALE_NAME = "touch_scale.cfg";
@@ -41,9 +43,22 @@ public class LauncherActivity extends Activity {
     private TextView statusView;
     private Button playButton;
     private Button importButton;
+    private Button continueButton;
+    private Button saveButton;
+    private Button exitButton;
+    private TextView pauseInfoView;
     private SeekBar touchScaleBar;
     private TextView touchScaleValue;
     private boolean importing;
+    private boolean lastPaused;
+    private boolean lastPausedSafe;
+    private long expectPausedUntil;
+    private final Runnable pauseRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            refreshGameControls();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,9 +69,44 @@ public class LauncherActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Intent intent = getIntent();
+        if (intent != null && intent.getBooleanExtra(EXTRA_GAME_PAUSED, false)) {
+            // The game thread can take a moment to park after Back: poll until the pause is visible.
+            expectPausedUntil = SystemClock.uptimeMillis() + 3000;
+        }
         if (!importing) {
             refreshStatus();
         }
+        refreshGameControls();
+    }
+
+    @Override
+    protected void onPause() {
+        if (pauseInfoView != null) {
+            pauseInfoView.removeCallbacks(pauseRefreshRunnable);
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(EXTRA_GAME_PAUSED, false)) {
+            expectPausedUntil = SystemClock.uptimeMillis() + 3000;
+        }
+        refreshGameControls();
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Back from the pause screen returns to the paused game (same as "Continue");
+        // GameActivity.onResume() resumes the native threads after SDL's own resume.
+        if (lastPaused) {
+            finish();
+            return;
+        }
+        super.onBackPressed();
     }
 
     /** Программная разметка: скролл + вертикальная колонка на тёмном фоне. */
@@ -131,6 +181,70 @@ public class LauncherActivity extends Activity {
 
         column.addView(buttons);
 
+        // Пауза/продолжение: GameActivity остаётся под лаунчером, кнопки управляют нативным ядром.
+        pauseInfoView = new TextView(this);
+        pauseInfoView.setText(R.string.pause_info_none);
+        pauseInfoView.setTextSize(14f);
+        pauseInfoView.setTextColor(0xFF9AA0A6);
+        LinearLayout.LayoutParams pauseInfoParams =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        pauseInfoParams.topMargin = dp(20);
+        pauseInfoView.setLayoutParams(pauseInfoParams);
+        column.addView(pauseInfoView);
+
+        continueButton = new Button(this);
+        continueButton.setText(R.string.continue_button);
+        continueButton.setMinHeight(dp(56));
+        continueButton.setTextSize(16f);
+        continueButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onContinueClicked();
+            }
+        });
+        LinearLayout.LayoutParams continueParams =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        continueParams.topMargin = dp(8);
+        column.addView(continueButton, continueParams);
+
+        LinearLayout pauseButtons = new LinearLayout(this);
+        pauseButtons.setOrientation(LinearLayout.HORIZONTAL);
+
+        saveButton = new Button(this);
+        saveButton.setText(R.string.save_button);
+        saveButton.setMinHeight(dp(56));
+        saveButton.setTextSize(16f);
+        saveButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onSaveClicked();
+            }
+        });
+        pauseButtons.addView(saveButton, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        exitButton = new Button(this);
+        exitButton.setText(R.string.exit_button);
+        exitButton.setMinHeight(dp(56));
+        exitButton.setTextSize(16f);
+        exitButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onExitClicked();
+            }
+        });
+        LinearLayout.LayoutParams exitParams =
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        exitParams.leftMargin = dp(12);
+        pauseButtons.addView(exitButton, exitParams);
+        LinearLayout.LayoutParams pauseButtonsParams =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        pauseButtonsParams.topMargin = dp(8);
+        column.addView(pauseButtons, pauseButtonsParams);
+
         // Масштаб экранного управления: лаунчер пишет значение в filesDir/game/touch_scale.cfg,
         // его читает presenter.cpp (файл перечитывается на лету).
         TextView scaleTitle = new TextView(this);
@@ -201,19 +315,99 @@ public class LauncherActivity extends Activity {
         return scroll;
     }
 
-    /** Обновляет статус DATA.DAT и доступность кнопки «Играть». */
+    /** Обновляет статус DATA.DAT; доступность кнопок учитывает паузу игры. */
     private void refreshStatus() {
         File data = new File(getFilesDir(), "game/" + DATA_NAME);
         if (data.isFile()) {
             statusView.setText(getString(R.string.status_found,
                     Formatter.formatShortFileSize(this, data.length())));
-            playButton.setEnabled(true);
         } else if (assetDataExists()) {
             statusView.setText(R.string.status_asset);
-            playButton.setEnabled(true);
         } else {
             statusView.setText(R.string.status_missing);
-            playButton.setEnabled(false);
+        }
+        refreshGameControls();
+    }
+
+    private boolean nativeGameActive() {
+        try {
+            return GameNative.isGameActive();
+        } catch (Throwable t) {
+            Log.i(TAG, "GameNative active query failed: " + t);
+            return false;
+        }
+    }
+
+    private boolean nativeGamePaused() {
+        try {
+            return GameNative.isGamePaused();
+        } catch (Throwable t) {
+            Log.i(TAG, "GameNative query failed: " + t);
+            return false;
+        }
+    }
+
+    private boolean nativeGamePausedSafe() {
+        try {
+            return GameNative.isGamePausedSafe();
+        } catch (Throwable t) {
+            Log.i(TAG, "GameNative safe query failed: " + t);
+            return false;
+        }
+    }
+
+    private File saveFile() {
+        return new File(new File(getFilesDir(), "game"), GameActivity.SAVE_FILE);
+    }
+
+    private boolean saveFileExists() {
+        File f = saveFile();
+        return f.isFile() && f.length() > 0;
+    }
+
+    /**
+     * Обновляет кнопки «Играть», «Продолжить», «Сохранить», «Выход» по состоянию нативного ядра:
+     * живая пауза (и её безопасность для снимка) или сохранение, оставшееся с прошлого запуска.
+     */
+    private void refreshGameControls() {
+        boolean active = nativeGameActive();
+        boolean paused = nativeGamePaused();
+        boolean safe = paused && nativeGamePausedSafe();
+        lastPaused = paused;
+        lastPausedSafe = safe;
+        if (paused) expectPausedUntil = 0;
+        final boolean gamePresent = active || paused;
+        final boolean waitingForPause = !gamePresent && SystemClock.uptimeMillis() < expectPausedUntil;
+        boolean saved = saveFileExists();
+        boolean hasData = dataAvailable();
+        if (playButton != null) {
+            playButton.setEnabled(hasData && !gamePresent && !importing);
+        }
+        if (continueButton != null) {
+            continueButton.setEnabled(gamePresent || saved);
+        }
+        if (saveButton != null) {
+            saveButton.setEnabled(paused && safe);
+        }
+        if (exitButton != null) {
+            exitButton.setEnabled(gamePresent);
+        }
+        if (pauseInfoView != null) {
+            if (paused && safe) {
+                pauseInfoView.setText(R.string.pause_info_live);
+            } else if (gamePresent) {
+                pauseInfoView.setText(R.string.pause_info_live_busy);
+            } else if (saved) {
+                pauseInfoView.setText(R.string.pause_info_saved);
+            } else {
+                pauseInfoView.setText(R.string.pause_info_none);
+            }
+            // The game thread may take a moment to park after Back. While a session exists and is
+            // not at a save-safe pause, poll until it reaches one (or leaves the launcher).
+            pauseInfoView.removeCallbacks(pauseRefreshRunnable);
+            if ((gamePresent && !safe) || waitingForPause) {
+                pauseInfoView.postDelayed(pauseRefreshRunnable, paused ? 250 : 100);
+            }
         }
     }
 
@@ -235,12 +429,68 @@ public class LauncherActivity extends Activity {
     }
 
     private void onPlayClicked() {
+        if (nativeGameActive() || nativeGamePaused()) {
+            Toast.makeText(this, R.string.pause_game_running, Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (dataAvailable()) {
+            // A fresh game: no EXTRA_LOAD_SAVE, the native side unsets V2_LOAD_STATE.
             startActivity(new Intent(this, GameActivity.class));
         } else {
             // Кнопка при отсутствии данных disabled; это страховка.
             Toast.makeText(this, R.string.toast_missing, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** «Продолжить»: вернуться в живую паузу или загрузить сохранённый снимок. */
+    private void onContinueClicked() {
+        if (nativeGameActive() || nativeGamePaused()) {
+            // Reveals the paused GameActivity below in the same task; its onResume() resumes the native threads.
+            finish();
+            return;
+        }
+        if (saveFileExists()) {
+            if (!dataAvailable()) {
+                Toast.makeText(this, R.string.toast_missing, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent intent = new Intent(this, GameActivity.class);
+            intent.putExtra(GameActivity.EXTRA_LOAD_SAVE, true);
+            startActivity(intent);
+        } else {
+            Toast.makeText(this, R.string.no_saved_game, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** «Сохранить»: снимок пишется на игровом потоке в v2_android_save.state. */
+    private void onSaveClicked() {
+        int result;
+        try {
+            result = GameNative.saveGame();
+        } catch (Throwable t) {
+            Log.e(TAG, "saveGame failed", t);
+            result = -99;
+        }
+        if (result == 0) {
+            Toast.makeText(this, R.string.save_ok, Toast.LENGTH_SHORT).show();
+        } else if (result == -2) {
+            Toast.makeText(this, R.string.save_not_ready, Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, R.string.save_failed, Toast.LENGTH_SHORT).show();
+        }
+        refreshGameControls();
+    }
+
+    /** «Выход»: будит потоки игры для завершения и закрывает приложение. */
+    private void onExitClicked() {
+        try {
+            GameNative.exitGame();
+        } catch (Throwable t) {
+            Log.w(TAG, "exitGame failed", t);
+        }
+        finishAffinity();
+        // SDL's native main is single-shot per process; a cached process must not be reused.
+        android.os.Process.killProcess(android.os.Process.myPid());
     }
 
     private boolean dataAvailable() {

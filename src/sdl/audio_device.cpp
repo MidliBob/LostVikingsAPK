@@ -135,6 +135,11 @@ void my_audio_callback(void* argument, Uint8* stream, int len)
     }
 }
 
+void sound_pause(int paused)
+{
+    if (SDL_WasInit(SDL_INIT_AUDIO)) SDL_PauseAudio(paused ? 1 : 0);
+}
+
 void sound_init()
 {
     v2_log_out(Log::Sound, "init sound\n");

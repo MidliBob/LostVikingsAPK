@@ -13,4 +13,16 @@
     <string name="touch_scale_title">Масштаб сенсорного управления</string>
     <string name="touch_scale_value">%1$d %%</string>
     <string name="touch_scale_hint">Если на телефоне кнопки мелкие, увеличьте масштаб. Значение сохраняется и применяется в игре.</string>
+    <string name="continue_button">Продолжить</string>
+    <string name="save_button">Сохранить</string>
+    <string name="exit_button">Выход</string>
+    <string name="pause_info_live">Игра на паузе. «Продолжить» вернёт в игру, «Сохранить» запишет её состояние.</string>
+    <string name="pause_info_live_busy">Игра на паузе; сохранение станет доступно на игровом экране.</string>
+    <string name="pause_info_saved">Есть сохранённая игра: «Продолжить» загрузит её, «Играть» начнёт новую.</string>
+    <string name="pause_info_none">Активной игры на паузе нет.</string>
+    <string name="save_ok">Игра сохранена</string>
+    <string name="save_not_ready">Сохранение сейчас недоступно: игра ещё не встала на паузу</string>
+    <string name="save_failed">Не удалось сохранить игру</string>
+    <string name="no_saved_game">Нет сохранённой игры для продолжения</string>
+    <string name="pause_game_running">Игра уже запущена — нажмите «Продолжить»</string>
 </resources>

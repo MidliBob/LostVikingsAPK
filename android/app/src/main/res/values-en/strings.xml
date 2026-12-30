@@ -13,4 +13,16 @@
     <string name="touch_scale_title">Touch control scale</string>
     <string name="touch_scale_value">%1$d %%</string>
     <string name="touch_scale_hint">If the buttons feel small on a phone, increase the scale. The value is saved and applied in the game.</string>
+    <string name="continue_button">Continue</string>
+    <string name="save_button">Save</string>
+    <string name="exit_button">Exit</string>
+    <string name="pause_info_live">Game paused. Continue returns to the game; Save writes its state.</string>
+    <string name="pause_info_live_busy">Game paused; saving will become available on the game screen.</string>
+    <string name="pause_info_saved">A saved game exists: Continue loads it, Play starts a new one.</string>
+    <string name="pause_info_none">No game is paused.</string>
+    <string name="save_ok">Game saved</string>
+    <string name="save_not_ready">Saving is not available yet: the game has not paused at a safe point</string>
+    <string name="save_failed">Failed to save the game</string>
+    <string name="no_saved_game">No saved game to continue</string>
+    <string name="pause_game_running">The game is already running — press Continue</string>
 </resources>

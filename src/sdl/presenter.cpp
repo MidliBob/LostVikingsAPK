@@ -1458,6 +1458,20 @@ void touch_cancel_all(void) {
     }
 }
 
+// Android app pause: forget every held finger and key without sending input — the game thread clears the
+// input words itself while it parks. On resume the controls start clean.
+void touch_clear_all_state(void) {
+    for (int i = 0; i < TOUCH_MAX_FINGERS; ++i) {
+        TouchFinger& f = g_touch_fingers[i];
+        f.active = false; f.suppressed = false; f.control = -1; f.held_bits = 0; f.held_sym = 0;
+    }
+    for (int i = 0; i < 16; ++i) g_touch_bit_ref[i] = 0;
+    g_touch_key_ref.clear();
+    g_touch_kb_open = false;
+    g_touch_prev_menu = v2_ui_menu_open.load();
+    g_touch_started = true;
+}
+
 TouchFinger* touch_find_finger(SDL_FingerID id, bool create) {
     for (int i = 0; i < TOUCH_MAX_FINGERS; ++i)
         if (g_touch_fingers[i].active && g_touch_fingers[i].id == id) return &g_touch_fingers[i];
@@ -1972,6 +1986,12 @@ void v2_presenter_iteration(void)
 void v2_presenter_loop(void)
 {
   while (!need_quit) {
+#ifdef V2_ONLY
+    // Android app pause: stop presenting and forget held touches; the game thread parks on its own gate.
+    if (v2_app_pause_requested()) touch_clear_all_state();
+    v2_app_pause_gate(false, false);
+    if (need_quit) break;
+#endif
     if (myWindow_v2) v2_presenter_iteration();
     else SDL_Delay(50);   // no window (its creation failed): the game runs on, this only waits for the quit
   }

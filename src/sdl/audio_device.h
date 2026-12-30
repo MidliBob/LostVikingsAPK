@@ -9,4 +9,5 @@
 #pragma once
 
 void sound_init();
+void sound_pause(int paused);   // Android app pause: SDL_PauseAudio(1/0); no-op before sound_init()
 void my_audio_callback(void* argument, unsigned char* stream, int len);

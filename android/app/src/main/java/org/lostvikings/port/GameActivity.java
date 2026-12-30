@@ -1,8 +1,10 @@
 package org.lostvikings.port;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.system.Os;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.widget.Toast;
 
 import org.libsdl.app.SDLActivity;
@@ -19,11 +21,85 @@ import java.io.OutputStream;
  */
 public class GameActivity extends SDLActivity {
     private static final String TAG = "LostVikingsPort";
+    public static final String EXTRA_LOAD_SAVE = "org.lostvikings.port.LOAD_SAVE";
+    public static final String SAVE_FILE = "v2_android_save.state";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        boolean loadSave = getIntent() != null && getIntent().getBooleanExtra(EXTRA_LOAD_SAVE, false);
+        File saveFile = new File(new File(getFilesDir(), "game"), SAVE_FILE);
+        try {
+            if (loadSave && saveFile.isFile()) {
+                // The port reads V2_LOAD_STATE before the game thread starts and loads the snapshot.
+                Os.setenv("V2_LOAD_STATE", saveFile.getAbsolutePath(), true);
+                Log.i(TAG, "Loading saved state: " + saveFile.getAbsolutePath());
+            } else {
+                Os.unsetenv("V2_LOAD_STATE");
+                if (loadSave) {
+                    Log.w(TAG, "Saved state is missing, starting a new game: " + saveFile.getAbsolutePath());
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Cannot set V2_LOAD_STATE", e);
+        }
         prepareGameDir();
         super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    protected void onPause() {
+        // Home, an incoming call, the launcher's pause screen: the game freezes on every way out.
+        GameNative.pauseGame();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        GameNative.resumeGame();
+    }
+
+    @Override
+    protected void onDestroy() {
+        // A destroyed Activity must not leave the game/presenter threads parked.
+        GameNative.exitGame();
+        super.onDestroy();
+        // SDL's native main runs once per process: never let Android reuse this cached process
+        // for a new launch after the game has ended (a fresh process loads a saved state cleanly).
+        android.os.Process.killProcess(android.os.Process.myPid());
+    }
+
+    /**
+     * SDLSurface.onKey() consumes KEYCODE_BACK as an SDL key before the Activity sees it, so the system
+     * back button is caught here: freeze the game and show the launcher's pause screen over it in the
+     * same task. GameActivity stays alive below LauncherActivity; "Continue" reveals and resumes it.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled() && !isFinishing()) {
+                pauseAndShowLauncher();
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (isFinishing()) {
+            super.onBackPressed();
+            return;
+        }
+        pauseAndShowLauncher();
+    }
+
+    private void pauseAndShowLauncher() {
+        GameNative.pauseGame();
+        Intent intent = new Intent(this, LauncherActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.putExtra(LauncherActivity.EXTRA_GAME_PAUSED, true);
+        startActivity(intent);
     }
 
     private void prepareGameDir() {

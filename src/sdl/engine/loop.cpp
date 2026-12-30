@@ -1202,6 +1202,9 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
 // V2_ONLY inline spins → record and replay step through menus with identical
 // per-iteration counts.
 static inline void v2_blocking_loop_tick(GameState& g, const char* site) {   // site: the loop mirror, for V2_DRAIN_LOG
+#ifdef V2_ONLY
+    v2_app_pause_gate(true, false);     // Android app pause inside a blocking loop (paused; not save-safe)
+#endif
     v2_frame_step(g.eng);                   // the frame counter's step (engine/loop.h)
     // №52: replay events must keep flowing INSIDE blocking loops too (engine/host.h v2_host_loop_keys has the
     // story).
@@ -2103,6 +2106,8 @@ static void v2_game_thread_func() {
     // V2_NOVSYNC=1 (diagnostics): no real-time pacing, a replay runs at CPU speed
     static const bool novsync = dbg::is_one("V2_NOVSYNC");
     while (!need_quit) {
+        v2_app_pause_gate(true, true);   // Android app pause at a frame boundary: save-safe
+        if (need_quit) break;
         v2_frame_delay_sleep(novsync != 0);   // FRAME DELAY: the frame's start close to render1's vsync
         const uint32_t frame_start_ms = SDL_GetTicks();
         uint32_t phase_ms[12] = {0};

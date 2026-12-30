@@ -69,7 +69,12 @@ void v2_ui_service(GameState& g) {
     if (v2_ui_nlevels.load() == 0 && g.eng.world_loaded) v2_ui_fill_levels(g);
     // the menu pauses the game at the tick boundary (the presenter keeps running) —
     // not in a network game (UX stage 8 tails): one player's menu must not stall everybody
-    while (v2_ui_menu_open.load() && !need_quit && !v2_net_active()) SDL_Delay(8);
+    while (v2_ui_menu_open.load() && !need_quit && !v2_net_active()) {
+#ifdef V2_ONLY
+        v2_app_pause_gate(true, false);   // Android app pause while the F1 menu holds the game (not save-safe)
+#endif
+        SDL_Delay(8);
+    }
     // UX stage 8 tails: the menu's HOST GAME / JOIN — the lobby is the menu
     { int port;
       if ((port = v2_ui_req_net_host.exchange(-1)) > 0) {

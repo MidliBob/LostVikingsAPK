@@ -80,6 +80,7 @@ android/
   app/jni/SDL/                        SDL2 2.30.10 (git submodule)
   app/src/main/java/org/lostvikings/port/LauncherActivity.java
   app/src/main/java/org/lostvikings/port/GameActivity.java
+  app/src/main/java/org/lostvikings/port/GameNative.java      JNI bridge for pause/save/exit
   app/src/main/res/values/strings.xml         Russian launcher strings (default)
   app/src/main/res/values-en/strings.xml      English launcher strings
   app/src/main/assets/game/           ds_static.bin, exe_static.bin, vikings_keymap.cfg, v2_options.cfg (+ your DATA.DAT)
@@ -130,6 +131,37 @@ Ways to install it:
 
 Without `DATA.DAT` the "Play" button is disabled; `GameActivity` logs a
 warning to logcat (tag `LostVikingsPort`) and does not start the game.
+
+## Pause, continue and saving
+
+The system Back button (and the app going to the background) stops the game:
+the game thread parks at a frame boundary (a save-safe point) or inside a
+blocking loop (F1 menu, password entry, inventory, transition), the presenter
+stops drawing, the sound is paused and held keys/touches are dropped. On Back
+the `LauncherActivity` opens over the game in the same task with these buttons:
+
+- **Continue** — returns to the live game process (the same state and frame)
+  or, when there is no live game, loads the saved snapshot;
+- **Save** — writes a state snapshot on the game thread to
+  `filesDir/game/v2_android_save.state` through a temporary file. It is enabled
+  only when the game is parked at a frame boundary. If the pause happened in a
+  blocking loop (the F1 menu is open, password entry, inventory), the button is
+  disabled with an explanation: press Continue and pause on the game screen;
+- **Exit** — ends the game and the app completely (the process closes; the next
+  launch starts from a fresh process).
+
+Play is disabled while a session is active; after an exit it starts a new game
+and leaves the saved snapshot alone. When a snapshot exists, the next launch
+says "A saved game exists…" and Continue loads it (through `V2_LOAD_STATE`
+before the game thread starts). The system Back button on the pause screen acts
+as Continue.
+
+The native bridge is `GameNative.java` (JNI in `libmain.so`): `pauseGame`,
+`resumeGame`, `isGameActive`, `isGamePaused`, `isGamePausedSafe`, `saveGame`,
+`exitGame`. `GameActivity` is `singleTop`; `KeyEvent.KEYCODE_BACK` is
+intercepted in `dispatchKeyEvent` before `SDLSurface` (otherwise SDL consumes it
+as a game key). `LauncherActivity` and `GameActivity` live in one task; while
+paused, `GameActivity` stays below the launcher.
 
 ## Touch controls
 
@@ -206,7 +238,14 @@ final debug build:
   1.50/2.00`), the value survives a return to the launcher; at 200 % the
   layout and keyboard fit and MENU/B and ABC/CLOSE work;
 - the built-in Russian bank is active and the F1 menu also opens from a
-  physical keyboard key.
+  physical keyboard key;
+- pause/continue/save/exit: system Back parks the game
+  (`V2-APP: game paused (frame boundary)`) and opens the launcher with active
+  Continue/Save/Exit; Continue returned to the same process without a restart;
+  Save wrote a 2,529,130-byte snapshot (`V2-STATE: saved`); Exit ended the
+  process; a fresh launch and Continue loaded the snapshot (`27 blocks incl.
+  COOP`). Back with the F1 menu open paused in a blocking loop, Save was
+  disabled and Continue returned to the game.
 
 Playing through levels with touch only and entering a password on the
 on-screen keyboard have not been exercised yet. The x86_64 instance `Pie64`
@@ -239,6 +278,10 @@ Logs: the port's log lines are mirrored into logcat under the tag `V2`:
   touches are disabled (`SDL_HINT_TOUCH_MOUSE_EVENTS`).
 - `src/sdl/v2_input_recorder.h` / `.cpp` — `v2_input_record_synthetic_key`:
   records the on-screen keyboard's synthetic keys in `RECORD` mode.
+- `src/sdl/v2_main.cpp` (+ `v2_main.h`), `engine/loop.cpp`,
+  `app/ui_service.cpp`, `presenter.cpp`, `audio_device.*` — pause gates at the
+  frame boundary, in blocking loops and the F1 menu; snapshot saving on the
+  game thread; audio pause; the `GameNative` JNI bridge.
 
 ## License
 
@@ -254,7 +297,7 @@ distributed under the GPL, as the desktop builds are (see
 
 - content pack (`content/`) and ROM (`roms/`) selection through SAF in the
   launcher;
-- lifecycle: pause/resume, audio focus, texture recreation on
+- lifecycle: audio focus, texture recreation on
   `SDL_RENDER_DEVICE_RESET`, clean exit without `_exit`;
 - auto-repeat for held on-screen menu and keyboard buttons;
 - checking on a physical device and the final build on the x86_64 instance.
