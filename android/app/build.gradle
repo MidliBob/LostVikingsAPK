@@ -1,5 +1,10 @@
 def buildAsLibrary = project.hasProperty('BUILD_AS_LIBRARY');
 def buildAsApplication = !buildAsLibrary
+// ABIs of the default (universal) APK. Pass -Pabi=armeabi-v7a, or a
+// comma-separated list, to build only the selected architecture(s) — for
+// example a 32-bit ARM APK for devices whose system has no 64-bit support.
+def targetAbis = (project.findProperty('abi') ?: 'armeabi-v7a,arm64-v8a,x86_64')
+        .toString().split(',').collect { it.trim() }.findAll { it }
 if (buildAsApplication) {
     apply plugin: 'com.android.application'
 }
@@ -27,7 +32,7 @@ android {
             // }
             cmake {
                 arguments "-DANDROID_STL=c++_static"
-                abiFilters 'arm64-v8a', 'x86_64'
+                targetAbis.each { abiName -> abiFilters abiName }
             }
         }
     }
@@ -76,14 +81,20 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
 }
 
-// Copy every debug APK to <repo>/dist/android/LostVikings-debug.apk for testers.
+// Copy every debug APK to <repo>/dist/android/ for testers: the universal
+// build as LostVikings-debug.apk, a single-ABI build (-Pabi=...) as
+// LostVikings-debug-<abi>.apk so it does not replace the universal one.
 // dist/ is git-ignored: the copy contains the developer's DATA.DAT and is
 // never committed.
 if (buildAsApplication) {
     tasks.register('copyDebugApkToDist', Copy) {
         from layout.buildDirectory.file('outputs/apk/debug/app-debug.apk')
         into rootProject.file('../dist/android')
-        rename { 'LostVikings-debug.apk' }
+        if (targetAbis.size() == 1) {
+            rename { "LostVikings-debug-${targetAbis[0]}.apk" }
+        } else {
+            rename { 'LostVikings-debug.apk' }
+        }
     }
     tasks.configureEach {
         if (name == 'assembleDebug') {

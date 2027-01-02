@@ -187,7 +187,8 @@ it is missing.)
 
 `android/` holds the PoC port: an SDL2 2.30.10 android-project (Gradle
 wrapper 8.1.1, AGP 8.1.1), `org.lostvikings.port`, minSdk 24,
-compile/target SDK 34, `arm64-v8a` and `x86_64`. The start screen
+compile/target SDK 34, `armeabi-v7a`, `arm64-v8a` and `x86_64` (universal
+APK by default; `-Pabi=...` builds only the selected ABIs). The start screen
 `LauncherActivity` imports `DATA.DAT` through SAF and starts the game; the
 game has an on-screen gamepad and keyboard for the password, and the touch
 control scale (75–200 %) is set by a slider in the launcher. System Back pauses
@@ -197,7 +198,11 @@ target is the ARM BlueStacks instance `Pie64_1` (Android 9, `arm64-v8a`,
 ADB port 5565); the port has also run on `Pie64` (x86_64). The user has
 tested the release build on physical devices — Lenovo Idea Tab (`TB336FU`,
 Android 15), realme GT 7T (Android 17) and BV8800 (Android 11): it works,
-with no remarks or bugs.
+with no remarks or bugs. For 32-bit-only ARM devices offering just
+`armeabi-v7a` (such as the Google W2 on Amlogic S4 / Cortex-A35), build a
+dedicated APK with `./gradlew -Pabi=armeabi-v7a assembleRelease`; it carries
+only the 32-bit ARM libraries. Details and test results:
+[android/README.md](android/README.md).
 
 Needs JDK 17, Android SDK platform 34, NDK `27.2.12479018`; fetch SDL2 with
 `git submodule update --init --recursive`. For a test build your own

@@ -9,12 +9,14 @@ SAF (без разрешений на хранилище и пересборки
 `GameActivity` с SDL. В игре есть экранный виртуальный геймпад и экранная
 клавиатура для пароля.
 
-Debug-сборка проверялась на BlueStacks (Android 9): основная площадка —
-ARM-экземпляр `Pie64_1` (`primaryCpuAbi=arm64-v8a`, ADB-порт 5565);
-на x86_64-экземпляре `Pie64` (ADB-порт 5555) порт также запускался. На
-физическом устройстве APK пока не проверялся. Встроенный русский и
-F1-меню работают; выбора content pack / ROM-ов и полноценной обработки
-жизненного цикла пока нет.
+Сборка проверялась на BlueStacks (Android 9): основная площадка —
+ARM-экземпляр `Pie64_1` (ADB-порт 5565), где проверены и 64-битная
+(`primaryCpuAbi=arm64-v8a`), и 32-битная (`primaryCpuAbi=armeabi-v7a`)
+сборки; на x86_64-экземпляре `Pie64` (ADB-порт 5555) порт также
+запускался. Release-сборка проверена пользователем на физических
+устройствах Lenovo Idea Tab (`TB336FU`, Android 15), realme GT 7T
+(Android 17) и BV8800 (Android 11). Встроенный русский и F1-меню
+работают; выбора content pack / ROM-ов пока нет.
 
 ## Требования
 
@@ -39,16 +41,30 @@ cd android
 ```
 
 Debug APK лежит в `app/build/outputs/apk/debug/app-debug.apk`
-(`android/app/build/outputs/apk/debug/` от корня репозитория). Каждая
+(`android/app/build/outputs/apk/debug/` от корня репозитория). Универсальная
 сборка `assembleDebug` дополнительно копирует его в
 `dist/android/LostVikings-debug.apk` (задача `copyDebugApkToDist` в
 [app/build.gradle](app/build.gradle), финализатор `assembleDebug`). Корневой
 `.gitignore` игнорирует `/dist/`, поэтому тестовые APK не попадают в git.
 В тестовой копии может лежать ваш `DATA.DAT` — не распространяйте её.
 
+По умолчанию APK универсальный: в нём `armeabi-v7a`, `arm64-v8a` и
+`x86_64` (SDL2 и `libmain.so` для каждой ABI). Свойство Gradle `abi`
+ограничивает набор архитектур (одна ABI или список через запятую):
+
+```sh
+./gradlew -Pabi=armeabi-v7a assembleDebug   # только 32-битный ARM
+```
+
+Debug-копия сборки с одной ABI называется
+`dist/android/LostVikings-debug-<abi>.apk` (для `armeabi-v7a` —
+`LostVikings-debug-armeabi-v7a.apk`), чтобы не заменять универсальную
+`LostVikings-debug.apk`.
+
 ### Тестовая release-сборка
 
-Сборка без отладочного режима (`debuggable=false`, обе ABI):
+Сборка без отладочного режима (`debuggable=false`; по умолчанию
+универсальный APK для трёх ABI, набор ABI задаёт `-Pabi=...`):
 
 ```sh
 cd android
@@ -73,6 +89,44 @@ apksigner verify --verbose ../dist/android/LostVikings-release-test.apk
 не входит). Это тестовая подпись debug-ключом: для распространения нужен
 собственный release-ключ.
 
+### 32-битная ARM-сборка (`armeabi-v7a`)
+
+Целевое устройство — 32-битный ARM: Google W2 (Amlogic S4, 4× Cortex-A35,
+Mali-G31, 1920×1080), в системе доступны только `armeabi-v7a` и `armeabi`.
+Нативная часть (SDL2 и `libmain.so`) собирается под `armeabi-v7a` тем же
+NDK без правок кода. Сборка и подпись:
+
+```sh
+cd android
+./gradlew -Pabi=armeabi-v7a assembleDebug     # dist/android/LostVikings-debug-armeabi-v7a.apk
+./gradlew -Pabi=armeabi-v7a assembleRelease   # app/build/outputs/apk/release/app-release-unsigned.apk
+zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk \
+  app/build/outputs/apk/release/app-release-aligned.apk
+apksigner sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+  --ks-pass pass:android --key-pass pass:android \
+  --out ../dist/android/LostVikings-release-armv7-test.apk \
+  app/build/outputs/apk/release/app-release-aligned.apk
+apksigner verify --verbose ../dist/android/LostVikings-release-armv7-test.apk
+```
+
+APK содержит только `lib/armeabi-v7a/libSDL2.so` и
+`lib/armeabi-v7a/libmain.so` (ELF32, ARM) и `DATA.DAT`. Предупреждение
+Gradle `CXX5202` о 32-битной сборке для Google Play ожидаемо: это отдельный
+APK для такого устройства; универсальная сборка содержит и 64-битные
+библиотеки.
+
+Проверено на BlueStacks `Pie64_1` (у экземпляра `abilist32` включает
+`armeabi-v7a`): debug- и release-сборки установились с
+`primaryCpuAbi=armeabi-v7a`; release-APK — без `DEBUGGABLE`. Лаунчер
+запускается, «Продолжить» загружает сохранение (в том числе записанное
+64-битной сборкой): `V2-STATE: … 27 blocks incl. COOP`. В 32-битном debug
+работают D-pad (персонаж двигается), F1-меню (MENU) и экранная клавиатура
+(ABC); Back ставит паузу, «Сохранить» пишет снимок, «Выход» завершает
+процесс, а после нового запуска «Продолжить» загружает снимок в новом
+процессе. В release-armv7: «Продолжить» загрузило сохранение, Back —
+пауза, «Сохранить» — 2 552 122 байт, «Продолжить» — игра возобновлена.
+На физическом устройстве W2 сборка ещё не проверялась.
+
 ### BlueStacks и ADB
 
 Основная тестовая площадка — ARM-версия BlueStacks `Pie64_1`, её ADB-порт
@@ -86,10 +140,12 @@ adb -s 127.0.0.1:5565 install -r dist/android/LostVikings-debug.apk
 adb -s 127.0.0.1:5565 shell dumpsys package org.lostvikings.port | grep primaryCpuAbi
 ```
 
-На `Pie64_1` установится ARM-сборка (`primaryCpuAbi=arm64-v8a`), на
-`Pie64` — x86_64. Универсальный APK BlueStacks может поставить как arm64
-через ARM-трансляцию; чтобы принудительно использовать нативные
-x86_64-библиотеки на `Pie64`:
+Универсальный APK на `Pie64_1` установится как ARM64
+(`primaryCpuAbi=arm64-v8a`), а отдельный APK `armeabi-v7a` — как 32-битный
+ARM (`primaryCpuAbi=armeabi-v7a`); на `Pie64` универсальный — x86_64.
+Универсальный APK BlueStacks может поставить как arm64 через
+ARM-трансляцию; чтобы принудительно использовать нативные x86_64-библиотеки
+на `Pie64`:
 
 ```sh
 adb -s 127.0.0.1:5555 push dist/android/LostVikings-debug.apk /data/local/tmp/lv.apk
@@ -102,7 +158,7 @@ adb -s 127.0.0.1:5555 shell pm install -r --abi x86_64 /data/local/tmp/lv.apk
 android/
   build.gradle                        AGP 8.1.1
   gradle/wrapper/                     Gradle wrapper 8.1.1
-  app/build.gradle                    org.lostvikings.port, minSdk 24, compile/target SDK 34, NDK 27.2.12479018, arm64-v8a + x86_64
+  app/build.gradle                    org.lostvikings.port, minSdk 24, compile/target SDK 34, NDK 27.2.12479018; ABI по умолчанию armeabi-v7a + arm64-v8a + x86_64, -Pabi=... сужает список
   app/jni/CMakeLists.txt              подключает подмодуль SDL2 (shared) и src/
   app/jni/src/CMakeLists.txt          исходники игры -> таргет `main` (libmain.so)
   app/jni/SDL/                        SDL2 2.30.10 (git-подмодуль)
@@ -283,9 +339,17 @@ lockstep, фронт нажатия и удерживаемое слово). С�
 - иконка приложения из `ico.webp` видна на главном экране BlueStacks без
   обрезки логотипа, фон лаунчера из присланного скриншота отображается под
   элементами управления;
-- release-сборка без debug (88 770 321 байт, подписана тестовым debug-ключом,
-  `zipalign`/v2+v3 OK): установилась поверх debug-сборки без удаления данных,
-  загрузила сохранение и поставила паузу по Back;
+- release-сборка без debug (универсальная, три ABI, 126 384 033 байт,
+  подписана тестовым debug-ключом, `zipalign`/v2+v3 OK): установилась поверх
+  debug-сборки без удаления данных как `arm64-v8a`, загрузила сохранение,
+  поставила паузу по Back и возобновила игру;
+- 32-битная ARM-сборка (`armeabi-v7a`, ELF32 ARM; в APK только эта ABI):
+  debug (43 442 645 байт) и release (39 433 871 байт) установились с
+  `primaryCpuAbi=armeabi-v7a`; release — без `DEBUGGABLE`. На debug
+  проверены лаунчер, загрузка сохранения с 64-битной сборки, D-pad,
+  F1-меню, ABC, пауза, сохранение, выход и повторная загрузка в новом
+  процессе; в release — загрузка сохранения, пауза, сохранение и
+  возобновление;
 - пауза/продолжение/сохранение/выход: системный Back паркует игру
   (`V2-APP: game paused (frame boundary)`) и открывает лаунчер с активными
   «Продолжить»/«Сохранить»/«Выход»; «Продолжить» вернуло тот же процесс без
@@ -297,6 +361,7 @@ lockstep, фронт нажатия и удерживаемое слово). С�
 Release-сборка без debug проверена пользователем на трёх физических
 устройствах: Lenovo Idea Tab (`TB336FU`, Android 15), realme GT 7T
 (Android 17) и BV8800 (Android 11). Игра работает, замечаний и багов нет.
+32-битная сборка для Google W2 на физическом устройстве ещё не проверялась.
 
 Полноценное прохождение уровней одним тачем и ввод пароля экранной
 клавиатурой пока не проверялись. На x86_64-экземпляре `Pie64` порт

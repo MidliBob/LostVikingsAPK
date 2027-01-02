@@ -9,12 +9,14 @@ SAF (no storage permissions, no APK rebuild) and launches `GameActivity`
 with SDL. The game has an on-screen virtual gamepad and an on-screen
 keyboard for the password.
 
-The debug build has been exercised on BlueStacks (Android 9): the main test
-target is the ARM instance `Pie64_1` (`primaryCpuAbi=arm64-v8a`, ADB port
-5565); the x86_64 instance `Pie64` (ADB port 5555) has also run the port.
-It has not been tried on a physical device yet. The built-in Russian bank
-and the F1 menu work; content pack / ROM selection and proper lifecycle
-handling are still missing.
+The build has been exercised on BlueStacks (Android 9): the main test target
+is the ARM instance `Pie64_1` (ADB port 5565), where both the 64-bit
+(`primaryCpuAbi=arm64-v8a`) and the 32-bit (`primaryCpuAbi=armeabi-v7a`)
+builds were checked; the x86_64 instance `Pie64` (ADB port 5555) has also
+run the port. The user has tested the release build on physical devices —
+Lenovo Idea Tab (`TB336FU`, Android 15), realme GT 7T (Android 17) and
+BV8800 (Android 11). The built-in Russian bank and the F1 menu work;
+content pack / ROM selection is still missing.
 
 ## Requirements
 
@@ -39,16 +41,30 @@ cd android
 ```
 
 The debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`
-(`android/app/build/outputs/apk/debug/` from the repo root). Every
+(`android/app/build/outputs/apk/debug/` from the repo root). A universal
 `assembleDebug` run also copies it to `dist/android/LostVikings-debug.apk`
 (the `copyDebugApkToDist` task in [app/build.gradle](app/build.gradle),
 finalizing `assembleDebug`). The root `.gitignore` ignores `/dist/`, so test
 APKs never go to git. The test copy may contain your `DATA.DAT` — do not
 redistribute it.
 
+By default the APK is universal: `armeabi-v7a`, `arm64-v8a` and `x86_64`
+(SDL2 and `libmain.so` for each ABI). The Gradle property `abi` limits the
+set of architectures (one ABI or a comma-separated list):
+
+```sh
+./gradlew -Pabi=armeabi-v7a assembleDebug   # 32-bit ARM only
+```
+
+The debug copy of a single-ABI build is named
+`dist/android/LostVikings-debug-<abi>.apk` (for `armeabi-v7a` —
+`LostVikings-debug-armeabi-v7a.apk`) so it does not replace the universal
+`LostVikings-debug.apk`.
+
 ### Test release build
 
-A build without the debug flag (`debuggable=false`, both ABIs):
+A build without the debug flag (`debuggable=false`; by default a universal
+APK with three ABIs, the set is chosen with `-Pabi=...`):
 
 ```sh
 cd android
@@ -73,6 +89,44 @@ The ready test APK is `dist/android/LostVikings-release-test.apk` (not in git).
 This is a test signature with the debug key; distribution needs its own release
 key.
 
+### 32-bit ARM build (`armeabi-v7a`)
+
+The target device is 32-bit ARM: Google W2 (Amlogic S4, 4× Cortex-A35,
+Mali-G31, 1920×1080), whose system exposes only `armeabi-v7a` and `armeabi`.
+The native part (SDL2 and `libmain.so`) builds for `armeabi-v7a` with the
+same NDK and no source changes. Build and sign:
+
+```sh
+cd android
+./gradlew -Pabi=armeabi-v7a assembleDebug     # dist/android/LostVikings-debug-armeabi-v7a.apk
+./gradlew -Pabi=armeabi-v7a assembleRelease   # app/build/outputs/apk/release/app-release-unsigned.apk
+zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk \
+  app/build/outputs/apk/release/app-release-aligned.apk
+apksigner sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+  --ks-pass pass:android --key-pass pass:android \
+  --out ../dist/android/LostVikings-release-armv7-test.apk \
+  app/build/outputs/apk/release/app-release-aligned.apk
+apksigner verify --verbose ../dist/android/LostVikings-release-armv7-test.apk
+```
+
+The APK contains only `lib/armeabi-v7a/libSDL2.so` and
+`lib/armeabi-v7a/libmain.so` (ELF32, ARM) plus `DATA.DAT`. Gradle's `CXX5202`
+warning about a 32-bit-only build for Google Play is expected: this is a
+dedicated APK for that kind of device; the universal build carries the 64-bit
+libraries too.
+
+Checked on BlueStacks `Pie64_1` (its `abilist32` includes `armeabi-v7a`):
+the debug and release builds installed with `primaryCpuAbi=armeabi-v7a`, and
+the release APK has no `DEBUGGABLE` flag. The launcher starts and Continue
+loads a saved game — including one written by the 64-bit build:
+`V2-STATE: … 27 blocks incl. COOP`. In the 32-bit debug build the D-pad
+moves the character, the F1 menu (MENU) and the on-screen keyboard (ABC)
+work; Back pauses, Save writes the snapshot, Exit ends the process, and a
+fresh launch with Continue loads the snapshot into a new process. In the
+armv7 release: Continue loaded the save, Back paused, Save wrote 2,552,122
+bytes and Continue resumed the game. The build has not been tried on the
+physical W2 device yet.
+
 ### BlueStacks and ADB
 
 The main test target is the ARM BlueStacks instance `Pie64_1`, ADB port
@@ -86,9 +140,11 @@ adb -s 127.0.0.1:5565 install -r dist/android/LostVikings-debug.apk
 adb -s 127.0.0.1:5565 shell dumpsys package org.lostvikings.port | grep primaryCpuAbi
 ```
 
-`Pie64_1` installs the ARM build (`primaryCpuAbi=arm64-v8a`), `Pie64` the
-x86_64 one. BlueStacks may pick the arm64 libraries of a universal APK
-through ARM translation; to force the native x86_64 libraries on `Pie64`:
+A universal APK installs on `Pie64_1` as ARM64 (`primaryCpuAbi=arm64-v8a`),
+while the dedicated `armeabi-v7a` APK installs as 32-bit ARM
+(`primaryCpuAbi=armeabi-v7a`); on `Pie64` the universal one is x86_64.
+BlueStacks may pick the arm64 libraries of a universal APK through ARM
+translation; to force the native x86_64 libraries on `Pie64`:
 
 ```sh
 adb -s 127.0.0.1:5555 push dist/android/LostVikings-debug.apk /data/local/tmp/lv.apk
@@ -101,7 +157,7 @@ adb -s 127.0.0.1:5555 shell pm install -r --abi x86_64 /data/local/tmp/lv.apk
 android/
   build.gradle                        AGP 8.1.1
   gradle/wrapper/                     Gradle wrapper 8.1.1
-  app/build.gradle                    org.lostvikings.port, minSdk 24, compile/target SDK 34, NDK 27.2.12479018, arm64-v8a + x86_64
+  app/build.gradle                    org.lostvikings.port, minSdk 24, compile/target SDK 34, NDK 27.2.12479018; default ABIs armeabi-v7a + arm64-v8a + x86_64, -Pabi=... narrows the list
   app/jni/CMakeLists.txt              pulls in the SDL2 submodule (shared) and src/
   app/jni/src/CMakeLists.txt          the game's sources -> target `main` (libmain.so)
   app/jni/SDL/                        SDL2 2.30.10 (git submodule)
@@ -281,9 +337,16 @@ final debug build:
 - the app icon from `ico.webp` appears on the BlueStacks home screen without
   clipping the logo, and the launcher backdrop from the supplied screenshot
   shows behind the controls;
-- the release build without debug (88,770,321 bytes, test-signed with the debug
-  key, `zipalign`/v2+v3 OK) installed over the debug build without clearing
-  data, loaded the saved game and paused on Back;
+- the universal release build without debug (three ABIs, 126,384,033 bytes,
+  test-signed with the debug key, `zipalign`/v2+v3 OK) installed over the
+  debug build without clearing data as `arm64-v8a`, loaded the saved game,
+  paused on Back and resumed the game;
+- the 32-bit ARM build (`armeabi-v7a`, ELF32 ARM; that ABI alone in the APK):
+  debug (43,442,645 bytes) and release (39,433,871 bytes) installed with
+  `primaryCpuAbi=armeabi-v7a`; the release has no `DEBUGGABLE` flag. The debug
+  build passed the launcher, loading a save written by the 64-bit build, the
+  D-pad, F1 menu, ABC, pause, save, exit and reload in a new process; the
+  release passed loading the save, pause, save and resume;
 - pause/continue/save/exit: system Back parks the game
   (`V2-APP: game paused (frame boundary)`) and opens the launcher with active
   Continue/Save/Exit; Continue returned to the same process without a restart;
@@ -294,7 +357,8 @@ final debug build:
 
 The user has tested the release build without debug on three physical
 devices — Lenovo Idea Tab (`TB336FU`, Android 15), realme GT 7T (Android 17)
-and BV8800 (Android 11): it works, with no remarks or bugs.
+and BV8800 (Android 11): it works, with no remarks or bugs. The 32-bit build
+has not been tried on the physical Google W2 device yet.
 
 Playing through levels with touch only and entering a password on the
 on-screen keyboard have not been exercised yet. The x86_64 instance `Pie64`

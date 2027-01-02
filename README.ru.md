@@ -187,8 +187,10 @@ winpthread. Редактор раскладки собирается с тем �
 
 `android/` содержит PoC-порт: android-project SDL2 2.30.10 (Gradle wrapper
 8.1.1, AGP 8.1.1), `org.lostvikings.port`, minSdk 24, compile/target SDK 34,
-`arm64-v8a` и `x86_64`. Стартовый экран `LauncherActivity` импортирует
-`DATA.DAT` через SAF и запускает игру; в игре есть экранный геймпад и
+`armeabi-v7a`, `arm64-v8a` и `x86_64` (по умолчанию универсальный APK;
+`-Pabi=...` собирает только выбранные ABI). Стартовый экран
+`LauncherActivity` импортирует `DATA.DAT` через SAF и запускает игру; в игре
+есть экранный геймпад и
 экранная клавиатура для пароля, а масштаб экранного управления (75–200 %)
 настраивается ползунком в лаунчере. Системная кнопка «Назад» ставит игру на
 паузу и открывает лаунчер с кнопками «Продолжить», «Сохранить» и «Выход»;
@@ -197,7 +199,12 @@ winpthread. Редактор раскладки собирается с тем �
 BlueStacks `Pie64_1` (Android 9, `arm64-v8a`, ADB-порт 5565); на `Pie64`
 (x86_64) порт тоже запускался. Release-сборка проверена пользователем на
 физических устройствах Lenovo Idea Tab (`TB336FU`, Android 15), realme GT 7T
-(Android 17) и BV8800 (Android 11): работает, замечаний и багов нет.
+(Android 17) и BV8800 (Android 11): работает, замечаний и багов нет. Для
+32-битных ARM-устройств с одной ABI `armeabi-v7a` (например, Google W2 на
+Amlogic S4 / Cortex-A35) собирается отдельный APK:
+`./gradlew -Pabi=armeabi-v7a assembleRelease`; он содержит только 32-битные
+ARM-библиотеки. Подробности и результаты проверки — в
+[android/README.ru.md](android/README.ru.md).
 
 Нужны JDK 17, Android SDK platform 34, NDK `27.2.12479018`; SDL2
 подтягивается через `git submodule update --init --recursive`. Для
