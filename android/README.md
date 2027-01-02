@@ -292,6 +292,10 @@ final debug build:
   COOP`). Back with the F1 menu open paused in a blocking loop, Save was
   disabled and Continue returned to the game.
 
+The user has tested the release build without debug on three physical
+devices — Lenovo Idea Tab (`TB336FU`, Android 15), realme GT 7T and BV8800
+(Android 11): it works, with no remarks or bugs.
+
 Playing through levels with touch only and entering a password on the
 on-screen keyboard have not been exercised yet. The x86_64 instance `Pie64`
 ran the port in the previous build; the final build was not re-checked
