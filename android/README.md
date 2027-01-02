@@ -293,8 +293,8 @@ final debug build:
   disabled and Continue returned to the game.
 
 The user has tested the release build without debug on three physical
-devices — Lenovo Idea Tab (`TB336FU`, Android 15), realme GT 7T and BV8800
-(Android 11): it works, with no remarks or bugs.
+devices — Lenovo Idea Tab (`TB336FU`, Android 15), realme GT 7T (Android 17)
+and BV8800 (Android 11): it works, with no remarks or bugs.
 
 Playing through levels with touch only and entering a password on the
 on-screen keyboard have not been exercised yet. The x86_64 instance `Pie64`

@@ -196,8 +196,8 @@ loads the saved snapshot on the next launch. The main test
 target is the ARM BlueStacks instance `Pie64_1` (Android 9, `arm64-v8a`,
 ADB port 5565); the port has also run on `Pie64` (x86_64). The user has
 tested the release build on physical devices — Lenovo Idea Tab (`TB336FU`,
-Android 15), realme GT 7T and BV8800 (Android 11): it works, with no remarks
-or bugs.
+Android 15), realme GT 7T (Android 17) and BV8800 (Android 11): it works,
+with no remarks or bugs.
 
 Needs JDK 17, Android SDK platform 34, NDK `27.2.12479018`; fetch SDL2 with
 `git submodule update --init --recursive`. For a test build your own
